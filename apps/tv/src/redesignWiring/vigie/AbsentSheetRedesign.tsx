@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { loadTitleState, tentacleApiFetch, titleStateQueryKey, useMyTitles } from "@tentacle-tv/api-client";
 import type { TitleState } from "@tentacle-tv/shared";
-import { ABSENT_SHEET_ENTRY_WAIT_MS, absentSheetEntry, isAdvancing, panelBackLayers, panelPresented } from "@tentacle-tv/tv-core";
+import { ABSENT_SHEET_ENTRY_WAIT_MS, absentSheetEntry, isAdvancing, panelBackLayers, panelPresented, sheetNeedsClose } from "@tentacle-tv/tv-core";
 import { withMenuIntent } from "../../platform/input";
 import { useSheetFocus } from "../../platform/tvos/panels/sheetFocus";
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
@@ -19,8 +19,8 @@ import { useAppActive } from "./useAppActive";
 import type { VigieGate } from "./useVigieGate";
 
 /**
- * Le grand panneau d'un titre ABSENT (appui maintenu, garde Vigie ouverte) :
- * le panneau des cartes (`ActionSheetView`), sans investissement de plus —
+ * Le volet d'un titre ABSENT (appui maintenu, garde Vigie ouverte) :
+ * celui des cartes (`ActionSheetView`), sans investissement de plus —
  * l'affiche, le titre, l'année et où il en est, puis « Demander » quand
  * l'extension l'offre et que le compte ne l'a pas déjà fait. Pas de note : un
  * titre absent n'a pas de fiche à noter ici. Demandé par le compte : son
@@ -29,7 +29,7 @@ import type { VigieGate } from "./useVigieGate";
  * Il ne se présente qu'une fois l'état du titre SU (le plus souvent déjà là :
  * la carte l'a lu pour son badge) — dans une `Modal`, rien ne déplace plus le
  * focus après coup ; un filet le présente quand même (tv-core
- * `absentSheetEntry`). Menu ou la croix ferment ; « Demander » referme et
+ * `absentSheetEntry`). Menu ferme ; sans rien à demander, une ligne « Fermer » porte le focus ; « Demander » referme et
  * fait le geste d'OK (`onRequest`).
  *
  * Un titre RECOMMANDÉ (`onDismiss`) garde « Ne plus me proposer » après la
@@ -68,7 +68,6 @@ export function AbsentSheetRedesign({ gate, title, onRequest, onDismiss, onClose
   const header = useMemo(() => {
     const status = absentOf(t, own, state, { at: updatedAt, live: appActive }, arrived);
     return {
-      shape: "poster" as const,
       title: title.title,
       subtitle: [title.year ? String(title.year) : null, status.label].filter(Boolean).join(" · "),
       imageUri: tvPosterUri(title.imageUrl),
@@ -80,8 +79,8 @@ export function AbsentSheetRedesign({ gate, title, onRequest, onDismiss, onClose
   const dismissable = onDismiss !== undefined;
   const actions = useMemo<SheetActionModel[]>(
     () => [
-      ...(offer ? [{ kind: "request" as const, label: offer.label }] : []),
-      ...(dismissable ? [{ kind: "dismiss" as const, label: t("cards:dismiss") }] : []),
+      ...(offer ? [{ kind: "request" as const, name: offer.label, label: offer.label }] : []),
+      ...(dismissable ? [{ kind: "dismiss" as const, name: t("cards:dismiss"), label: t("cards:dismiss") }] : []),
     ],
     [offer, dismissable, t],
   );
@@ -121,7 +120,7 @@ export function AbsentSheetRedesign({ gate, title, onRequest, onDismiss, onClose
   return (
     <Modal visible={panelPresented(entry.current)} transparent animationType="none" onRequestClose={onMenu}>
       <FocusBindingProvider bind={bind}>
-        <ActionSheetView header={header} actions={actions} rating={null} onAction={onAction} onClose={requestClose} closing={closing} onClosed={closed} />
+        <ActionSheetView header={header} actions={actions} rating={null} closeRow={sheetNeedsClose(entry.current)} onAction={onAction} onClose={requestClose} closing={closing} onClosed={closed} />
       </FocusBindingProvider>
     </Modal>
   );

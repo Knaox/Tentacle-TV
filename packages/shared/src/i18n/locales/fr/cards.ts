@@ -49,10 +49,8 @@ export default {
   ratedHint: "Touchez de nouveau votre note pour la retirer.",
   ratingUnavailable: "Ce titre ne peut pas être noté : il n'a pas d'identifiant TMDB.",
   // L'échelle horizontale de la télécommande (grand panneau de l'appui maintenu, « Noter » de la fiche).
-  currentRating: "Votre note actuelle",
   notRatedYet: "Pas encore noté",
   removeRating: "Retirer la note",
-  ratingRulerHint: "choisir · OK : noter",
 
   // Survol unifié (`cardOverlay.ts`) : extras du plateau, et feuilles d'actions.
   dismiss: "Ne plus me proposer",
@@ -92,4 +90,27 @@ export default {
   // Le compte des épisodes du groupe, toujours dit : « Nouvelle saison · 8 épisodes ».
   episodeCount_one: "{{count}}\u00A0épisode",
   episodeCount_other: "{{count}}\u00A0épisodes",
+
+  // Le volet de « Maintenir OK » (téléviseurs) : le nom de chaque ligne, sa
+  // précision, l'état de la note, et ce qu'on dit une fois le geste fait.
+  sheet: {
+    watchlist: "Ma liste",
+    favorite: "Favori",
+    watched: "Vu",
+    details: "Plus d’infos",
+    close: "Fermer",
+    resumeAt: "à {{time}}",
+    episode: "S{{season}} · É{{episode}}",
+    series: "Série",
+    ratingSaved: "Votre note, enregistrée",
+    rated: "Noté {{score}} sur 10",
+    ratingRemoved: "Note retirée",
+    watchlistOn: "Ajouté à ma liste",
+    watchlistOff: "Retiré de ma liste",
+    favoriteOn: "Ajouté aux favoris",
+    favoriteOff: "Retiré des favoris",
+    watchedOn: "Marqué comme vu",
+    watchedOff: "Marqué comme non vu",
+    dismissed: "Ce titre ne vous sera plus proposé",
+  },
 } as const;

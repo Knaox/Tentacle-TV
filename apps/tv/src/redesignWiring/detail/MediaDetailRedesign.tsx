@@ -93,7 +93,7 @@ export function MediaDetailRedesign({ route }: Props) {
       <DetailView {...model.props} episodes={episodes} {...callbacks} onRequestSeason={gapTabs.onRequestSeason} />
       {cardActions.sheet}
       {requests?.overlay}
-      {rating && ratingTarget ? <ActionSheetRedesign target={ratingTarget} mode="rate" onClose={closeRating} /> : null}
+      {rating && ratingTarget ? <ActionSheetRedesign target={ratingTarget} onClose={closeRating} /> : null}
     </FocusBindingProvider>
   );
 }

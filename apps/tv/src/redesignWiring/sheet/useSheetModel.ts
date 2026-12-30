@@ -1,58 +1,55 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useJellyfinClient } from "@tentacle-tv/api-client";
-import { sheetShowsActions, type SheetMode } from "@tentacle-tv/tv-core";
 import { sheetLibraryId, type CardSheetTarget } from "../../components/cards/actions/cardSheetTarget";
-import type { ActionSheetViewProps } from "../../redesign/screens/sheet/ActionSheetView";
+import type { ActionSheetViewProps, SheetActionKind } from "../../redesign/screens/sheet/ActionSheetView";
 import { useCardActions } from "../cards/useCardActions";
-import { mediaSheetHeader, recoSheetHeader } from "./sheetHeader";
+import { showNotice } from "../overlays/transientNotice";
+import { sheetHeader } from "./sheetHeader";
 import { sheetRows } from "./sheetRows";
+import { useSheetToast } from "./useSheetToast";
 
 /**
- * Ce que le grand panneau reçoit, résolu comme sur toutes les plateformes
+ * Ce que le volet reçoit, résolu comme sur toutes les plateformes
  * (`cards/useCardActions`) : le modèle partagé du survol, les bascules, la
- * lecture, la note et les gestes. Le panneau en tire ses pictos par
- * `sheetRows` — le modèle partagé, la lecture toujours en tête (il remplace
- * la carte), « Plus d'infos » sur toute carte de la bibliothèque, « Toutes les
- * plateformes » sous un filtre actif. Les bascules et la note le laissent
- * ouvert (libellés et glyphes basculent sous les yeux) ; lire, la fiche, le
- * refus et le filtre le ferment (`onLeave`).
- *
- * `rate` : le même panneau réduit à sa note — le bouton « Noter » de la
- * fiche, qui a déjà ses propres boutons de lecture et de bascule.
+ * lecture, la note et les gestes. Le volet en tire ses lignes par `sheetRows`.
+ * Les bascules, la note et « Ne plus me proposer » d'un titre de la
+ * bibliothèque le laissent ouvert, et il dit ce qu'il vient de faire ; lire, la
+ * fiche, le refus d'une recommandation et le filtre le ferment (`onLeave`).
  */
 
 export interface SheetModelInput {
   target: CardSheetTarget;
-  mode: SheetMode;
   /** Un filtre de plateformes est actif : « Toutes les plateformes » suit (recommandations). */
   providerFilterActive: boolean;
   onClose: () => void;
 }
 
-export function useSheetModel({ target, mode, providerFilterActive, onClose }: SheetModelInput): ActionSheetViewProps {
+export function useSheetModel({ target, providerFilterActive, onClose }: SheetModelInput): ActionSheetViewProps {
   const { t } = useTranslation();
   const client = useJellyfinClient();
-  const actionsShown = sheetShowsActions(mode);
-  const card = useCardActions(target, { withActions: actionsShown, onLeave: onClose });
+  const { toast, say } = useSheetToast();
+  const { face, overlay, states, play, rating, dismissable, onAction: act, onRate: rate } = useCardActions(target, { onLeave: onClose });
 
-  const header = useMemo(
-    () => (target.kind === "reco" ? recoSheetHeader(client, target.item) : mediaSheetHeader(client, target.item, target.variant, t)),
-    [client, target, t],
+  const year = target.kind === "reco" ? target.item.year : null;
+  const header = useMemo(() => sheetHeader(client, face, t, year), [client, face, t, year]);
+  const actions = useMemo(
+    () => sheetRows({ overlay, states, play, inLibrary: sheetLibraryId(target) !== null, dismissable, providerFilterActive }, t),
+    [overlay, states, play, target, dismissable, providerFilterActive, t],
   );
 
-  const actions = actionsShown
-    ? sheetRows(
-        {
-          overlay: card.overlay,
-          states: card.states,
-          playDetail: card.play?.detail,
-          inLibrary: sheetLibraryId(target) !== null,
-          providerFilterActive,
-        },
-        t,
-      )
-    : [];
+  const reco = target.kind === "reco";
+  const onAction = useCallback((kind: SheetActionKind) => {
+    act(kind);
+    if (kind === "watchlist" || kind === "favorite" || kind === "watched") say(t(`cards:sheet.${kind}${states[kind] ? "Off" : "On"}`));
+    else if (kind !== "dismiss") return;
+    else if (reco) showNotice({ kind: "success", title: t("cards:sheet.dismissed") });
+    else say(t("cards:sheet.dismissed"));
+  }, [act, say, t, states, reco]);
+  const onRate = useCallback((score: number | null) => {
+    rate(score);
+    say(score === null ? t("cards:sheet.ratingRemoved") : t("cards:sheet.rated", { score }));
+  }, [rate, say, t]);
 
-  return { header, actions, rating: card.rating, onAction: card.onAction, onRate: card.onRate, onClose };
+  return { header, actions, rating, toast, onAction, onRate, onClose };
 }
