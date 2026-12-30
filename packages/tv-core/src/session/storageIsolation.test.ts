@@ -38,6 +38,7 @@ const DEVICE_KEYS: Record<string, string> = {
   tentacle_tv_trailer_preview_sound: "le son de ces aperçus",
   tentacle_tv_trailer_preview_delay: "leur délai avant la première image (réglage du téléviseur)",
   tentacle_tv_boot_sound: "le ta-dum de l'ouverture du démarrage (réglage du téléviseur, avant tout profil)",
+  tentacle_launch_guard: "où en était le dernier lancement, et ses chutes (`boot/launchGuard`) : lu avant tout profil",
   tentacle_unpair_pending: "le marqueur des purges et révocations",
 };
 

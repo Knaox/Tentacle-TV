@@ -1,6 +1,7 @@
 import { memo, useEffect, useState, type ReactNode } from "react";
 import { StyleSheet } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { useCalm } from "./calm";
 import { motionTo } from "./motion";
 import { useStill } from "./stillness";
 
@@ -20,7 +21,7 @@ import { useStill } from "./stillness";
  * démarrage (`useStill`) non plus : elle le recouvre, et s'efface sur lui.
  */
 export const ScreenReveal = memo(function ScreenReveal({ ready, children }: { ready: boolean; children: ReactNode }) {
-  const reduced = useReducedMotion();
+  const reduced = useCalm();
   const still = useStill();
   const [readyAtMount] = useState(ready);
   const [revealed, setRevealed] = useState(ready);
