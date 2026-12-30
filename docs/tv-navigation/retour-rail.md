@@ -65,6 +65,14 @@ changent ni de nom ni de comportement.
   jumelage expiré, messages de session (frères du navigateur dans `App.tsx`) —
   n'est sur le chemin d'aucune portée : Menu y QUITTE l'application, le focus
   étant dans le bandeau (règle d'App Review, voulue).
+- **R0.9** [code + mesuré] Pendant le passage d'une page à l'autre, UIKit livre
+  l'appui à la vue de la transition (`UINavigationTransitionView`), hors de
+  toute portée : il quittait l'application (Retour juste après OK, deux
+  Retours de suite depuis une fiche). Un geste de Menu sur la fenêtre
+  (`TVMenuDuringPassage`) le prend, à ce moment-là seulement, et le rend à la
+  portée de la page arrivée, une fois posée : il vaut l'appui qui serait venu
+  juste après. Aucune portée qui le prenne (la racine), ou une fenêtre ouverte
+  par-dessus : il est perdu, jamais une sortie.
 
 ## 2. La pile des couches
 

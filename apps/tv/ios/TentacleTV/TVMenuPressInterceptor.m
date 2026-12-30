@@ -25,6 +25,12 @@
 //  toujours derrière le focus réel. Ici, c'est UIKit qui livre l'appui à
 //  l'élément focalisé à l'instant même : rien à synchroniser.
 //
+//  Pendant le PASSAGE d'une page à l'autre, UIKit livre l'appui à la vue de la
+//  transition, hors de toute page : aucune portée ne le voit, et il quittait
+//  l'application — Retour juste après OK, ou deux Retours de suite. Un geste
+//  posé sur la fenêtre le prend, ce moment-là seulement, et le rend à la page
+//  arrivée : il vaut l'appui qui serait venu juste après (`TVMenuDuringPassage`).
+//
 
 #import <React/RCTViewManager.h>
 #import <React/RCTTVView.h>
@@ -37,12 +43,25 @@
 
 @end
 
+/// Menu pendant le passage d'une page à l'autre (cf. en-tête). Un par fenêtre.
+@interface TVMenuDuringPassage : NSObject <UIGestureRecognizerDelegate>
++ (void)watchWindow:(UIWindow *)window;
+@end
+
 @implementation TVMenuPressInterceptor {
   // L'appui en cours a été pris dès son début. La décision tient jusqu'à sa
   // fin : `enabled` peut basculer entre les deux (une navigation en vol), et
   // UIKit ne doit jamais recevoir la fin d'un appui dont il n'a pas vu le début
   // — ni l'inverse.
   BOOL _menuPressTaken;
+}
+
+- (void)didMoveToWindow
+{
+  [super didMoveToWindow];
+  if (self.window) {
+    [TVMenuDuringPassage watchWindow:self.window];
+  }
 }
 
 static BOOL TVContainsMenuPress(NSSet<UIPress *> *presses)
@@ -116,6 +135,100 @@ static NSSet<UIPress *> *TVPressesOtherThanMenu(NSSet<UIPress *> *presses)
   NSSet<UIPress *> *others = TVPressesOtherThanMenu(presses);
   if (others.count > 0) {
     [super pressesCancelled:others withEvent:event];
+  }
+}
+
+@end
+
+@implementation TVMenuDuringPassage
+
++ (void)watchWindow:(UIWindow *)window
+{
+  static TVMenuDuringPassage *shared;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    shared = [TVMenuDuringPassage new];
+  });
+  for (UIGestureRecognizer *gesture in window.gestureRecognizers) {
+    if (gesture.delegate == shared) {
+      return;
+    }
+  }
+  UITapGestureRecognizer *menu = [[UITapGestureRecognizer alloc] initWithTarget:shared action:@selector(menuDuringPassage:)];
+  menu.allowedPressTypes = @[ @(UIPressTypeMenu) ];
+  menu.delegate = shared;
+  [window addGestureRecognizer:menu];
+}
+
+/// La pile des écrans de l'app : la première rencontrée sous la racine.
+static UINavigationController *TVScreenStack(UIViewController *controller)
+{
+  if ([controller isKindOfClass:UINavigationController.class]) {
+    return (UINavigationController *)controller;
+  }
+  for (UIViewController *child in controller.childViewControllers) {
+    UINavigationController *stack = TVScreenStack(child);
+    if (stack) {
+      return stack;
+    }
+  }
+  return nil;
+}
+
+/// La portée de la page qui prend Menu, dans son sous-arbre.
+static TVMenuPressInterceptor *TVMenuTaker(UIView *view)
+{
+  if ([view isKindOfClass:TVMenuPressInterceptor.class]) {
+    TVMenuPressInterceptor *scope = (TVMenuPressInterceptor *)view;
+    if (scope.enabled && scope.onMenuPress) {
+      return scope;
+    }
+  }
+  for (UIView *child in view.subviews) {
+    TVMenuPressInterceptor *scope = TVMenuTaker(child);
+    if (scope) {
+      return scope;
+    }
+  }
+  return nil;
+}
+
+// Un passage joue, et l'appui n'est dans aucune portée. Partout ailleurs, l'appui suit son chemin.
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldReceivePress:(UIPress *)press
+{
+  UIWindow *window = (UIWindow *)gesture.view;
+  if (!TVScreenStack(window.rootViewController).transitionCoordinator) {
+    return NO;
+  }
+  for (UIResponder *responder = press.responder; responder; responder = responder.nextResponder) {
+    if ([responder isKindOfClass:TVMenuPressInterceptor.class]) {
+      return NO;
+    }
+  }
+  return YES;
+}
+
+- (void)menuDuringPassage:(UIGestureRecognizer *)gesture
+{
+  UINavigationController *stack = TVScreenStack(((UIWindow *)gesture.view).rootViewController);
+  dispatch_block_t giveBack = ^{
+    // Au tour suivant : la page est posée. Une fenêtre s'est ouverte par-dessus : l'appui ne valait pas pour elle.
+    dispatch_async(dispatch_get_main_queue(), ^{
+      UIViewController *page = stack.topViewController;
+      if (page.presentedViewController) {
+        return;
+      }
+      TVMenuPressInterceptor *scope = TVMenuTaker(page.view);
+      if (scope) {
+        scope.onMenuPress(@{});
+      }
+    });
+  };
+  id<UIViewControllerTransitionCoordinator> passage = stack.transitionCoordinator;
+  if (!passage || ![passage animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        giveBack();
+      }]) {
+    giveBack();
   }
 }
 
