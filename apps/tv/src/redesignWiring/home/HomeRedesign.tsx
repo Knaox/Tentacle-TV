@@ -18,6 +18,7 @@ import { useHomeLifecycle } from "../../hooks/useHomeLifecycle";
 import type { RootStackParamList } from "../../navigation/types";
 import { useRecoFilter } from "../reco/useRecoFilter";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
+import { useSectionHead } from "../../platform/tvos/focus/sectionEntry";
 import { usePerfReady } from "../../platform/perf";
 import { RedesignScreen } from "../screen/RedesignScreen";
 import type { AbsentTitle } from "../vigie/absentTitle";
@@ -30,6 +31,9 @@ import { useArrivalQuiet } from "./useArrivalQuiet";
 import { useReportScreenToBootIntro } from "@tentacle-tv/brand-intro-native";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Home">;
+
+/** La clé de la pastille du filtre de plateformes (`HomeView`). */
+const HOME_FILTER_KEY = "filter:remove";
 
 /**
  * L'accueil refondu (Apple TV) : `HomeView`, alimentée par les mêmes données
@@ -106,6 +110,9 @@ export function HomeRedesign({ navigation, route }: Props) {
   // Ses rangées reviennent au début : hors de l'écran, au changement de page, et par Retour.
   const screen = useRedesignScreen({ railKey: "Home", entryKey, focus, rewindRows: true });
   const { ambient, onFocusCard } = useAmbientPalette(focus);
+  // La pastille du filtre, TÊTE de sa rangée comme dans « Pour vous » : BAS y mène à la première
+  // carte, HAUT depuis elle à la pastille, où que la longueur du titre la pose.
+  useSectionHead(focus, filter && filterRowKey ? `section:${filterRowKey}` : null, filter ? HOME_FILTER_KEY : null);
 
   const retry = useCallback(() => {
     void featuredQuery.refetch();
