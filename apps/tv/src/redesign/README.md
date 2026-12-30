@@ -95,7 +95,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `brand/PlayGradient` · `BrandGradient` · `BrandPill` | Le dégradé de la lecture (suit la peau) · celui qui mesure (fixe) · la matière de la pilule de lecture |
 | `brand/BrandMark` | La mascotte des ILLUSTRATIONS, toujours en couleurs (`brand/logo-color.svg`), `crying` pour une panne — jamais un logo d'interface |
 | `screens/shared/StatusPanel` | Chargement, erreur, vide d'un écran entier (sur `StatePage`) |
-| `screens/overlays/OpeningView` | L'ouverture de l'app (Apple TV) : la mascotte arrive, le nom paraît, tout s'efface sur la première page |
+| `screens/overlays/OpeningView` | L'ouverture de l'app : la mascotte arrive, le nom paraît, tout s'efface sur la première page |
 | `screens/overlays/NoteCard` · `BlockingPage` | L'avis en haut à droite, sans focus · la page qui couvre tout tant que la panne dure |
 | `icons/Icon` | Les pictogrammes Phosphor (`filled` : l'état posé), sous les noms de l'app ; en ajouter un : `scripts/generate-icons.mjs` |
 

@@ -6,15 +6,17 @@
 > DANS l'accueil. Conception : page `/survey/` du site (dépôt « Tentacle Web »,
 > `design-system/tentacle-tv-site/pages/survey.md`) ; ici, son portage.
 
-## Apple TV : l'ouverture de « Mue TV » (30/12/2026)
+## La TV : l'ouverture de « Mue TV » (30/12/2026)
 
-Sur l'Apple TV, le film décrit plus bas est ÉTEINT ; son code reste en place, une seule constante le rallume
-(`apps/tv/src/redesignWiring/boot/bootFilm.ios.ts`). Raison : la 1.30.0 faisait tomber le serveur de rendu d'une vraie
-Apple TV 4K pendant la plongée, et le simulateur ne montre pas la panne. Android TV et le mobile gardent le film.
+Sur Apple TV et Android TV, le film décrit plus bas est ÉTEINT ; son code reste en place, une seule constante le rallume
+(`apps/tv/src/redesignWiring/boot/bootFilm.ts`). Raison : la 1.30.0 faisait tomber le serveur de rendu d'une vraie Apple
+TV 4K pendant la plongée. Mesuré au simulateur 4K, pic du rendu à l'arrivée : 686 à 787 Mo avec le film, 345 à 377 sans
+ouverture ; le simulateur ne montre pas la panne elle-même. Le mobile garde le film.
 
 - **Ce qu'on voit** (artefact, page 01) : la mascotte arrive en 0,9 s (échelle 0,86 → 1, opacité), « Tentacle TV » paraît
   dessous de 0,5 à 1 s, puis tout s'efface en 0,32 s sur la première page. Le fond part de l'encre de l'écran de
-  lancement et rejoint celui des pages.
+  lancement et rejoint celui des pages. Android TV, où rien ne se déplace (`RENDER.travel`) : la mascotte paraît en
+  fondu, à sa taille.
 - **La page est dessous**, à sa taille, ni rognée, ni agrandie, ni fondue : c'est l'ouverture qui s'efface
   (`OpeningHost`, `OpeningView`). Trois dessins, faits une fois ; aucune surface hors écran.
 - **La page est immobile** tant qu'elle est couverte (`redesign/motion/stillness`) : ni fondu d'arrivée, ni dérive de
@@ -23,9 +25,11 @@ Apple TV 4K pendant la plongée, et le simulateur ne montre pas la panne. Androi
   (`bootIntroOutcome`, 8 s d'attente au plus). Un indicateur paraît sous le nom au bout de 2,6 s d'attente.
 - **Le son** : le même fichier, le même réglage. Le « dum » tombe à l'image où la page commence à paraître, là où
   l'écran du poulpe s'allumait. Page prête tôt : il est demandé d'avance et ne retarde rien. Page prête après : elle
-  paraît avec lui, 0,48 s plus tard. Pas encore préparé : silence, sans attendre.
-- **L'écran de lancement se retire sans fondu** (`AppDelegate.mm`, `loadingViewFadeDuration`) : React Native le gardait
-  0,25 s puis le fondait en 0,25 s, par-dessus l'arrivée de la mascotte.
+  paraît avec lui, 0,48 s plus tard sur Apple TV. Sur Android TV, la sortie écrit en avance (`outputLeadMs`) : le son se
+  demande d'autant plus tôt (`bootSoundLeads`, la règle du film), et la page paraît 0,76 s plus tard sur la Shield,
+  1 s au plus. Pas encore préparé : silence, sans attendre.
+- **L'écran de lancement d'Apple TV se retire sans fondu** (`AppDelegate.mm`, `loadingViewFadeDuration`) : React Native
+  le gardait 0,25 s puis le fondait en 0,25 s, par-dessus l'arrivée de la mascotte.
 
 ## Quand elle se joue
 
