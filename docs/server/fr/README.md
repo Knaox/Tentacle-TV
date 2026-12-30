@@ -6,11 +6,16 @@
 > de l'assistant d'installation y a sa page (le « Besoin d'aide ? » de l'assistant l'ouvre). Les pages
 > ci-dessous servent de référence aux mainteneurs et aux installations avancées.
 
+> **Vous faut-il ce serveur ?** Pas sur téléphone, tablette ou ordinateur : l'app Tentacle s'y connecte directement à
+> votre serveur Jellyfin. Il le faut pour l'app web, pour Apple TV et Android TV (la connexion directe y arrive
+> bientôt), et pour ce que Jellyfin ne fait pas seul : [without-server.md](without-server.md).
+
 Tentacle est un serveur qu'on héberge soi-même, à côté de Jellyfin (ou avec lui). Deux piles Docker Compose
 couvrent tous les cas ; un assistant guidé fait le reste dans le navigateur.
 
 | Je veux… | Lire |
 |---|---|
+| me servir de Tentacle **sans** ce serveur, ou savoir ce qu'il ajoute | [without-server.md](without-server.md) |
 | installer Tentacle (et Jellyfin, si je n'en ai pas encore) | [install.md](install.md) |
 | faire tourner Tentacle sur un PC Windows sans Docker (app du Microsoft Store) | [windows.md](windows.md) |
 | qui peut ouvrir l'assistant d'installation, et pourquoi (modèle de menace) | [setup-security.md](setup-security.md) |
