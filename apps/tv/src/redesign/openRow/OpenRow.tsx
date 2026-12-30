@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
-import { OPEN_ROW, ROW_STAGING, openRowHead, openRowMounted, rowHeadCards, trailerPreviewWarmWindow, type OpenCardMetrics } from "@tentacle-tv/tv-core";
+import { ROW_STAGING, openRowHead, openRowMounted, rowHeadCards, trailerPreviewWarmWindow, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import { cardIndexOf } from "../cards/cardFocusKeys";
 import type { CardModel } from "../cards/cardTypes";
 import { useCardPreviewWarm } from "../cards/trailerPreviewPort";
@@ -9,18 +9,18 @@ import { useForcedFocusKey } from "../focus/focusPreview";
 import { useRowFocus } from "../motion/useRowRecede";
 import { mountProfile } from "../render/mountProfile";
 import { CullingTrack } from "../rows/CullingTrack";
+import { RowHeader } from "../rows/RowHeader";
 import { useRowRewindPort } from "../rows/rowRewindPort";
 import { useStagedRow } from "../rows/rowStage";
-import { colors, fonts, text } from "../theme/tokens";
+import { useSkin } from "../skin/SkinProvider";
 import { OpenCard, type OpenRowPlace } from "./OpenCard";
-import { OpenDetails } from "./OpenDetails";
 
 /**
  * Une rangée à cartes qui S'OUVRENT (tv-core `cards/openCard.ts`) — l'Accueil,
  * « Pour vous », les listes et les bibliothèques : son titre (et son nombre de
  * titres, pour une rangée de bibliothèque), ses affiches, et la carte
  * focalisée ouverte en 16:9 au bord gauche (la section : `rowRevealStart`),
- * ses détails dessous. La hauteur de la rangée est FIXE (`metrics.rowHeight`) :
+ * ses détails DANS la carte. La hauteur de la rangée est FIXE (`metrics.rowHeight`) :
  * un pas du focus ne remet rien en page.
  *
  * La piste garde de quoi poser sa DERNIÈRE carte au bord gauche (la marge de
@@ -40,7 +40,7 @@ export interface OpenRowProps {
   inset: number;
   accessory?: React.ReactNode;
   stageRank?: number;
-  /** Ce que fait OK sur ses titres de la bibliothèque (défaut : « OK : ouvrir la fiche »). */
+  /** Ce que fait OK sur ses titres, quand ce n'est pas ouvrir la fiche (« OK : lire »). */
   okHint?: string;
   /** Ses titres ne sont pas encore là : des affiches fantômes, à la même hauteur (rien ne bouge à leur arrivée). */
   pending?: boolean;
@@ -102,17 +102,11 @@ export const OpenRow = memo(function OpenRow({
     },
     [onItemFocusChange, anchor, openHead, demand, warm, onFocusCard],
   );
-  const ids = useMemo(() => new Set(cards.map((card) => card.id)), [cards]);
-
   if (pending) return <PendingRow title={title} metrics={metrics} inset={inset} />;
   if (cards.length === 0 || shown === 0) return null;
   return (
     <View style={{ height: metrics.rowHeight }}>
-      <View style={[styles.header, { paddingLeft: inset }]}>
-        <Text style={text.rowTitle} numberOfLines={1}>{title}</Text>
-        {count !== undefined ? <Text style={styles.count}>{count}</Text> : null}
-        {accessory}
-      </View>
+      <RowHeader title={title} note={count} inset={inset} accessory={accessory} />
       <ScrollView
         ref={track}
         horizontal
@@ -122,25 +116,23 @@ export const OpenRow = memo(function OpenRow({
       >
         <CullingTrack gap={metrics.gap}>
           {cards.slice(0, Math.min(shown, Math.max(mounted, Math.min(openHead, cards.length)))).map((card, index) => (
-            <RowCard key={card.id} card={card} index={index} focused={focused} anchor={anchor} rowKey={rowKey} metrics={metrics} onPressCard={onPressCard} onLongPressCard={onLongPressCard} onItemFocus={onItemFocus} />
+            <RowCard key={card.id} card={card} index={index} focused={focused} anchor={anchor} rowKey={rowKey} metrics={metrics} okHint={okHint} onPressCard={onPressCard} onLongPressCard={onLongPressCard} onItemFocus={onItemFocus} />
           ))}
         </CullingTrack>
       </ScrollView>
-      <OpenDetails ids={ids} rowFocus={focused} top={metrics.detailsTop} left={inset} width={metrics.openWidth} okHint={okHint} />
     </View>
   );
 });
 
 /** Une rangée en attente : son titre et des affiches fantômes, immobiles (rien ne s'anime au repos). */
 function PendingRow({ title, metrics, inset }: { title: string; metrics: OpenCardMetrics; inset: number }) {
+  const { fill } = useSkin();
   return (
     <View style={{ height: metrics.rowHeight }}>
-      <View style={[styles.header, { paddingLeft: inset }]}>
-        <Text style={text.rowTitle} numberOfLines={1}>{title}</Text>
-      </View>
+      <RowHeader title={title} inset={inset} />
       <View style={[styles.pending, { paddingLeft: inset, gap: metrics.gap }]}>
         {Array.from({ length: PENDING_CARDS }, (_, i) => (
-          <View key={i} style={[styles.ghost, { width: metrics.posterWidth, height: metrics.height, borderRadius: metrics.posterRadius }]} />
+          <View key={i} style={{ width: metrics.posterWidth, height: metrics.height, borderRadius: metrics.posterRadius, backgroundColor: fill }} />
         ))}
       </View>
     </View>
@@ -148,13 +140,14 @@ function PendingRow({ title, metrics, inset }: { title: string; metrics: OpenCar
 }
 
 /** Une carte de la rangée, ses gestionnaires liés à SA carte une fois pour toutes. */
-const RowCard = memo(function RowCard({ card, index, focused, anchor, rowKey, metrics, onPressCard, onLongPressCard, onItemFocus }: {
+const RowCard = memo(function RowCard({ card, index, focused, anchor, rowKey, metrics, okHint, onPressCard, onLongPressCard, onItemFocus }: {
   card: CardModel;
   index: number;
   focused: OpenRowPlace["focused"];
   anchor: OpenRowPlace["anchor"];
   rowKey: string;
   metrics: OpenCardMetrics;
+  okHint?: string;
   onPressCard?: (card: CardModel) => void;
   onLongPressCard?: (card: CardModel) => void;
   onItemFocus: (index: number, focused: boolean, card: CardModel) => void;
@@ -163,14 +156,11 @@ const RowCard = memo(function RowCard({ card, index, focused, anchor, rowKey, me
   const onPress = useMemo(() => (onPressCard ? () => onPressCard(card) : undefined), [onPressCard, card]);
   const onLongPress = useMemo(() => (onLongPressCard ? () => onLongPressCard(card) : undefined), [onLongPressCard, card]);
   const onFocusChange = useCallback((isFocused: boolean) => onItemFocus(index, isFocused, card), [onItemFocus, index, card]);
-  return <OpenCard card={card} place={place} metrics={metrics} focusKey={`${rowKey}:${index}`} onPress={onPress} onLongPress={onLongPress} onFocusChange={onFocusChange} />;
+  return <OpenCard card={card} place={place} metrics={metrics} focusKey={`${rowKey}:${index}`} okHint={okHint} onPress={onPress} onLongPress={onLongPress} onFocusChange={onFocusChange} />;
 });
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "baseline", gap: 14, height: OPEN_ROW.titleHeight - 22, marginBottom: 22 },
-  count: { ...fonts.medium, fontSize: 26, color: colors.textTertiary },
-  // Le débord laisse la place à la face ouverte, à son ombre et à la légende.
+  // Le débord laisse la place à la carte ouverte et à son cadre.
   track: { overflow: "visible", flexGrow: 0 },
   pending: { flexDirection: "row", overflow: "hidden" },
-  ghost: { backgroundColor: colors.surface1 },
 });

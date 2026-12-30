@@ -23,10 +23,10 @@ export interface CardModel {
   landscapeUri?: string;
   /** Affiche 2:3 (Primary). */
   posterUri?: string;
-  /** Logo du titre, posé sur l'image 16:9 — à ne fournir que quand cette
-   *  image n'en porte pas déjà un (un Backdrop, pas un Thumb). */
+  /** Logo du titre, quand l'image 16:9 n'en porte pas déjà un (un Backdrop,
+   *  pas un Thumb) : la zone d'aperçu le montre, jamais la carte. */
   logoUri?: string;
-  /** Note globale, note perso, pastille Ma liste · favori · vu. */
+  /** Note globale, note perso, Ma liste, favori, vu. */
   markers: CardMarkers;
   /** 0 à 1 ; absent quand il n'y a rien à reprendre (ou titre vu). */
   progress?: number;
@@ -34,9 +34,13 @@ export interface CardModel {
   badge?: string;
   /** La phrase dite sous la carte quand elle a le focus — la raison d'une
    *  recommandation (« Parce que vous avez aimé … »). Rendue sous la légende
-   *  d'une affiche (`MediaCard`, `CardFocusNote`). */
+   *  d'une carte (`CardFocusNote`), ou dans la carte ouverte. */
   focusNote?: string;
-  /** La lumière de l'œuvre, pour le fond quand la carte a le focus. */
+  /** Ce qu'il reste à voir (« 18 min restantes »), quand une lecture est en cours :
+   *  la carte ouverte le dit à son pied. */
+  remaining?: string;
+  /** La lumière de l'œuvre : le fond de la page quand la carte a le focus, et
+   *  la couleur de la carte ouverte (`skinOfPalette`). */
   palette?: ArtworkPalette;
   /** Un titre ABSENT de la bibliothèque : son affiche (TMDB) grisée, et son
    *  badge. Ni marqueurs ni progression : rien de lui n'est dans Jellyfin. */

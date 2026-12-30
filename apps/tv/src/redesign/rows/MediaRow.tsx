@@ -1,29 +1,25 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import type { SharedValue } from "react-native-reanimated";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { ROW_STAGING, belowZoneFrameCap, rowHeadCards, trailerPreviewWarmWindow } from "@tentacle-tv/tv-core";
-import { cardIndexOf } from "../cards/cardFocusKeys";
 import { CARD_FOCUS_SCALE } from "../cards/cardFocus";
 import { CARD_HOLD_FOOTER_HEIGHT } from "../cards/CardFocusFooter";
 import { MEDIA_CARD_CAPTION_HEIGHT, MEDIA_CARD_SUBTITLE_LINE, MediaCard } from "../cards/MediaCard";
 import type { CardModel } from "../cards/cardTypes";
 import { useCardPreviewWarm } from "../cards/trailerPreviewPort";
-import { useForcedFocusKey } from "../focus/focusPreview";
 import { mountProfile } from "../render/mountProfile";
-import { useRowFocus } from "../motion/useRowRecede";
-import { text } from "../theme/tokens";
 import { useCardMetrics } from "../cards/cardSizeMode";
 import { useInPreviewZone } from "./BelowZonePage";
-import { CullingTrack, NATIVE_RECEDE } from "./CullingTrack";
+import { CullingTrack } from "./CullingTrack";
+import { ROW_HEADER_HEIGHT, RowHeader } from "./RowHeader";
 import { useRowRewindPort } from "./rowRewindPort";
 import { useStagedRow } from "./rowStage";
 
 /**
- * Une rangée : son titre (36 pt), puis ses cartes à l'horizontale, peu
- * nombreuses et grandes. Quand une carte a le focus, ses voisines reculent
- * un peu — par une valeur partagée que chaque carte lit sur le fil
- * d'interface (`useRowFocus`) : un pas du focus ne redessine pas la rangée.
+ * Une rangée de cartes qui ne s'ouvrent pas : son en-tête (`RowHeader`), puis
+ * ses vignettes ou ses affiches à l'horizontale, à 24 l'une de l'autre. Le
+ * focus se dit par le cadre blanc de la carte ; ses voisines ne bougent pas :
+ * un pas du focus ne redessine que les deux cartes qu'il quitte et atteint.
  * La clé de focus d'une carte est `${rowKey}:${index}`.
  *
  * Sur une page qui le demande (l'accueil, « Pour vous » : `rowRewindPort`),
@@ -45,18 +41,12 @@ import { useStagedRow } from "./rowStage";
  * réduite, une vignette jamais.
  */
 
-/** Le vide sous les cartes d'une rangée (sa marge et le bas de sa piste) : rien ne s'y voit au repos. */
-export const MEDIA_ROW_TRAILING = TV_STAGE.row.spacing;
-
-/** Sous le titre de la rangée, et au-dessus des cartes dans la piste. */
-const HEADER_GAP = TV_STAGE.row.titleGap - 8;
-const TRACK_TOP = 12;
-/** La ligne du titre : le titre, ou la pastille d'un accessoire (52, `Chip` md) si elle est plus haute. */
-const HEADER_HEIGHT = Math.max(text.rowTitle.lineHeight, 52);
+/** Sous les cartes, avant la rangée suivante : 58 en tout, où tient « Maintenir OK ». */
+const ROW_GAP = 58;
 
 /** La plus haute image d'une rangée de page à zone, pour des légendes de `lines` lignes. */
 function frameCapOf(lines: number): number {
-  const chrome = HEADER_HEIGHT + HEADER_GAP + TRACK_TOP + MEDIA_CARD_CAPTION_HEIGHT + (lines - 1) * MEDIA_CARD_SUBTITLE_LINE + CARD_HOLD_FOOTER_HEIGHT;
+  const chrome = ROW_HEADER_HEIGHT + MEDIA_CARD_CAPTION_HEIGHT + (lines - 1) * MEDIA_CARD_SUBTITLE_LINE + CARD_HOLD_FOOTER_HEIGHT;
   return belowZoneFrameCap(chrome, CARD_FOCUS_SCALE);
 }
 
@@ -66,6 +56,8 @@ const RATIO = { landscape: 9 / 16, poster: 3 / 2 } as const;
 export interface MediaRowProps {
   rowKey: string;
   title: string;
+  /** À côté du titre : combien de titres, ou un mot (« À demander »). */
+  note?: string | number;
   cards: CardModel[];
   variant: "landscape" | "poster";
   cardWidth?: number;
@@ -86,6 +78,7 @@ export interface MediaRowProps {
 export const MediaRow = memo(function MediaRow({
   rowKey,
   title,
+  note,
   cards,
   variant,
   cardWidth,
@@ -97,7 +90,6 @@ export const MediaRow = memo(function MediaRow({
   onLongPressCard,
   onFocusCard,
 }: MediaRowProps) {
-  const forced = useForcedFocusKey();
   const track = useRef<ScrollView>(null);
   // La largeur des cartes de la variante : celle de `MediaCard`, à la taille réglée — plafonnée
   // dans une page à zone, pour que la rangée focalisée y tienne entière (`frameCapOf`).
@@ -132,13 +124,8 @@ export const MediaRow = memo(function MediaRow({
   const warm = inZone ? portWarm : null;
   const latestCards = useRef(cards);
   latestCards.current = cards;
-  const { row, onItemFocusChange } = useRowFocus(forced !== null, forced !== null ? cardIndexOf(forced, rowKey) : null);
-  // La piste joue le recul (Android TV) — sauf au banc, dont le focus figé passe par la valeur partagée.
-  const nativeRecede = NATIVE_RECEDE && forced === null;
-
   const onItemFocus = useCallback(
     (index: number, focused: boolean, card: CardModel) => {
-      onItemFocusChange(index, focused);
       if (focused) focusedIndex.current = index;
       else if (focusedIndex.current === index) focusedIndex.current = null;
       if (!focused) return;
@@ -153,7 +140,7 @@ export const MediaRow = memo(function MediaRow({
       }
       onFocusCard?.(card);
     },
-    [onFocusCard, onItemFocusChange, demand, warm],
+    [onFocusCard, demand, warm],
   );
 
   // Rien tant que l'échelonnement ne lui a rien libéré : jamais une piste
@@ -161,10 +148,7 @@ export const MediaRow = memo(function MediaRow({
   if (cards.length === 0 || shown === 0) return null;
   return (
     <View style={styles.row}>
-      <View style={[styles.header, { paddingLeft: inset }]}>
-        <Text style={text.rowTitle} numberOfLines={1}>{title}</Text>
-        {accessory}
-      </View>
+      <RowHeader title={title} note={note} inset={inset} accessory={accessory} />
       <ScrollView
         ref={track}
         horizontal
@@ -172,16 +156,14 @@ export const MediaRow = memo(function MediaRow({
         style={styles.track}
         contentContainerStyle={[styles.content, { paddingLeft: inset, paddingRight: TV_STAGE.safe.x }]}
       >
-        <CullingTrack gap={TV_STAGE.row.gap} recede={nativeRecede}>
+        <CullingTrack gap={TV_STAGE.row.gap}>
           {cards.slice(0, shown).map((card, index) => (
             <RowCard
               key={recycleCards ? index : card.id}
               card={card}
               index={index}
-              row={row}
               rowKey={rowKey}
               variant={variant}
-              nativeRecede={nativeRecede}
               width={width}
               onPressCard={onPressCard}
               onLongPressCard={onLongPressCard}
@@ -198,10 +180,8 @@ export const MediaRow = memo(function MediaRow({
 const RowCard = memo(function RowCard({
   card,
   index,
-  row,
   rowKey,
   variant,
-  nativeRecede,
   width,
   onPressCard,
   onLongPressCard,
@@ -209,29 +189,24 @@ const RowCard = memo(function RowCard({
 }: {
   card: CardModel;
   index: number;
-  row: SharedValue<number>;
   rowKey: string;
   variant: MediaRowProps["variant"];
-  /** Sa piste joue le recul (`CullingTrack`). */
-  nativeRecede: boolean;
   width?: number;
   onPressCard?: (card: CardModel) => void;
   onLongPressCard?: (card: CardModel) => void;
   onItemFocus: (index: number, focused: boolean, card: CardModel) => void;
 }) {
-  const place = useMemo(() => ({ row, index, native: nativeRecede }), [row, index, nativeRecede]);
   const onPress = useMemo(() => (onPressCard ? () => onPressCard(card) : undefined), [onPressCard, card]);
   const onLongPress = useMemo(() => (onLongPressCard ? () => onLongPressCard(card) : undefined), [onLongPressCard, card]);
   const onFocusChange = useCallback((focused: boolean) => onItemFocus(index, focused, card), [onItemFocus, index, card]);
   return (
-    <MediaCard card={card} focusKey={`${rowKey}:${index}`} place={place} onPress={onPress} onLongPress={onLongPress} onFocusChange={onFocusChange} variant={variant} width={width} previewable />
+    <MediaCard card={card} focusKey={`${rowKey}:${index}`} onPress={onPress} onLongPress={onLongPress} onFocusChange={onFocusChange} variant={variant} width={width} previewable />
   );
 });
 
 const styles = StyleSheet.create({
-  row: { marginBottom: TV_STAGE.row.spacing - 24 },
-  header: { flexDirection: "row", alignItems: "center", gap: 18, marginBottom: HEADER_GAP },
-  // Le débord laisse la place à l'agrandissement et à l'ombre des cartes.
+  row: { marginBottom: ROW_GAP },
+  // Le débord laisse la place au cadre blanc des cartes, et à ce qui se lit sous leur légende.
   track: { overflow: "visible" },
-  content: { gap: TV_STAGE.row.gap, paddingTop: TRACK_TOP, paddingBottom: 24 },
+  content: { gap: TV_STAGE.row.gap },
 });
