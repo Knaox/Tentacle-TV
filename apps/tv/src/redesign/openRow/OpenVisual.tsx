@@ -37,13 +37,14 @@ const FLAP_FROM = 0.25;
 /** Le voile sous le titre, pendant la vidéo : sa hauteur et son noir (`.trl span`). */
 const WATCH = { height: 158, colors: ["rgba(10, 10, 12, 0)", "rgba(10, 10, 12, 0.88)"] };
 
-export const OpenVisual = memo(function OpenVisual({ card, metrics, open, watch, focused, okHint }: {
+export const OpenVisual = memo(function OpenVisual({ card, metrics, open, watch, focused, okHint, hold }: {
   card: CardModel;
   metrics: OpenCardMetrics;
   open: SharedValue<number>;
   watch: SharedValue<number>;
   focused: boolean;
   okHint?: string;
+  hold: boolean;
 }) {
   const { openWidth: width, height, posterWidth, openRadius: radius } = metrics;
   const delta = width - posterWidth;
@@ -66,7 +67,7 @@ export const OpenVisual = memo(function OpenVisual({ card, metrics, open, watch,
                 <OpenPoster card={card} width={posterWidth} height={height} focused={focused} />
               </View>
               <Animated.View style={[styles.flap, { left: posterWidth }, flap]}>
-                <OpenFlap card={card} width={delta} height={height} focused={focused} okHint={okHint} />
+                <OpenFlap card={card} width={delta} height={height} focused={focused} okHint={okHint} hold={hold} />
               </Animated.View>
               {focused ? <FocusSheen width={width} height={height} /> : null}
             </Animated.View>
