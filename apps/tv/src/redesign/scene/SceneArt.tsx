@@ -16,8 +16,8 @@ import { useSkinColors } from "../skin/SkinProvider";
  * `uri` : l'image du titre (16:9) ; sans elle, `posterUri` : son affiche calée
  * à droite, fondue dans la page. L'image neuve n'entre qu'une fois chargée,
  * par-dessus l'ancienne (`ZoneBackdrop`) ; à l'arrivée sur la page, elle se
- * pose, ou s'envole de la carte d'où l'on vient (`motion/ArrivalPage`). À placer en absolu, en premier enfant de la page : elle ne prend ni
- * place ni focus.
+ * pose, ou s'envole de la carte d'où l'on vient (`motion/ArrivalPage`). À placer
+ * en absolu, en premier enfant de la page : elle ne prend ni place ni focus.
  */
 export interface SceneArtProps {
   uri?: string | null;
@@ -45,6 +45,11 @@ const Veil = memo(function Veil({ color, stops, width, height }: { color: string
   );
 });
 
+/** Le voile d'une image de fond bord à bord, seul : à donner à `ArrivalPage` (`veil`), pour qu'il vole avec elle. */
+export const SceneVeil = memo(function SceneVeil({ skin, height = STAGE_SIZE.height }: { skin: Skin; height?: number }) {
+  return <Veil color={useSkinColors(skin).bg} stops={WIDE} width={STAGE_SIZE.width} height={height} />;
+});
+
 export const SceneArt = memo(function SceneArt({ uri, posterUri, skin, height = STAGE_SIZE.height }: SceneArtProps) {
   const color = useSkinColors(skin).bg;
   const veils = useLayerPool(color, color, 3);
@@ -61,7 +66,7 @@ export const SceneArt = memo(function SceneArt({ uri, posterUri, skin, height = 
         {uri ? <ZoneBackdrop uri={uri} onShown={onShown} /> : null}
         {tall ? <Image key={posterUri} source={{ uri: posterUri as string }} style={[StyleSheet.absoluteFill, styles.poster]} resizeMode="cover" onLoad={onShown} /> : null}
       </ArrivalArt>
-      <Animated.View style={[StyleSheet.absoluteFill, veiled]}>
+      <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, veiled]}>
         {veils.map((layer) => (
           <PoolLayerView key={layer.slot} present={layer.present} motion="hero">
             <Veil color={layer.item} stops={tall ? TALL : WIDE} width={width} height={height} />
