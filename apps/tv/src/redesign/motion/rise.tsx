@@ -6,6 +6,7 @@ import { RENDER } from "../render/renderProfile";
 import { useCalm } from "./calm";
 import { MOTION_ENABLED } from "./motion";
 import { springAt, springMs } from "./spring";
+import { useStill } from "./stillness";
 import { SWAP_FLOOR } from "./useSwap";
 
 /**
@@ -48,9 +49,11 @@ const SETTLE_MS = springMs(TV_MOTION.spring.page);
 
 export function RiseGroup({ delayMs = 60, dy = 34, dx = 0, stepMs = 42, trigger, children }: RiseOptions & { trigger?: string | number; children: ReactNode }) {
   const still = useCalm() || !MOTION_ENABLED || !RENDER.travel;
+  // Sous l'ouverture, la page est là, posée : son arrivée est déjà jouée ; la suite (`trigger`) se verra.
+  const covered = useStill();
   const end = delayMs + LAST * stepMs + SETTLE_MS;
-  const clock = useSharedValue(still ? end : 0);
-  const played = useRef<string | number | undefined | null>(null);
+  const clock = useSharedValue(still || covered ? end : 0);
+  const played = useRef<string | number | null>(covered ? trigger ?? "" : null);
   useLayoutEffect(() => {
     if (still || played.current === (trigger ?? "")) return;
     played.current = trigger ?? "";

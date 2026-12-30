@@ -6,7 +6,7 @@ import { useCoversPage } from "../motion/pageDepth";
 import { Rise, RiseGroup } from "../motion/rise";
 import { useEntrance } from "../motion/useMotion";
 import { RENDER } from "../render/renderProfile";
-import { OVERLAY_VEIL, type Skin } from "../skin/skin";
+import { BRAND_SKIN, OVERLAY_VEIL, type Skin } from "../skin/skin";
 import { SkinProvider, useSkin } from "../skin/SkinProvider";
 import { fonts, text } from "../theme/tokens";
 
@@ -18,7 +18,8 @@ import { fonts, text } from "../theme/tokens";
  * Il DESSINE seulement : la `Modal`, le focus piégé, le Retour et la sortie
  * restent à qui le monte (`motion/FadingModal`, le lecteur). `children` occupe
  * la hauteur restante : à lui de défiler (`ScrollView`) s'il déborde. `skin` :
- * la peau du titre concerné ; sans elle, celle de la page.
+ * la peau du titre concerné, ou le graphite du lecteur ; sans elle, celle du thème,
+ * comme la barre.
  *
  * Il glisse depuis la droite à son montage, sur le ressort des panneaux ; son
  * contenu le suit d'un pas, l'en-tête d'abord, et la page recule derrière
@@ -43,7 +44,7 @@ export const SIDE_PANEL_INNER = SIDE_PANEL.width - 2 * SIDE_PANEL.padX;
 const SLIDE = RENDER.travel ? 560 : SIDE_PANEL.width + SIDE_PANEL.inset;
 
 export const SidePanel = memo(function SidePanel({ skin, ...props }: SidePanelProps) {
-  return skin ? <SkinProvider skin={skin}><Panel {...props} /></SkinProvider> : <Panel {...props} />;
+  return <SkinProvider skin={skin ?? BRAND_SKIN}><Panel {...props} /></SkinProvider>;
 });
 
 function Panel({ title, note, header, children }: Omit<SidePanelProps, "skin">) {

@@ -8,7 +8,7 @@ import { ProfileAvatar } from "../screens/profiles/ProfileAvatar";
 import { useSkin } from "../skin/SkinProvider";
 import { FocusFill, navInk, navInkSoft, type NavInk } from "./NavFace";
 import { useNavFrame } from "./navFrame";
-import { ACCOUNT_HEIGHT, ICON, ITEM_WIDTH, LABEL_TAIL, PORTRAIT } from "./navGeometry";
+import { ACCOUNT_HEIGHT, EXPANDED_ITEM_WIDTH, ICON, ITEM_WIDTH, LABEL_TAIL, PORTRAIT } from "./navGeometry";
 import type { NavAccount } from "./NavRail";
 import { NavLabel } from "./NavLabel";
 import { navText } from "./navText";
@@ -102,7 +102,7 @@ function Gear({ ink }: { ink: NavInk }) {
 }
 
 const styles = StyleSheet.create({
-  texts: { left: TEXT_LEFT, right: LABEL_TAIL },
+  texts: { left: TEXT_LEFT, width: EXPANDED_ITEM_WIDTH - TEXT_LEFT - LABEL_TAIL },
   lines: { flex: 1, marginTop: 3 },
   portrait: { position: "absolute", left: PORTRAIT_PAD, top: (ACCOUNT_HEIGHT - PORTRAIT) / 2, width: PORTRAIT, height: PORTRAIT },
   // L'anneau de l'artefact : 4 points, à 3 points du portrait.

@@ -29,7 +29,7 @@ interface State {
   incoming: Layer | null;
 }
 
-export const ZoneBackdrop = memo(function ZoneBackdrop({ uri }: { uri: string | null }) {
+export const ZoneBackdrop = memo(function ZoneBackdrop({ uri, onShown }: { uri: string | null; /** Une image est à l'écran, son fondu fini. */ onShown?: () => void }) {
   const reduced = useReducedMotion();
   const [state, setState] = useState<State>({ uris: [null, null], front: 0, incoming: null });
   const live = useRef(state);
@@ -40,6 +40,8 @@ export const ZoneBackdrop = memo(function ZoneBackdrop({ uri }: { uri: string | 
   const latest = useRef(uri);
   latest.current = uri;
   const busy = useRef(false);
+  const shownRef = useRef(onShown);
+  shownRef.current = onShown;
   // Les images suivantes demandées (`nextFrame`) : annulées au démontage (une page couverte).
   const frames = useRef(new Set<number>());
   const alive = useRef(true);
@@ -78,6 +80,7 @@ export const ZoneBackdrop = memo(function ZoneBackdrop({ uri }: { uri: string | 
     (layer: Layer) => {
       busy.current = false;
       setState((s) => ({ ...s, front: layer, incoming: null }));
+      shownRef.current?.();
       // Le dernier fond demandé pendant le fondu passe à son tour.
       nextFrame(begin);
     },
