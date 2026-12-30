@@ -47,6 +47,9 @@ export default {
   pairTV: "Jumeler la TV",
   tvPairedSuccess: "TV jumelée avec succès !",
   pairAnotherTv: "Jumeler une autre TV",
+  // Le code est arrivé par le QR code de la TV : il est rempli, et attend un appui.
+  authorizeTv: "Autoriser",
+  scannedTvNote: "Code lu sur l'écran de la TV. N'autorisez que celle que vous avez sous les yeux : elle s'ouvrira sur votre compte.",
   codeCharacter: "Caractère {{index}} du code",
   relayError: "Impossible de joindre le service de jumelage. Réessayez plus tard.",
 
@@ -60,6 +63,8 @@ export default {
 
   // Bandeau « jumelage expiré » (token Jellyfin de l'appareil mort côté serveur)
   pairingExpiredBanner: "Jumelage expiré — reconfirmez le jumelage depuis votre profil pour réactiver la sauvegarde de progression.",
+  tvPairingExpiredTitle: "Jumelage expiré",
+  tvPairingExpiredText: "Reconfirmez-le depuis votre profil, sur votre téléphone, pour garder votre progression.",
 
   // Jumelage indisponible : aucune adresse du serveur qu'une TV puisse joindre
   // (rien d'annoncé, et ce client parle au serveur par `localhost`).

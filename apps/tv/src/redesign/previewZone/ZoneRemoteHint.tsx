@@ -25,7 +25,7 @@ export const ZoneRemoteHint = memo(function ZoneRemoteHint({ paused, muted }: { 
   return (
     <View>
       <View style={styles.line}>
-        <Icon name={paused ? "play" : "pause"} size={20} color={colors.textSecondary} strokeWidth={1.8} />
+        <Icon name={paused ? "play" : "pause"} size={22} color={colors.text} />
         <Text style={styles.text} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t(hints[press])}</Text>
       </View>
       <Text style={[styles.text, styles.hold]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t(hints[hold])}</Text>
@@ -36,7 +36,7 @@ export const ZoneRemoteHint = memo(function ZoneRemoteHint({ paused, muted }: { 
 const styles = StyleSheet.create({
   // Sur le noir de la colonne : pas de pastille, la voix basse suffit.
   line: { flexDirection: "row", alignItems: "center", gap: 8 },
-  text: { ...fonts.medium, flexShrink: 1, fontSize: 20, lineHeight: 26, color: colors.textSecondary },
+  text: { ...fonts.medium, flexShrink: 1, fontSize: 23, lineHeight: 30, color: colors.text },
   // Sous le premier geste, aligné sur son texte (le pictogramme et l'écart).
-  hold: { paddingLeft: 20 + 8 },
+  hold: { paddingLeft: 22 + 8 },
 });

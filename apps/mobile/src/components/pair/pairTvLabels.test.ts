@@ -9,7 +9,7 @@ const FORBIDDEN = /t[ée]l[ée]charg|download/i;
 
 /** Ce que lisent « Jumeler votre TV » et « TV et appareils » : PairTvForm, CodeCells, PairedDevices. */
 const PAIRING_KEYS = [
-  "pairYourTV", "enterTVCode", "codeExpireNote", "pairTV", "tvPairedSuccess", "pairAnotherTv", "codeInvalid", "relayError", "pairingUnavailable",
+  "pairYourTV", "enterTVCode", "codeExpireNote", "pairTV", "tvPairedSuccess", "pairAnotherTv", "authorizeTv", "scannedTvNote", "codeInvalid", "relayError", "pairingUnavailable",
   "pairedDevices", "noPairedDevices", "lastActive", "revoke", "revokeConfirm", "devicesLoadError", "cancel",
 ] as const;
 

@@ -1,12 +1,11 @@
-import { memo, useEffect } from "react";
+import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { TV_MOTION, TV_STAGE } from "@tentacle-tv/theme";
-import { GlassSurface } from "../../glass/GlassSurface";
-import { useNativeGlassBacking } from "../../glass/glassBacking";
-import { usePresence } from "../../motion/useMotion";
+import { useExit } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
-import { scrim } from "../../theme/tokens";
+import { SIDE_PANEL_INNER, SidePanel } from "../../panel/SidePanel";
+import { focusScale } from "../../render/focusScale";
+import { skinOfPalette } from "../../skin/artworkSkin";
 import { RatingPanel } from "./RatingPanel";
 import { SheetHeader } from "./SheetHeader";
 import { SheetPictos } from "./SheetPictos";
@@ -16,16 +15,17 @@ export type { SheetActionKind, SheetActionModel, SheetHeaderModel, SheetRatingMo
 
 /**
  * Le GRAND PANNEAU d'une carte — l'appui maintenu (OK tenu), sur toutes les
- * cartes. Sur Apple TV, rien ne se fait sur la carte elle-même : tout est ici,
- * centré, sur un voile qui assombrit la page, dans cet ordre :
- *   • l'en-tête : l'image de la carte, son titre, la croix ;
- *   • la note : les étoiles en grand, puis l'ÉCHELLE HORIZONTALE
- *     (`RatingPanel`, `RatingRuler`) — GAUCHE / DROITE, les valeurs défilent
- *     de droite à gauche, la valeur visée au centre, « Retirer la note » au
- *     bout ;
- *   • les pictos des actions (`SheetPictos`), dans l'ordre du modèle partagé :
- *     la lecture (ou « Demander ») au dégradé de marque, Ma liste → favori →
- *     vu, puis les extras.
+ * cartes : le VOLET de droite (`SidePanel`, artefact « Mue TV », `panneau`),
+ * dans la couleur du titre. Rien ne se fait sur la carte elle-même, tout est
+ * ici, dans cet ordre :
+ *   • l'en-tête : la croix, l'image de la carte, son titre ;
+ *   • la note : sa valeur et les étoiles en grand, puis l'ÉCHELLE HORIZONTALE
+ *     (`RatingPanel`, `RatingRuler`) — GAUCHE / DROITE, la valeur visée au
+ *     centre, « Retirer la note » au bout ;
+ *   • les gestes (`SheetPictos`), dans l'ordre du modèle partagé : la lecture
+ *     (ou « Demander ») au dégradé, Ma liste → favori → vu, puis les extras.
+ *     Sur UNE ligne, comme avant le volet : GAUCHE / DROITE y passent d'un
+ *     geste à l'autre, HAUT revient à l'échelle.
  *
  * Vue pure. Contrat — tout arrive résolu :
  * - `actions` : `sheetRows` (branchement) — le modèle partagé,
@@ -38,22 +38,19 @@ export type { SheetActionKind, SheetActionModel, SheetHeaderModel, SheetRatingMo
  *   et glyphes basculent sous les yeux), la fiche, le refus, la demande ;
  *   `onRate(note | null)` : 1 à 10, ou retirer la note.
  *
- * Mouvement (Apple TV) : le voile entre en fondu, le panneau SURGIT — il part
- * de 0,94 et se pose sur un ressort (préréglage `panel`) ; `closing` joue la
- * sortie, plus brève (le panneau se retire en accélérant, le voile s'efface),
- * puis `onClosed` : c'est alors seulement que le câblage retire la `Modal`,
- * présentée sans animation système — un seul fondu, le nôtre, à l'entrée
- * comme à la sortie.
+ * Mouvement : le volet glisse depuis la droite sous son voile (`SidePanel`) ;
+ * `closing` joue la sortie, plus brève, puis `onClosed` : c'est alors
+ * seulement que le câblage retire la `Modal`, présentée sans animation système.
  *
  * Focus (câblage, règles de tv-core `cards/`) : ENTRÉE sur l'échelle, à la
  * note posée, sinon à 5/10 (`RATING_ENTRY`) — sans échelle, sur le premier
- * picto ; le focus est piégé
- * dans le panneau ; Menu ferme. HAUT depuis l'échelle atteint la croix, BAS
- * l'en ramène au cran retenu. Le panneau s'ouvre sous un OK encore enfoncé :
- * la garde anti-clic fantôme couvre l'échelle, les pictos et la croix.
+ * geste ; le focus est piégé dans le panneau ; Menu ferme. HAUT depuis
+ * l'échelle atteint la croix, BAS l'en ramène au cran retenu. Le panneau
+ * s'ouvre sous un OK encore enfoncé : la garde anti-clic fantôme couvre
+ * l'échelle, les gestes et la croix.
  * Clés : `sheet:header` et `sheet:close` ; `sheet:scale` et
  * `sheet:scale:<1…10|remove>` ; `sheet:actions` et `sheet:action:<kind>`.
- * Les trois groupes couvrent la largeur du panneau.
+ * Les trois groupes couvrent la largeur du volet.
  */
 
 export interface ActionSheetViewProps {
@@ -69,8 +66,8 @@ export interface ActionSheetViewProps {
   onClosed?: () => void;
 }
 
-const WIDTH = 1200;
-const PAD = 56;
+/** Ce que le volet parcourt en se retirant : à peine sur Android TV. */
+const SLIDE_OUT = focusScale(2) > 1 ? 160 : 40;
 
 export const ActionSheetView = memo(function ActionSheetView({
   header,
@@ -82,53 +79,23 @@ export const ActionSheetView = memo(function ActionSheetView({
   closing = false,
   onClosed,
 }: ActionSheetViewProps) {
-  const { rise, veil } = usePanelMotion(closing, onClosed);
-  const backing = useNativeGlassBacking("strong");
+  const { progress } = useExit(!closing, "panel", onClosed);
+  // Jamais tout à fait 0 : tvOS tiendrait pour cachés ses focalisables (`SWAP_FLOOR`).
+  const leave = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, progress.value), transform: [{ translateX: SLIDE_OUT * (1 - progress.value) }] }));
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil, veil]} />
-      {/* `box-none`, jamais `none` : sur tvOS, un parent qui refuse les
-          interactions rend ses enfants infocalisables. */}
-      <View pointerEvents="box-none" style={styles.center}>
-        <Animated.View style={[styles.frame, rise]}>
-          <View style={[styles.base, backing]} />
-          <GlassSurface radius={TV_STAGE.radius.sheet} tone="strong" elevated style={styles.panel}>
-            <SheetHeader header={header} onClose={onClose} />
-            {rating ? <RatingPanel rating={rating} width={WIDTH - 2 * PAD} onRate={onRate} /> : null}
-            {actions.length ? <SheetPictos actions={actions} onAction={onAction} /> : null}
-          </GlassSurface>
-        </Animated.View>
-      </View>
-    </View>
+    // `box-none`, jamais `none` : sur tvOS, un parent qui refuse les
+    // interactions rend ses enfants infocalisables.
+    <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, leave]}>
+      <SidePanel skin={header.palette ? skinOfPalette(header.palette) : undefined} header={<SheetHeader header={header} onClose={onClose} />}>
+        <View style={styles.stack}>
+          {rating ? <RatingPanel rating={rating} width={SIDE_PANEL_INNER} onRate={onRate} /> : null}
+          {actions.length ? <SheetPictos actions={actions} onAction={onAction} /> : null}
+        </View>
+      </SidePanel>
+    </Animated.View>
   );
 });
 
-/** Le panneau surgit puis se retire, le voile avec lui (opacité et transform
- *  seulement) ; la fin de la sortie du voile — la plus longue — appelle
- *  `onClosed`. */
-function usePanelMotion(closing: boolean, onClosed?: () => void) {
-  const panel = usePresence(!closing, "panel");
-  const veil = usePresence(!closing, "veil");
-  useEffect(() => {
-    if (!veil.mounted) onClosed?.();
-  }, [veil.mounted, onClosed]);
-  const from = TV_MOTION.overlay.panelScale;
-  const p = panel.progress;
-  const v = veil.progress;
-  return {
-    // Jamais tout à fait 0 : tvOS tiendrait pour cachés ses focalisables
-    // (`SWAP_FLOOR`) et chercherait le focus ailleurs pendant l'entrée.
-    rise: useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(SWAP_FLOOR, p.value)), transform: [{ scale: from + (1 - from) * p.value }] })),
-    veil: useAnimatedStyle(() => ({ opacity: v.value })),
-  };
-}
-
 const styles = StyleSheet.create({
-  veil: { backgroundColor: scrim(0.72) },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
-  frame: { width: WIDTH },
-  // Le fond dense sous le verre dessiné : la page qui passerait derrière se
-  // lirait au travers. Le verre natif floute : il prend le fond commun.
-  base: { ...StyleSheet.absoluteFillObject, borderRadius: TV_STAGE.radius.sheet, backgroundColor: "rgba(12, 12, 16, 0.95)" },
-  panel: { paddingHorizontal: PAD, paddingVertical: 44, gap: 34 },
+  stack: { gap: 40 },
 });

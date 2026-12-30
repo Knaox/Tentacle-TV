@@ -4,7 +4,8 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "re
 import { PREVIEW_ZONE_FADE, previewZoneVeilStops, previewZoneWatching, previewZoneWatchingMs } from "@tentacle-tv/tv-core";
 import { SoftGradient, STAGE_SIZE } from "../background/SoftGradient";
 import { motionTo } from "../motion/motion";
-import { scrim } from "../theme/tokens";
+import { alpha } from "../skin/skin";
+import { useSkin } from "../skin/SkinProvider";
 import { ZoneBackdrop } from "./ZoneBackdrop";
 import { ZoneText } from "./ZoneText";
 import { useZoneHint } from "./useZoneHint";
@@ -14,7 +15,7 @@ import { ZONE, type PreviewZoneModel } from "./zoneModel";
  * La ZONE D'APERÇU (Apple TV, Android TV) : en haut de la page, toujours au
  * même endroit, façon Netflix au salon — le fond du titre focalisé en haut à
  * droite, TOUT ENTIER dans la zone (tv-core `PREVIEW_ZONE_MEDIA` : rien de la
- * page ne passe dessus), fondu vers le noir à gauche et en bas, sa
+ * page ne passe dessus), fondu vers la couleur de la page à gauche et en bas, sa
  * bande-annonce qui entre en fondu sur le fond à sa première image, et à
  * gauche son logo, ses métadonnées, son synopsis.
  *
@@ -31,9 +32,9 @@ import { ZONE, type PreviewZoneModel } from "./zoneModel";
  *
  * Quand la vidéo se montre (tv-core `previewZoneWatching`), le texte passe à
  * sa version allégée mais remplie, à gauche de la vidéo (`ZoneWatchText`), et
- * les voiles vers le noir à gauche et en bas ne gardent que leur raccord —
- * chaque voile est en deux calques, un LÉGER toujours posé (le raccord au
- * noir, aucune arête) et le PLEIN du repos par-dessus, dont seule l'opacité
+ * les voiles à gauche et en bas ne gardent que leur raccord —
+ * chaque voile est en deux calques, un LÉGER toujours posé (le raccord à
+ * la page, aucune arête) et le PLEIN du repos par-dessus, dont seule l'opacité
  * baisse.
  */
 
@@ -66,27 +67,30 @@ export const PreviewZoneView = memo(function PreviewZoneView({ model, heroRoom, 
   }, [watching, watch, reduced]);
   const restScrim = useAnimatedStyle(() => ({ opacity: 1 - watch.value }));
   const hint = useZoneHint(remote);
+  // Les voiles sont de la couleur de la page : son fond se prolonge dans l'image, sans arête.
+  const { bg } = useSkin();
+  const veil = (a: number) => alpha(bg, a);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {/* Le haut de la scène en NOIR, sur toute la largeur, PLEIN jusqu'au bas du fond et de la vidéo
-          (qui finissent en noir opaque), puis effacé vers le fond de la page : la lumière de la page
+      {/* Le haut de la scène de la couleur de la page, sur toute la largeur, PLEIN jusqu'au bas du fond et de la
+          vidéo (qui y finissent), puis effacé vers le fond de la page : la lumière de la page
           ne longe jamais leur bord gauche ni leur bas (tv-core `previewZoneVeilStops`). */}
-      <SoftGradient width={STAGE_SIZE.width} height={STAGE_SIZE.height} colors={[scrim(1), scrim(1), scrim(0)]} locations={VEIL_STOPS} />
+      <SoftGradient width={STAGE_SIZE.width} height={STAGE_SIZE.height} colors={[veil(1), veil(1), veil(0)]} locations={VEIL_STOPS} />
       <View style={styles.media}>
         <ZoneBackdrop uri={model?.backdropUri ?? null} />
         <Animated.View style={[StyleSheet.absoluteFill, videoFade]}>{video}</Animated.View>
-        {/* Le haut vers le noir : la bande noire d'une bande-annonce LETTERBOXÉE (incrustée dans le
+        {/* Le haut fondu : la bande noire d'une bande-annonce LETTERBOXÉE (incrustée dans le
             fichier, « cover » n'en rogne pas toujours tout) s'y fond, comme le haut de la scène. */}
-        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[scrim(1), scrim(0)]} locations={[0, 0.14]} />
-        {/* Les raccords, toujours là : le bord gauche fondu au noir (là où le texte se pose), le bas
-            fini au noir AU bord de la zone — la page commence sur le noir du voile, sans arête. */}
-        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[scrim(1), scrim(0.4), scrim(0)]} locations={[0, 0.1, 0.3]} start={H_START} end={H_END} />
-        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[scrim(0), scrim(0.55), scrim(1)]} locations={[0.6, 0.86, 1]} />
-        {/* Les voiles pleins du repos, par-dessus — vers le noir à gauche (le texte s'y lit), puis en bas :
+        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(1), veil(0)]} locations={[0, 0.14]} />
+        {/* Les raccords, toujours là : le bord gauche fondu (là où le texte se pose), le bas fini
+            AU bord de la zone — la page commence sur la couleur du voile, sans arête. */}
+        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(1), veil(0.4), veil(0)]} locations={[0, 0.1, 0.3]} start={H_START} end={H_END} />
+        <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(0), veil(0.55), veil(1)]} locations={[0.6, 0.86, 1]} />
+        {/* Les voiles pleins du repos, par-dessus — à gauche (le texte s'y lit), puis en bas :
             ils s'effacent pendant que la vidéo se montre. */}
         <Animated.View style={[StyleSheet.absoluteFill, restScrim]}>
-          <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[scrim(1), scrim(0.72), scrim(0)]} locations={[0, 0.24, 0.62]} start={H_START} end={H_END} />
-          <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[scrim(0), scrim(0.6), scrim(1)]} locations={[0.36, 0.72, 1]} />
+          <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(1), veil(0.72), veil(0)]} locations={[0, 0.24, 0.62]} start={H_START} end={H_END} />
+          <SoftGradient width={MEDIA_W} height={MEDIA_H} colors={[veil(0), veil(0.6), veil(1)]} locations={[0.36, 0.72, 1]} />
         </Animated.View>
       </View>
       {model ? <ZoneText model={model} heroRoom={heroRoom} watching={watching} watch={watch} hint={hint} /> : null}

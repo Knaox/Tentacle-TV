@@ -1,7 +1,8 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Icon } from "../icons/Icon";
-import { colors, fonts } from "../theme/tokens";
+import { useSkin } from "../skin/SkinProvider";
+import { fonts } from "../theme/tokens";
 
 /**
  * La phrase du focus d'une affiche (`card.focusNote`) — la raison d'une
@@ -21,15 +22,16 @@ import { colors, fonts } from "../theme/tokens";
 export const CARD_NOTE_SPACE = 76;
 
 export const CardFocusNote = memo(function CardFocusNote({ text }: { text: string }) {
+  const { key } = useSkin();
   return (
     <View style={styles.note}>
-      <Icon name="sparkles" size={20} color={colors.accentLight} />
-      <Text style={styles.text} numberOfLines={2}>{text}</Text>
+      <Icon name="sparkles" size={22} color={key} />
+      <Text style={[styles.text, { color: key }]} numberOfLines={2}>{text}</Text>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   note: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  text: { ...fonts.semibold, flexShrink: 1, fontSize: 22, lineHeight: 28, color: colors.text },
+  text: { ...fonts.text[650], flexShrink: 1, fontSize: 24, lineHeight: 30 },
 });

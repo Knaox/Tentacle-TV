@@ -1,26 +1,33 @@
 import { memo, useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import { FocusTarget } from "../../focus/FocusTarget";
 import { useFocusProgress } from "../../focus/useFocusProgress";
 import { Icon } from "../../icons/Icon";
-import { colors, fonts, white } from "../../theme/tokens";
+import { motionTo } from "../../motion/motion";
+import { focusScale } from "../../render/focusScale";
+import { DANGER_INK, FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
+import { useSkin } from "../../skin/SkinProvider";
+import { colors, fonts } from "../../theme/tokens";
 
 /**
- * Un cran de l'échelle horizontale (`RatingRuler`) : sa valeur, « 7 ». Le
- * cran visé est au CENTRE ; les autres pâlissent avec la distance, comme sur
- * une molette. Au focus, le cran devient BLANC et grandit un peu — pas
- * d'anneau. La note posée porte un point au rose de la marque. `remove` :
- * « Retirer la note », au bout, en rouge ; sans note posée (retirée depuis
- * l'ouverture), il reste à sa place, éteint.
+ * Un cran de l'échelle horizontale (`RatingRuler`, artefact « Mue TV »,
+ * `.rk`) : sa valeur, « 7 ». Le cran visé est au CENTRE ; les autres
+ * pâlissent avec la distance, comme sur une molette. Au focus, un rond BLANC
+ * à l'encre sombre. La note posée porte un point dans la couleur vive.
+ * `remove` : « Retirer la note », au bout, en rouge ; sans note posée
+ * (retirée depuis l'ouverture), il reste à sa place, éteint.
  */
 
-export const RULER_CELL = { width: 104, height: 96, gap: 10, removeWidth: 240 } as const;
+export const RULER_CELL = { width: 84, height: 84, gap: 10, removeWidth: 260 } as const;
+
+const LIFT = focusScale(1.06) - 1;
+const DIM_MS = 200;
 
 /** L'opacité d'un cran selon sa distance au centre ; au-delà de quatre crans,
  *  il s'efface : la règle ne montre jamais un cran coupé par son bord. */
 function fadeOf(distance: number): number {
-  return [1, 0.72, 0.5, 0.34, 0.2][distance] ?? 0;
+  return [1, 0.78, 0.56, 0.36, 0.18][distance] ?? 0;
 }
 
 export const RulerCell = memo(function RulerCell({
@@ -68,33 +75,34 @@ function Cell({ score, label, distance, current, off, focused }: {
   off: boolean;
   focused: boolean;
 }) {
+  const skin = useSkin();
   const reduced = useReducedMotion();
   const p = useFocusProgress(focused);
   const fade = useSharedValue(fadeOf(distance));
   useEffect(() => {
-    fade.value = withTiming(fadeOf(distance), { duration: reduced ? 0 : 200 });
+    fade.value = motionTo(fadeOf(distance), DIM_MS, reduced);
   }, [distance, reduced, fade]);
   // Le pâlissement (la distance au centre : tous les crans à chaque pas) et
   // l'agrandissement (le focus) en deux styles : un cran qui pâlit ne renvoie
   // plus sa transformation à chaque image (Reanimated renvoie un style entier
   // dès qu'une valeur change — `CardFrame`).
   const dim = useAnimatedStyle(() => ({ opacity: fade.value }));
-  const grow = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.08 * p.value }] }));
-  const light = useAnimatedStyle(() => ({ opacity: p.value }));
+  const grow = useAnimatedStyle(() => ({ transform: [{ scale: 1 + LIFT * p.value }] }));
   const remove = score === null;
+  const danger = focused ? colors.error : DANGER_INK;
   return (
-    <Animated.View style={[styles.cell, remove && styles.remove, off && styles.off, dim, grow]}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.light, light]} />
+    <Animated.View
+      style={[styles.cell, remove && styles.remove, { backgroundColor: focused ? FOCUS_WHITE : remove ? skin.fill : "transparent" }, off && styles.off, dim, grow]}
+    >
       {remove ? (
         <>
-          {/* Sur le blanc du focus, le rouge franc ; sur le sombre, le rouge clair. */}
-          <Icon name="xCircle" size={28} color={focused ? colors.error : colors.errorFg} strokeWidth={2.2} />
-          <Text style={[styles.removeLabel, focused && styles.removeFocused]} numberOfLines={1}>{label}</Text>
+          <Icon name="xCircle" size={28} color={danger} />
+          <Text style={[styles.removeLabel, { color: danger }]} numberOfLines={1}>{label}</Text>
         </>
       ) : (
         <>
-          <Text style={[styles.value, current && styles.currentValue, focused && styles.focusedValue]}>{score}</Text>
-          {current ? <View style={[styles.dot, focused && styles.dotFocused]} /> : null}
+          <Text style={[styles.value, { color: focused ? FOCUS_INK : current ? skin.key : skin.ink2 }]}>{score}</Text>
+          {current ? <View style={[styles.dot, { backgroundColor: focused ? FOCUS_INK : skin.key }]} /> : null}
         </>
       )}
     </Animated.View>
@@ -107,17 +115,11 @@ const styles = StyleSheet.create({
     height: RULER_CELL.height,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 26,
-    backgroundColor: white(0.06),
+    borderRadius: RULER_CELL.height / 2,
   },
-  remove: { width: RULER_CELL.removeWidth, flexDirection: "row", gap: 12, paddingHorizontal: 20 },
-  off: { backgroundColor: white(0.03) },
-  light: { borderRadius: 26, backgroundColor: colors.ctaBg },
-  value: { ...fonts.semibold, fontSize: 38, color: colors.textSecondary, fontVariant: ["tabular-nums"] },
-  currentValue: { ...fonts.bold, color: colors.accentLight },
-  focusedValue: { ...fonts.extrabold, fontSize: 44, color: colors.ctaFg },
-  dot: { position: "absolute", bottom: 12, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
-  dotFocused: { backgroundColor: colors.accentDeep },
-  removeLabel: { ...fonts.semibold, fontSize: 24, color: colors.errorFg, flexShrink: 1 },
-  removeFocused: { ...fonts.bold, color: colors.error },
+  remove: { width: RULER_CELL.removeWidth, flexDirection: "row", gap: 12, paddingHorizontal: 24 },
+  off: { opacity: 0.4 },
+  value: { ...fonts.extrabold, fontSize: 34, lineHeight: 42, fontVariant: ["tabular-nums"] },
+  dot: { position: "absolute", bottom: 9, width: 8, height: 8, borderRadius: 4 },
+  removeLabel: { ...fonts.bold, fontSize: 24, flexShrink: 1 },
 });
