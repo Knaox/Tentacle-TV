@@ -42,5 +42,5 @@ const styles = StyleSheet.create({
   group: { flexDirection: "row", alignItems: "baseline", gap: CREDIT.gap - 2 },
   // Un point plus bas que la ligne de base d'iOS, et resserré : l'axe optique de l'artefact à 32 points.
   label: { ...fonts.displayThin, fontSize: CREDIT.labelSize, letterSpacing: -0.22, lineHeight: 40, top: 1, minWidth: CREDIT.label, marginRight: CREDIT.labelGap - CREDIT.gap + 2, textAlign: "right" },
-  name: { ...fonts.displayHeading, fontSize: CREDIT.name, lineHeight: 67, paddingHorizontal: CREDIT.pad, marginLeft: -CREDIT.pull, marginRight: 2 },
+  name: { ...fonts.displayHeading, fontSize: CREDIT.name, lineHeight: 67, paddingHorizontal: CREDIT.pad, marginLeft: -CREDIT.pull, marginRight: 0.9 },
 });

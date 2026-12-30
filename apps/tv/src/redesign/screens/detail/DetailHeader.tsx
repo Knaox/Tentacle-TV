@@ -31,6 +31,8 @@ type Props = Pick<
   actions?: DetailActionsModel;
   /** L'affiche est calée à droite (aucune image de fond) : la colonne se resserre. */
   narrow?: boolean;
+  /** La scène est tassée : le générique, dessous, ferme la page. */
+  short?: boolean;
   showTrailerHint?: boolean;
   /** Titre que Jellyfin n'a pas trouvé : une phrase, rien de focalisable. */
   showMetadataHint?: boolean;
@@ -40,6 +42,8 @@ type Props = Pick<
 const WIDE = { column: 1240, title: 1240 } as const;
 const NARROW = { column: 1000, title: 980 } as const;
 const TITLE_MAX = 230;
+/** Sur une scène tassée (`SCENE_HEIGHT_SHORT`), le titre et trois lignes de résumé tiennent sous la marge du haut. */
+const SHORT_TITLE = { oneLine: 200, twoLines: 108 } as const;
 
 /**
  * Le résumé : l'artefact avance de 39,76 par ligne, iOS d'un nombre entier de
@@ -55,13 +59,14 @@ const SYNOPSIS_ROOM = [
 ] as const;
 const synopsisRoom = (words: string) => SYNOPSIS_ROOM[Math.min(SYNOPSIS.lines, Math.max(1, Math.ceil(words.length / SYNOPSIS.letters))) - 1];
 
-export const DetailHeader = memo(function DetailHeader({ header, actions, narrow = false, showTrailerHint, showMetadataHint, onOpenSeries, ...callbacks }: Props) {
+export const DetailHeader = memo(function DetailHeader({ header, actions, narrow = false, short = false, showTrailerHint, showMetadataHint, onOpenSeries, ...callbacks }: Props) {
   const { t } = useTranslation();
   const { ink2, ink3 } = useSkin();
   const onFocusChange = usePageFocus();
   const { column, title } = narrow ? NARROW : WIDE;
   // 30 dans l'artefact, au demi-point près : iOS pose le plus grand corps un point plus haut que les autres.
-  const gap = giantSize(header.title, TITLE_MAX, title) < TITLE_MAX ? 30.5 : 29.5;
+  const max = short ? SHORT_TITLE.oneLine : TITLE_MAX;
+  const gap = giantSize(header.title, max, title) < TITLE_MAX ? 30.5 : 29.5;
   return (
     <RiseGroup delayMs={useRiseDelay()}>
       <View style={{ width: column }}>
@@ -71,7 +76,7 @@ export const DetailHeader = memo(function DetailHeader({ header, actions, narrow
           </Rise>
         ) : null}
         <Rise index={1}>
-          <GiantTitle title={header.title} max={TITLE_MAX} width={title} />
+          <GiantTitle title={header.title} max={max} twoLines={short ? SHORT_TITLE.twoLines : undefined} width={title} />
         </Rise>
         {/* Les infos courent jusqu'à la marge plutôt que de passer à la ligne ; une affiche à droite les tient dans la colonne. */}
         <Rise index={2} style={{ marginTop: gap, width: narrow ? column : DETAIL_WIDTH }}>

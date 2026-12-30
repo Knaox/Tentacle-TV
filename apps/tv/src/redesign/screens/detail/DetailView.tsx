@@ -154,6 +154,7 @@ function Fiche({ header, actions, backdropUri, posterUri, showTrailerHint, showM
             header={header}
             actions={actions}
             narrow={!backdropUri}
+            short={short}
             showTrailerHint={showTrailerHint}
             showMetadataHint={showMetadataHint}
             onPlay={onPlay}

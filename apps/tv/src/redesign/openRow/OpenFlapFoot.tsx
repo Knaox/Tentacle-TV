@@ -70,6 +70,6 @@ const FOOT = 34;
 const styles = StyleSheet.create({
   foot: { flexDirection: "row", alignItems: "center", gap: 20, height: FOOT },
   score: { flexDirection: "row", alignItems: "center", gap: 8 },
-  value: { ...fonts.text[650], fontVariant: ["tabular-nums"] },
+  value: { ...fonts.text[650] },
   said: { ...fonts.text[650], flexShrink: 1 },
 });

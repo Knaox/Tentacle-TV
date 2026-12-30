@@ -19,14 +19,12 @@ export interface TitleRef {
 export interface OpenDetail {
   /** La fiche d'un titre. */
   openTitle: (item: TitleRef) => void;
-  /** La page d'une personne (sa filmographie). */
-  openPerson: (person: { id: string; name: string }) => void;
 }
 
 /**
  * Ouvrir une page de détail selon la règle de la SUITE DE FICHES (Apple TV,
  * `detailMove`, tv-core) : depuis une autre fiche — un similaire, un volet de
- * la saga, une personne du casting, « Plus d'infos » du grand panneau, une
+ * la saga, « Plus d'infos » du grand panneau, une
  * carte de la filmographie —, elle REMPLACE la page courante, et un seul
  * Retour ramène là où l'on était avant la première fiche ; descendre d'une
  * série vers ses épisodes empile, comme avant ; la page juste dessous, on y
@@ -72,14 +70,5 @@ export function useOpenDetail(): OpenDetail {
     );
   }, [go]);
 
-  const openPerson = useCallback((person: { id: string; name: string }) => {
-    const params = { kind: "person" as const, id: person.id, name: person.name };
-    go(
-      { kind: "person", id: person.id },
-      (nav) => nav.push("SearchBrowse", params),
-      (nav) => nav.replace("SearchBrowse", params),
-    );
-  }, [go]);
-
-  return useMemo(() => ({ openTitle, openPerson }), [openTitle, openPerson]);
+  return useMemo(() => ({ openTitle }), [openTitle]);
 }

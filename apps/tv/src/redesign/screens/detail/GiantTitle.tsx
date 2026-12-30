@@ -26,11 +26,17 @@ export function giantSize(title: string, max: number, width: number): number {
   return Math.round(Math.min(fitTitle(title, max, width), letterFit(title.trim(), width)));
 }
 
-export const GiantTitle = memo(function GiantTitle({ title, max, width }: { title: string; max: number; width: number }) {
+export const GiantTitle = memo(function GiantTitle({ title, max, width, twoLines = TWO_LINES_MAX }: {
+  title: string;
+  max: number;
+  width: number;
+  /** Le plus grand corps sur deux lignes. */
+  twoLines?: number;
+}) {
   const size = giantSize(title, max, width);
   const oneLine = size >= Math.min(ONE_LINE_FROM, max);
   return (
-    <DisplayTitle width={width} max={oneLine ? size : TWO_LINES_MAX} lines={oneLine ? 1 : 2} leading={LEADING}>
+    <DisplayTitle width={width} max={oneLine ? size : twoLines} lines={oneLine ? 1 : 2} leading={LEADING}>
       {title}
     </DisplayTitle>
   );
