@@ -32,7 +32,7 @@ import type { RowPlace } from "../motion/useRowRecede";
  * puis la cible qui couvre image ET légende et ne porte que l'image — rien
  * ne la recouvre, et seule l'image suit le pouce (la parallaxe d'Apple TV).
  *
- * `previewable` (une carte de RANGÉE, ou d'une ligne de grille) : son focus
+ * `previewable` (une carte d'une ligne de grille) : son focus
  * demande l'aperçu de sa bande-annonce (`useCardPreviewFocus`), qui se joue
  * dans la zone fixe en haut de l'écran. Fixé pour la vie de la carte : l'arbre
  * ne change pas. `previewWatch` (une grille) : un focus que la page a dépassé
@@ -53,7 +53,7 @@ export interface MediaCardProps {
   onPress?: () => void;
   onLongPress?: () => void;
   onFocusChange?: (focused: boolean) => void;
-  /** Son focus demande l'aperçu de sa bande-annonce (une rangée, une ligne de grille). */
+  /** Son focus demande l'aperçu de sa bande-annonce (une ligne de grille). */
   previewable?: boolean;
   /** Suit la page depuis le focus (une grille) : un focus dépassé ne demande pas d'aperçu. */
   previewWatch?: CardFocusWatch;
@@ -73,7 +73,7 @@ export const MediaCard = memo(function MediaCard(props: MediaCardProps) {
   return props.previewable ? <PreviewableCard {...props} cardFocus={cardFocus} /> : <CardBody {...props} cardFocus={cardFocus} />;
 });
 
-/** Une carte de rangée (ou de ligne de grille) : son focus demande l'aperçu, joué dans la zone fixe. */
+/** Une carte de ligne de grille : son focus demande l'aperçu, joué dans la zone fixe. */
 function PreviewableCard(props: MediaCardProps & { cardFocus: CardFocused }) {
   useCardPreviewFocus(props.card, props.cardFocus.focused, props.previewWatch);
   return <CardBody {...props} />;
