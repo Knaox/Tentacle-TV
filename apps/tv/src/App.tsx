@@ -13,15 +13,16 @@ import {
 } from "@tentacle-tv/api-client";
 import { initI18n, detectLanguage, i18n } from "@tentacle-tv/shared";
 import type { BootIntroPlan } from "@tentacle-tv/tv-core/boot";
-import { BRAND_SKIN, skinColors } from "@tentacle-tv/theme";
 import { releaseHeldRevocations, resumeUnpair } from "@tentacle-tv/tv-core";
 import { RNUuidGenerator, IS_TVOS, tvStorage } from "./storage/RNStorageAdapter";
 import { rehydrateStores } from "./lib/stores";
 import { useCardSizeSetting } from "./lib/cardSize";
 import { useLiquidGlass } from "./lib/liquidGlass";
+import { useThemeChoiceSetting } from "./lib/themeSetting";
 import { CardSizeProvider } from "./redesign/cards/cardSizeMode";
 import { LiquidGlassProvider } from "./redesign/glass/liquidGlassMode";
 import { RemoteHintsProvider } from "./redesign/remote/remoteHints";
+import { ThemeChoiceProvider, useSkin } from "./redesign/skin/SkinProvider";
 import { REMOTE_BINDINGS } from "./platform/input";
 import { PLATFORM_TRAITS } from "./platform/traits";
 import { reloadNavigationState } from "./platform/renderTier";
@@ -130,6 +131,7 @@ function AppContent() {
   const [serverUrl, setServerUrl] = useState<string | null>(sessionServerUrl);
   const { isReachable, retry } = useServerReachable(serverUrl);
   const { theme } = useTheme();
+  const ground = useSkin().bg;
   const [playbackShown, setPlaybackShown] = useState(false);
   // La base du serveur en migration : un écran d'attente, jamais le voile hors ligne.
   const migration = useMigrationScreen({ serverUrl: currentServerUrl, playbackShown, onResume: retry });
@@ -152,14 +154,14 @@ function AppContent() {
   const offlineVeil = !isReachable && !playbackShown && migration.decision.offlineVeilAllowed && access.decision.offlineVeilAllowed;
   // L'ouverture du démarrage renonce devant ce qui doit se voir : hors ligne, migration, accès suspendu.
   useReportBlockedToBootIntro(offlineVeil || migration.decision.hideScreens || access.decision.hideScreens);
-  // Thème de React Navigation : le fond des pages (la peau de la marque), qu'on
+  // Thème de React Navigation : le fond des pages (le thème du profil), qu'on
   // voit entre deux écrans ; `#12121a` et `#1e1e2e` n'ont pas de jeton.
   const navTheme = useMemo(
     () => ({
       dark: true as const,
       colors: {
         primary: theme.tokens.color.brand.base,
-        background: skinColors(BRAND_SKIN).bg,
+        background: ground,
         card: "#12121a",
         text: theme.tokens.color.text.primary,
         border: "#1e1e2e",
@@ -167,7 +169,7 @@ function AppContent() {
       },
       fonts: navFonts,
     }),
-    [theme],
+    [theme, ground],
   );
   return (
     <>
@@ -213,6 +215,8 @@ export function App() {
   const liquidGlass = useLiquidGlass();
   // De même la taille des cartes (onglet Apparence) : toutes changent aussitôt.
   const cardSize = useCardSizeSetting();
+  // Le thème du profil, et ce que les films en font : tout l'écran change aussitôt.
+  const themeChoice = useThemeChoiceSetting();
   const [ready, setReady] = useState(false);
   const [client, setClient] = useState<JellyfinClient | null>(null);
   // L'ouverture du démarrage, ou la mascotte d'attente (`bootPlan`) — décidée dès le stockage relu.
@@ -267,23 +271,25 @@ export function App() {
   }, []);
 
   const app = ready && client ? (
-    <LiquidGlassProvider enabled={PLATFORM_TRAITS.liquidGlass && liquidGlass}>
-      <CardSizeProvider size={cardSize}>
-        <RemoteHintsProvider hints={REMOTE_BINDINGS.hints}>
-          <ErrorBoundary>
-            <QueryClientProvider client={queryClient}>
-              <ThemeProvider>
-                <TentacleConfigContext.Provider value={{ storage, uuid }}>
-                  <JellyfinClientContext.Provider value={client}>
-                    <AppContent />
-                  </JellyfinClientContext.Provider>
-                </TentacleConfigContext.Provider>
-              </ThemeProvider>
-            </QueryClientProvider>
-          </ErrorBoundary>
-        </RemoteHintsProvider>
-      </CardSizeProvider>
-    </LiquidGlassProvider>
+    <ThemeChoiceProvider choice={themeChoice}>
+      <LiquidGlassProvider enabled={PLATFORM_TRAITS.liquidGlass && liquidGlass}>
+        <CardSizeProvider size={cardSize}>
+          <RemoteHintsProvider hints={REMOTE_BINDINGS.hints}>
+            <ErrorBoundary>
+              <QueryClientProvider client={queryClient}>
+                <ThemeProvider>
+                  <TentacleConfigContext.Provider value={{ storage, uuid }}>
+                    <JellyfinClientContext.Provider value={client}>
+                      <AppContent />
+                    </JellyfinClientContext.Provider>
+                  </TentacleConfigContext.Provider>
+                </ThemeProvider>
+              </QueryClientProvider>
+            </ErrorBoundary>
+          </RemoteHintsProvider>
+        </CardSizeProvider>
+      </LiquidGlassProvider>
+    </ThemeChoiceProvider>
   ) : null;
   // L'app se monte DANS l'écran du poulpe ; sans ouverture, la mascotte jusqu'à ce qu'elle soit prête.
   if (bootPlan === "intro") return <BootIntroHost>{app}</BootIntroHost>;
