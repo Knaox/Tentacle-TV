@@ -60,6 +60,8 @@ export default {
 
   // Bandeau « jumelage expiré » (token Jellyfin de l'appareil mort côté serveur)
   pairingExpiredBanner: "Jumelage expiré — reconfirmez le jumelage depuis votre profil pour réactiver la sauvegarde de progression.",
+  tvPairingExpiredTitle: "Jumelage expiré",
+  tvPairingExpiredText: "Reconfirmez-le depuis votre profil, sur votre téléphone, pour garder votre progression.",
 
   // Jumelage indisponible : aucune adresse du serveur qu'une TV puisse joindre
   // (rien d'annoncé, et ce client parle au serveur par `localhost`).

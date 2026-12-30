@@ -60,6 +60,8 @@ export default {
 
   // "Pairing expired" banner (device Jellyfin token dead server-side)
   pairingExpiredBanner: "Pairing expired — reconfirm pairing from your profile to restore progress saving.",
+  tvPairingExpiredTitle: "Pairing expired",
+  tvPairingExpiredText: "Reconfirm it from your profile, on your phone, to keep your progress.",
 
   // Jumelage indisponible : aucune adresse du serveur qu'une TV puisse joindre
   // (rien d'annoncé, et ce client parle au serveur par `localhost`).
