@@ -1,10 +1,8 @@
 import { memo, useCallback, useRef } from "react";
-import { ScrollView, StyleSheet } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SHEET_CLOSE_KEY } from "@tentacle-tv/tv-core";
 import { FocusAnchor } from "../../focus/FocusAnchor";
 import { useExit } from "../../motion/useMotion";
-import { SWAP_FLOOR } from "../../motion/useSwap";
 import { SIDE_PANEL, SIDE_PANEL_INNER, SidePanel } from "../../panel/SidePanel";
 import { skinOfPalette } from "../../skin/artworkSkin";
 import { RatingPanel } from "./RatingPanel";
@@ -39,9 +37,9 @@ export type { SheetActionKind, SheetActionModel, SheetHeaderModel, SheetRatingMo
  * l'échelle, il revient en haut : rien d'autre n'y ramènerait « Votre note »,
  * que le focus ne peut pas viser.
  *
- * Mouvement : `SidePanel` ; `closing` joue la sortie, un fondu bref (celui de
- * tous les menus, `FadingModal`), puis `onClosed` : c'est alors seulement que
- * le câblage retire la `Modal`, présentée sans animation système.
+ * Mouvement : `SidePanel`. Il se retire d'un coup, comme tous les volets
+ * (`FadingModal`) : `closing`, puis `onClosed`, où le câblage retire la `Modal`,
+ * présentée sans animation système. C'est la page qui joue le retour.
  *
  * Focus (câblage, règles de tv-core `cards/`) : ENTRÉE sur l'échelle, à la
  * note posée, sinon à 5/10 ; sans échelle, sur le premier geste. Le volet
@@ -59,7 +57,7 @@ export interface ActionSheetViewProps {
   onAction?: (kind: SheetActionKind) => void;
   /** 1 à 10, ou `null` : retirer la note. */
   onRate?: (score: number | null) => void;
-  /** Le volet se retire : sa sortie se joue, puis `onClosed`. */
+  /** Le volet se retire : `onClosed` suit aussitôt. */
   closing?: boolean;
   onClosed?: () => void;
 }
@@ -75,15 +73,13 @@ export const ActionSheetView = memo(function ActionSheetView({
   closing = false,
   onClosed,
 }: ActionSheetViewProps) {
-  const { progress } = useExit(!closing, "veil", onClosed);
-  // Jamais tout à fait 0 : tvOS tiendrait pour cachés ses focalisables (`SWAP_FLOOR`).
-  const leave = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, progress.value) }));
+  useExit(!closing, 0, onClosed);
   const scroll = useRef<ScrollView>(null);
   const toTop = useCallback(() => scroll.current?.scrollTo({ y: 0, animated: true }), []);
   return (
     // `box-none`, jamais `none` : sur tvOS, un parent qui refuse les
     // interactions rend ses enfants infocalisables.
-    <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, leave]}>
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <SidePanel skin={header.palette ? skinOfPalette(header.palette) : undefined} header={<SheetHeader header={header} />}>
         <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {rating ? <RatingPanel rating={rating} width={SIDE_PANEL_INNER} onRate={onRate} onReached={toTop} /> : null}
@@ -92,7 +88,7 @@ export const ActionSheetView = memo(function ActionSheetView({
       </SidePanel>
       {anchored ? <FocusAnchor focusKey={SHEET_CLOSE_KEY} label={header.title} /> : null}
       <SheetToast text={toast} />
-    </Animated.View>
+    </View>
   );
 });
 

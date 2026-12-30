@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { FocusTarget } from "../../focus/FocusTarget";
+import { CornerCover } from "../../render/CornerCover";
 import { BRAND_SKIN, FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { SkinProvider, useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
@@ -27,13 +28,13 @@ const SOFT_ON_WHITE = "#3b3542";
 function Body({ top, focused }: { top: SearchTopModel; focused: boolean }) {
   const skin = useSkin();
   const soft = focused ? SOFT_ON_WHITE : skin.ink2;
+  const ground = focused ? FOCUS_WHITE : skin.bg2;
   return (
-    <View style={[styles.line, { backgroundColor: focused ? FOCUS_WHITE : skin.bg2 }]}>
-      {top.posterUri ? (
-        <Image key={top.posterUri} source={{ uri: top.posterUri }} style={styles.poster} resizeMode="cover" fadeDuration={0} />
-      ) : (
-        <View style={[styles.poster, { backgroundColor: skin.bg3 }]} />
-      )}
+    <View style={[styles.line, { backgroundColor: ground }]}>
+      <View style={[styles.poster, { backgroundColor: skin.bg3 }]}>
+        {top.posterUri ? <Image key={top.posterUri} source={{ uri: top.posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+        <CornerCover radius={TOP_POSTER.radius} color={ground} />
+      </View>
       <View style={styles.words}>
         <DisplayTitle width={TEXT_WIDTH} max={62} lines={2} color={focused ? FOCUS_INK : skin.ink}>{top.title}</DisplayTitle>
         <Text style={[styles.meta, { color: soft }]} numberOfLines={1}>{top.meta}</Text>
@@ -60,7 +61,7 @@ export const SearchTopHit = memo(function SearchTopHit({ top, onPress, onLongPre
 
 const styles = StyleSheet.create({
   line: { width: RESULTS_WIDTH, minHeight: TOP_HIT_HEIGHT, flexDirection: "row", alignItems: "center", gap: GAP, padding: PAD, borderRadius: 26, borderCurve: "circular" },
-  poster: { width: TOP_POSTER.width, height: TOP_POSTER.height, borderRadius: TOP_POSTER.radius, borderCurve: "circular" },
+  poster: { width: TOP_POSTER.width, height: TOP_POSTER.height },
   // iOS pose un texte un point plus bas que l'artefact, à position égale.
   words: { flex: 1, top: -1 },
   // 28 × 1,42 et 26 × 1,42 : interligne entier, le reste à la marge (un texte s'arrondit au point du dessus).

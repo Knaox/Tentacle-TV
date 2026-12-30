@@ -32,6 +32,8 @@ export const ResultTile = memo(function ResultTile({ focusKey, label, onPress, o
     if (focused) onFocus?.();
   }, [onFocus]);
   const { focused, onTargetFocusChange } = useCardFocused(focusKey, told);
+  // Sur l'aplat de la page : une rangée d'affiches au repos ne demande aucune surface au rendu.
+  const { bg } = useSkin();
   return (
     <CardShell
       focusKey={focusKey}
@@ -42,7 +44,7 @@ export const ResultTile = memo(function ResultTile({ focusKey, label, onPress, o
       onLongPress={onLongPress}
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={label}
-      frame={<CardFrame width={TILE.width} height={TILE.height} radius={TILE.radius} focused={focused}>{picture}</CardFrame>}
+      frame={<CardFrame width={TILE.width} height={TILE.height} radius={TILE.radius} focused={focused} ground={bg}>{picture}</CardFrame>}
     >
       {children}
     </CardShell>

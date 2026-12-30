@@ -1,8 +1,6 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { AmbientBackdrop } from "../../background/AmbientBackdrop";
 import type { CardModel } from "../../cards/cardTypes";
-import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Icon } from "../../icons/Icon";
 import { PageBody } from "../../motion/PageBody";
@@ -32,8 +30,9 @@ import {
  * La recherche (artefact « Mue TV », pages 25 et 26, `searchp`) : à gauche la
  * requête en grandes lettres, le clavier et la phrase de la dictée, rien
  * d'autre ; à droite ce qu'elle trouve. Les deux colonnes montent à l'arrivée ;
- * un résultat, lui, paraît d'un coup. Le fond reste à Tentacle : la couleur d'un
- * film est celle de sa ligne.
+ * un résultat, lui, paraît d'un coup. Le fond reste à Tentacle, un aplat du
+ * thème : la couleur d'un film est celle de sa ligne, et les affiches y peignent
+ * leurs coins au lieu de se rogner.
  *
  * Contrat, tout arrive résolu, la vue ne fait que dessiner et rappeler :
  * - `content` : `idle` (rien de tapé), `results` (`searchPageSections`),
@@ -112,7 +111,6 @@ export const SearchView = memo(function SearchView(props: SearchViewProps) {
   const { bg } = useSkin();
   return (
     <View style={[styles.root, { backgroundColor: bg }]}>
-      <AmbientBackdrop palette={NEUTRAL_PALETTE} />
       <PageBody pushed={nav.expanded}>
         <RiseGroup>
           <Rise index={0} style={styles.input}>

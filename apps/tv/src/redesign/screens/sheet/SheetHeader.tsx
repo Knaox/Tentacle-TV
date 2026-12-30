@@ -1,5 +1,6 @@
 import { memo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import Svg, { ClipPath, Defs, Image as SvgImage, Rect } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { MY_TITLE_PERCENT_KEY } from "@tentacle-tv/shared";
 import { SIDE_PANEL_INNER } from "../../panel/SidePanel";
@@ -43,15 +44,25 @@ function Texts({ header, extra }: { header: SheetHeaderModel; extra?: string | n
   );
 }
 
+/** L'affiche, ses coins compris, en UN dessin : rognée par une vue, elle demanderait au rendu une surface de
+ *  plus, et le verre derrière elle n'a pas de couleur à peindre dans ses coins (`CornerCover`). */
+function Poster({ uri }: { uri: string }) {
+  const { width, height, radius } = SHEET_POSTER;
+  return (
+    <Svg width={width} height={height}>
+      <Defs>
+        <ClipPath id="poster"><Rect width={width} height={height} rx={radius} /></ClipPath>
+      </Defs>
+      <SvgImage href={{ uri }} width={width} height={height} preserveAspectRatio="xMidYMid slice" clipPath="url(#poster)" />
+    </Svg>
+  );
+}
+
 function Still({ header }: { header: SheetHeaderModel }) {
   const { fill } = useSkin();
   return (
     <View style={styles.header}>
-      {header.imageUri ? (
-        <Image source={{ uri: header.imageUri }} style={styles.art} resizeMode="cover" fadeDuration={0} />
-      ) : (
-        <View style={[styles.art, { backgroundColor: fill }]} />
-      )}
+      {header.imageUri ? <Poster uri={header.imageUri} /> : <View style={[styles.art, { backgroundColor: fill }]} />}
       <Texts header={header} />
     </View>
   );
