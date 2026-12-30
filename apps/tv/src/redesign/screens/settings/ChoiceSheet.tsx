@@ -31,7 +31,7 @@ export const ChoiceSheet = memo(function ChoiceSheet({ list, onChoose }: ChoiceS
               focusKey={`settings:choice:${index}`}
               title={option.label}
               selected={selected}
-              checked={selected ? true : undefined}
+              trailingIcon={selected ? "check" : undefined}
               onPress={onChoose ? () => onChoose(option.value) : undefined}
             />
           );

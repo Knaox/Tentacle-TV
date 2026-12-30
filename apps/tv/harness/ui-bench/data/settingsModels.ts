@@ -116,7 +116,7 @@ export function familyAccountOf(data: BenchData): SettingsAccount {
     ...accountOf(data),
     photo: "change",
     profile: {
-      role: t("familyTv:role.owner"),
+      role: t("familyTv:settings.owner"),
       color: "violet",
       canManage: true,
       manageNeedsPin: false,
