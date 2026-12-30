@@ -1,7 +1,8 @@
 import { createContext, memo, useCallback, useContext, useMemo, useRef, type ReactNode } from "react";
-import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { OPEN_CARD_PAST_OPACITY, OPEN_PASSED } from "@tentacle-tv/tv-core";
+import { useCalm } from "../motion/calm";
 import { MOTION_ENABLED, motionTo, springOf } from "../motion/motion";
 
 /**
@@ -82,7 +83,7 @@ const WITH_PAGE = springOf(TV_MOTION.spring.page);
 /** 0 : la section est à l'écran, ou à venir ; 1 : le focus est passé plus bas. `withPage` : au rythme du défilement, au lieu du fondu. */
 export function useSectionPassed(rank: number | undefined, withPage = false): SharedValue<number> {
   const at = useContext(SectionsContext)?.at ?? null;
-  const reduced = useReducedMotion();
+  const reduced = useCalm();
   const passed = useSharedValue(0);
   useAnimatedReaction(
     () => (at !== null && rank !== undefined && at.value > rank ? 1 : 0),
