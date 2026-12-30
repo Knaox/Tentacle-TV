@@ -122,4 +122,11 @@ export const REGLAGES: BenchScene[] = [
     label: `Accueil, thème ${id}`,
     render: (data) => <Themed theme={id}>{homePage.render(data)}</Themed>,
   })) : []),
+  // « Garder mon thème » et « Prendre ses couleurs » : l'artefact les nomme sans les montrer.
+  ...(homePage ? (["keep", "take"] as const).map((filmMode): BenchScene => ({
+    ...homePage,
+    id: `lettre/film-${filmMode}`,
+    label: `Accueil, thème Mousse, « Quand un film est à l'écran » : ${filmMode}`,
+    render: (data) => <Themed theme="moss" filmMode={filmMode}>{homePage.render(data)}</Themed>,
+  })) : []),
 ];
