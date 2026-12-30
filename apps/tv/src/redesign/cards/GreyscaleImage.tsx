@@ -42,7 +42,8 @@ export const GreyscaleImage = memo(function GreyscaleImage({
   }, [shown]);
   if (NativeDesaturate) {
     return (
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, appear]}>
+      // Le fondu passe à l'image et à son gris, chacun pour soi : aucune surface de plus par affiche.
+      <Animated.View needsOffscreenAlphaCompositing={false} pointerEvents="none" style={[StyleSheet.absoluteFill, appear]}>
         <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
         <NativeDesaturate pointerEvents="none" style={StyleSheet.absoluteFill} />
       </Animated.View>
