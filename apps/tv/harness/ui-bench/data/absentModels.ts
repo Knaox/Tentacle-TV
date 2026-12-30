@@ -128,7 +128,6 @@ export function absentSearchCards(data: BenchData): CardModel[] {
 export function absentSheetHeader(data: BenchData, title: string, status: string): SheetHeaderModel {
   const found = recoTitles(data).get(title);
   return {
-    shape: "poster",
     title,
     subtitle: [found?.year ? String(found.year) : null, status].filter(Boolean).join(" · "),
     imageUri: tvPosterUri(tmdbPosterUri(found?.posterPath)),

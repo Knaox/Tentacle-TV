@@ -6,7 +6,6 @@ import {
   SEARCH_ENTRY_KEY,
   cardPressOf,
   holdPanelOf,
-  searchTopPress,
   type SearchCardKind,
 } from "@tentacle-tv/tv-core";
 import { useTVCardActions } from "../../components/cards/actions/useTVCardActions";
@@ -14,6 +13,7 @@ import { useStableHandler } from "../../hooks/useStableHandler";
 import type { RootStackParamList } from "../../navigation/types";
 import { useSearchDictation, useSearchGroups, useSearchKeyboard, useSearchTopExit } from "../../platform/searchInput";
 import type { CardModel } from "../../redesign/cards/cardTypes";
+import { useRemoteHints } from "../../redesign/remote/remoteHints";
 import { SearchView } from "../../redesign/screens/search/SearchView";
 import type { SearchFacetModel, SearchPersonModel } from "../../redesign/screens/search/searchViewModel";
 import { RedesignScreen } from "../screen/RedesignScreen";
@@ -29,13 +29,11 @@ import { useSearchSources } from "./useSearchSources";
 type Browse = RootStackParamList["SearchBrowse"];
 
 /**
- * La recherche, refondue (Apple TV), façon Netflix : à gauche le champ, le
- * clavier en grille et les suggestions ; à droite les résultats en rangées,
- * sur le moteur de Tentacle — la bibliothèque, et, quand le serveur sait
- * demander des titres, la rangée « À demander » (`useSearchAbsent`). Dictée : celle du
- * clavier système, qu'ouvre le champ (`useSearchKeyboard`) — sur Apple TV,
- * jamais le micro, que tvOS refuse aux apps ; sur Android TV, la touche micro
- * de l'app en plus (`useSearchDictation`, `platform/searchInput`).
+ * La recherche : à gauche la requête et le clavier en grille ; à droite les
+ * résultats du moteur de Tentacle, et, quand le serveur sait demander des
+ * titres, la rangée « À demander » (`useSearchAbsent`). Dictée : celle du
+ * clavier système, qu'ouvre le champ (`useSearchKeyboard`,
+ * `platform/searchInput`).
  *
  * Chaque colonne garde sa place (groupes `search:input` et `search:results`) :
  * aller aux résultats mène au meilleur, puis au dernier visité ; revenir au
@@ -62,13 +60,13 @@ export function SearchRedesign() {
   const { focus } = screen;
   useSearchGroups(focus);
   const keyboard = useSearchKeyboard(focus, results.submitAnswer, results.firstKey, navigation);
-  // Apple TV : la dictée du clavier système ; Android TV : aussi le micro de l'app.
   const dictation = useSearchDictation(input.setQuery);
   const { openPoster, openLandscape, sheet } = useTVCardActions();
-  const labels = useMemo(() => searchInputLabels(t), [t]);
+  const hints = useRemoteHints();
+  const labels = useMemo(() => searchInputLabels(t, hints), [t, hints]);
 
   const { remember, setQuery } = input;
-  const { markBrowsing } = keyboard;
+  const { markBrowsing, onPickRecent: followPick } = keyboard;
   // Une étagère : au retour, la barre (`markBrowsing`).
   const browse = useCallback((params: Browse) => {
     markBrowsing();
@@ -82,7 +80,12 @@ export function SearchRedesign() {
   }, [remember, browse]);
 
   const content = results.content;
-  // BAS depuis le meilleur résultat : la rangée suivante entre par son début
+  // Une recherche récente choisie : la requête s'écrit, le focus suivra au premier résultat.
+  const onPickRecent = useCallback((query: string) => {
+    setQuery(query);
+    followPick();
+  }, [setQuery, followPick]);
+  // BAS depuis une grande ligne : la rangée suivante entre par son début
   // (tv-core `searchTopExit`) ; chaque rangée, son modèle pour version.
   const rows = useMemo(
     () => (content.kind === "results" ? content.sections.map((section) => ({ key: section.key, version: section })) : []),
@@ -90,16 +93,13 @@ export function SearchRedesign() {
   );
   useSearchTopExit(focus, rows);
   const top = content.kind === "results" ? content.sections.find((section) => section.key === "top") : undefined;
+  const topId = top?.key === "top" ? top.top.id : null;
   // Les gestes des résultats lisent la DERNIÈRE réponse mais gardent leur
   // identité (`useStableHandler`) : une frappe ne redessine pas les cartes.
   const onOpenTop = useStableHandler(() => {
-    if (!top || top.key !== "top") return;
-    if (searchTopPress(top.top.kind) === "browse") {
-      if (top.top.kind === "person") openBrowse({ kind: "person", id: top.top.id, name: top.top.name });
-      return;
-    }
+    if (!topId) return;
     remember();
-    navigation.navigate("MediaDetail", { itemId: top.top.id });
+    navigation.navigate("MediaDetail", { itemId: topId });
   });
 
   // Une vignette d'épisode LIT, une affiche ouvre sa fiche (le modèle des
@@ -135,6 +135,11 @@ export function SearchRedesign() {
     else openPoster(item);
   });
 
+  const onLongPressTop = useStableHandler(() => {
+    const item = topId ? itemOf(topId) : undefined;
+    if (item) openPoster(item);
+  });
+
   const onOpenPerson = useCallback((person: SearchPersonModel) => openBrowse({ kind: "person", id: person.id, name: person.name }), [openBrowse]);
   const onOpenFacet = useCallback((facet: SearchFacetModel) => openBrowse({ kind: facet.kind, name: facet.name }), [openBrowse]);
   // Un genre de la page de découverte n'est pas un résultat : rien à mémoriser.
@@ -145,8 +150,6 @@ export function SearchRedesign() {
       <SearchView
         nav={screen.nav}
         query={input.query}
-        completion={results.completion}
-        suggestions={results.suggestions}
         content={content}
         labels={labels}
         dictation={dictation.dictation}
@@ -157,10 +160,10 @@ export function SearchRedesign() {
         onSpace={input.onSpace}
         onDelete={input.onDelete}
         onClear={input.onClear}
-        onPickSuggestion={setQuery}
-        onPickRecent={setQuery}
+        onPickRecent={onPickRecent}
         onPickGenre={onPickGenre}
         onOpenTop={onOpenTop}
+        onLongPressTop={onLongPressTop}
         onPressCard={onPressCard}
         onLongPressCard={onLongPressCard}
         onOpenPerson={onOpenPerson}

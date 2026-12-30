@@ -1,5 +1,5 @@
 import { useSeriesWatchState } from "@tentacle-tv/api-client";
-import { formatEpisodeCode, formatPosition, type MediaItem } from "@tentacle-tv/shared";
+import type { MediaItem } from "@tentacle-tv/shared";
 
 /** Ce qui se lance tel quel. Une série passe par son épisode à suivre ;
  *  une collection, une saison, un dossier ne se lancent pas d'une carte. */
@@ -8,9 +8,10 @@ const PLAYABLE_TYPES = new Set(["Movie", "Episode", "Video", "MusicVideo"]);
 export interface CardSheetPlay {
   /** Lecture entamée (film, épisode) ou épisode entamé (série) : « Reprendre ». */
   resume: boolean;
-  /** Le complément du bouton : l'épisode d'une série (S02E05), la position
-   *  d'une reprise (12:34). */
-  detail: string | null;
+  /** L'épisode qui se lancera, pour une série. */
+  episode: { season: number | null; number: number | null } | null;
+  /** Où reprend un film ou un épisode entamé. */
+  positionTicks: number | null;
   /** L'item à lancer — `null` tant que l'épisode d'une série se résout : le
    *  geste le résout alors lui-même (`useResolvePlayTarget`). */
   itemId: string | null;
@@ -32,17 +33,18 @@ export function useCardSheetPlay(face: MediaItem | null): CardSheetPlay | null {
   if (!face) return null;
   if (isSeries) {
     // En résolution (ou en échec) : le bouton est là, le geste résoudra.
-    if (!state) return { resume: false, detail: null, itemId: null };
+    if (!state) return { resume: false, episode: null, positionTicks: null, itemId: null };
     if (state.type === "completed") return null;
     const episode = state.episode;
     return {
       resume: state.type === "continue",
-      detail: formatEpisodeCode(episode.ParentIndexNumber, episode.IndexNumber, { style: "padded" }),
+      episode: { season: episode.ParentIndexNumber ?? null, number: episode.IndexNumber ?? null },
+      positionTicks: null,
       itemId: episode.Id,
     };
   }
   if (!PLAYABLE_TYPES.has(face.Type)) return null;
   const ticks = face.UserData?.PlaybackPositionTicks ?? 0;
   const resume = ticks > 0 && face.UserData?.Played !== true;
-  return { resume, detail: resume ? formatPosition(ticks) : null, itemId: face.Id };
+  return { resume, episode: null, positionTicks: resume ? ticks : null, itemId: face.Id };
 }

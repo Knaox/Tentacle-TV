@@ -37,10 +37,12 @@ import { KEYBOARD_CLOSED_CLAIM } from "./keyboardClosed";
  * - dérouler la validation (`searchSubmitStep`) : les minuteries, la pose du
  *   focus sur le premier résultat, la première touche après Menu ; « une
  *   touche pressée » = une flèche ou OK, lus par l'entrée unique (T1) ;
+ * - mener au premier résultat d'une recherche récente choisie (la même
+ *   règle, sans clavier à attendre) ;
  * - rendre la barre au retour d'une étagère (`shelfReturnStep`, à la fin de
  *   la transition) et quand « Rechercher » est rechoisi dans la navigation ;
- * - poser l'entrée de la rangée sous le meilleur résultat tant qu'il a le
- *   focus (`searchTopExit`) : BAS y entre par son début, pas au milieu.
+ * - poser l'entrée de la rangée sous une grande ligne (le meilleur résultat,
+ *   la personne) tant qu'elle a le focus (`searchTopExit`) : BAS y entre par son début, pas au milieu.
  */
 
 /** Les deux colonnes, liées dès le premier rendu, avant que la vue ne monte ses groupes. */
@@ -94,7 +96,7 @@ function useSearchSubmit(focus: FocusStore, answer: SearchSubmitAnswer, firstKey
   useEffect(() => dispatch.current({ type: "answer", at: Date.now(), answer }), [answer]);
   // Une flèche ou OK après le départ du clavier : l'utilisateur a pris la main.
   useRemoteIntents((event) => {
-    if (event.intent.type === "move" || event.intent.type === "select") dispatch.current({ type: "press" });
+    if (event.intent.type === "move" || event.intent.type === "select") dispatch.current({ type: "press", at: Date.now() });
   });
   useEffect(() => () => {
     clearTimeout(goneTimer.current);
@@ -107,7 +109,8 @@ function useSearchSubmit(focus: FocusStore, answer: SearchSubmitAnswer, firstKey
 
   const onSubmit = useCallback(() => dispatch.current({ type: "submit", at: Date.now() }), []);
   const onKeyboardClosed = useCallback(() => dispatch.current({ type: "closed", at: Date.now() }), []);
-  return { onSubmit, onKeyboardClosed };
+  const onPick = useCallback(() => dispatch.current({ type: "pick", at: Date.now() }), []);
+  return { onSubmit, onKeyboardClosed, onPick };
 }
 
 /** La barre rendue : au retour d'une étagère, et quand « Rechercher » est rechoisi. */
@@ -174,16 +177,18 @@ export function useSearchKeyboard(
   const { markBrowsing } = useShelfReturn(focus, navigation);
   return {
     onPressField,
+    /** Une recherche récente vient de remplir la requête : le focus suivra au premier résultat. */
+    onPickRecent: submit.onPick,
     markBrowsing,
     input: { ref: inputRef, onSubmitEditing: submit.onSubmit, onEndEditing: submit.onKeyboardClosed },
   };
 }
 
 /**
- * BAS depuis le meilleur résultat : la rangée suivante entre par son début —
+ * BAS depuis une grande ligne : la rangée suivante entre par son début —
  * la carte où on l'a laissée, sinon la première (tv-core `searchTopExit`).
  * L'entrée (`tvEntry`, `sectionEntry.ts`) n'est posée QUE pendant que la
- * bannière a le focus, et retirée dès qu'il la quitte : la section native la
+ * ligne a le focus, et retirée dès qu'il la quitte : la section native la
  * lit au moment du geste. Rien n'est rendu : posée sur les nœuds, à chaque
  * focus et à chaque montage. `rows` : les rangées montrées, dans l'ordre, et
  * leur modèle (une rangée dont le modèle change oublie sa carte retenue).

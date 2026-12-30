@@ -34,7 +34,7 @@ describe("indications de touches", () => {
 
   it("Android TV ne change que le raccourci des saisons (Lecture/Pause n'est pas sur toutes ses télécommandes) et la saisie du jumelage (pas d'iPhone)", () => {
     const changed = REMOTE_HINT_IDS.filter((id) => ANDROIDTV_BINDINGS.hints[id] !== BASE_REMOTE_HINTS[id]);
-    expect(changed).toEqual(["seasonsShortcut", "loginTyping"]);
+    expect(changed).toEqual(["seasonsShortcut", "searchDictation", "loginTyping"]);
     expect(ANDROIDTV_BINDINGS.traits.playPauseKey).toBe("sometimes");
   });
 });

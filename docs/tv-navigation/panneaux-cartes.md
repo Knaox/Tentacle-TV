@@ -118,7 +118,10 @@ l'adaptateur tvOS doit continuer d'appliquer tel quel.
 - **Carte tenue** : tant que le panneau est ouvert, la carte visée est tenue
   (`useRecoCardHold`) — un titre jugé ne quitte « Pour vous » qu'au lâcher.
 
-### 3.2 Le cycle du panneau
+> **30/12/2026, « Mue TV »** : le panneau est un VOLET à droite, ses gestes sont des
+> LIGNES (HAUT / BAS), et il n'a plus de croix. Les § 3.2 à 3.7 disent cet état.
+
+### 3.2 Le cycle du volet
 
 `ActionSheetRedesign` (`SheetBody`) :
 
@@ -127,18 +130,17 @@ l'adaptateur tvOS doit continuer d'appliquer tel quel.
    panneau ne paraisse l'annule.
 2. **Attente de l'entrée** : la `Modal` n'est PRÉSENTÉE (`visible`) qu'une fois
    l'entrée décidée (§ 3.3), parce que plus rien ne déplace le focus dans une
-   `Modal` présentée. Filet : 1 200 ms (`ENTRY_WAIT_MS`) → le premier picto.
-3. **Présenté** : verrous posés (§ 3.4), le panneau SURGIT (voile en fondu,
-   panneau 0,94 → 1 sur ressort).
-4. **Fermer** — Menu (`onRequestClose`), la croix, une action qui QUITTE
-   (lire, la fiche, « Ne plus me proposer », « Toutes les plateformes »), OK
-   sur un cran en mode `rate` : `closing` → la sortie se joue (voile et panneau),
+   `Modal` présentée. Filet : 1 200 ms (`ENTRY_WAIT_MS`) → le premier geste.
+3. **Présenté** : verrous posés (§ 3.4), le volet glisse depuis la droite.
+4. **Fermer** — Menu (`onRequestClose`), une action qui QUITTE (lire, la fiche,
+   « Ne plus me proposer » d'une recommandation, « Toutes les plateformes ») :
+   `closing` → la sortie se joue (voile et panneau),
    les cibles restent focalisables (opacité plancher) ; à la fin du voile,
    `onClosed` → `onClose` → la cible retombe → la `Modal` se retire → tvOS rend
    le focus à l'origine. Une action qui navigue pousse son écran PENDANT la
    sortie.
-5. **Mode `rate`** (« Noter ») : pas de pictos (`withActions: false` : la
-   lecture ne se résout pas), l'échelle seule ; OK sur un cran note et ferme.
+5. **« Noter » de la fiche** : le même volet, gestes compris ; noter le laisse
+   ouvert.
 6. **Reco** : les réglages reco (`useRecoSettings`) disent si un filtre de
    plateformes est actif ; ils ne retardent pas l'entrée.
 
@@ -152,9 +154,10 @@ figée (`useRef`) — noter ne déplace pas le focus :
 - une note possible → le cran de la note posée, sinon **5** (`RATING_ENTRY` :
   jamais un bout de l'échelle, qu'un OK réflexe validerait) —
   `sheet:scale:<n>` ;
-- pas de note possible → le premier picto (`sheet:action:<kind>`) ; aucun
-  picto → la croix (`sheet:close`) ;
-- le filet écoulé sans décision → le premier picto (ou la croix).
+- pas de note possible → le premier geste (`sheet:action:<kind>`) ; aucun
+  geste → une ancre invisible (`sheet:close`, `FocusAnchor`), qui n'existe
+  que là (`sheetNeedsAnchor`) ;
+- le filet écoulé sans décision → le premier geste (ou l'ancre).
 
 « Note possible » (`useCardActions`) : la cible de note est connue, en
 résolution, OU la fiche complète est encore en route (« pas encore su » n'est
@@ -177,52 +180,46 @@ saisons, aux listes de choix des réglages et aux listes de filtres (T7) :
 - une nouvelle entrée, liste ouverte (l'élément focalisé a disparu) :
   verrouille de nouveau — tvOS, qui cherche un focus, n'en trouve qu'un.
 
-Panneau : clés = 10 crans + retrait + pictos + croix.
+Volet : clés = 10 crans + retrait + gestes + ancre.
 
-### 3.5 Les guides des trois groupes
+### 3.5 Les guides des deux groupes
 
-Trois groupes PLEINE LARGEUR (rien n'est aligné d'une rangée à l'autre : croix
-dans le coin, cran visé au centre, pictos centrés ; le moteur de tvOS ne vise
+Deux groupes PLEINE LARGEUR (un cran n'est pas à l'aplomb des lignes ; le moteur de tvOS ne vise
 que ce qui CHEVAUCHE). Chacun est un guide d'entrée (`createEntryGuide`), lié
 avant son premier rendu, qui vise de nouveau après chaque rendu :
 
 | Groupe | Cible du guide | Mémoire |
 |---|---|---|
-| `sheet:header` | la croix — SEULEMENT une fois le verrou levé (avant : aucune destination, le guide se déclare non focalisable) | non |
 | `sheet:scale` | le cran RETENU : la note posée (la note courante, relue au geste), sinon 5 — jamais le cran sur le chemin | non |
-| `sheet:actions` | le dernier picto visité (encore monté), sinon le premier | oui |
+| `sheet:actions` | le premier geste, toujours : on entre dans une liste par son début | non |
 
-### 3.6 Se déplacer dans le panneau
+### 3.6 Se déplacer dans le volet
 
 Géométrie native + guides (rien n'est intercepté en JS) :
 
 | Depuis | Geste | Va sur |
 |---|---|---|
-| un cran | GAUCHE / DROITE | le cran voisin (la règle se recentre sur lui) ; DROITE bute sur « Retirer la note » (s'il est paru), sinon sur 10 ; GAUCHE bute sur 1 |
-| un cran ou le retrait | HAUT | la croix |
-| la croix | BAS | le cran retenu (avec échelle), sinon le picto retenu |
-| un cran | BAS | le picto retenu (dernier visité, sinon le premier) |
-| un picto | HAUT | le cran retenu ; sans échelle, la croix |
-| un picto | GAUCHE / DROITE | le picto voisin ; butée aux bouts |
-| la croix | HAUT, GAUCHE, DROITE | rien (piège de la `Modal`) |
-| un picto | BAS | rien |
+| un cran | GAUCHE / DROITE | le cran voisin (la règle se recentre sur lui) ; DROITE bute sur « Retirer la note », toujours là ; GAUCHE bute sur 1 |
+| un cran ou le retrait | HAUT | rien (piège de la `Modal`) |
+| un cran | BAS | le premier geste |
+| un geste | HAUT / BAS | le geste voisin ; butée en bas |
+| le premier geste | HAUT | le cran retenu ; sans échelle, rien |
+| un geste | GAUCHE / DROITE | rien |
 
-### 3.7 OK dans le panneau
+### 3.7 OK dans le volet
 
-| Sur | Effet | Le panneau |
+| Sur | Effet | Le volet |
 |---|---|---|
-| un cran (`actions`) | pose la note (1 à 10, demi-étoiles) | reste ouvert, focus inchangé, le point rose suit, « Retirer la note » paraît |
-| un cran (`rate`) | pose la note | se ferme |
-| « Retirer la note », note posée | retire la note | reste ouvert ; le cran reste à sa place (éteint) |
+| un cran | pose la note (1 à 10, demi-étoiles) | reste ouvert, focus inchangé, « Votre note, enregistrée », et un mot en bas de l'écran |
+| « Retirer la note », note posée | retire la note | reste ouvert, « Pas encore noté » |
 | « Retirer la note », plus de note | rien | reste ouvert |
 | un cran pendant `pending` | rien (crans désactivés) | — |
-| Ma liste, favori, vu | bascule (libellé et glyphe basculent sous les yeux) | reste ouvert |
+| Ma liste, Favori, Vu | bascule (le pictogramme se remplit, un mot en bas de l'écran) | reste ouvert |
 | Lire | résout la lecture (l'épisode d'une série au geste) ; rien à lire → la fiche | se ferme, puis lecteur / fiche |
 | Plus d'infos | la fiche (une fiche ouverte depuis une fiche la REMPLACE) | se ferme |
-| Ne plus me proposer (reco) | refus envoyé | se ferme |
+| Ne plus me proposer | refus envoyé (tout titre connu de TMDB) | d'une recommandation : se ferme ; d'un titre de la bibliothèque : reste ouvert |
 | Toutes les plateformes (reco) | filtre vidé | se ferme |
 | Demander, garder hors ligne (carte) | rien sur un téléviseur | — |
-| la croix | — | se ferme |
 
 ### 3.8 La garde anti-clic fantôme
 
@@ -242,38 +239,33 @@ Géométrie native + guides (rien n'est intercepté en JS) :
 - **Visée** (`RatingPanel`) : le cran focalisé (`onAim(cran, true)`) ; au flou,
   la visée tombe seulement si c'était elle (`now === next ? null : now`).
 - **Centre** : la visée, sinon la note posée, sinon 5 ; le retrait visé → son
-  index (après le 10). La règle glisse (`translateX`, 220 ms) pour poser ce
-  centre au milieu de la fenêtre ; les crans pâlissent avec la distance
-  (1 ; 0,72 ; 0,5 ; 0,34 ; 0,2 ; au-delà, 0).
-- **Retrait** : paraît dès qu'une note existe et RESTE (une note retirée depuis
-  l'ouverture ne fait pas disparaître le cran qui a le focus).
-- **Grande valeur** : « … » en attente ; « — » au retrait visé ou sans note ;
-  sinon la visée, ou la note posée.
-- **Ligne** : vide en attente ; « Retirer votre note » au retrait visé ;
-  « Noter N sur 10 » pour une visée différente de la note ; « Votre note
-  actuelle » ; « Pas encore noté ».
+  index (après le 10). La règle glisse (`translateX`) pour poser ce centre au
+  milieu de la fenêtre ; aucun cran ne pâlit.
+- **Retrait** : toujours là, note posée ou non.
+- **Valeur et étoiles** (`rulerReading`, `rulerStar`) : le cran du centre,
+  toujours ; « … » et cinq étoiles éteintes en attente ou au retrait visé.
+- **Ce qui la nomme** : « Votre note » ; « Votre note, enregistrée » quand le
+  cran montré est celui qui est posé ; « Pas encore noté » au retrait visé
+  quand il n'y a plus rien à retirer.
 
 ### 3.10 « Noter » de la fiche
 
 - Le bouton `detail:rate` n'existe que si le titre se note (`actions.rating`).
-- OK l'ouvre : `ActionSheetRedesign` en mode `rate`, monté dans la fiche (hors
-  du panneau des cartes) ; cible = l'item de la fiche, variante `landscape`
-  pour un ÉPISODE (sa note propre), `poster` sinon (la note de la série, d'un
-  film, d'une collection).
-- Entrée, guides, garde : ceux du panneau (§ 3.3-3.8) — sans pictos, BAS ne
-  mène nulle part depuis l'échelle.
-- OK sur un cran note et ferme ; Menu et la croix ferment ; le focus revient à
-  « Noter ».
+- OK ouvre le volet de la fiche, gestes compris (`ActionSheetRedesign`) ; cible
+  = l'item de la fiche, variante `landscape` pour un ÉPISODE (sa note propre),
+  `poster` sinon (la note de la série, d'un film, d'une collection).
+- Entrée, guides, garde : ceux du volet (§ 3.3-3.8). Menu ferme ; le focus
+  revient à « Noter ».
 
 ### 3.11 Le panneau d'un titre absent (Vigie)
 
 `AbsentSheetRedesign` (garde Vigie ouverte) : la vue du grand panneau, sans
 note. En-tête : affiche, titre, année · état (demande du compte : son affiche
-arrive en direct). Pictos : « Demander » quand l'extension l'offre et que le
+arrive en direct). Gestes : « Demander » quand l'extension l'offre et que le
 compte ne l'a pas déjà fait ; sinon aucun.
 
 - Présenté une fois l'état du titre SU, ou au filet de 900 ms ; entrée = le
-  premier picto (Demander), sinon la croix ; verrous, guides et garde de
+  premier geste (Demander), sinon l'ancre ; verrous, guides et garde de
   `useSheetFocus` (sans échelle).
 - Couche « menu » du Retour active TOUJOURS (même pendant sa sortie).
 - « Demander » : referme (sortie jouée), PUIS — après `onClose` — le geste

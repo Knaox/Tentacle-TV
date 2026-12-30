@@ -1,15 +1,17 @@
 import { groupEntryKey } from "../focus/groupEntry";
+import { isSearchLine } from "./searchFocus";
 
 /**
- * BAS depuis le MEILLEUR RÉSULTAT — la bannière en tête des résultats de la
- * recherche (`top`) — vers la rangée qui la suit.
+ * BAS depuis une GRANDE LIGNE des résultats de la recherche — le meilleur
+ * résultat (`top`), la personne (`person`) — vers la rangée qui la suit.
  *
  * La règle commune des sections (`focus/sections.ts`) vise l'élément dont le
- * centre est le plus proche de celui qu'on quitte. La bannière occupe toute la
- * largeur de la colonne : son centre tombe au milieu de la rangée du dessous,
- * et BAS atterrissait sur une carte au milieu, à droite — jamais sur la
- * première (retour d'essai, Apple TV et Android TV, 2026-10-15). La bannière
- * COMMENCE à gauche, comme la rangée : BAS y entre par son début.
+ * centre est le plus proche de celui qu'on quitte. Une grande ligne occupe
+ * toute la largeur de la colonne : son centre tombe au milieu de la rangée du
+ * dessous, et BAS atterrissait sur une carte au milieu, à droite — jamais sur
+ * la première (retour d'essai, Apple TV et Android TV, 2026-10-15). La ligne
+ * COMMENCE à gauche, comme la rangée : BAS y entre par son début. D'une grande
+ * ligne à l'autre, la règle commune suffit : il n'y a qu'un élément.
  *
  * « Son début », c'est l'entrée d'un groupe (`focus/groupEntry.ts`) : la carte
  * de la rangée qui a eu le focus en dernier, si elle est encore montée et que
@@ -18,18 +20,15 @@ import { groupEntryKey } from "../focus/groupEntry";
  * reviennent jamais au début d'elles-mêmes (aucune n'est déclarée au
  * rembobinage, `focus/rowRewind.ts`) : la carte retenue est celle qui se voit.
  *
- * L'entrée n'est déclarée QUE pendant que la bannière a le focus : elle est
+ * L'entrée n'est déclarée QUE pendant que la ligne a le focus : elle est
  * l'exception d'un seul geste. HAUT depuis la rangée d'en dessous garde la
  * règle commune (une rangée suit, au plus proche) ; HAUT depuis cette rangée
- * rend la bannière, seul élément de sa section.
+ * rend la ligne, seul élément de sa section.
  *
- * Les clés : la bannière `top`, ses rangées `section:<rangée>`, leurs éléments
+ * Les clés : les lignes `top` et `person`, les rangées `section:<rangée>`, leurs éléments
  * `<rangée>:<i>` (cartes, `people:<i>`, `facets:<i>`). Module pur : la
  * plateforme pose l'entrée sur la section (tvOS et Android : `tvEntry`).
  */
-
-/** La clé du meilleur résultat. */
-export const SEARCH_TOP_KEY = "top";
 
 /** La clé de section d'une rangée de résultats (`FocusSection`). */
 export function searchSectionKey(rowKey: string): string {
@@ -106,13 +105,14 @@ export interface SearchTopExit {
 }
 
 /**
- * L'entrée de la rangée sous le meilleur résultat, tant que la bannière a le
+ * L'entrée de la rangée sous une grande ligne, tant que cette ligne a le
  * focus ; null sinon (aucune entrée : la règle commune).
  */
 export function searchTopExit({ rowKeys, focusedKey, last, isMounted }: SearchTopExitInput): SearchTopExit | null {
-  if (focusedKey !== SEARCH_TOP_KEY || rowKeys[0] !== SEARCH_TOP_KEY) return null;
-  const below = rowKeys[1];
-  if (below === undefined) return null;
+  if (focusedKey === null || !isSearchLine(focusedKey)) return null;
+  const at = rowKeys.indexOf(focusedKey);
+  const below = at < 0 ? undefined : rowKeys[at + 1];
+  if (below === undefined || isSearchLine(below)) return null;
   const entry = groupEntryKey({ remember: true, last: last(below), isMounted, fallback: () => `${below}:0` });
   return entry ? { section: searchSectionKey(below), entry } : null;
 }

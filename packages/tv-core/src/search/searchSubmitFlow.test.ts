@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CLOSE_AFTER_SUBMIT_MS,
   KEYBOARD_GONE_MS,
+  PICK_ECHO_MS,
   SEARCH_SUBMIT_IDLE,
   searchSubmitStep,
   type SearchSubmitEvent,
@@ -81,7 +82,7 @@ describe("validation au clavier système", () => {
     const { effects } = play([
       { type: "submit", at: 0 },
       { type: "gone", at: 200, answer: "pending" },
-      { type: "press" },
+      { type: "press", at: 210 },
       { type: "answer", at: 900, answer: "results" },
     ]);
     expect(effects[3]).toEqual([]);
@@ -90,7 +91,7 @@ describe("validation au clavier système", () => {
   it("une touche pressée AVANT le départ du clavier n'annule rien", () => {
     const { effects } = play([
       { type: "submit", at: 0 },
-      { type: "press" },
+      { type: "press", at: 100 },
       { type: "gone", at: 300, answer: "results" },
     ]);
     expect(effects[2]).toEqual(["cancelGoneTimer", "focusFirstResult"]);
@@ -149,5 +150,40 @@ describe("fermeture du clavier sans validation (Menu)", () => {
     ]);
     expect(effects[2]).toEqual([]);
     expect(effects[3]).toEqual(["keyboardClosedWithoutSubmit"]);
+  });
+});
+
+describe("une recherche récente choisie", () => {
+  it("mène au premier résultat dès qu'il est là, sans clavier à voir partir", () => {
+    const { state, effects } = play([
+      { type: "pick", at: 0 },
+      { type: "answer", at: 10, answer: "pending" },
+      { type: "answer", at: 400, answer: "results" },
+    ]);
+    expect(effects).toEqual([[], [], ["focusFirstResult"]]);
+    expect(state.pending).toBeNull();
+  });
+
+  it("le OK qui l'a choisie, lu aussi à la télécommande, ne la défait pas", () => {
+    const { effects } = play([
+      { type: "pick", at: 0 },
+      { type: "press", at: PICK_ECHO_MS },
+      { type: "answer", at: 400, answer: "results" },
+    ]);
+    expect(effects[2]).toEqual(["focusFirstResult"]);
+  });
+
+  it("une touche pressée ensuite : l'utilisateur a pris la main", () => {
+    const { effects } = play([
+      { type: "pick", at: 0 },
+      { type: "press", at: PICK_ECHO_MS + 1 },
+      { type: "answer", at: 400, answer: "results" },
+    ]);
+    expect(effects[2]).toEqual([]);
+  });
+
+  it("aux mêmes conditions qu'une validation : rien trouvé, ou trop tard, le focus ne bouge pas", () => {
+    expect(play([{ type: "pick", at: 0 }, { type: "answer", at: 300, answer: "none" }]).effects[1]).toEqual([]);
+    expect(play([{ type: "pick", at: 0 }, { type: "answer", at: SEARCH_SUBMIT_WAIT_MS + 1, answer: "results" }]).effects[1]).toEqual([]);
   });
 });

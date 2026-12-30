@@ -28,8 +28,8 @@ export const REMOTE_HINT_IDS = [
   "absentRequest",
   /** Sous une carte absente ou une série à compléter : OK ouvre les saisons. */
   "absentSeasons",
-  /** L'échelle de la note : la croix choisit, OK note. */
-  "ratingRuler",
+  /** Sous le clavier de la recherche : par où dicter. */
+  "searchDictation",
   /** Lecteur, déplacement dans la vidéo : OK lit ici… */
   "scrubConfirm",
   /** … Retour annule. */
@@ -77,7 +77,7 @@ export const BASE_REMOTE_HINTS: RemoteHints = {
   seasonsShortcut: "requests:seasonsShortcut",
   absentRequest: "requests:hintRequest",
   absentSeasons: "requests:hintSeasons",
-  ratingRuler: "cards:ratingRulerHint",
+  searchDictation: "search:tv.dictation",
   scrubConfirm: "player:scrubConfirmHint",
   scrubCancel: "player:scrubCancelHint",
   scrubPlayHere: "player:scrubOtherPlayHere",

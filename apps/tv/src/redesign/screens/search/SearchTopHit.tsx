@@ -1,138 +1,69 @@
-import { memo, type ReactNode } from "react";
+import { memo } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import { ProgressBar } from "../../controls/ProgressBar";
 import { FocusTarget } from "../../focus/FocusTarget";
-import type { MetaItem } from "../../hero/MetaLine";
-import { Icon } from "../../icons/Icon";
-import { BRAND_SKIN, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../../skin/skin";
+import { BRAND_SKIN, FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { SkinProvider, useSkin } from "../../skin/SkinProvider";
-import { fitTitle } from "../../text/fitTitle";
-import { colors, fonts, text } from "../../theme/tokens";
-import { PersonPortrait } from "./PersonPortrait";
-import { TOP_PORTRAIT, type SearchTopModel } from "./searchViewModel";
+import { DisplayTitle } from "../../text/DisplayTitle";
+import { fonts } from "../../theme/tokens";
+import { RESULTS_WIDTH, TOP_POSTER, type SearchTopModel } from "./searchViewModel";
 
 /**
- * Le meilleur résultat, en tête des résultats : une grande ligne (« Mue TV »,
- * `.ln.top`) dans la couleur du titre, qu'un seul appui ouvre. Un titre y
- * montre son affiche, son nom, sa ligne d'identité et POURQUOI il répond
- * (« Avec Keira Knightley ») ; une personne, son portrait et ce qu'elle
- * représente ici — l'appui mène à sa filmographie.
+ * Le meilleur résultat (artefact « Mue TV », `.ln.top`) : une grande ligne dans
+ * la couleur du film, son affiche, son titre, « 1959 · 2 h 16 · Thriller » et
+ * trois lignes de son résumé. OK ouvre sa fiche, maintenir OK son volet.
  *
- * Au focus : la ligne devient blanche, encre noire ; l'image ne bouge pas.
+ * Au focus, la ligne devient blanche, l'encre sombre ; l'image ne bouge pas.
  * Clé : `top`.
  */
 
-const POSTER = { width: 200, height: 300 } as const;
 const PAD = 26;
 const GAP = 34;
 /** La hauteur de la ligne : le chargement en garde la place. */
-export const TOP_HIT_HEIGHT = POSTER.height + PAD * 2;
-const TITLE_MAX = 62;
+export const TOP_HIT_HEIGHT = TOP_POSTER.height + PAD * 2;
+const TEXT_WIDTH = RESULTS_WIDTH - 2 * PAD - TOP_POSTER.width - GAP;
+/** Le gris de l'artefact sur le blanc du focus, pour cette ligne seulement. */
+const SOFT_ON_WHITE = "#3b3542";
 
-interface Ink {
-  title: string;
-  body: string;
-  soft: string;
-  accent: string;
-}
-
-/** « Film · 2008 · 2 h 32 · ★ 8,5 » : une phrase, sans les pastilles. */
-function metaText(items: MetaItem[]): string {
-  return items
-    .map((item) => (typeof item === "string" ? item : "rating" in item ? `★ ${item.rating}` : null))
-    .filter((part): part is string => part !== null)
-    .join(" · ");
-}
-
-function Words({ top, label, width, ink }: { top: SearchTopModel; label: string; width: number; ink: Ink }) {
-  const title = top.kind === "title" ? top.title : top.name;
-  const size = Math.max(38, fitTitle(title, TITLE_MAX, width));
-  return (
-    <View style={styles.words}>
-      <Text style={[text.small, { color: ink.soft }]} numberOfLines={1}>{label}</Text>
-      <Text style={[styles.title, { fontSize: size, lineHeight: Math.round(size * 1.1), color: ink.title }]} numberOfLines={2}>{title}</Text>
-      <Text style={[text.body, { color: ink.body }]} numberOfLines={1}>{top.kind === "title" ? metaText(top.meta) : top.detail}</Text>
-      {top.kind === "title" ? (
-        top.reason ? <Text style={[styles.reason, { color: ink.accent }]} numberOfLines={1}>{top.reason}</Text> : null
-      ) : (
-        <View style={styles.action}>
-          <Text style={[styles.reason, { color: ink.accent }]} numberOfLines={1}>{top.action}</Text>
-          <Icon name="chevronRight" size={26} color={ink.accent} />
-        </View>
-      )}
-    </View>
-  );
-}
-
-function Picture({ top }: { top: SearchTopModel }) {
-  const { bg3 } = useSkin();
-  if (top.kind === "person") return <PersonPortrait uri={top.imageUri} initials={top.initials} size={TOP_PORTRAIT} />;
-  return (
-    <View style={[styles.poster, { backgroundColor: bg3 }]}>
-      {top.posterUri ? <Image source={{ uri: top.posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
-      {top.progress !== undefined && top.progress > 0.01 ? (
-        <View style={styles.progress}>
-          <ProgressBar value={top.progress} />
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-const ON_WHITE: Ink = { title: FOCUS_INK, body: FOCUS_INK_SOFT, soft: FOCUS_INK_SOFT, accent: colors.accentDeep };
-
-function Body({ top, label, width, focused }: { top: SearchTopModel; label: string; width: number; focused: boolean }) {
+function Body({ top, focused }: { top: SearchTopModel; focused: boolean }) {
   const skin = useSkin();
-  const picture = top.kind === "person" ? TOP_PORTRAIT : POSTER.width;
-  const ink = focused ? ON_WHITE : { title: skin.ink, body: skin.ink2, soft: skin.ink3, accent: skin.key };
+  const soft = focused ? SOFT_ON_WHITE : skin.ink2;
   return (
-    <View style={[styles.line, { width, backgroundColor: focused ? FOCUS_WHITE : skin.bg2 }]}>
-      <Picture top={top} />
-      <Words top={top} label={label} width={width - picture - GAP - PAD * 2} ink={ink} />
+    <View style={[styles.line, { backgroundColor: focused ? FOCUS_WHITE : skin.bg2 }]}>
+      {top.posterUri ? (
+        <Image key={top.posterUri} source={{ uri: top.posterUri }} style={styles.poster} resizeMode="cover" fadeDuration={0} />
+      ) : (
+        <View style={[styles.poster, { backgroundColor: skin.bg3 }]} />
+      )}
+      <View style={styles.words}>
+        <DisplayTitle width={TEXT_WIDTH} max={62} lines={2} color={focused ? FOCUS_INK : skin.ink}>{top.title}</DisplayTitle>
+        <Text style={[styles.meta, { color: soft }]} numberOfLines={1}>{top.meta}</Text>
+        {top.overview ? <Text style={[styles.overview, { color: soft }]} numberOfLines={3}>{top.overview}</Text> : null}
+      </View>
     </View>
   );
 }
 
-export const SearchTopHit = memo(function SearchTopHit({
-  top,
-  label,
-  width,
-  onPress,
-  onFocusChange,
-}: {
+export const SearchTopHit = memo(function SearchTopHit({ top, onPress, onLongPress }: {
   top: SearchTopModel;
-  /** « Meilleur résultat ». */
-  label: string;
-  width: number;
   onPress?: () => void;
-  onFocusChange?: (focused: boolean) => void;
+  onLongPress?: () => void;
 }) {
-  const target = (
-    <FocusTarget
-      focusKey="top"
-      form="row"
-      onPress={onPress}
-      onFocusChange={onFocusChange}
-      accessibilityLabel={top.kind === "title" ? top.title : top.name}
-    >
-      {(focused) => <Body top={top} label={label} width={width} focused={focused} />}
-    </FocusTarget>
+  // Toujours le même arbre : le focus ne tombe pas quand la couleur du film arrive après lui.
+  return (
+    <SkinProvider skin={top.skin ?? BRAND_SKIN}>
+      <FocusTarget focusKey="top" form="row" onPress={onPress} onLongPress={onLongPress} accessibilityLabel={top.title}>
+        {(focused) => <Body top={top} focused={focused} />}
+      </FocusTarget>
+    </SkinProvider>
   );
-  return <SearchTopSkin top={top}>{target}</SearchTopSkin>;
 });
 
-/** La peau du titre quand on la connaît ; sinon celle de la page. Toujours le même arbre : le focus ne tombe pas
- *  quand un titre sans empreinte prend la place d'un titre qui en a une. */
-function SearchTopSkin({ top, children }: { top: SearchTopModel; children: ReactNode }) {
-  return <SkinProvider skin={(top.kind === "title" ? top.skin : undefined) ?? BRAND_SKIN}>{children}</SkinProvider>;
-}
-
 const styles = StyleSheet.create({
-  line: { minHeight: TOP_HIT_HEIGHT, flexDirection: "row", alignItems: "center", gap: GAP, padding: PAD, borderRadius: 26 },
-  poster: { ...POSTER, borderRadius: 16, overflow: "hidden" },
-  progress: { position: "absolute", left: 14, right: 14, bottom: 14 },
-  words: { flex: 1, gap: 12 },
-  title: { ...fonts.displayMid },
-  reason: { ...fonts.text[650], fontSize: 26, flexShrink: 1 },
-  action: { flexDirection: "row", alignItems: "center", gap: 6 },
+  line: { width: RESULTS_WIDTH, minHeight: TOP_HIT_HEIGHT, flexDirection: "row", alignItems: "center", gap: GAP, padding: PAD, borderRadius: 26, borderCurve: "circular" },
+  poster: { width: TOP_POSTER.width, height: TOP_POSTER.height, borderRadius: TOP_POSTER.radius, borderCurve: "circular" },
+  // iOS pose un texte un point plus bas que l'artefact, à position égale.
+  words: { flex: 1, top: -1 },
+  // 28 × 1,42 et 26 × 1,42 : interligne entier, le reste à la marge (un texte s'arrondit au point du dessus).
+  meta: { ...fonts.text[600], fontSize: 28, lineHeight: 39, marginTop: 14, marginBottom: 14.8 },
+  overview: { ...fonts.text[500], fontSize: 26, lineHeight: 37 },
 });

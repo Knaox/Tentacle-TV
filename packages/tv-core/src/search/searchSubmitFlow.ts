@@ -18,6 +18,11 @@ import { SEARCH_SUBMIT_WAIT_MS, type SearchSubmitAnswer } from "./searchSubmit";
  * donc que le clavier soit PARTI — la barre a repris le focus (`gone`), ou le
  * filet de `KEYBOARD_GONE_MS` après l'annonce de sa fermeture.
  *
+ * Une recherche récente CHOISIE vaut validation (artefact « Mue TV », `say`) :
+ * la requête s'écrit et le focus va au premier résultat dès qu'il est là, aux
+ * mêmes conditions. Aucun clavier à attendre ; le OK qui l'a choisie, lu
+ * aussi à la télécommande, ne compte pas pour une touche pressée depuis.
+ *
  * Et Menu, qui referme le clavier SANS valider, rend le focus au clavier à
  * l'écran (`keyboardClosedWithoutSubmit`) — sauf si une validation date de
  * moins de `CLOSE_AFTER_SUBMIT_MS` : la fermeture en est alors la suite.
@@ -29,9 +34,12 @@ export const KEYBOARD_GONE_MS = 800;
 /** Une fermeture qui suit une validation de si près en est la suite, pas un Menu. */
 export const CLOSE_AFTER_SUBMIT_MS = 1000;
 
+/** Le OK qui choisit une recherche récente se lit aussi à la télécommande : si près, c'est le même appui. */
+export const PICK_ECHO_MS = 250;
+
 export interface SearchSubmitFlowState {
-  /** La validation en cours : son heure, et si le clavier est parti. */
-  readonly pending: { readonly since: number; readonly gone: boolean } | null;
+  /** La validation en cours : son heure, si le clavier est parti, si c'est une recherche récente choisie. */
+  readonly pending: { readonly since: number; readonly gone: boolean; readonly picked?: boolean } | null;
   /** L'heure de la dernière validation (0 : aucune). */
   readonly lastSubmit: number;
 }
@@ -47,8 +55,10 @@ export type SearchSubmitEvent =
   | { type: "gone"; at: number; answer: SearchSubmitAnswer }
   /** La réponse à la saisie a changé (et au premier rendu). */
   | { type: "answer"; at: number; answer: SearchSubmitAnswer }
+  /** Une recherche récente choisie : elle vaut validation, sans clavier à voir partir. */
+  | { type: "pick"; at: number }
   /** Une touche pressée : l'utilisateur a pris la main. */
-  | { type: "press" };
+  | { type: "press"; at: number };
 
 export type SearchSubmitEffect =
   /** Menu a fermé le clavier sans valider : le focus au clavier à l'écran. */
@@ -99,7 +109,12 @@ export function searchSubmitStep(state: SearchSubmitFlowState, event: SearchSubm
     }
     case "answer":
       return land(state, event.at, event.answer);
-    case "press":
-      return state.pending?.gone ? { state: { ...state, pending: null }, effects: NOTHING } : { state, effects: NOTHING };
+    case "pick":
+      return { state: { pending: { since: event.at, gone: true, picked: true }, lastSubmit: event.at }, effects: NOTHING };
+    case "press": {
+      const pending = state.pending;
+      const taken = pending?.gone === true && !(pending.picked && event.at - pending.since <= PICK_ECHO_MS);
+      return taken ? { state: { ...state, pending: null }, effects: NOTHING } : { state, effects: NOTHING };
+    }
   }
 }

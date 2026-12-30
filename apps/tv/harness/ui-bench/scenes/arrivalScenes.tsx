@@ -100,7 +100,7 @@ function OwnSheet({ data }: { data: BenchData }) {
   const mine = benchMine(data, 31, "arriving", 64);
   const status = absentOf(tf, mine, null, STILL_READING);
   const header = { shape: "poster" as const, title: mine.title, subtitle: [mine.year ? String(mine.year) : null, status.label].filter(Boolean).join(" · "), imageUri: mine.imageUrl ?? undefined, arrival: status.arrival };
-  return <ActionSheetView header={header} actions={[]} rating={null} />;
+  return <ActionSheetView header={header} actions={[]} rating={null} anchored />;
 }
 
 const SETTLE = 1800;
@@ -113,7 +113,7 @@ export const ARRIVAL_SCENES: BenchScene[] = [
   { id: "direct/rail-replie", group: G, label: "Rail replié — ce qui bouge devant", settleMs: SETTLE, render: (data) => <LiveHome data={data} titles={benchLiveTitles(data)} reading={STILL_READING} expanded={false} /> },
   { id: "direct/rail-ouvert", group: G, label: "Rail ouvert — l'aperçu", focusKeys: [REQUESTS_DOCK_KEY], settleMs: SETTLE, render: (data) => <LiveHome data={data} titles={benchLiveTitles(data)} reading={STILL_READING} expanded /> },
   { id: "direct/saisons", group: G, label: "Saisons de la demande, en route", settleMs: SETTLE, render: (data) => <OwnSeasons data={data} /> },
-  { id: "direct/panneau", group: G, label: "Grand panneau — titre demandé", focusKeys: ["sheet:close"], settleMs: SETTLE, render: (data) => <OwnSheet data={data} /> },
+  { id: "direct/panneau", group: G, label: "Volet — titre demandé", focusKeys: ["sheet:close"], settleMs: SETTLE, render: (data) => <OwnSheet data={data} /> },
   { id: "direct/en-marche", group: G, label: "En marche (mesure)", focusKeys: ["direct:0"], settleMs: 1200, render: (data) => <LiveCards data={data} durationS={300} /> },
   { id: "direct/cycle", group: G, label: "Cycle complet (40 s)", settleMs: 1200, render: (data) => <LiveCards data={data} durationS={40} /> },
   { id: "direct/fenetre-en-marche", group: G, label: "Fenêtre en marche", settleMs: 1200, render: (data) => <LivePanel data={data} durationS={40} /> },

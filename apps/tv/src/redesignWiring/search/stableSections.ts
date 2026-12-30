@@ -1,6 +1,6 @@
 import { stabilizeList, type StableList } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../redesign/cards/cardTypes";
-import type { SearchSectionModel, SearchTopModel } from "../../redesign/screens/search/searchViewModel";
+import type { SearchSectionModel } from "../../redesign/screens/search/searchViewModel";
 import { sameCard } from "../cards/sameCard";
 
 /**
@@ -26,39 +26,26 @@ export function createStableSectionsMemory(): StableSectionsMemory {
 
 const cardKey = (card: CardModel) => card.id;
 
-/** Deux listes de petits modèles plats (personnes, pastilles) de mêmes valeurs. */
-function sameRecords<T extends object>(a: readonly T[], b: readonly T[]): boolean {
-  return a.length === b.length && a.every((value, i) => {
-    const other = b[i] as Record<string, unknown>;
-    const entries = Object.entries(value);
-    return entries.length === Object.keys(other).length && entries.every(([key, field]) => other[key] === field);
-  });
+/** Deux petits modèles plats de mêmes valeurs. */
+function sameRecord<T extends object>(a: T, b: T): boolean {
+  const other = b as Record<string, unknown>;
+  const entries = Object.entries(a);
+  return entries.length === Object.keys(other).length && entries.every(([key, field]) => other[key] === field);
 }
 
-function sameTop(a: SearchTopModel, b: SearchTopModel): boolean {
-  if (a.kind === "person" && b.kind === "person") {
-    return a.id === b.id && a.name === b.name && a.imageUri === b.imageUri && a.detail === b.detail && a.action === b.action;
-  }
-  if (a.kind !== "title" || b.kind !== "title") return false;
-  return (
-    a.id === b.id &&
-    a.title === b.title &&
-    a.posterUri === b.posterUri &&
-    a.skin === b.skin &&
-    a.reason === b.reason &&
-    a.progress === b.progress &&
-    a.meta.length === b.meta.length &&
-    a.meta.every((item, i) => JSON.stringify(item) === JSON.stringify(b.meta[i]))
-  );
-}
+const sameRecords = <T extends object>(a: readonly T[], b: readonly T[]): boolean => a.length === b.length && a.every((value, i) => sameRecord(value, b[i]));
 
-/** Une rangée sans cartes (meilleur résultat, personnes, pastilles) inchangée. */
+/** Une section sans cartes (les deux grandes lignes, les personnes, les pastilles) inchangée. */
 function sameSection(old: SearchSectionModel | undefined, section: SearchSectionModel): boolean {
-  if (old?.key === "top" && section.key === "top") return old.label === section.label && sameTop(old.top, section.top);
-  if (old?.key === "people" && section.key === "people") return old.title === section.title && sameRecords(old.people, section.people);
+  if (old?.key === "top" && section.key === "top") return sameRecord(old.top, section.top);
+  if (old?.key === "person" && section.key === "person") return sameRecord(old.person, section.person);
+  if (old?.key === "people" && section.key === "people") return old.title === section.title && old.count === section.count && sameRecords(old.people, section.people);
   if (old?.key === "facets" && section.key === "facets") return old.title === section.title && sameRecords(old.facets, section.facets);
   return false;
 }
+
+/** Le compte d'une rangée de cartes ; les épisodes n'en disent pas. */
+const countOf = (section: SearchSectionModel) => ("count" in section ? section.count : undefined);
 
 /** Rend `next` où chaque modèle inchangé est remplacé par son précédent ; met la mémoire à jour. */
 export function stabilizeSections(memory: StableSectionsMemory, next: readonly SearchSectionModel[]): SearchSectionModel[] {
@@ -70,7 +57,7 @@ export function stabilizeSections(memory: StableSectionsMemory, next: readonly S
     if ("cards" in section) {
       const list = stabilizeList(memory.cards.get(section.key), section.cards, cardKey, sameCard);
       cards.set(section.key, list);
-      const same = old !== undefined && "cards" in old && old.cards === list.items && old.title === section.title && old.count === section.count;
+      const same = old !== undefined && "cards" in old && old.cards === list.items && old.title === section.title && countOf(old) === countOf(section);
       kept = same ? old : { ...section, cards: list.items as CardModel[] };
     } else if (old !== undefined && sameSection(old, section)) {
       kept = old;
