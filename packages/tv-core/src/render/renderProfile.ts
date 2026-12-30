@@ -108,6 +108,11 @@ export interface RenderProfile {
   /** Le mouvement de la refonte (ressorts, fondus) sur le fil d'interface.
    *  Faux : chaque animation se pose aussitôt. */
   motion: boolean;
+  /** Les choses VIENNENT de quelque part (« Mue TV », `js/mouvement.js`) : un
+   *  contenu monte morceau par morceau, un volet pousse la page en arrière, la
+   *  barre la pousse à droite, l'affiche devient la fiche. Faux : un seul
+   *  fondu, et rien ne se déplace. */
+  travel: boolean;
   /** Les fondus suivent les IMAGES rendues : une image en retard (un montage
    *  qui retient le fil d'interface) n'avance la course que de deux images —
    *  le fondu se voit en entier au lieu d'être fini avant sa première image.
@@ -206,6 +211,7 @@ const CARD_ARTWORK: Readonly<Record<RenderPlatform, CardArtworkSize>> = {
 export const RENDER_PROFILES: Readonly<Record<RenderPlatform, Readonly<RenderProfile>>> = {
   tvos: {
     motion: true,
+    travel: true,
     steadyMotion: false,
     nativeGlass: true,
     shadows: "layer",
@@ -236,6 +242,7 @@ export const RENDER_PROFILES: Readonly<Record<RenderPlatform, Readonly<RenderPro
   // précalculé, le verre est toujours dessiné (Liquid Glass y est coupé).
   androidtv: {
     motion: true,
+    travel: false,
     // Monter ce qui paraît retient le fil d'interface de la Shield 100 à
     // 400 ms : à l'horloge murale, un fondu de 140 ms y était fini avant sa
     // première image (la pilule du décompte qui apparaît d'un coup).
