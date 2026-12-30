@@ -1,5 +1,6 @@
 import { useLayoutEffect } from "react";
-import { runOnUI, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { runOnUI, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useCalm } from "../../motion/calm";
 import { motionTo, type MotionPreset } from "../../motion/motion";
 import { panelEdges } from "./panelLayout";
 
@@ -15,7 +16,7 @@ export interface PanelEdges {
 }
 
 export function usePanelEdges(count: number, lit: number | null, whole: boolean): PanelEdges {
-  const reduced = useReducedMotion();
+  const reduced = useCalm();
   const first = panelEdges(count, lit, whole);
   const from = useSharedValue(first);
   const to = useSharedValue(first);

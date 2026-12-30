@@ -22,8 +22,15 @@ import { METER_SETTLE_MS } from "./FrameMeter";
 type TvNode = View & { requestTVFocus?: () => void };
 
 const INDEXED = /:(\d+)$/;
+/** La scène d'abord montée, et le focus que tvOS y pose seul. */
+const FORCED_MS = 250;
 
-export function BenchFocus({ sweep, children }: { sweep: SweepRequest | null | undefined; children: ReactNode }) {
+export function BenchFocus({ sweep, forced = null, children }: {
+  sweep: SweepRequest | null | undefined;
+  /** L'élément figé de la scène : le focus natif s'y pose aussi, pour que la vue entende le même (le portrait d'une ligne). */
+  forced?: string | null;
+  children: ReactNode;
+}) {
   const nodes = useRef(new Map<string, TvNode>()).current;
   const bindings = useRef(new Map<string, FocusBinding>()).current;
   const bind = useCallback(
@@ -43,6 +50,12 @@ export function BenchFocus({ sweep, children }: { sweep: SweepRequest | null | u
     },
     [bindings, nodes],
   );
+
+  useEffect(() => {
+    if (!forced) return undefined;
+    const timer = setTimeout(() => nodes.get(forced)?.requestTVFocus?.(), FORCED_MS);
+    return () => clearTimeout(timer);
+  }, [forced, nodes]);
 
   const id = sweep?.id;
   useEffect(() => {

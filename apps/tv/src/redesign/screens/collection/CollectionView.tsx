@@ -1,7 +1,7 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { EVENING_KEY } from "@tentacle-tv/tv-core";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../color/artworkPalette";
+import type { ArtworkPalette } from "../../color/artworkPalette";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
@@ -73,7 +73,7 @@ export const CollectionView = memo(function CollectionView({ nav, title, note, p
   return (
     <View style={styles.root}>
       <SkinProvider skin={skinOfPalette(palette)}>
-        <Ground palette={palette ?? NEUTRAL_PALETTE} />
+        <Ground />
         {status ? (
           <StatusPanel {...status} />
         ) : empty ? (

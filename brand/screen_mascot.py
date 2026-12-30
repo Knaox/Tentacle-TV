@@ -4,8 +4,14 @@ QR code (ou le code) s'y pose, elle passe la tête par-dessus. Mêmes pièces et
 mêmes courbes que le logo ; seuls l'écran, les bras et les pattes sont
 recalculés à sa taille. Repère 240 × 296.
 
-Écrit `apps/tv/src/redesign/screens/pairing/mascotArt.generated.ts`, appelé par
+Écrit `apps/tv/src/redesign/screens/pairing/mascotArt.generated.ts`, et la
+mascotte en pied des pages d'état de la TV, contente ou en peine
+(`apps/tv/src/redesign/state/stateMascot.generated.ts`), appelé par
 `generate-svg.py` : rien ne s'y retouche à la main.
+
+Chaque dessin est ROGNÉ à ce qui se voit (`BODY_BOX`, `HEAD_BOX`, `STATE_BOX`) :
+la TV peint un SVG dans un bitmap à la taille de sa vue, et le vide s'y paie
+comme le reste (31 Mo au jumelage sur une Apple TV 4K, 11 une fois rogné).
 """
 import json, re
 from geometry import arm_spine, tapered, suckers, mirror_pts, spire_gap, width_at, save
@@ -27,6 +33,15 @@ STRETCH = {
 
 FROWN = "M 114 99 C 117.5 94, 122.5 94, 126 99"
 
+# Le plus petit cadre de chaque dessin, au demi-point près (x, y, largeur, hauteur).
+BODY_BOX = (17, 83, 206, 203.5)
+HEAD_BOX = (65.5, 12.5, 108, HEAD_CLIP - 12.5)
+# En pied, elle sort de l'écran par le bas : ses pattes ne se peignent que jusque-là.
+STATE_BOX = (55, 12.5, 130, 191.5)
+# En peine : la moue, et une larme sous l'œil gauche.
+SAD_MOUTH = "M 113 99 C 117 93.5, 123 93.5, 127 99"
+TEAR = "M 90 99 C 86 105, 86 110, 90 111 C 94 110, 94 105, 90 99 Z"
+
 
 def _pair(spec):
     (base, c1, c2), centre, r0, r1, theta, turns, cw, width = spec
@@ -36,9 +51,25 @@ def _pair(spec):
     return [spine, mirror_pts(spine)], width
 
 
-def _svg(defs, art):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">'
+def _svg(defs, art, box):
+    x, y, w, h = box
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {w} {h}">'
             f'<defs>{defs}</defs>{art}</svg>')
+
+
+def _box(box):
+    x, y, w, h = box
+    return f"{{ x: {x}, y: {y}, width: {w}, height: {h} }}"
+
+
+def _state(art):
+    """La mascotte du logo, en pied, à droite des pages d'état : contente, puis en peine."""
+    happy = art["LOGO"]
+    if happy.count(art["SMILE"]) != 1 or happy.count(f'<path d="{art["PLAY"]}"') != 1:
+        raise SystemExit("le logo a changé : la moue des pages d'état ne sait plus où se poser")
+    sad = (happy.replace(art["SMILE"], SAD_MOUTH)
+           .replace(f'<path d="{art["PLAY"]}"', f'<path d="{TEAR}" fill="#7DD3FC"/><path d="{art["PLAY"]}"'))
+    return happy, sad
 
 
 def write(root, art):
@@ -64,15 +95,14 @@ def write(root, art):
             + "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}"/>' for x, y, r in cups) + "</g>")
 
     ink = art["INK"]
-    whites = "".join(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#fff"/>' for cx, cy, r in art["EYE_WHITES"])
     cheeks = "".join(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{colors["cheek"]}" opacity="{colors["cheekOpacity"]}"/>'
                      for cx, cy, rx, ry in art["CHEEKS"])
     def head(mouth):
-        return (f'<path d="{art["HEAD"]}" fill="url(#gHd)"/><path d="{art["SHINE"]}" fill="url(#gS)"/>{whites}{cheeks}'
+        return (f'<path d="{art["HEAD"]}" fill="url(#gHd)"/><path d="{art["SHINE"]}" fill="url(#gS)"/>{cheeks}'
                 f'<path d="{mouth}" fill="none" stroke="{ink}" stroke-width="3.2" stroke-linecap="round"/>{art["HAT_G"]}')
     head_defs = pick("gHd", "gS", "gH", "gV")
-    eyes = ",\n".join(f'  {{ x: {cx}, y: {cy}, r: {r}, glint: {{ x: {gx}, y: {gy}, r: {gr} }} }}'
-                      for (cx, cy, r), (gx, gy, gr) in zip(art["EYE_PUPILS"], art["EYE_GLINTS"]))
+    eyes = ",\n".join(f'  {{ x: {cx}, y: {cy}, r: {r}, white: {{ x: {wx}, y: {wy}, r: {wr} }}, glint: {{ x: {gx}, y: {gy}, r: {gr} }} }}'
+                      for (cx, cy, r), (wx, wy, wr), (gx, gy, gr) in zip(art["EYE_PUPILS"], art["EYE_WHITES"], art["EYE_GLINTS"]))
     # Centré sur le play du logo, dans son propre cadre : il se pose où l'on veut.
     play = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="78 100 100 100"><defs>{pick("gP")}</defs>'
             f'<path d="{art["PLAY"]}" fill="url(#gP)" stroke="url(#gP)" stroke-width="10" stroke-linejoin="round"/></svg>')
@@ -83,13 +113,24 @@ def write(root, art):
          f"export const MASCOT_BOX = {{ width: {W}, height: {H} }} as const;\n"
          f'export const MASCOT_SCREEN = {{ x: {SCREEN["x"]}, y: {SCREEN["y"]}, size: {SCREEN["size"]}, rx: {SCREEN["rx"]} }} as const;\n'
          f"export const MASCOT_HEAD_CLIP = {HEAD_CLIP};\n\n"
-         "/** Ses pupilles et leur reflet : à part, pour qu'elle regarde où il faut regarder. */\n"
+         "/** Ses yeux (le blanc, la pupille et son reflet) : à part, pour qu'elle cligne et regarde où il faut regarder. */\n"
          f'export const MASCOT_INK = "{ink}";\n'
          f"export const MASCOT_EYES = [\n{eyes},\n] as const;\n\n"
-         "/** Les pattes, l'écran, les bras qui l'enlacent. */\n"
-         f'export const MASCOT_BODY =\n  {q(_svg(pick("gA", "gT", "gV"), body))};\n\n'
+         "/** Les pattes, l'écran, les bras qui l'enlacent ; et le cadre que ce dessin remplit. */\n"
+         f"export const MASCOT_BODY_BOX = {_box(BODY_BOX)} as const;\n"
+         f'export const MASCOT_BODY =\n  {q(_svg(pick("gA", "gT", "gV"), body, BODY_BOX))};\n\n'
          "/** Le triangle de lecture, au milieu de l'écran tant qu'il n'a rien d'autre à montrer. */\n"
          f'export const MASCOT_PLAY =\n  {q(play)};\n\n'
-         "/** La tête et son tricorne, sans les pupilles : elle sourit, ou fait la moue. */\n"
-         f'export const MASCOT_HEAD =\n  {q(_svg(head_defs, head(art["SMILE"])))};\n'
-         f"export const MASCOT_HEAD_SAD =\n  {q(_svg(head_defs, head(FROWN)))};\n")
+         "/** La tête et son tricorne, sans les yeux : elle sourit, ou fait la moue ; et leur cadre, coupé au bord de l'écran. */\n"
+         f"export const MASCOT_HEAD_BOX = {_box(HEAD_BOX)} as const;\n"
+         f'export const MASCOT_HEAD =\n  {q(_svg(head_defs, head(art["SMILE"]), HEAD_BOX))};\n'
+         f"export const MASCOT_HEAD_SAD =\n  {q(_svg(head_defs, head(FROWN), HEAD_BOX))};\n")
+
+    happy, sad = _state(art)
+    save(root / "apps/tv/src/redesign/state/stateMascot.generated.ts",
+         "// GÉNÉRÉ par brand/generate-svg.py (brand/screen_mascot.py) — ne pas éditer à la main.\n\n"
+         "/** La mascotte des pages d'état, dans le repère du logo (240 × 240) : le cadre que le dessin remplit. */\n"
+         f"export const STATE_MASCOT_BOX = {_box(STATE_BOX)} as const;\n\n"
+         f'export const STATE_MASCOT =\n  {q(_svg(art["GRADS"], happy, STATE_BOX))};\n\n'
+         "/** En peine : la moue et sa larme, pour une panne. */\n"
+         f'export const STATE_MASCOT_SAD =\n  {q(_svg(art["GRADS"], sad, STATE_BOX))};\n')

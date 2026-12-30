@@ -15,23 +15,22 @@ import { manageSheetGuardedKeys } from "./manageSheetFocus";
  * chaque page, et le RETOUR : on revient sur ce qui a ouvert la page quittée.
  */
 
-/** « Qui regarde ? » : la rangée des profils, puis ses actions — deux sections. */
+/** « Qui regarde ? » : ses actions en haut à gauche, les profils dessous — deux sections. */
 export const PROFILES_TILES_GROUP = "profiles:tiles";
 export const PROFILES_ACTIONS_GROUP = "profiles:actions";
 export const PROFILES_STAY_KEY = "profiles:stay";
 export const PROFILES_MANAGE_KEY = "profiles:manage";
 export const profileTileKey = (index: number): string => `profiles:tile:${index}`;
 
-/** La croix Retour du pavé, et sa bande pleine largeur (HAUT y mène). */
+/** La sortie d'un pavé BLOQUÉ : un bouton à la place des touches. Ailleurs, Retour suffit. */
 export const PROFILES_BACK_KEY = "profiles:back";
-export const PROFILES_BACK_BAR_KEY = "profiles:top";
 
-/** Le pavé du code : une rangée de chiffres, puis ⌫ — une section. */
+/** Le pavé du code : trois touches par ligne, 0 et ⌫ dessous — une section. */
 export const PIN_PAD_GROUP = "pin:pad";
 export const pinDigitKey = (digit: string): string => `pin:digit:${digit}`;
 export const PIN_ERASE_KEY = "pin:erase";
-/** Le premier chiffre de la rangée : l'entrée du pavé. */
-export const PIN_ENTRY_DIGIT = "1";
+/** Le milieu du pavé : l'entrée, à deux pas de n'importe quel chiffre. */
+export const PIN_ENTRY_DIGIT = "5";
 
 export interface ProfilesEntryInput {
   phase: "loading" | "error" | "picker" | "pin";
@@ -49,7 +48,7 @@ export interface ProfilesEntryInput {
 /**
  * L'entrée de l'écran, réclamée à chaque changement de phase : le profil
  * qu'on vient de quitter (sinon le premier) — ou « Gérer les profils » quand
- * on en revient ; sur le pavé, son premier chiffre — ou la croix quand il est
+ * on en revient ; sur le pavé, sa touche du milieu — ou la sortie quand il est
  * bloqué ; sur une erreur, « Réessayer » ; pendant un chargement, rien (rien
  * n'est focalisable).
  */
@@ -71,7 +70,7 @@ export function profilesEntryKey(input: ProfilesEntryInput): string | null {
  * Le TOUR de l'entrée : l'applicateur réclame l'entrée à chaque changement de
  * tour, même quand la clé ne change pas. Sur le pavé, une saisie reprise de
  * zéro (« Les deux codes diffèrent ») est un nouveau tour : le focus revient
- * au premier chiffre au lieu de rester sur la dernière touche tapée.
+ * au milieu du pavé au lieu de rester sur la dernière touche tapée.
  */
 export function profilesEntryRound(input: ProfilesEntryInput): string {
   const key = profilesEntryKey(input) ?? "";
@@ -84,16 +83,17 @@ export const MANAGE_ACTIONS_GROUP = "manage:actions";
 export const MANAGE_CREATE_KEY = "manage:createGuest";
 export const MANAGE_INVITE_KEY = "manage:invite";
 export const MANAGE_ROWS_GROUP = "manage:rows";
-/** Une ligne : un profil qui ouvre sa fiche, ou « Annuler » d'une invitation. */
+/** Une ligne : un profil qui ouvre sa fiche, soi (Réglages › Compte), ou « Annuler » d'une invitation. */
 export const manageRowKey = (index: number): string => `manage:row:${index}`;
+/** La sortie d'un pavé bloqué de la gestion. */
 export const MANAGE_BACK_KEY = "manage:back";
-export const MANAGE_BACK_BAR_KEY = "manage:top";
 
 export const GUEST_NAME_KEY = "guest:name";
 export const GUEST_COLORS_GROUP = "guest:colors";
 export const guestColorKey = (color: string): string => `guest:color:${color}`;
 export const GUEST_CREATE_KEY = "guest:create";
-/** La rangée de « Créer le profil », pleine largeur : BAS depuis n'importe quelle couleur y mène. */
+export const GUEST_CANCEL_KEY = "guest:cancel";
+/** La rangée de « Créer le profil » et « Annuler », pleine largeur : BAS depuis n'importe quelle couleur y mène. */
 export const GUEST_ACTIONS_GROUP = "guest:actions";
 
 /**
@@ -154,8 +154,10 @@ export interface ManageEntryInput {
   /** Ce que la famille permet encore (le serveur reste seul juge). */
   canCreateGuest: boolean;
   canInvite: boolean;
-  /** Les lignes qui portent une action (retirer, supprimer, annuler), par leur rang. */
+  /** Les lignes qui portent une action (une fiche, une invitation à annuler), par leur rang. */
   actionRows: readonly number[];
+  /** Le rang de la session elle-même : sa ligne ouvre son compte. */
+  selfRow?: number | null;
   /** Le nom de l'invité à créer est saisi : « Créer le profil » d'abord. */
   guestNamed?: boolean;
   /** Des comptes à inviter s'affichent. */
@@ -169,14 +171,15 @@ export interface ManageEntryInput {
 }
 
 /**
- * L'entrée de chaque page : la liste entre par sa première action possible
- * (créer un invité, sinon inviter, sinon la première ligne qui en porte une,
- * sinon la croix) — et, au retour d'une page, par le bouton ou la ligne qui
+ * L'entrée de chaque page : la liste entre par son premier proche (la première
+ * ligne qui porte une action, sinon créer un invité, sinon inviter, sinon sa
+ * propre ligne) — et, au retour d'une page, par le bouton ou la ligne qui
  * l'avait ouverte s'il est encore là ; l'invité, par son nom — ou par « Créer »
  * une fois nommé ; l'invitation, par la recherche ; la fiche d'un profil, par
- * son premier geste ; le code d'un invité, par le premier chiffre.
+ * son premier geste ; le code d'un invité, par le milieu du pavé. `null` : rien
+ * n'y prend le focus, Retour reste.
  */
-export function manageEntryKey(input: ManageEntryInput): string {
+export function manageEntryKey(input: ManageEntryInput): string | null {
   switch (input.view) {
     case "list":
       if (input.returnFrom === "profile" && input.returnRow != null && input.actionRows.includes(input.returnRow)) {
@@ -184,15 +187,16 @@ export function manageEntryKey(input: ManageEntryInput): string {
       }
       if (input.returnFrom === "invite" && input.canInvite) return MANAGE_INVITE_KEY;
       if (input.returnFrom === "guest" && input.canCreateGuest) return MANAGE_CREATE_KEY;
+      if (input.actionRows.length > 0) return manageRowKey(input.actionRows[0]);
       if (input.canCreateGuest) return MANAGE_CREATE_KEY;
       if (input.canInvite) return MANAGE_INVITE_KEY;
-      return input.actionRows.length > 0 ? manageRowKey(input.actionRows[0]) : MANAGE_BACK_KEY;
+      return input.selfRow != null ? manageRowKey(input.selfRow) : null;
     case "guest":
       return input.guestNamed ? GUEST_CREATE_KEY : GUEST_NAME_KEY;
     case "invite":
       return INVITE_SEARCH_KEY;
     case "profile":
-      return input.sheetEntry ?? MANAGE_BACK_KEY;
+      return input.sheetEntry ?? null;
     case "guestPin":
       return pinDigitKey(PIN_ENTRY_DIGIT);
   }
@@ -203,7 +207,7 @@ export function manageEntryKey(input: ManageEntryInput): string {
  * la précédente, sinon l'entrée de la liste — le focus ne tombe jamais dans
  * le vide. `actionRows` : les rangs AVANT le retrait.
  */
-export function manageFocusAfterRemoval(input: ManageEntryInput, removedRow: number): string {
+export function manageFocusAfterRemoval(input: ManageEntryInput, removedRow: number): string | null {
   const remaining = input.actionRows.filter((row) => row !== removedRow).map((row) => (row > removedRow ? row - 1 : row));
   const next = remaining.find((row) => row >= removedRow) ?? remaining[remaining.length - 1];
   return next !== undefined ? manageRowKey(next) : manageEntryKey({ ...input, view: "list", actionRows: [] });
@@ -219,12 +223,11 @@ const range = (count: number): number[] => Array.from({ length: count }, (_, ind
 
 /**
  * Les cibles GARDÉES du clic fantôme : sur ces écrans, chaque geste change la
- * page sous un OK encore enfoncé — un profil ouvre le pavé, la croix rend la
- * rangée, « Créer le profil » rend la liste —, et l'OK relâché validerait la
+ * page sous un OK encore enfoncé — un profil ouvre le pavé, « Créer le profil »
+ * rend la liste —, et l'OK relâché validerait la
  * cible qui vient de prendre le focus (vécu au simulateur : le pavé rouvert
  * avec un chiffre tapé). L'OK qui n'a pas COMMENCÉ sur une cible n'y vaut
- * rien. La croix n'en est pas : son verrou passe par la même liaison
- * (`backCross`), et elle ne s'ouvre jamais sous un OK.
+ * rien.
  */
 export function profilesGuardedKeys(): string[] {
   return [
@@ -233,6 +236,7 @@ export function profilesGuardedKeys(): string[] {
     PROFILES_MANAGE_KEY,
     ...DIGITS.map(pinDigitKey),
     PIN_ERASE_KEY,
+    PROFILES_BACK_KEY,
   ];
 }
 
@@ -245,10 +249,12 @@ export function manageGuardedKeys(): string[] {
     GUEST_NAME_KEY,
     ...FAMILY_PROFILE_COLORS.map(guestColorKey),
     GUEST_CREATE_KEY,
+    GUEST_CANCEL_KEY,
     INVITE_SEARCH_KEY,
     ...range(INVITE_SHOWN_CANDIDATES).map(inviteCandidateKey),
     ...DIGITS.map(pinDigitKey),
     PIN_ERASE_KEY,
+    MANAGE_BACK_KEY,
   ];
 }
 

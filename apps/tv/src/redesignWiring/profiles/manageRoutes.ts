@@ -12,6 +12,12 @@ import type { RootStackParamList } from "../../navigation/types";
  */
 type AnyNavigation = NavigationProp<RootStackParamList>;
 
+/** Sa propre ligne : son compte, dans les réglages (son code PIN, sa photo) — ceux d'où l'on vient, s'ils sont dessous. */
+export function openOwnAccount(navigation: AnyNavigation, origin: "profiles" | "settings"): void {
+  if (origin === "settings") navigation.goBack();
+  else navigation.navigate("Settings");
+}
+
 /** La galerie, pour la photo de CET invité. */
 export function openGuestPhoto(navigation: AnyNavigation, row: ManageRowModel): void {
   navigation.navigate("AvatarGallery", { guest: { userId: row.userId, name: row.name } });

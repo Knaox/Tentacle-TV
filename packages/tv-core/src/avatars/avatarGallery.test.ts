@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { AVATAR_CHARACTERS, AVATAR_COLLECTIONS } from "@tentacle-tv/shared";
+import { AVATAR_CHARACTERS } from "@tentacle-tv/shared";
 import {
   AVATAR_GALLERY_COLUMNS,
   AVATAR_GALLERY_LATER_KEY,
+  AVATAR_GALLERY_LATER_ROW,
   AVATAR_GALLERY_START,
   avatarGalleryBackAction,
   avatarGalleryEntryKey,
   avatarGalleryGuardedKeys,
-  avatarGallerySections,
+  avatarGalleryRows,
   avatarIdOfKey,
   avatarPickSettled,
   avatarTileKey,
@@ -15,15 +16,15 @@ import {
 } from "./avatarGallery";
 
 describe("la grille de la galerie", () => {
-  it("suit le catalogue : chaque collection dans l'ordre, chaque personnage une fois", () => {
-    const sections = avatarGallerySections();
-    expect(sections.map((section) => section.collection)).toEqual([...AVATAR_COLLECTIONS]);
-    expect(sections.flatMap((section) => section.characters.map((character) => character.id)).sort())
-      .toEqual(AVATAR_CHARACTERS.map((character) => character.id).sort());
+  it("montre toute la troupe, chaque personnage une fois", () => {
+    expect(avatarGalleryRows().flat().map((character) => character.id).sort()).toEqual(AVATAR_CHARACTERS.map((character) => character.id).sort());
   });
 
-  it("une collection tient sur des lignes pleines", () => {
-    for (const section of avatarGallerySections()) expect(section.characters.length % AVATAR_GALLERY_COLUMNS).toBe(0);
+  it("des lignes de cinq ; la troisième laisse sa dernière place à « Plus tard »", () => {
+    const rows = avatarGalleryRows();
+    rows.slice(0, -1).forEach((row, index) => expect(row).toHaveLength(index === AVATAR_GALLERY_LATER_ROW ? AVATAR_GALLERY_COLUMNS - 1 : AVATAR_GALLERY_COLUMNS));
+    expect(rows[0].map((character) => character.id)).toEqual(["mistigri", "huit", "bulle", "licorne", "plaid"]);
+    expect(rows[AVATAR_GALLERY_LATER_ROW].at(-1)?.id).toBe("frankie");
   });
 
   it("une clé par personnage, relue sans ambiguïté", () => {
@@ -35,13 +36,12 @@ describe("la grille de la galerie", () => {
 
 describe("l'entrée et la garde du clic fantôme", () => {
   it("entre par le premier personnage, jamais par « Plus tard »", () => {
-    const sections = avatarGallerySections();
-    expect(avatarGalleryEntryKey(sections)).toBe(avatarTileKey(sections[0]!.characters[0]!.id));
+    expect(avatarGalleryEntryKey(avatarGalleryRows())).toBe(avatarTileKey("mistigri"));
     expect(avatarGalleryEntryKey([])).toBe(AVATAR_GALLERY_LATER_KEY);
   });
 
   it("garde toutes les cibles : la galerie paraît sous l'OK qui l'a ouverte", () => {
-    const keys = avatarGalleryGuardedKeys(avatarGallerySections());
+    const keys = avatarGalleryGuardedKeys(avatarGalleryRows());
     expect(keys).toHaveLength(AVATAR_CHARACTERS.length + 1);
     expect(keys).toContain(AVATAR_GALLERY_LATER_KEY);
   });

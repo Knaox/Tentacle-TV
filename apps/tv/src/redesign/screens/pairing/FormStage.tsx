@@ -1,52 +1,54 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { BrandMark } from "../../brand/BrandMark";
-import { Icon } from "../../icons/Icon";
+import { useTranslation } from "react-i18next";
+import { Rise, RiseGroup } from "../../motion/rise";
+import { useRemoteHints } from "../../remote/remoteHints";
 import { useSkin } from "../../skin/SkinProvider";
+import { StateMascot } from "../../state/StateMascot";
+import { STATE_BARE_INSET, stateColumns } from "../../state/StatePage";
 import { DisplayTitle } from "../../text/DisplayTitle";
-import { fonts, text } from "../../theme/tokens";
+import { fonts } from "../../theme/tokens";
+import { raised } from "../shared/typeset";
+import { PairingError } from "./PairingError";
 
 /**
  * Une étape où l'on SAISIT (l'adresse, les identifiants) : le titre, ce qu'on
- * demande, les champs et les boutons à gauche ; la mascotte à droite, en peine
- * quand l'étape a échoué. Au pied, comment saisir avec cette télécommande.
+ * demande, les champs et les boutons à gauche, centrés dans la hauteur ; la
+ * mascotte à droite, en peine quand l'étape a échoué. Au pied, comment saisir
+ * avec cette télécommande — ou, à la même place, ce qui n'a pas marché.
  */
-const LEFT = 140;
-const WIDTH = 812;
-/** La mascotte sort par le bas de l'écran, comme sur l'artefact. */
-const MARK = 1180;
+const { width: WIDTH, mascot: MASCOT } = stateColumns(STATE_BARE_INSET);
 
-export function FormStage({ title, note, crying = false, hint, children }: {
+export function FormStage({ title, note, error = null, children }: {
   title: string;
   note: string;
-  crying?: boolean;
-  hint: string;
+  error?: string | null;
   children: ReactNode;
 }) {
+  const { t } = useTranslation("pairing");
   const skin = useSkin();
+  const hints = useRemoteHints();
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <View style={styles.mark} pointerEvents="none">
-        <BrandMark size={MARK} crying={crying} />
-      </View>
+      <StateMascot center={MASCOT} crying={error !== null} />
       <View style={styles.column} pointerEvents="box-none">
-        <DisplayTitle max={116} width={WIDTH} lines={2}>{title}</DisplayTitle>
-        <Text style={[styles.note, { color: skin.ink2 }]}>{note}</Text>
-        {children}
-        <View style={styles.hint}>
-          <Icon name="remote" size={30} color={skin.ink3} />
-          <Text style={[text.small, styles.hintText]}>{hint}</Text>
-        </View>
+        <RiseGroup>
+          <Rise index={0}><DisplayTitle max={116} width={WIDTH} lines={1}>{title}</DisplayTitle></Rise>
+          <Rise index={1}><Text style={[styles.note, { color: skin.ink2 }]} numberOfLines={2}>{note}</Text></Rise>
+          <Rise index={2}>{children}</Rise>
+          <Rise index={3} style={styles.foot}>
+            {error !== null ? <PairingError message={error} /> : <Text style={[styles.hint, { color: skin.ink3 }]}>{t(hints.loginTyping)}</Text>}
+          </Rise>
+        </RiseGroup>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  mark: { position: "absolute", left: 828, top: 80, width: MARK, height: MARK },
-  // Sous la croix, son libellé compris.
-  column: { position: "absolute", left: LEFT, top: 158, bottom: 54, width: WIDTH, justifyContent: "center" },
-  note: { ...fonts.medium, fontSize: 28, lineHeight: 40, marginTop: 20, marginBottom: 34 },
-  hint: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 40 },
-  hintText: { flexShrink: 1 },
+  column: { position: "absolute", left: STATE_BARE_INSET, top: 0, bottom: 0, width: WIDTH, justifyContent: "center" },
+  note: raised({ ...fonts.medium, fontSize: 28, lineHeight: 39.76, marginTop: 20, marginBottom: 40 }),
+  // Deux lignes : la phrase d'une erreur y tient, et rien ne se déplace quand elle paraît.
+  foot: { marginTop: 44, minHeight: 71 },
+  hint: raised({ ...fonts.medium, fontSize: 25, lineHeight: 35.5 }),
 });

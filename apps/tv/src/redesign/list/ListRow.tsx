@@ -5,7 +5,7 @@ import { CheckMark } from "../controls/CheckMark";
 import { FocusTarget } from "../focus/FocusTarget";
 import { Icon, type IconName } from "../icons/Icon";
 import { pressScale, usePressProgress } from "../motion/pressProgress";
-import { DANGER_INK, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../skin/skin";
+import { alpha, DANGER_INK, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../skin/skin";
 import { useSkin } from "../skin/SkinProvider";
 import { fonts } from "../theme/tokens";
 
@@ -80,7 +80,7 @@ function Body({
     <Animated.View
       style={[styles.row, { minHeight, backgroundColor: focused ? FOCUS_WHITE : selected ? skin.fill : undefined }, disabled && !focused && styles.disabled, sink]}
     >
-      {leading ?? (icon ? <View style={styles.icon}><Icon name={icon} size={35} color={main} /></View> : null)}
+      {leading ?? (icon ? <View style={styles.icon}><Icon name={icon} size={35} color={alpha(main, ICON_ALPHA)} /></View> : null)}
       <View style={note ? styles.textsWithNote : styles.texts}>
         <Text style={[styles.title, { color: main }]} numberOfLines={1}>{title}</Text>
         {note ? <Text style={[styles.note, { color: soft }]}>{note}</Text> : null}
@@ -93,12 +93,16 @@ function Body({
   );
 }
 
+/** L'icône, un ton sous le texte (`.ln > .i`) : dans sa COULEUR — une opacité posée sur sa vue coûtait une passe
+ *  hors écran par ligne, et une page n'en a que vingt. */
+export const ICON_ALPHA = 0.85;
+
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: LIST_ROW.padX, borderRadius: LIST_ROW.radius, borderCurve: "circular" },
   disabled: { opacity: 0.5 },
   // Des boîtes PAIRES, d'un point plus hautes que leur contenu : centrées dans la ligne, elles tombent sur un
   // point entier — à 24,5, l'icône et le texte descendaient d'un point.
-  icon: { opacity: 0.85, height: 36 },
+  icon: { height: 36 },
   texts: { flex: 1, paddingBottom: 2 },
   textsWithNote: { flex: 1, paddingBottom: 1 },
   // Des interlignes ENTIERS : la boîte d'un texte s'arrondit au point supérieur, et les lignes d'une page

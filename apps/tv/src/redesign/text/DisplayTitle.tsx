@@ -22,6 +22,8 @@ export interface DisplayTitleProps {
   lines?: number;
   /** Son interligne, en corps ; sans lui, celui de l'artefact pour sa taille. */
   leading?: number;
+  /** Tenir `max` : le titre prend une ligne de plus avant de rapetisser (le titre d'une page d'état). */
+  steady?: boolean;
   color?: string;
   center?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -35,9 +37,9 @@ const faceOf = (cut: TitleCut, max: number) => (cut === "mid" && max <= HEADING_
 const BOX = 1.2;
 const leadingOf = (size: number) => (size >= 150 ? 0.86 : size >= 90 ? 0.9 : size >= 50 ? 0.98 : 1.05);
 
-export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 200, lines = 2, leading, color, center = false, style }: DisplayTitleProps) {
+export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 200, lines = 2, steady = false, leading, color, center = false, style }: DisplayTitleProps) {
   const skin = useSkin();
-  const fitted = useMemo(() => fitTitleLines(children, max, width, lines), [children, max, width, lines]);
+  const fitted = useMemo(() => fitTitleLines(children, max, width, lines, steady), [children, max, width, lines, steady]);
   const box = fitted.size * BOX;
   const line: TextStyle = {
     ...faceOf(fitted.cut, max),

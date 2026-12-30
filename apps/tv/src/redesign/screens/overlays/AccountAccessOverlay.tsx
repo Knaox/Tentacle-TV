@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import { ACCOUNT_ACCESS_SCREEN, confirmBlur, confirmPress, type AccountAccessScreenAction } from "@tentacle-tv/tv-core";
 import { reopeningCopy, scheduleClock, type AccountAccessView } from "@tentacle-tv/shared";
 import { PillButton } from "../../controls/PillButton";
+import { NEUTRAL_SKIN } from "../../skin/skin";
+import { useSkinColors } from "../../skin/SkinProvider";
 import { STATE_BARE_INSET, StatePage } from "../../state/StatePage";
-import { colors, fonts, text } from "../../theme/tokens";
+import { fonts, text } from "../../theme/tokens";
 import { ConfirmPill } from "../settings/ConfirmPill";
 import { BlockingPage } from "./BlockingPage";
 
@@ -32,6 +34,7 @@ export interface AccountAccessOverlayProps {
 
 export const AccountAccessOverlay = memo(function AccountAccessOverlay({ view, actions, onAction }: AccountAccessOverlayProps) {
   const { t, i18n } = useTranslation(["accountAccess", "pairing"]);
+  const skin = useSkinColors(NEUTRAL_SKIN);
   const [armed, setArmed] = useState<"unpair" | null>(null);
 
   const pressUnpair = useCallback(() => {
@@ -48,11 +51,11 @@ export const AccountAccessOverlay = memo(function AccountAccessOverlay({ view, a
 
   const hours = view.lines.length > 0 ? (
     <View style={styles.hours}>
-      <Text style={text.small}>{t("accountAccess:schedulesTitle")}</Text>
+      <Text style={[text.small, { color: skin.ink3 }]}>{t("accountAccess:schedulesTitle")}</Text>
       {view.lines.map((line) => (
         <View key={`${line.day}-${line.start}-${line.end}`} style={styles.hoursRow}>
-          <Text style={styles.hoursDay}>{t(`accountAccess:days.${line.day}`)}</Text>
-          <Text style={styles.hoursRange}>
+          <Text style={[styles.hoursDay, { color: skin.ink2 }]}>{t(`accountAccess:days.${line.day}`)}</Text>
+          <Text style={[styles.hoursRange, { color: skin.ink }]}>
             {t("accountAccess:range", {
               from: scheduleClock(line.start, lang) ?? t("accountAccess:midnight"),
               to: scheduleClock(line.end, lang) ?? t("accountAccess:midnight"),
@@ -72,11 +75,11 @@ export const AccountAccessOverlay = memo(function AccountAccessOverlay({ view, a
         details={hours || reopening ? (
           <>
             {hours}
-            {reopening ? <Text style={styles.reopening}>{t(`accountAccess:${reopening.key}`, reopening.params)}</Text> : null}
+            {reopening ? <Text style={[styles.reopening, { color: skin.key }]}>{t(`accountAccess:${reopening.key}`, reopening.params)}</Text> : null}
           </>
         ) : undefined}
         // Le jeton d'une TV survit à la désactivation : la page se lève seule, quel que soit le cas.
-        footer={<Text style={text.small}>{t("accountAccess:footer")}</Text>}
+        footer={<Text style={[text.small, { color: skin.ink3 }]}>{t("accountAccess:footer")}</Text>}
       >
         {actions.map((action) =>
           action === "switchProfile" ? (
@@ -110,7 +113,7 @@ export const AccountAccessOverlay = memo(function AccountAccessOverlay({ view, a
 const styles = StyleSheet.create({
   hours: { width: 680, gap: 12 },
   hoursRow: { flexDirection: "row", justifyContent: "space-between" },
-  hoursDay: { ...fonts.medium, fontSize: 28, lineHeight: 38, color: colors.textSecondary },
-  hoursRange: { ...fonts.bold, fontSize: 28, lineHeight: 38, color: colors.text, fontVariant: ["tabular-nums"] },
-  reopening: { ...fonts.semibold, fontSize: 30, lineHeight: 42, color: colors.accent, marginTop: 24 },
+  hoursDay: { ...fonts.medium, fontSize: 28, lineHeight: 38 },
+  hoursRange: { ...fonts.bold, fontSize: 28, lineHeight: 38, fontVariant: ["tabular-nums"] },
+  reopening: { ...fonts.semibold, fontSize: 30, lineHeight: 42, marginTop: 24 },
 });

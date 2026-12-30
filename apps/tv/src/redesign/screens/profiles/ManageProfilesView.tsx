@@ -1,12 +1,10 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { MANAGE_BACK_BAR_KEY, MANAGE_BACK_KEY } from "@tentacle-tv/tv-core";
-import { MOTION_ENABLED } from "../../motion/motion";
-import { colors } from "../../theme/tokens";
+import { MANAGE_BACK_KEY } from "@tentacle-tv/tv-core";
+import { useSkin } from "../../skin/SkinProvider";
+import { PageArrival } from "../shared/PageArrival";
 import { StatusPanel } from "../shared/StatusPanel";
-import { DuoBack } from "./DuoStage";
 import { GuestForm } from "./GuestForm";
 import { InviteMember } from "./InviteMember";
 import { ManageList } from "./ManageList";
@@ -31,19 +29,21 @@ export type {
  * code PIN d'un invité —, ou le pavé de SON code quand la gestion est à
  * rouvrir. Toutes tiennent la même mise en page : la liste à gauche, un
  * portrait plein cadre à droite (`DuoStage`).
- * La croix Retour, en haut à gauche comme partout, recule d'une page ; depuis
- * la liste, elle sort (`manageBackAction`, tv-core). Sans code PIN, aucune
- * gestion depuis la TV (décision du 16/10) : la page invite à en poser un.
+ * Retour recule d'une page ; depuis la liste, il sort (`manageBackAction`,
+ * tv-core). Sans code PIN, aucune gestion depuis la TV (décision du 16/10) : la
+ * page invite à en poser un.
  *
- * Clés : `manage:back` et sa bande `manage:top` ; celles de `ManageList`,
- * `GuestForm`, `InviteMember`, `PinPad` ; `status:primary`.
+ * Clés : celles de `ManageList`, `GuestForm`, `InviteMember`, `PinPad` ;
+ * `manage:back` (un pavé bloqué) ; `status:primary`, `status:secondary`.
  */
 export const ManageProfilesView = memo(function ManageProfilesView(props: ManageProfilesViewProps) {
   const { model } = props;
   const { t } = useTranslation(["familyTv", "common"]);
+  const skin = useSkin();
+  const leave = { label: t("common:back"), onPress: props.onBack };
   return (
-    <View style={styles.root}>
-      <Animated.View key={model.kind} entering={MOTION_ENABLED ? FadeIn.duration(240) : undefined} style={styles.fill}>
+    <View style={[styles.root, { backgroundColor: skin.bg }]}>
+      <PageArrival key={model.kind}>
         {model.kind === "loading" ? <StatusPanel kind="loading" title={t("familyTv:manage.title")} inset={0} /> : null}
         {model.kind === "error" ? (
           <StatusPanel
@@ -52,6 +52,7 @@ export const ManageProfilesView = memo(function ManageProfilesView(props: Manage
             message={model.message}
             inset={0}
             primary={{ label: t("common:retry"), icon: "refresh", onPress: props.onRetry }}
+            secondary={leave}
           />
         ) : null}
         {model.kind === "needsPin" ? (
@@ -61,14 +62,16 @@ export const ManageProfilesView = memo(function ManageProfilesView(props: Manage
             message={t("familyTv:ownPin.manageHint")}
             inset={0}
             primary={{ label: t("familyTv:ownPin.create"), icon: "lock", onPress: props.onCreatePin }}
+            secondary={leave}
           />
         ) : null}
-        {model.kind === "pin" || model.kind === "guestPin" ? <PinPad pad={model.pad} onDigit={props.onDigit} onErase={props.onErase} /> : null}
+        {model.kind === "pin" || model.kind === "guestPin" ? <PinPad pad={model.pad} exitKey={MANAGE_BACK_KEY} onDigit={props.onDigit} onErase={props.onErase} onExit={props.onBack} /> : null}
         {model.kind === "profile" ? <ProfileSheet sheet={model.sheet} onRow={props.onSheetRow} onRowBlur={props.onSheetRowBlur} /> : null}
         {model.kind === "list" ? (
           <ManageList
             subtitle={model.subtitle}
             rows={model.rows}
+            entryId={model.entryId}
             canCreateGuest={model.canCreateGuest}
             canInvite={model.canInvite}
             blocked={model.blocked}
@@ -89,6 +92,7 @@ export const ManageProfilesView = memo(function ManageProfilesView(props: Manage
             onName={props.onGuestName}
             onColor={props.onGuestColor}
             onSubmit={props.onGuestSubmit}
+            onCancel={props.onBack}
           />
         ) : null}
         {model.kind === "invite" ? (
@@ -102,13 +106,11 @@ export const ManageProfilesView = memo(function ManageProfilesView(props: Manage
             onInvite={props.onInviteCandidate}
           />
         ) : null}
-        {model.kind !== "loading" ? <DuoBack barKey={MANAGE_BACK_BAR_KEY} backKey={MANAGE_BACK_KEY} onBack={props.onBack} /> : null}
-      </Animated.View>
+      </PageArrival>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgTop },
-  fill: { flex: 1 },
+  root: { flex: 1 },
 });

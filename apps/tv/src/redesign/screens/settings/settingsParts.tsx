@@ -2,8 +2,9 @@ import { Children, createContext, Fragment, isValidElement, memo, useContext, ty
 import { StyleSheet, Text, View } from "react-native";
 import { settingsRowKey } from "@tentacle-tv/tv-core";
 import { Icon, type IconName } from "../../icons/Icon";
-import { LIST_ROW, ListRow } from "../../list/ListRow";
+import { ICON_ALPHA, LIST_ROW, ListRow } from "../../list/ListRow";
 import { Rise, RiseGroup } from "../../motion/rise";
+import { alpha } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts, text } from "../../theme/tokens";
 import { chosenLabel } from "./settingsChoices";
@@ -115,7 +116,7 @@ export const InfoLine = memo(function InfoLine({ label, value, icon, note }: { l
   const skin = useSkin();
   return (
     <View style={[styles.info, { minHeight: note ? LIST_ROW.noteHeight : LIST_ROW.minHeight }]} accessible accessibilityLabel={`${label}, ${value}`}>
-      {icon ? <View style={styles.infoIcon}><Icon name={icon} size={35} color={skin.ink} /></View> : null}
+      {icon ? <View style={styles.infoIcon}><Icon name={icon} size={35} color={alpha(skin.ink, ICON_ALPHA)} /></View> : null}
       <View style={styles.infoTexts}>
         <Text style={[styles.infoLabel, { color: skin.ink }]} numberOfLines={1}>{label}</Text>
         {note ? <Text style={[styles.infoNote, { color: skin.ink3 }]}>{note}</Text> : null}
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
   // Sa hauteur EXACTE (26 + 32,66 + 8) : le texte, lui, s'arrondit au point.
   group: { ...fonts.semibold, fontSize: 23, lineHeight: 31, height: 66.66, paddingTop: 26, paddingHorizontal: GUTTER },
   info: { flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: GUTTER },
-  infoIcon: { opacity: 0.85, height: 36 },
+  infoIcon: { height: 36 },
   infoTexts: { flex: 1, paddingBottom: 2 },
   infoLabel: { ...fonts.semibold, fontSize: 28, lineHeight: 38 },
   infoNote: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 3 },

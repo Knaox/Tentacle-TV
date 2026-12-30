@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { FamilyCandidateDto, FamilyOverviewDto, FamilyProfileColor } from "@tentacle-tv/shared";
+import { sameUserId, type FamilyCandidateDto, type FamilyOverviewDto, type FamilyProfileColor } from "@tentacle-tv/shared";
 import {
   INVITE_SHOWN_CANDIDATES,
   inviteCandidateOrder,
@@ -44,7 +44,10 @@ export function rowDetail(row: ManageRowModel, language: string, t: TFunction): 
   return t(row.kind === "owner" ? "family:kindOwner" : "family:kindGuest");
 }
 
-function rowView(row: ManageRowModel, serverUrl: string | null, language: string, t: TFunction): ManageRowView {
+/** La ligne de qui gère : elle ouvre son compte, pas une fiche. */
+export const isSelfRow = (row: ManageRowModel, selfId: string): boolean => row.kind !== "invitation" && sameUserId(row.userId, selfId);
+
+function rowView(row: ManageRowModel, selfId: string, serverUrl: string | null, language: string, t: TFunction): ManageRowView {
   const invitation = row.kind === "invitation";
   return {
     id: row.id,
@@ -55,7 +58,7 @@ function rowView(row: ManageRowModel, serverUrl: string | null, language: string
     invitation,
     // La liste ne garde qu'« Annuler » d'une invitation ; retirer et supprimer vivent dans la fiche.
     action: invitation && row.action ? { kind: row.action, hint: t("familyTv:manage.cancelHint", { name: row.name }) } : null,
-    opens: !invitation && row.gestures.length > 0,
+    opens: !invitation && (row.gestures.length > 0 || isSelfRow(row, selfId)),
   };
 }
 
@@ -83,7 +86,7 @@ export function manageListModel(
   const ownerName = managedFamilyOf(overview)?.ownerName ?? actor.name;
   return {
     rows,
-    views: rows.map((row) => rowView(row, serverUrl, language, t)),
+    views: rows.map((row) => rowView(row, actor.userId, serverUrl, language, t)),
     capacity,
     subtitle: t("familyTv:manage.subtitle", { owner: ownerName, count: capacity.profiles, max: capacity.max }),
     blocked: block && (!capacity.canCreateGuest || !capacity.canInvite) ? t(BLOCK_KEYS[block]) : null,

@@ -1,12 +1,13 @@
 import { memo, useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { INVITE_RESULTS_GROUP, INVITE_SEARCH_BAR, INVITE_SEARCH_KEY, inviteCandidateFocusable, inviteCandidateKey } from "@tentacle-tv/tv-core";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
 import { FocusSection } from "../../focus/FocusSection";
 import { ListRow } from "../../list/ListRow";
+import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
-import { colors, text } from "../../theme/tokens";
+import { fonts } from "../../theme/tokens";
 import { PairingField } from "../pairing/PairingField";
 import { DUO_WIDTH, DuoStage } from "./DuoStage";
 import type { InviteCandidateView, ManageNotice } from "./manageTypes";
@@ -34,14 +35,17 @@ export const InviteMember = memo(function InviteMember({ query, candidates, more
   onInvite?: (id: string) => void;
 }) {
   const { t } = useTranslation("familyTv");
+  const skin = useSkin();
   const [shownId, setShownId] = useState<string | null>(null);
   const shown = candidates?.find((candidate) => candidate.id === shownId) ?? candidates?.[0];
+  const empty = candidates?.length === 0;
+  const foot = empty ? t(query.trim() ? "invite.noMatch" : "invite.none") : more ? t("invite.more") : null;
   return (
-    <DuoStage subject={shown ? { id: shown.id, name: shown.name, color: null, uri: shown.avatarUri } : null}>
-      <DisplayTitle max={116} width={DUO_WIDTH} lines={1}>{t("invite.title")}</DisplayTitle>
-      <NoticeLine notice={notice} idle={t("invite.explain")} lines={2} />
+    <DuoStage top={150} subject={shown ? { id: shown.id, name: shown.name, color: null, uri: shown.avatarUri } : null}>
+      <DisplayTitle key="title" max={116} width={DUO_WIDTH} lines={1}>{t("invite.title")}</DisplayTitle>
+      <NoticeLine key="line" notice={notice} idle={t("invite.explain")} lines={2} style={styles.line} />
       {/* Pleine largeur : HAUT depuis n'importe quel résultat y remonte (tv-core `INVITE_SEARCH_BAR`). */}
-      <FocusSection focusKey={INVITE_SEARCH_BAR} style={styles.searchBar}>
+      <FocusSection key="search" focusKey={INVITE_SEARCH_BAR} style={styles.search}>
         <PairingField
           focusKey={INVITE_SEARCH_KEY}
           icon="search"
@@ -53,18 +57,15 @@ export const InviteMember = memo(function InviteMember({ query, candidates, more
           onSubmitEditing={onSearch}
         />
       </FocusSection>
-      <Text style={styles.hidden} numberOfLines={1}>{more ? t("invite.more") : t("invite.hiddenHint")}</Text>
-      {candidates === null ? (
-        <ActivitySpinner size="large" color={colors.text} style={styles.spinner} />
-      ) : candidates.length === 0 ? (
-        <Text style={styles.empty}>{query.trim() ? t("invite.noMatch") : t("invite.none")}</Text>
-      ) : (
-        <FocusSection focusKey={INVITE_RESULTS_GROUP} list style={styles.results}>
+      {candidates === null ? <View key="wait" style={styles.wait}><ActivitySpinner size="large" color={skin.ink} /></View> : null}
+      {candidates?.length ? (
+        <FocusSection key="results" focusKey={INVITE_RESULTS_GROUP} list>
           {candidates.map((candidate, index) => (
             <Candidate key={candidate.id} candidate={candidate} focusKey={inviteCandidateKey(index)} onInvite={onInvite} onShow={setShownId} />
           ))}
         </FocusSection>
-      )}
+      ) : null}
+      {foot ? <Text key="foot" style={[styles.foot, { color: empty ? skin.ink2 : skin.ink3 }]}>{foot}</Text> : null}
     </DuoStage>
   );
 });
@@ -101,9 +102,8 @@ function Candidate({ candidate, focusKey, onInvite, onShow }: {
 }
 
 const styles = StyleSheet.create({
-  searchBar: { alignSelf: "stretch", marginTop: 22 },
-  hidden: { ...text.small, marginTop: 14 },
-  spinner: { marginTop: 48, alignSelf: "flex-start" },
-  empty: { ...text.body, marginTop: 40 },
-  results: { marginTop: 10 },
+  line: { marginTop: 18, marginBottom: 36 },
+  search: { alignSelf: "stretch", marginBottom: 26 },
+  wait: { alignItems: "flex-start", marginTop: 22, marginLeft: 26 },
+  foot: { ...fonts.medium, fontSize: 24, lineHeight: 34.08, marginTop: 24 },
 });

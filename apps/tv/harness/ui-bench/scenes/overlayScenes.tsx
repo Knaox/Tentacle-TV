@@ -2,17 +2,15 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AccountAccessOverlay } from "../../../src/redesign/screens/overlays/AccountAccessOverlay";
 import { BootView } from "../../../src/redesign/screens/overlays/BootView";
-import { EXPIRED_BANNER_BOTTOM, ExpiredPairingBanner } from "../../../src/redesign/screens/overlays/ExpiredPairingBanner";
 import { MigrationOverlay } from "../../../src/redesign/screens/overlays/MigrationOverlay";
+import { NoteStack } from "../../../src/redesign/screens/overlays/NoteStack";
 import { NoticeToast } from "../../../src/redesign/screens/overlays/NoticeToast";
 import { OfflineOverlay } from "../../../src/redesign/screens/overlays/OfflineOverlay";
 import { ScreenErrorView } from "../../../src/redesign/screens/overlays/ScreenErrorView";
 import { ScreenSkeleton } from "../../../src/redesign/screens/overlays/ScreenSkeleton";
-import { SessionMessages } from "../../../src/redesign/screens/overlays/SessionMessages";
 import type { BenchData } from "../data/benchData";
-import { ADMIN_MESSAGES, BLOCKED_ACCOUNT, MIGRATING, MIGRATION_FAILED, NOTICES, SCREEN_ERROR_DETAIL } from "../data/overlayModels";
+import { ADMIN_MESSAGES, BLOCKED_ACCOUNT, MIGRATING, MIGRATION_FAILED, NOTICES } from "../data/overlayModels";
 import { navOf } from "../data/screenModels";
-import { DEV_SERVER } from "../data/settingsModels";
 import { HOME_SCENES } from "./homeScenes";
 import type { BenchScene } from "./types";
 
@@ -45,7 +43,7 @@ export const OVERLAY_SCENES: BenchScene[] = [
     settleMs: 1700,
     render: (data) => (
       <OverHome data={data}>
-        <OfflineOverlay serverUrl={DEV_SERVER} />
+        <OfflineOverlay />
       </OverHome>
     ),
   },
@@ -59,7 +57,7 @@ export const OVERLAY_SCENES: BenchScene[] = [
     settleMs: 1700,
     render: (data) => (
       <OverHome data={data}>
-        <OfflineOverlay serverUrl={DEV_SERVER} initialArmed />
+        <OfflineOverlay initialArmed />
       </OverHome>
     ),
   },
@@ -71,7 +69,7 @@ export const OVERLAY_SCENES: BenchScene[] = [
     settleMs: 1700,
     render: (data) => (
       <OverHome data={data}>
-        <ExpiredPairingBanner />
+        <NoteStack messages={[]} pairingExpired />
       </OverHome>
     ),
   },
@@ -83,13 +81,12 @@ export const OVERLAY_SCENES: BenchScene[] = [
     settleMs: 1700,
     render: (data) => (
       <OverHome data={data}>
-        <SessionMessages messages={ADMIN_MESSAGES} />
+        <NoteStack messages={ADMIN_MESSAGES} pairingExpired={false} />
       </OverHome>
     ),
   },
   {
-    // Les deux en même temps : les messages se posent SOUS le bandeau (écart
-    // de 18, comme l'intégration), sans quoi ils en couvraient la fin.
+    // Les deux en même temps : l'avis du jumelage se pose sous les messages.
     id: "surimpressions/bandeau-et-messages",
     group: "Surimpressions",
     label: "Bandeau et messages ensemble",
@@ -97,8 +94,7 @@ export const OVERLAY_SCENES: BenchScene[] = [
     settleMs: 1700,
     render: (data) => (
       <OverHome data={data}>
-        <ExpiredPairingBanner />
-        <SessionMessages messages={ADMIN_MESSAGES} top={EXPIRED_BANNER_BOTTOM + 18} />
+        <NoteStack messages={ADMIN_MESSAGES} pairingExpired />
       </OverHome>
     ),
   },
@@ -111,7 +107,6 @@ export const OVERLAY_SCENES: BenchScene[] = [
     render: (data) => (
       <OverHome data={data}>
         <NoticeToast notice={NOTICES[0]} />
-        <NoticeToast notice={NOTICES[1]} top={260} />
       </OverHome>
     ),
   },
@@ -139,12 +134,7 @@ export const OVERLAY_SCENES: BenchScene[] = [
     group: "Surimpressions",
     label: "Erreur d'écran",
     focusKeys: ["screenError:retry", "screenError:back"],
-    render: (data) => (
-      <ScreenErrorView
-        nav={navOf(data, "Recommendations")}
-        detail={SCREEN_ERROR_DETAIL}
-      />
-    ),
+    render: () => <ScreenErrorView onBack={() => undefined} />,
   },
   {
     id: "surimpressions/demarrage",

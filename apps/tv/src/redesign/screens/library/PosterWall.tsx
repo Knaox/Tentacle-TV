@@ -116,9 +116,10 @@ function Lines({ cards, rainbow, columns: forced, focusPrefix = GRID_KEY_PREFIX,
     ahead?.(card);
     onFocusCard?.(card, index);
   }, [motion, ahead, onFocusCard]);
-  // Focus FIGÉ du banc : rien ne fait défiler le mur, on le pose là où le focus le mènerait.
+  // Focus FIGÉ du banc : rien ne fait défiler le mur, on le pose là où le focus le mènerait — à la
+  // liste dessinée (`onLoad`), puis à chaque clé.
   const frozenKey = useForcedFocusKey();
-  useEffect(() => {
+  const pose = useCallback(() => {
     const index = frozenKey === null ? null : gridIndexOf(frozenKey, focusPrefix);
     if (index === null) return;
     const line = Math.floor(index / columns);
@@ -126,6 +127,7 @@ function Lines({ cards, rainbow, columns: forced, focusPrefix = GRID_KEY_PREFIX,
     const offset = revealOffset(WALL_LINE_REVEAL, { top: WALL.padTop + line * stride, height }, { viewport: wallViewport(rainbow), content, insetTop: 0, insetBottom: 0 }, 0);
     list.current?.scrollToOffset({ offset, animated: false });
   }, [frozenKey, focusPrefix, columns, stride, height, lines.length, rainbow]);
+  useEffect(pose, [pose]);
   const renderItem = useCallback(
     ({ item, index }: ListRenderItemInfo<Line>) => (
       <WallLine
@@ -157,6 +159,7 @@ function Lines({ cards, rainbow, columns: forced, focusPrefix = GRID_KEY_PREFIX,
       // Pas de barre d'index du défilement rapide de tvOS (cf. `PosterGrid`).
       overrideProps={SCROLL_PROPS}
       onScroll={onScroll}
+      onLoad={pose}
       onEndReached={onEndReached}
       onEndReachedThreshold={GRID_END_REACHED_SCREENS}
     />

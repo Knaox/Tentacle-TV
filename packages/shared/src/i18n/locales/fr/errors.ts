@@ -129,6 +129,8 @@ export default {
   // Plus de serveur : trois cas, les mêmes mots partout (`connectivity/connectivityCase.ts`).
   connectivityDeviceTitle: "Vous êtes hors ligne",
   connectivityDeviceHint: "Vérifiez votre connexion Internet.",
+  tvServerDownTitle: "Le serveur Tentacle ne répond pas",
+  tvServerDownHint: "Il est peut-être arrêté, ou en train de redémarrer. Tout revient de soi-même dès qu'il répond.",
   connectivityServerTitle: "Le serveur Tentacle est hors ligne",
   connectivityServerHint: "Vérifiez votre connexion, ou que le serveur est en ligne.",
   connectivityJellyfinTitle: "Jellyfin n'est pas joignable",

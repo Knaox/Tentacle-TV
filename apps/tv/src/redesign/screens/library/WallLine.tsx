@@ -7,6 +7,7 @@ import { MissingArt } from "../../cards/MediaCard";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { FocusSection } from "../../focus/FocusSection";
 import { Rise } from "../../motion/rise";
+import { useSkin } from "../../skin/SkinProvider";
 import { GRID_GAP } from "./gridGeometry";
 import type { GridLineOf } from "./gridLines";
 import { WALL_LINE_REVEAL } from "./wallLayout";
@@ -47,6 +48,8 @@ export const WallLine = memo(function WallLine({ line, index, height, focusPrefi
 
 const WallCell = memo(function WallCell({ card, index, width, height, radius, focusPrefix, onPressCard, onLongPressCard, onFocusCard }: Omit<WallLineProps, "line"> & { card: WallCard }) {
   const focusKey = `${focusPrefix}:${index}`;
+  // Vingt-quatre affiches à l'écran, sur l'aplat de la page : au repos, aucune ne se rogne.
+  const { bg } = useSkin();
   const onFocusChange = useCallback((focused: boolean) => {
     if (focused) onFocusCard?.(card, index);
   }, [card, index, onFocusCard]);
@@ -65,7 +68,7 @@ const WallCell = memo(function WallCell({ card, index, width, height, radius, fo
       accessibilityLabel={card.title}
       flightUri={card.posterUri}
       frame={
-        <CardFrame width={width} height={height} radius={radius} focused={focused}>
+        <CardFrame width={width} height={height} radius={radius} focused={focused} ground={bg}>
           {card.posterUri ? <Image key={card.posterUri} source={{ uri: card.posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : <MissingArt title={card.title} />}
         </CardFrame>
       }

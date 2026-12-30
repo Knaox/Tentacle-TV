@@ -21,9 +21,9 @@ export interface ProfileTileModel {
 
 export interface PinPadModel {
   profile: ProfileTileModel;
-  /** « Code PIN de Léa ». */
+  /** « Bonsoir Léa », ou l'étape (« Votre nouveau code PIN »). */
   title: string;
-  /** Une ligne de plus sous le titre (le PIN protège aussi la gestion). */
+  /** Ce qu'on attend, sous le titre ; absent : « Saisissez les quatre chiffres… ». */
   hint: string | null;
   /** Chiffres déjà tapés (les points pleins). */
   typed: number;
@@ -38,6 +38,8 @@ export type ProfilesViewModel =
   | {
       kind: "picker";
       profiles: ProfileTileModel[];
+      /** Le profil où l'on entre, désigné dès la première image ; `null` : le focus entre par les boutons du haut. */
+      entry: number | null;
       remember: boolean;
       canManage: boolean;
       notice: string | null;
@@ -57,6 +59,6 @@ export interface ProfilesViewProps {
   onManage?: () => void;
   onDigit?: (digit: string) => void;
   onErase?: () => void;
-  /** La croix du pavé : retour aux profils. */
+  /** La sortie d'un pavé bloqué : retour aux profils. */
   onBack?: () => void;
 }

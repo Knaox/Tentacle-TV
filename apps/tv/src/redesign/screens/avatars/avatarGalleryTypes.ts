@@ -1,12 +1,12 @@
 import type { ImageSourcePropType } from "react-native";
-import type { AvatarCollection, AvatarTemperament } from "@tentacle-tv/shared";
+import type { AvatarTemperament } from "@tentacle-tv/shared";
 import type { AvatarGalleryPhase } from "@tentacle-tv/tv-core";
 
 /**
  * Le contrat de la galerie des avatars : ce que l'intégration résout avant de
  * monter la vue. Les libellés FIXES — noms et histoires des personnages
- * (espace i18n `avatars`), titres des collections — sont traduits par la vue ;
- * les images et le sujet arrivent résolus.
+ * (espace i18n `avatars`) — sont traduits par la vue ; les images et le sujet
+ * arrivent résolus.
  */
 
 /** Un personnage de la grille, ses images résolues (embarquées ou servies). */
@@ -21,15 +21,13 @@ export interface AvatarGalleryCharacter {
   portrait: ImageSourcePropType;
 }
 
-export interface AvatarGallerySectionModel {
-  collection: AvatarCollection;
-  characters: AvatarGalleryCharacter[];
-}
-
 export interface AvatarGalleryModel {
   /** À qui va la photo : null — le sujet de la session (« Votre photo ») ; sinon le prénom de l'invité. */
   guestName: string | null;
-  sections: AvatarGallerySectionModel[];
+  /** La troupe, ligne par ligne (tv-core `avatarGalleryRows`) ; la troisième se termine par « Plus tard ». */
+  rows: AvatarGalleryCharacter[][];
+  /** Le personnage où entre le focus : son portrait est là dès la première image. */
+  entryId: string | null;
   /** L'écran : on parcourt, on envoie, c'est fait (tv-core `avatarGallery`). */
   phase: AvatarGalleryPhase;
 }
