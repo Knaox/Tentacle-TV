@@ -119,7 +119,7 @@ changent ni de nom ni de comportement.
 | R2.6 | Déplacement d'une entrée en cours | Annulé : l'ordre d'avant, rien d'enregistré ; focus sur l'entrée à sa place (`claimAfterRestore`). |
 | R2.7 | Fenêtre des demandes ouverte (Modal) | Sortie jouée, Modal retirée ; tvOS rend le focus à l'aperçu ; rail resté ouvert dessous. |
 | R2.8 | Page POUSSÉE qui montre le rail (étagère personne / genre / studio : `SearchBrowse`) | Recule d'une page — rail ouvert ou non ; d'abord menu / déplacement s'il y en a. |
-| R2.9 | Page poussée sans rail (fiche, bande-annonce, lecteur…) | Ses couches d'abord, puis recule ; focus rendu à la carte d'origine par l'écran révélé. |
+| R2.9 | Page poussée (fiche, personne, collection — avec la barre ; bande-annonce, lecteur… — sans) | Ses couches d'abord, puis recule ; focus rendu à la carte d'origine par l'écran révélé. |
 | R2.10 | Suite de fiches | Un seul Retour ramène avant la PREMIÈRE fiche (D1). |
 | R2.11 | Jumelage, étape intermédiaire | Étape précédente : code du relais ou serveur → accueil du jumelage ; identifiants → serveur ; code du serveur → identifiants. |
 | R2.12 | Jumelage, accueil ou succès | Aucune couche ; jumelage à la racine (le seul chemin d'aujourd'hui, B1) → sortie. |
@@ -323,12 +323,14 @@ changent ni de nom ni de comportement.
 
 - **Q1** [code] Garde fermée (Vigie absent ou trop ancien, compte sans
   droit) : aucun accessoire, aucune place réservée, aucune requête.
-- **Q2** [code] Garde ouverte : l'aperçu `nav:Requests` au-dessus du profil,
-  toujours là ; verrouillé pendant un déplacement (O3.1). OK ouvre la fenêtre.
-- **Q3** [code] La fenêtre (Modal, magasin de focus à elle) : la croix
-  `requests:close` seule action, prend l'entrée (élément du haut), garde
-  anti-clic fantôme ; lignes focalisables seulement au-delà de 4 (pour
-  défiler) ; Retour ou croix → sortie jouée puis retrait (R2.7).
+- **Q2** [code] Garde ouverte : l'entrée `nav:Requests` au-dessus du profil,
+  toujours là, avec le nombre de demandes en cours. OK ouvre la PAGE « Mes
+  demandes » (route `Requests`, une page du rail : Retour ouvre la barre).
+- **Q3** [code] La page (`nav/railRequests.ts`) : entrée sur la première demande
+  (`requests:row:<clé>`), `empty:primary` quand il n'y en a pas, rien tant que
+  la liste se lit. Viser une ligne montre son affiche ; OK dit qu'elle paraîtra
+  là. Une demande arrivée quitte la liste : le focus qu'elle avait va à la
+  suivante, sinon à la dernière (`requestsAfterLeave`).
 
 ## 12. La sortie de l'application
 

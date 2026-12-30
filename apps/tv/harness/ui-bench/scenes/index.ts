@@ -1,6 +1,5 @@
 import { ABSENT_SCENES } from "./absentScenes";
 import { ARRIVAL_SCENES } from "./arrivalScenes";
-import { BACK_SCENES } from "./backScenes";
 import { BENCH_SCENES } from "./benchScenes";
 import { BRICK_SCENES } from "./brickScenes";
 import { BROWSE_SCENES } from "./browseScenes";
@@ -92,7 +91,6 @@ export const SCENES: BenchScene[] = [
   ...ARRIVAL_SCENES,
   ...TRAILER_SCENES,
   ...OVERLAY_SCENES,
-  ...BACK_SCENES,
   ...PLAYER_WIRED_SCENES,
   // « Vous regardez encore ? » : la question, la pause, et le décompte vivant en focus natif.
   ...STILL_WATCHING_SCENES,
