@@ -76,6 +76,10 @@ export async function settle(ctx, { since, minMs = 0, quietMs = 500, timeoutMs =
   let lastSig = null;
   let stableSince = Date.now();
   let silentSince = null;
+  // Le plus long moment passé sans AUCUN focus avant ce relevé (l'app devant) : une page qui charge
+  // sans cible ne se voit pas autrement, le relevé attendant justement qu'un focus arrive. Jamais comparé.
+  let nullSince = null;
+  let nullFocusMs = 0;
   for (;;) {
     const raw = await tryEvaluate(ctx, query);
     if (!raw) {
@@ -93,6 +97,8 @@ export async function settle(ctx, { since, minMs = 0, quietMs = 500, timeoutMs =
     const obs = normalizeObservation(away ? normalize(null, await writesSince(ctx, since), "background") : normalize(raw, await writesSince(ctx, since)), subsOf(ctx));
     const sig = raw ? signature(obs) : null;
     const now = Date.now();
+    if (raw && obs.focus === null && obs.app !== "background") nullFocusMs = Math.max(nullFocusMs, now - (nullSince ??= now));
+    else nullSince = null;
     if (sig !== null && sig === lastSig) {
       // Aucun focus (écran qui charge encore) : on le confirme plus longtemps avant d'y croire.
       const quiet = obs.focus === null && obs.app !== "background" ? Math.max(quietMs, nullQuietMs) : quietMs;
@@ -102,14 +108,14 @@ export async function settle(ctx, { since, minMs = 0, quietMs = 500, timeoutMs =
         if (obs.focus === null && obs.app !== "background" && !ctx.android && (await appInBackground(ctx))) {
           return { ...normalize(null, await writesSince(ctx, since), "background"), settleMs: now - start };
         }
-        return { ...obs, settleMs: now - start };
+        return { ...obs, settleMs: now - start, nullFocusMs };
       }
     } else {
       lastSig = sig;
       stableSince = now;
     }
     last = obs;
-    if (now - start > timeoutMs) return { ...last, settleMs: now - start, unsettled: true };
+    if (now - start > timeoutMs) return { ...last, settleMs: now - start, nullFocusMs, unsettled: true };
     await sleep(POLL_MS);
   }
 }
