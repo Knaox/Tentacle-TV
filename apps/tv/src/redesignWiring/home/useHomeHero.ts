@@ -16,7 +16,7 @@ import { useHeroArts } from "./useHeroArts";
 import { useHeroSources } from "./useHeroSources";
 import { useHeroFocused } from "./useHeroFocused";
 import { useHeroRotation } from "./useHeroRotation";
-import { remainingLabel, remainingTime } from "./homeSubtitles";
+import { remainingLong, remainingTime } from "./homeSubtitles";
 
 /**
  * La bannière de l'accueil : ses titres selon le mode que le compte a choisi
@@ -124,7 +124,7 @@ export function useHomeHero(
       reason: reco?.reasons.map((reason) => reasonToText(reason, tReco)).find((text): text is string => !!text),
       page: { index: position >= 0 ? position : safeIndex, count: items.length },
       strip,
-      remaining: remainingLabel(current, t),
+      remaining: remainingLong(current, t),
       inWatchlist: toggles.watchlist,
     });
   }, [client, t, tReco, current, face, fromResume, source, recoOf, items, strip, safeIndex, toggles.watchlist]);

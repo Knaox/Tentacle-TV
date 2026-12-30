@@ -63,10 +63,17 @@ export interface HeroInput {
   page?: HeroModel["page"];
   /** Les titres de la rotation (`HeroStrip`). */
   strip?: readonly HeroStripItem[];
-  /** « Reste 42 min » : dit dans la couleur vive, tout de suite après le repère du titre. */
+  /** « Reste 42 min » : dit dans la couleur vive, à la place de la durée — sinon juste après le repère de l'épisode. */
   remaining?: string;
   /** L'œuvre est dans Ma liste (`useCardToggles(art).watchlist`). */
   inWatchlist: boolean;
+}
+
+/** Une reprise dit ce qu'il en RESTE, pas sa durée : la même place, dans la couleur vive. */
+export function sayRemaining(meta: MetaItem[], remaining: string, duration: string | null): void {
+  const at = duration ? meta.indexOf(duration) : -1;
+  if (at >= 0) meta.splice(at, 1, { accent: remaining });
+  else meta.splice(1, 0, { accent: remaining });
 }
 
 export function heroModelOf(client: ImageClient, t: TFunction, { item, art, kicker, reason, page, strip, remaining, inWatchlist }: HeroInput): HeroModel {
@@ -76,7 +83,7 @@ export function heroModelOf(client: ImageClient, t: TFunction, { item, art, kick
   const meta = isEpisode
     ? [episodeLabel(item), ...metaOf(art, t, { quality: false }), ...metaOf(item, t).filter((entry) => typeof entry === "object" && "badge" in entry)]
     : metaOf(art, t);
-  if (remaining) meta.splice(1, 0, { accent: remaining });
+  if (remaining) sayRemaining(meta, remaining, isEpisode ? null : formatDuration(art.RunTimeTicks));
   return {
     id: item.Id,
     kicker,

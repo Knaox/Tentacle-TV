@@ -2,9 +2,11 @@ import { extractMediaQuality, formatCommunityRating, formatDuration, i18n, type 
 import type { HeroModel, HeroStripItem } from "../../../src/redesign/hero/heroTypes";
 import type { MetaItem } from "../../../src/redesign/hero/MetaLine";
 import type { NavRailProps } from "../../../src/redesign/nav/NavRail";
+import { sayRemaining } from "../../../src/redesignWiring/hero/heroModel";
+import { remainingLong } from "../../../src/redesignWiring/home/homeSubtitles";
 import type { BenchData } from "./benchData";
 import { benchNav } from "./navModels";
-import { cardOf, paletteOf, progressOf, remainingLabel } from "./models";
+import { cardOf, paletteOf, progressOf } from "./models";
 
 /**
  * Les props communes à plusieurs écrans : la navigation (les vraies
@@ -60,8 +62,8 @@ export function heroOf(data: BenchData, item: MediaItem, kicker?: string, page?:
   const series = item.SeriesId ? data.item(item.SeriesId) : undefined;
   const art = series ?? item;
   const meta = metaOf(art);
-  const remaining = progress !== undefined ? remainingLabel(item) : undefined;
-  if (remaining) meta.splice(1, 0, { accent: remaining });
+  const remaining = progress !== undefined ? remainingLong(item, i18n.t) : undefined;
+  if (remaining) sayRemaining(meta, remaining, item.SeriesId ? null : formatDuration(art.RunTimeTicks));
   return {
     id: item.Id,
     kicker,

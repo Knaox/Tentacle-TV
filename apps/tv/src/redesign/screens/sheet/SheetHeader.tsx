@@ -31,8 +31,10 @@ import type { SheetHeaderModel } from "./sheetTypes";
 
 const ART = { poster: { width: 104, height: 156 }, landscape: { width: 208, height: 117 } };
 const GAP = 24;
+/** Le retrait du texte du volet : la croix s'y aligne. */
+const PAD = 20;
 /** Ce qui reste au texte, une fois la croix et l'image posées. */
-const textWidthOf = (shape: SheetHeaderModel["shape"]) => SIDE_PANEL_INNER - BACK_BUTTON_SIZE - ART[shape].width - 2 * GAP;
+const textWidthOf = (shape: SheetHeaderModel["shape"]) => SIDE_PANEL_INNER - 2 * PAD - BACK_BUTTON_SIZE - ART[shape].width - 2 * GAP;
 /** Le camembert au centre de l'affiche de l'en-tête. */
 const SIGN = 44;
 
@@ -88,7 +90,7 @@ function Arriving({ header, arrival }: { header: SheetHeaderModel; arrival: Arri
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: GAP, marginBottom: 30 },
+  header: { flexDirection: "row", alignItems: "center", gap: GAP, paddingHorizontal: PAD, marginBottom: 30 },
   // Dans le coin : calée en haut de l'en-tête, quelle que soit la forme de l'image.
   back: { alignSelf: "flex-start" },
   art: { borderRadius: 14, overflow: "hidden" },

@@ -30,7 +30,7 @@ export const SCENE = {
 export const SCENE_TARGET_HEIGHT = SCENE.height - SCENE.targetTop;
 
 /** Une vignette de la bande : cinq tiennent dans la largeur du contenu. */
-export const STRIP = { width: 310, height: 175, gap: 24, radius: 16, barInset: 14, labelGap: 20, labelHeight: 34 } as const;
+export const STRIP = { width: 312, height: 176, gap: 24, radius: 16, barInset: 14, labelGap: 20, labelHeight: 34 } as const;
 
 /** La vidéo de la scène : ENTIÈRE, en 16:9 sur la hauteur de la scène, calée à droite. */
 const MEDIA_WIDTH = Math.round((SCENE.height * 16) / 9);

@@ -26,6 +26,13 @@ export function remainingLabel(item: MediaItem, t: TFunction): string | undefine
   return minutes === undefined ? undefined : t("media:detailRemainingMinutes", { count: minutes });
 }
 
+/** Le même reste, en heures au-delà d'une heure (« Reste 2 h 07 min ») : la ligne d'infos de la scène. */
+export function remainingLong(item: MediaItem, t: TFunction): string | undefined {
+  const minutes = remainingMinutes(item);
+  if (minutes === undefined || minutes < 60) return remainingLabel(item, t);
+  return t("watchlist:remainingHours", { hours: Math.floor(minutes / 60), minutes: String(minutes % 60).padStart(2, "0") });
+}
+
 /** Le même reste, seul (« 1h 42min ») : sous une vignette de la bande, à côté du titre. */
 export function remainingTime(item: MediaItem): string | undefined {
   const minutes = remainingMinutes(item);
