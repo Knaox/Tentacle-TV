@@ -7,8 +7,8 @@
   "scenarios": [
     {
       "id": "foryou-puce-depuis-la-premiere-carte",
-      "title": "« Pour vous » : HAUT depuis la 1re carte de la 1re étagère mène à la puce du filtre, même hors de l'aplomb",
-      "why": "Décision de Damien (17/10) : « Tendances actuelles » en tête, son titre long décale la puce hors de l'aplomb de la 1re carte — HAUT partait au héros. Depuis les autres cartes, la règle R2 (l'aplomb, sinon la section du dessus) ne change pas.",
+      "title": "« Pour vous » : HAUT depuis la 1re étagère mène à la puce du filtre, même hors de l'aplomb",
+      "why": "Mue TV (30/12, l-accueil) : la bande, puis « Combien de temps avez-vous ? » et ses affiches, puis les étagères",
       "start": {
         "fixtures": [
           "focus/foryou-tendances"
@@ -19,31 +19,28 @@
           "down",
           "wait:0.6",
           "select",
-          "wait:2"
+          "wait:2",
+          "down",
+          "wait:0.9",
+          "down",
+          "wait:0.9",
+          "down",
+          "wait:0.9"
         ],
-        "focus": "hero:primary"
+        "focus": "trendingNow:0"
       },
       "steps": [
-        {
-          "do": "down",
-          "expect": {
-            "focus": "trendingNow:0"
-          },
-          "why": "La 1re étagère, au plus proche du bouton du héros : sa première carte"
-        },
         {
           "do": "up",
           "expect": {
             "focus": "filter:remove"
-          },
-          "why": "La tête déclarée de l'étagère, hors de l'aplomb de la 1re carte"
+          }
         },
         {
           "do": "down",
           "expect": {
             "focus": "trendingNow:0"
-          },
-          "why": "BAS depuis la puce : la 1re carte (miroir de HAUT, 17/10)"
+          }
         },
         {
           "do": [
@@ -55,7 +52,6 @@
             "wait:0.4",
             "right"
           ],
-          "settleMs": 600,
           "expect": {
             "focus": "trendingNow:4"
           }
@@ -63,16 +59,20 @@
         {
           "do": "up",
           "expect": {
-            "focus": "hero:primary"
+            "focus": "filter:remove"
           },
-          "why": "depuis plus loin dans la rangée : la bannière, jamais la puce"
+          "why": "la pastille est la tête de sa rangée (615a3751e)"
+        },
+        {
+          "do": "up",
+          "why": "les affiches du temps (relevé)"
         }
       ]
     },
     {
       "id": "foryou-puce-bas-premiere-carte",
-      "title": "« Pour vous » : la puce se rejoint depuis la première carte, et BAS depuis elle mène à la première carte",
-      "why": "Décision de Damien (17/10), miroir de HAUT : depuis la puce, la 1re carte de l'étagère (pas celle qui est dessous) ; une rangée défilée revient à son début.",
+      "title": "« Pour vous » : BAS depuis la puce rend la carte quittée",
+      "why": "Mue TV (30/12, l-accueil) : la bande, puis « Combien de temps avez-vous ? » et ses affiches, puis les étagères",
       "start": {
         "fixtures": [
           "focus/foryou-tendances"
@@ -83,17 +83,17 @@
           "down",
           "wait:0.6",
           "select",
-          "wait:2"
+          "wait:2",
+          "down",
+          "wait:0.9",
+          "down",
+          "wait:0.9",
+          "down",
+          "wait:0.9"
         ],
-        "focus": "hero:primary"
+        "focus": "trendingNow:0"
       },
       "steps": [
-        {
-          "do": "down",
-          "expect": {
-            "focus": "trendingNow:0"
-          }
-        },
         {
           "do": "up",
           "expect": {
@@ -141,30 +141,12 @@
         {
           "do": "up",
           "expect": {
-            "focus": "hero:primary"
-          },
-          "why": "la carte 4 n'est pas la première : la bannière"
+            "focus": "filter:remove"
+          }
         },
         {
           "do": "down",
-          "expect": {
-            "focus": "trendingNow:4"
-          },
-          "why": "la rangée garde sa carte au retrait"
-        },
-        {
-          "do": [
-            "left",
-            "wait:0.5",
-            "left",
-            "wait:0.5",
-            "left",
-            "wait:0.5",
-            "left"
-          ],
-          "expect": {
-            "focus": "trendingNow:0"
-          }
+          "why": "relevé"
         },
         {
           "do": "up",
@@ -173,10 +155,8 @@
           }
         },
         {
-          "do": "down",
-          "expect": {
-            "focus": "trendingNow:0"
-          }
+          "do": "right",
+          "why": "rien à droite de la puce (relevé)"
         }
       ]
     }

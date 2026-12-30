@@ -121,7 +121,7 @@
         "keys": [
           "down"
         ],
-        "focus": "resume:0"
+        "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
       },
       "steps": [
         {
@@ -132,18 +132,30 @@
         },
         {
           "do": "right",
-          "why": "la carte d'où l'on venait, ou une autre : la référence le dit"
+          "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
+          }
         },
         {
-          "do": "right"
+          "do": "right",
+          "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:1"
+          }
         },
         {
-          "do": "left"
+          "do": "left",
+          "expect": {
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
+          }
         },
         {
-          "do": "left"
+          "do": "left",
+          "expect": {
+            "focus": "nav:Home"
+          }
         }
-      ]
+      ],
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu"
     },
     {
       "id": "rail-04",

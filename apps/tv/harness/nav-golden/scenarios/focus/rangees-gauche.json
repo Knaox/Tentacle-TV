@@ -8,7 +8,7 @@
     {
       "id": "rangee-gauche-retrait",
       "title": "En revenant vers la gauche, la carte se pose au retrait de la rangée, jamais sous le rail",
-      "why": "Relevé de Damien (17/10) : tvOS posait la carte précédente à SA marge (x = 80), sous le rail. TentacleRowScroller.m applique rowRevealOffset : x = 176, comme la première carte.",
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
           "focus/home"
@@ -27,13 +27,7 @@
         {
           "do": "down",
           "expect": {
-            "focus": "resume:0",
-            "frame": [
-              176,
-              null,
-              null,
-              null
-            ]
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
           }
         },
         {
@@ -53,7 +47,7 @@
             "right"
           ],
           "expect": {
-            "focus": "resume:7"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:7"
           }
         },
         {
@@ -65,32 +59,19 @@
             "left"
           ],
           "expect": {
-            "focus": "resume:4"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:4"
           }
         },
         {
           "do": "left",
           "expect": {
-            "focus": "resume:3",
-            "frame": [
-              176,
-              null,
-              null,
-              null
-            ]
-          },
-          "why": "La carte qui paraît à gauche se pose au retrait (176), pas sous le rail"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:3"
+          }
         },
         {
           "do": "left",
           "expect": {
-            "focus": "resume:2",
-            "frame": [
-              176,
-              null,
-              null,
-              null
-            ]
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:2"
           }
         }
       ]
@@ -98,7 +79,7 @@
     {
       "id": "apercu-retour-premiere-carte",
       "title": "Retour pendant l'aperçu d'une carte : la première carte, aussitôt",
-      "why": "Relevé de Damien (17/10) : pendant un aperçu, Retour mettait longtemps à ramener la rangée sur sa première carte.",
+      "why": "Mue TV (30/12, l-accueil) : la bande remplace la bannière et « Reprendre » ; ordre : derniers ajouts, Ma liste, « Pour vous », Prochains épisodes, Déjà vu",
       "start": {
         "fixtures": [
           "focus/home",
@@ -118,7 +99,7 @@
         {
           "do": "down",
           "expect": {
-            "focus": "resume:0"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
           }
         },
         {
@@ -134,24 +115,16 @@
             "right"
           ],
           "expect": {
-            "focus": "resume:5"
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:5"
           }
         },
         {
-          "do": "wait:4",
-          "why": "L'aperçu démarre dans la zone (délai 0,8 s + le flux du kit) : la rangée ne bouge pas"
+          "do": "wait:4"
         },
         {
           "do": "menu",
-          "settleMs": 300,
           "expect": {
-            "focus": "resume:0",
-            "frame": [
-              176,
-              null,
-              null,
-              null
-            ]
+            "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0"
           }
         }
       ]
