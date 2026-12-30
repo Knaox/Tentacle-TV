@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   row: { width: TIMELINE_WIDTH, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   // Le halo ne se voit que sur une image claire, où cette teinte se perdrait.
   line: { ...fonts.text[500], fontSize: 28, lineHeight: LINE, color: PLAYER.ink3, textShadowColor: shade(0.6), textShadowRadius: 12, textShadowOffset: { width: 0, height: 0 } },
-  end: { fontVariant: ["tabular-nums"], textAlign: "right" },
+  end: { fontVariant: ["tabular-nums"], textAlign: "right", marginRight: 1, marginBottom: 1 },
   subtitle: { maxWidth: TITLE_WIDTH },
   high: { color: PLAYER.ink },
 });
