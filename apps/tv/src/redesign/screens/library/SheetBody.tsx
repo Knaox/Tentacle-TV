@@ -28,6 +28,7 @@ const styles = StyleSheet.create({
   // Jusqu'aux bords du volet : ses marges passent dans le contenu.
   scroll: { flex: 1, marginTop: -SIDE_PANEL.padTop, marginBottom: -SIDE_PANEL.padBottom, marginHorizontal: -SIDE_PANEL.padX },
   content: { paddingTop: SIDE_PANEL.padTop, paddingBottom: SIDE_PANEL.padBottom, paddingHorizontal: SIDE_PANEL.padX },
-  header: { paddingHorizontal: 20, marginBottom: 26 },
-  note: { ...fonts.text[500], fontSize: 25, lineHeight: 35, marginTop: 8 },
+  // Les cotes de l'en-tête de `SidePanel`, au point près : il défile ici avec la liste, il ne peut pas être le sien.
+  header: { paddingHorizontal: 20, marginTop: -1, marginBottom: 27.25 },
+  note: { ...fonts.medium, fontSize: 25, lineHeight: 35, marginTop: 9 },
 });
