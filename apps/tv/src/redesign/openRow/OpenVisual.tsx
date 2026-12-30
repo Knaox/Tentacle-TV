@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
 import type { OpenCardMetrics } from "@tentacle-tv/tv-core";
 import { SoftGradient } from "../background/SoftGradient";
+import { FocusSheen } from "../cards/CardFocusDressing";
 import type { CardModel } from "../cards/cardTypes";
 import { useStageShown, useStageSound } from "../cards/trailerPreviewPort";
 import { Icon } from "../icons/Icon";
@@ -34,10 +35,12 @@ import { OpenPoster } from "./OpenPoster";
 /** Le voile sous le titre, pendant la vidéo : sa hauteur et son noir (`.trl span`). */
 const WATCH = { height: 158, colors: ["rgba(10, 10, 12, 0)", "rgba(10, 10, 12, 0.88)"], side: 28, bottom: 24 };
 
-export const OpenVisual = memo(function OpenVisual({ card, metrics, open, watch, focused }: {
+export const OpenVisual = memo(function OpenVisual({ card, metrics, open, light, watch, focused }: {
   card: CardModel;
   metrics: OpenCardMetrics;
   open: SharedValue<number>;
+  /** La lumière qui passe, commencée sur l'affiche (`useSheenPass`). */
+  light: SharedValue<number>;
   watch: SharedValue<number>;
   focused: boolean;
 }) {
@@ -73,6 +76,7 @@ export const OpenVisual = memo(function OpenVisual({ card, metrics, open, watch,
             <Animated.View style={[styles.flap, { left: posterWidth }, flap]}>
               <OpenFlap card={card} width={delta} height={height} />
             </Animated.View>
+            {focused ? <FocusSheen width={width} height={height} pass={light} /> : null}
           </Animated.View>
         </Animated.View>
       </Animated.View>

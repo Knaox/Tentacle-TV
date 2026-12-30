@@ -6,15 +6,15 @@ import { CardFrame } from "../../cards/CardFrame";
 import { CardShell } from "../../cards/CardShell";
 import { MissingArt } from "../../cards/MediaCard";
 import { useCardFocused } from "../../cards/useCardFocused";
-import { ProgressBar } from "../../controls/ProgressBar";
+import { BrandGradient } from "../../brand/BrandGradient";
 import { FocusSection } from "../../focus/FocusSection";
 import { FocusTarget } from "../../focus/FocusTarget";
 import { useOpenPageAnchor } from "../../openRow/OpenCardPage";
 import { PassedSection, useSectionFocus } from "../../openRow/pageSections";
 import { RowHeader } from "../../rows/RowHeader";
-import { FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../../skin/skin";
+import { alpha, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
-import { fonts } from "../../theme/tokens";
+import { fonts, white } from "../../theme/tokens";
 
 /**
  * « COMBIEN DE TEMPS AVEZ-VOUS ? » (artefact « Mue TV », `reco`, `timed`) : une
@@ -101,7 +101,9 @@ function Slider({ model, onFocus }: { model: TimeBudgetModel; onFocus: (focusKey
       {(focused) => (
         <View style={[styles.slider, { backgroundColor: focused ? FOCUS_WHITE : skin.fill }]}>
           <Text style={[styles.time, { color: focused ? FOCUS_INK : skin.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{model.time}</Text>
-          <ProgressBar value={model.share} height={SLIDER.bar} onWhite={focused} style={styles.bar} />
+          <View style={[styles.bar, { backgroundColor: focused ? alpha(FOCUS_INK, 0.18) : white(0.26) }]}>
+            <View style={[styles.fill, { width: `${model.share * 100}%` }]}><BrandGradient style={styles.full} /></View>
+          </View>
           <View style={styles.words}>
             <Text style={[styles.ends, { color: focused ? FOCUS_INK : skin.ink }]} numberOfLines={1}>{model.ends}</Text>
             <Text style={[styles.count, { color: focused ? FOCUS_INK_SOFT : skin.ink3 }]} numberOfLines={1}>{model.count}</Text>
@@ -178,11 +180,13 @@ const styles = StyleSheet.create({
   inset: { paddingLeft: LEFT },
   slider: { width: WIDTH, height: SLIDER.height, borderRadius: SLIDER.radius, paddingHorizontal: SLIDER.padX, flexDirection: "row", alignItems: "center", gap: SLIDER.gap },
   // Chiffres de même largeur : la barre ne bouge pas d'un cran à l'autre.
-  time: { ...fonts.display, width: SLIDER.time, fontSize: 84, lineHeight: 101, fontVariant: ["tabular-nums"] },
-  bar: { flex: 1 },
-  words: { width: SLIDER.words, alignItems: "flex-end" },
-  ends: { ...fonts.semibold, fontSize: 28, lineHeight: 40 },
-  count: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 2 },
+  time: { ...fonts.display, width: SLIDER.time, fontSize: 84, lineHeight: 101, letterSpacing: 1, fontVariant: ["tabular-nums"] },
+  bar: { flex: 1, height: SLIDER.bar, borderRadius: SLIDER.bar / 2, overflow: "hidden" },
+  fill: { height: SLIDER.bar, borderRadius: 3, overflow: "hidden" },
+  full: { flex: 1 },
+  words: { width: SLIDER.words },
+  ends: { ...fonts.semibold, fontSize: 28, lineHeight: 39, textAlign: "right" },
+  count: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 2, textAlign: "right" },
   posters: { marginTop: POSTER.top },
   track: { overflow: "visible", flexGrow: 0 },
   line: { gap: POSTER.gap, paddingLeft: LEFT, paddingRight: TV_STAGE.safe.x },
