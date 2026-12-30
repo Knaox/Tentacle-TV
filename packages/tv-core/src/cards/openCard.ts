@@ -1,42 +1,40 @@
 import type { CardSize } from "./cardSize";
 
 /**
- * La carte qui S'OUVRE (Apple TV, Android TV — banc validé par Damien le
- * 19/10) : dans une rangée, la carte focalisée passe de l'affiche (2:3) à la
- * vignette (16:9) À LA MÊME HAUTEUR, posée au bord gauche du contenu ; les
- * cartes déjà passées s'effacent ; ses détails (raison, méta, résumé, « OK : …
- * · Maintenir OK ») s'écrivent dessous, et la bande-annonce se joue DEDANS.
+ * La carte qui S'OUVRE (Apple TV, Android TV) : dans une rangée, la carte
+ * focalisée passe de l'affiche (2:3) au 16:9 À LA MÊME HAUTEUR, posée au bord
+ * gauche du contenu ; les cartes déjà passées s'effacent ; l'affiche reste à
+ * gauche, ses détails (raison, année, durée, genre, résumé, état) s'écrivent à
+ * sa droite, DANS la carte, et la bande-annonce s'y joue.
  *
  * Une seule taille de carte pour TOUTES les pages (Accueil, Pour vous, Ma
  * liste, Mes favoris, bibliothèques) : le réglage « Taille des cartes » (ses
- * trois préréglages, `cardSize.ts`) la change partout à la fois. Petite = la
- * taille d'affiche d'avant ; Grande (le défaut) = celle du banc validé.
+ * trois préréglages, `cardSize.ts`) la change partout à la fois. Normale (le
+ * défaut) = les cotes de « Mue TV » : 280 × 420, ouverte 747 × 420.
  *
- * La hauteur d'une rangée est FIXE : la place des détails est réservée dans
- * chaque rangée (la légende des affiches s'y écrit). Changer de focus ne remet
- * donc rien en page — seulement des transformations et des opacités.
+ * La hauteur d'une rangée est FIXE : son en-tête, ses cartes, l'écart. Changer
+ * de focus ne remet rien en page — seulement des transformations et des
+ * opacités.
  *
  * Module pur : les vues reçoivent les mesures, la scène fait 1920 × 1080.
  */
 
 /** La hauteur d'une carte (affiche comme carte ouverte), par préréglage. */
-export const OPEN_CARD_HEIGHT: Readonly<Record<CardSize, number>> = { small: 360, normal: 430, large: 500 };
+export const OPEN_CARD_HEIGHT: Readonly<Record<CardSize, number>> = { small: 360, normal: 420, large: 500 };
 
 /** Les mesures d'une rangée, hors cartes. */
 export const OPEN_ROW = {
-  /** Le titre de la rangée (36) et son écart (22). */
-  titleHeight: 66,
-  /** L'écart entre la carte et sa légende ou ses détails. */
-  belowGap: 18,
-  /** La place réservée aux détails : raison, méta, trois lignes de résumé, l'indice. */
-  detailsHeight: 250,
+  /** Le titre de la rangée (50) et son écart (22). */
+  titleHeight: 72,
   /** L'écart avant la rangée suivante. */
-  rowGap: 52,
-  /** L'écart entre deux cartes. */
-  cardGap: 36,
+  rowGap: 58,
+  /** L'écart entre deux cartes : la place du cadre blanc. */
+  cardGap: 24,
+  /** L'arrondi, le même pour l'affiche et la carte ouverte. */
+  radius: 20,
 } as const;
 
-/** Les durées : l'ouverture et le glissement vont ensemble, les détails suivent. */
+/** Les durées : l'ouverture et le glissement vont ensemble. */
 export const OPEN_CARD_MOTION = { openMs: 320, detailsInMs: 200, detailsDelayMs: 120, detailsOutMs: 120 } as const;
 
 /**
@@ -57,28 +55,24 @@ export interface OpenCardMetrics {
   gap: number;
   /** Le pas d'une affiche dans la rangée (largeur + écart). */
   step: number;
-  /** La hauteur FIXE d'une rangée, titre et place des détails compris. */
+  /** La hauteur FIXE d'une rangée, titre et écart compris. */
   rowHeight: number;
-  /** Le haut des détails, depuis le haut de la rangée. */
-  detailsTop: number;
 }
 
 export function openCardMetricsOf(size: CardSize): OpenCardMetrics {
   const height = OPEN_CARD_HEIGHT[size];
   const posterWidth = Math.round((height * 2) / 3);
   const openWidth = Math.round((height * 16) / 9);
-  const detailsTop = OPEN_ROW.titleHeight + height + OPEN_ROW.belowGap;
   return {
     size,
     height,
     posterWidth,
     openWidth,
-    posterRadius: 20,
-    openRadius: 22,
+    posterRadius: OPEN_ROW.radius,
+    openRadius: OPEN_ROW.radius,
     gap: OPEN_ROW.cardGap,
     step: posterWidth + OPEN_ROW.cardGap,
-    rowHeight: detailsTop + OPEN_ROW.detailsHeight + OPEN_ROW.rowGap,
-    detailsTop,
+    rowHeight: OPEN_ROW.titleHeight + height + OPEN_ROW.rowGap,
   };
 }
 

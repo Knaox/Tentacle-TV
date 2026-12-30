@@ -17,6 +17,14 @@
 		1F0A7E1200C0FFEE0000B102 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E2200C0FFEE0000F202 /* Inter-SemiBold.ttf */; };
 		1F0A7E1300C0FFEE0000B103 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E2300C0FFEE0000F203 /* Inter-Bold.ttf */; };
 		1F0A7E1400C0FFEE0000B104 /* Inter-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E2400C0FFEE0000F204 /* Inter-ExtraBold.ttf */; };
+		1F0A7E3000C0FFEE0000B300 /* Figtree-W400.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4000C0FFEE0000F300 /* Figtree-W400.ttf */; };
+		1F0A7E3100C0FFEE0000B301 /* Figtree-W500.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4100C0FFEE0000F301 /* Figtree-W500.ttf */; };
+		1F0A7E3200C0FFEE0000B302 /* Figtree-W600.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4200C0FFEE0000F302 /* Figtree-W600.ttf */; };
+		1F0A7E3300C0FFEE0000B303 /* Figtree-W650.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4300C0FFEE0000F303 /* Figtree-W650.ttf */; };
+		1F0A7E3400C0FFEE0000B304 /* Figtree-W700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4400C0FFEE0000F304 /* Figtree-W700.ttf */; };
+		1F0A7E3500C0FFEE0000B305 /* BricolageCondensed-W800.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4500C0FFEE0000F305 /* BricolageCondensed-W800.ttf */; };
+		1F0A7E3600C0FFEE0000B306 /* BricolageCondensedMid-W800.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4600C0FFEE0000F306 /* BricolageCondensedMid-W800.ttf */; };
+		1F0A7E3700C0FFEE0000B307 /* BricolageCondensedText-W700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4700C0FFEE0000F307 /* BricolageCondensedText-W700.ttf */; };
 		57C010109388BEA9DAC690CB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		7699B88040F8A987B510C191 /* libPods-TentacleTV-TentacleTVTests.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 19F6CBCC0A4E27FBF8BF4A61 /* libPods-TentacleTV-TentacleTVTests.a */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
@@ -70,6 +78,14 @@
 		1F0A7E2200C0FFEE0000F202 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-SemiBold.ttf"; path = "../assets/fonts/Inter-SemiBold.ttf"; sourceTree = "<group>"; };
 		1F0A7E2300C0FFEE0000F203 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Bold.ttf"; path = "../assets/fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
 		1F0A7E2400C0FFEE0000F204 /* Inter-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-ExtraBold.ttf"; path = "../assets/fonts/Inter-ExtraBold.ttf"; sourceTree = "<group>"; };
+		1F0A7E4000C0FFEE0000F300 /* Figtree-W400.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Figtree-W400.ttf"; path = "../assets/fonts/Figtree-W400.ttf"; sourceTree = "<group>"; };
+		1F0A7E4100C0FFEE0000F301 /* Figtree-W500.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Figtree-W500.ttf"; path = "../assets/fonts/Figtree-W500.ttf"; sourceTree = "<group>"; };
+		1F0A7E4200C0FFEE0000F302 /* Figtree-W600.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Figtree-W600.ttf"; path = "../assets/fonts/Figtree-W600.ttf"; sourceTree = "<group>"; };
+		1F0A7E4300C0FFEE0000F303 /* Figtree-W650.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Figtree-W650.ttf"; path = "../assets/fonts/Figtree-W650.ttf"; sourceTree = "<group>"; };
+		1F0A7E4400C0FFEE0000F304 /* Figtree-W700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Figtree-W700.ttf"; path = "../assets/fonts/Figtree-W700.ttf"; sourceTree = "<group>"; };
+		1F0A7E4500C0FFEE0000F305 /* BricolageCondensed-W800.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensed-W800.ttf"; path = "../assets/fonts/BricolageCondensed-W800.ttf"; sourceTree = "<group>"; };
+		1F0A7E4600C0FFEE0000F306 /* BricolageCondensedMid-W800.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensedMid-W800.ttf"; path = "../assets/fonts/BricolageCondensedMid-W800.ttf"; sourceTree = "<group>"; };
+		1F0A7E4700C0FFEE0000F307 /* BricolageCondensedText-W700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensedText-W700.ttf"; path = "../assets/fonts/BricolageCondensedText-W700.ttf"; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-TentacleTV.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TentacleTV.debug.xcconfig"; path = "Target Support Files/Pods-TentacleTV/Pods-TentacleTV.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-TentacleTV.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TentacleTV.release.xcconfig"; path = "Target Support Files/Pods-TentacleTV/Pods-TentacleTV.release.xcconfig"; sourceTree = "<group>"; };
 		5B7EB9410499542E8C5724F5 /* Pods-TentacleTV-TentacleTVTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TentacleTV-TentacleTVTests.debug.xcconfig"; path = "Target Support Files/Pods-TentacleTV-TentacleTVTests/Pods-TentacleTV-TentacleTVTests.debug.xcconfig"; sourceTree = "<group>"; };
@@ -185,6 +201,14 @@
 				1F0A7E2200C0FFEE0000F202 /* Inter-SemiBold.ttf */,
 				1F0A7E2300C0FFEE0000F203 /* Inter-Bold.ttf */,
 				1F0A7E2400C0FFEE0000F204 /* Inter-ExtraBold.ttf */,
+				1F0A7E4000C0FFEE0000F300 /* Figtree-W400.ttf */,
+				1F0A7E4100C0FFEE0000F301 /* Figtree-W500.ttf */,
+				1F0A7E4200C0FFEE0000F302 /* Figtree-W600.ttf */,
+				1F0A7E4300C0FFEE0000F303 /* Figtree-W650.ttf */,
+				1F0A7E4400C0FFEE0000F304 /* Figtree-W700.ttf */,
+				1F0A7E4500C0FFEE0000F305 /* BricolageCondensed-W800.ttf */,
+				1F0A7E4600C0FFEE0000F306 /* BricolageCondensedMid-W800.ttf */,
+				1F0A7E4700C0FFEE0000F307 /* BricolageCondensedText-W700.ttf */,
 			);
 			name = Fonts;
 			sourceTree = "<group>";
@@ -350,6 +374,14 @@
 				1F0A7E1200C0FFEE0000B102 /* Inter-SemiBold.ttf in Resources */,
 				1F0A7E1300C0FFEE0000B103 /* Inter-Bold.ttf in Resources */,
 				1F0A7E1400C0FFEE0000B104 /* Inter-ExtraBold.ttf in Resources */,
+				1F0A7E3000C0FFEE0000B300 /* Figtree-W400.ttf in Resources */,
+				1F0A7E3100C0FFEE0000B301 /* Figtree-W500.ttf in Resources */,
+				1F0A7E3200C0FFEE0000B302 /* Figtree-W600.ttf in Resources */,
+				1F0A7E3300C0FFEE0000B303 /* Figtree-W650.ttf in Resources */,
+				1F0A7E3400C0FFEE0000B304 /* Figtree-W700.ttf in Resources */,
+				1F0A7E3500C0FFEE0000B305 /* BricolageCondensed-W800.ttf in Resources */,
+				1F0A7E3600C0FFEE0000B306 /* BricolageCondensedMid-W800.ttf in Resources */,
+				1F0A7E3700C0FFEE0000B307 /* BricolageCondensedText-W700.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   FAVORITE_SERIES_IDS_KEY,
   WATCHLIST_SERIES_IDS_KEY,
@@ -15,6 +16,7 @@ import {
 import { cardRatingFor, missingSeriesRatingIds, resolveCardMarkers, trailerPreviewSubjectOfItem, type MediaItem } from "@tentacle-tv/shared";
 import type { CardModel } from "../../redesign/cards/cardTypes";
 import { legibleLogoOf } from "../hero/heroModel";
+import { remainingOf } from "../detail/detailModels";
 import { backdropUriOf, landscapeOf, paletteOfItem, POSTER_FALLBACK_LANDSCAPE_WIDTH, posterUriOf, progressOf } from "./cardArtwork";
 import { cardQualityOf } from "./cardQuality";
 import { useCardArtwork } from "./useCardArtwork";
@@ -87,6 +89,7 @@ export function cardTitleOf(item: MediaItem): string {
 export function useCardModelFactory(): CardModelFactory {
   const client = useJellyfinClient();
   const context = useMarkerContext();
+  const { t } = useTranslation();
   // Les images à la taille des cartes réglée : un changement refait les cartes.
   const artwork = useCardArtwork();
   return useCallback<CardModelFactory>(
@@ -112,6 +115,7 @@ export function useCardModelFactory(): CardModelFactory {
         }),
         progress: progressOf(item),
         badge: options.badge?.(item),
+        remaining: remainingOf(item, t),
         palette: paletteOfItem(item),
         quality: cardQualityOf(item),
         // La zone d'aperçu : le grand fond et le logo lisible, puis la bande-annonce au focus tenu.
@@ -119,7 +123,7 @@ export function useCardModelFactory(): CardModelFactory {
         trailer: trailerPreviewSubjectOfItem(item) ?? undefined,
       };
     },
-    [client, context, artwork],
+    [client, context, artwork, t],
   );
 }
 

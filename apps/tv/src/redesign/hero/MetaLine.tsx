@@ -1,26 +1,28 @@
-import { Fragment, memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { STAR_PATH, STAR_VIEWBOX } from "@tentacle-tv/shared";
-import { colors, fonts, white } from "../theme/tokens";
+import { useSkin } from "../skin/SkinProvider";
+import { fonts } from "../theme/tokens";
 
 /**
- * La ligne de métadonnées : « 2026 · 16+ · 2 saisons · Thriller ».
+ * La ligne d'infos d'un titre (artefact « Mue TV », `.meta`) : « 2026   16+
+ * 2 saisons   Thriller   ★ 7,4   4K ». Un écart entre les éléments, aucun
+ * point médian ;
  * - un texte simple ;
- * - `badge` : cadré d'un liseré (classification, 4K, HDR, Atmos, VF…) —
- *   des pastilles de texte, jamais des drapeaux ;
- * - `rating` : l'étoile et la note globale.
- * Les éléments texte sont séparés par un point médian ; les pastilles se
- * suivent sans séparateur.
+ * - `badge` : sur son aplat (classification, 4K, HDR, Atmos, VF…) — des
+ *   pastilles de texte, jamais des drapeaux ;
+ * - `rating` : l'étoile et la note globale, en pleine encre ;
+ * - `accent` : ce qui compte ici, dans la couleur vive (« Reste 42 min »).
  */
 
-export type MetaItem = string | { badge: string; strong?: boolean } | { rating: string };
+export type MetaItem = string | { badge: string; strong?: boolean } | { rating: string } | { accent: string };
 
-export const MetaLine = memo(function MetaLine({ items, size = 24, singleLine = false }: {
+export const MetaLine = memo(function MetaLine({ items, size = 28, singleLine = false }: {
   items: MetaItem[];
   size?: number;
   /**
-   * Une seule ligne (la zone d'aperçu) : jamais renvoyé à la ligne, et ce qui ne
+   * Une seule ligne (la scène) : jamais renvoyé à la ligne, et ce qui ne
    * tient pas ENTIER disparaît — un badge n'est jamais coupé en son milieu.
    */
   singleLine?: boolean;
@@ -28,46 +30,40 @@ export const MetaLine = memo(function MetaLine({ items, size = 24, singleLine = 
   const fit = useFit(singleLine);
   return (
     <View style={[styles.row, singleLine && styles.single]} onLayout={fit?.onRowLayout}>
-      {items.map((item, index) => {
-        const previous = items[index - 1];
-        const needsDot = index > 0 && !(typeof item === "object" && "badge" in item && typeof previous === "object" && previous && "badge" in previous);
-        const dot = needsDot ? <Text style={[styles.text, { fontSize: size }]}>·</Text> : null;
-        // Clé de PLACE : une ligne qui change de titre (la zone d'aperçu, à chaque flèche) met ses
+      {items.map((item, index) =>
+        // Clé de PLACE : une ligne qui change de titre (la scène, à chaque flèche) met ses
         // textes à jour sur place au lieu de les recréer ; seul un élément qui change de genre se remonte.
-        if (fit) {
-          return (
-            <View key={index} style={[styles.cell, fit.hidden(index) && styles.cut]} onLayout={fit.onCellLayout(index)}>
-              {dot}
-              <Item item={item} size={size} />
-            </View>
-          );
-        }
-        return (
-          <Fragment key={index}>
-            {dot}
+        fit ? (
+          <View key={index} style={fit.hidden(index) && styles.cut} onLayout={fit.onCellLayout(index)}>
             <Item item={item} size={size} />
-          </Fragment>
-        );
-      })}
+          </View>
+        ) : (
+          <Item key={index} item={item} size={size} />
+        ),
+      )}
     </View>
   );
 });
 
 function Item({ item, size }: { item: MetaItem; size: number }) {
-  if (typeof item === "string") return <Text style={[styles.text, { fontSize: size }]}>{item}</Text>;
+  const skin = useSkin();
+  const line = { fontSize: size, lineHeight: Math.round(size * 1.42) };
+  if (typeof item === "string") return <Text style={[styles.text, line, { color: skin.ink2 }]}>{item}</Text>;
+  if ("accent" in item) return <Text style={[styles.strong, line, { color: skin.key }]}>{item.accent}</Text>;
   if ("badge" in item) {
+    const badge = Math.round(size * 0.79);
     return (
-      <View style={[styles.badge, item.strong && styles.badgeStrong]}>
-        <Text style={[styles.badgeText, { fontSize: size - 3 }, item.strong && styles.badgeTextStrong]}>{item.badge}</Text>
+      <View style={[styles.badge, { backgroundColor: item.strong ? skin.ink : skin.fill2 }]}>
+        <Text style={[styles.strong, { fontSize: badge, lineHeight: Math.round(badge * 1.3), color: item.strong ? skin.bg : skin.ink }]}>{item.badge}</Text>
       </View>
     );
   }
   return (
     <View style={styles.rating}>
       <Svg width={size - 2} height={size - 2} viewBox={STAR_VIEWBOX}>
-        <Path d={STAR_PATH} fill={colors.accentLight} />
+        <Path d={STAR_PATH} fill={skin.ink} />
       </Svg>
-      <Text style={[styles.text, styles.ratingText, { fontSize: size }]}>{item.rating}</Text>
+      <Text style={[styles.strong, line, { color: skin.ink }]}>{item.rating}</Text>
     </View>
   );
 }
@@ -136,21 +132,11 @@ function useFit(on: boolean) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 14, rowGap: 10 },
+  row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 24, rowGap: 12 },
   single: { flexWrap: "nowrap", overflow: "hidden" },
-  cell: { flexDirection: "row", alignItems: "center", columnGap: 14 },
   cut: { opacity: 0 },
-  text: { ...fonts.medium, color: white(0.84) },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: white(0.55),
-  },
-  badgeStrong: { backgroundColor: white(0.92), borderColor: white(0.92) },
-  badgeText: { ...fonts.bold, color: white(0.9), letterSpacing: 0.4 },
-  badgeTextStrong: { color: colors.ctaFg },
-  rating: { flexDirection: "row", alignItems: "center", gap: 6 },
-  ratingText: { ...fonts.semibold, color: colors.text },
+  text: { ...fonts.medium },
+  strong: { ...fonts.bold },
+  badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 9 },
+  rating: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

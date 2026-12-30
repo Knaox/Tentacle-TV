@@ -31,5 +31,5 @@ const styles = StyleSheet.create({
   },
   // Android ne rogne pas un dégradé enfant d'un parent arrondi sans fond : il prend l'arrondi lui-même.
   round: { borderRadius: 17 },
-  text: { ...fonts.extrabold, fontSize: 22, color: colors.onAccent },
+  text: { ...fonts.text[700], fontSize: 22, color: colors.onPlay },
 });
