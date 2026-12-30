@@ -55,6 +55,9 @@ const styles = StyleSheet.create({
     bottom: -FOCUS_FRAME_OUTSET,
     borderWidth: FOCUS_FRAME.width,
     borderColor: FOCUS_WHITE,
+    // Sans enfant, rien à rogner : le système trace alors le liseré lui-même, net à toute échelle. Sinon, React Native
+    // le peint dans une petite image étirée, et ses coins font des marches en 4K.
+    overflow: "hidden",
     borderCurve: "circular",
   },
 });

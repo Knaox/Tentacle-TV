@@ -274,7 +274,7 @@ function Over({ uri, place }: { uri: string; place?: ImageStyle }) {
     shown.value = withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) });
   }, [shown]);
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, style]}>
+    <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, style]}>
       <Image source={{ uri }} style={[StyleSheet.absoluteFill, place]} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
     </Animated.View>
   );

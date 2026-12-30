@@ -17,8 +17,9 @@ import { SceneArt, SceneVeil } from "../../../src/redesign/scene/SceneArt";
 import { SkinProvider, useSkin } from "../../../src/redesign/skin/SkinProvider";
 import { DisplayTitle } from "../../../src/redesign/text/DisplayTitle";
 import { text } from "../../../src/redesign/theme/tokens";
-import { DEMO_LISTS, demoImage, demoPoster, demoTitle } from "../data/demo/demoData";
+import { DEMO, DEMO_LISTS, demoImage, demoPoster, demoTitle } from "../data/demo/demoData";
 import { demoNav } from "../data/demo/demoNav";
+import { ACCUEIL } from "./lettre/accueil";
 import type { BenchScene } from "./types";
 
 /**
@@ -27,6 +28,8 @@ import type { BenchScene } from "./types";
  * - `passage/envol` : une affiche s'ouvre en fiche, puis la fiche y retourne ;
  * - `passage/barre` : la barre s'ouvre et pousse la page, puis se referme ;
  * - `passage/volet` : un volet arrive, la page recule, puis il s'en va ;
+ * - `passage/accueil-volet` : le même, sur l'accueil PLEIN — ce que coûte une page
+ *   chargée de cartes qui recule ;
  * - `passage/focus` : le focus va d'une affiche à sa voisine, et revient. Il est
  *   posé par la scène : sans geste, tvOS ne dit aucun sens, et l'image ne se
  *   penche pas (`TentacleFocusTilt.m`) — cela se voit à la télécommande.
@@ -165,17 +168,38 @@ function Toggling({ kind }: { kind: "rail" | "panel" }) {
           <Words id="spring" />
         </PageBody>
         <NavRail {...demoNav("Home", { expanded: kind === "rail" && on })} />
-        {kind === "panel" && on ? (
-          <SidePanel title="Trier">
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {["Derniers ajouts", "Titre", "Année", "Meilleures notes", "Durée"].map((label, index) => (
-                <ListRow key={label} title={label} trailingIcon={index === 0 ? "check" : undefined} focusKey={`passage:tri:${index}`} />
-              ))}
-            </ScrollView>
-          </SidePanel>
-        ) : null}
+        {kind === "panel" && on ? <SortPanel /> : null}
       </View>
     </SkinProvider>
+  );
+}
+
+/** L'accueil de l'artefact, entier, sous un volet qui va et vient. */
+const HOME_SCENE = ACCUEIL.find((scene) => scene.id === "lettre/accueil");
+
+function HomeUnderPanel() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const timer = setInterval(() => setOn((now) => !now), STEP_MS / 2);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <View style={styles.fill}>
+      {HOME_SCENE?.render(DEMO) ?? null}
+      {on ? <SortPanel /> : null}
+    </View>
+  );
+}
+
+function SortPanel() {
+  return (
+    <SidePanel title="Trier">
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {["Derniers ajouts", "Titre", "Année", "Meilleures notes", "Durée"].map((label, index) => (
+          <ListRow key={label} title={label} trailingIcon={index === 0 ? "check" : undefined} focusKey={`passage:tri:${index}`} />
+        ))}
+      </ScrollView>
+    </SidePanel>
   );
 }
 
@@ -210,6 +234,7 @@ export const FLIGHT_SCENES: BenchScene[] = [
   { id: "passage/envol", group, label: "Une affiche devient la fiche, et y retourne (en boucle)", settleMs: 600, images: () => [...IDS.slice(0, 6).map(demoPoster), ...DEMO_LISTS.homeList.map(demoPoster), demoImage(demoTitle(IDS[AT]).backdrops[0])], render: () => <Flight /> },
   { id: "passage/barre", group, label: "La barre s'ouvre et pousse la page (en boucle)", settleMs: 600, images: () => [demoImage("spring")], render: () => <Toggling kind="rail" /> },
   { id: "passage/volet", group, label: "Un volet arrive, la page recule (en boucle)", settleMs: 600, images: () => [demoImage("spring")], render: () => <Toggling kind="panel" /> },
+  { id: "passage/accueil-volet", group, label: "Un volet sur l'accueil plein (en boucle)", settleMs: 600, images: HOME_SCENE?.images, render: () => <HomeUnderPanel /> },
   { id: "passage/focus", group, label: "Le focus va d'une affiche à sa voisine (en boucle)", settleMs: 600, images: () => IDS.slice(0, 6).map(demoPoster), render: () => <Focusing /> },
 ];
 

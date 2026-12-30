@@ -1,6 +1,6 @@
 import { Children, cloneElement, isValidElement, memo, type ReactElement, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View, type ScrollViewProps } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { GlassSurface } from "../glass/GlassSurface";
 import { useCoversPage } from "../motion/pageDepth";
 import { Rise, RiseGroup } from "../motion/rise";
@@ -23,7 +23,7 @@ import { fonts, text } from "../theme/tokens";
  *
  * Il glisse depuis la droite à son montage, sur le ressort des panneaux ; son
  * contenu le suit ligne à ligne, l'en-tête d'abord, et la page recule derrière
- * (`PageBody`). Les lignes sont celles du `ScrollView` posé directement dans le
+ * (`PageBody`). Son verre ne s'allume qu'une fois entier à l'écran (`cover`). Les lignes sont celles du `ScrollView` posé directement dans le
  * volet ; un contenu composé autrement suit d'un bloc. Android TV : le glissement seul. Aucune découpe : le verre
  * natif s'arrondit seul, et un masque d'arrondi coûtait une surface de sa
  * taille tant qu'il était ouvert.
@@ -54,12 +54,20 @@ function Panel({ title, note, header, children }: Omit<SidePanelProps, "skin">) 
   const come = useEntrance("sidePanel");
   const shade = useEntrance("sideVeil");
   const veil = useAnimatedStyle(() => ({ opacity: shade.value }));
+  const cover = useSharedValue(1);
+  useAnimatedReaction(
+    () => come.value >= WHOLE,
+    (whole, before) => {
+      if (whole && !before) cover.value = withTiming(0, { duration: UNCOVER_MS });
+    },
+    [come],
+  );
   const body = useAnimatedStyle(() => ({ transform: [{ translateX: SLIDE * (1 - come.value) }] }));
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil, veil]} />
       <Animated.View style={[styles.place, body]}>
-        <GlassSurface radius={SIDE_PANEL.radius} tone="strong" style={styles.panel}>
+        <GlassSurface radius={SIDE_PANEL.radius} tone="strong" cover={cover} style={styles.panel}>
           <RiseGroup delayMs={0} dy={0} dx={90} stepMs={40}>
             <Rise index={0}>
               {header ?? (title ? (
@@ -76,6 +84,10 @@ function Panel({ title, note, header, children }: Omit<SidePanelProps, "skin">) 
     </View>
   );
 }
+
+/** Passé là, le volet est entier à l'écran : son verre peut s'allumer, il ne changera plus de taille. */
+const WHOLE = 1 - SIDE_PANEL.inset / SLIDE;
+const UNCOVER_MS = 140;
 
 /** Le tour de chaque ligne, en pas de 40 ms : 0, 40, 70, puis 100 ms pour toutes les autres (`.vb > *`). */
 const TURNS = [0, 1, 1.75, 2.5] as const;
