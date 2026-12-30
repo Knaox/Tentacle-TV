@@ -9,6 +9,7 @@ import { motionTo } from "../../motion/motion";
 import { useStill } from "../../motion/stillness";
 import { alpha } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
+import { SCENE_HEIGHT } from "./detailLayout";
 
 /**
  * L'IMAGE d'une fiche, bord à bord, et son seul voile (artefact « Mue TV »,
@@ -61,13 +62,15 @@ export const DETAIL_POSTER_PLACE = { left: POSTER.left, right: undefined, bottom
 const SHADES = {
   wide: { foot: [[0, 0.34], [0.2, 0.48], [0.82, 0.76], [1, 0.97]], side: [[0.92, 0], [0.7, 0.3], [0, 0.66]] },
   tall: { foot: [[0, 0.56], [1, 0.98]], side: [[1, 0], [0.5, 0.38], [0, 0.74]] },
+  // Une scène tassée (hors de l'artefact) : le titre et le résumé y montent jusqu'en haut de l'image, le voile les suit.
+  short: { foot: [[0, 0.3], [0.2, 0.48], [0.82, 0.76], [1, 0.97]], side: [[0.92, 0], [0.76, 0.36], [0.56, 0.62], [0, 0.86]] },
 } as const;
 
 /** Le voile de l'image, dans son cadre — posée, ou en vol (`ArrivalPage`, `veil`). */
 export const DetailVeil = memo(function DetailVeil({ tall, height }: { tall: boolean; height: number }) {
   const { bg } = useSkin();
   const width = tall ? POSTER.frame : WIDTH;
-  const { foot, side } = tall ? SHADES.tall : SHADES.wide;
+  const { foot, side } = tall ? SHADES.tall : height < SCENE_HEIGHT ? SHADES.short : SHADES.wide;
   const shades = (stops: ReadonlyArray<readonly [number, number]>) => ({ colors: stops.map(([a]) => alpha(bg, a)), locations: stops.map(([, at]) => at) });
   return (
     <View pointerEvents="none" style={[styles.veil, { width, height }]}>
