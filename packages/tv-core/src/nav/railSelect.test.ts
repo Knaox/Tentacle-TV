@@ -4,34 +4,25 @@ import { railDestinationOf, railSelect } from "./railSelect";
 import { railStack } from "./railStack";
 
 describe("railSelect — OK sur une entrée du rail", () => {
-  it("une entrée se déplace : OK la pose, quelle que soit l'entrée", () => {
-    expect(railSelect({ key: "Home", activeKey: "Home", moving: true })).toEqual({ kind: "drop" });
-    expect(railSelect({ key: "RailShowAll", activeKey: "Home", moving: true })).toEqual({ kind: "drop" });
-  });
-
-  it("« Tout afficher » : le focus va à l'entrée de la page", () => {
-    expect(railSelect({ key: "RailShowAll", activeKey: "Library_a", moving: false })).toEqual({ kind: "showAll", focus: "nav:Library_a" });
-  });
-
   it("Rechercher : d'abord la barre, sinon la suite", () => {
-    expect(railSelect({ key: "Search", activeKey: "Search", moving: false })).toEqual({ kind: "searchBar", otherwise: { kind: "reselect" } });
-    expect(railSelect({ key: "Search", activeKey: "Home", moving: false })).toEqual({
+    expect(railSelect({ key: "Search", activeKey: "Search" })).toEqual({ kind: "searchBar", otherwise: { kind: "reselect" } });
+    expect(railSelect({ key: "Search", activeKey: "Home" })).toEqual({
       kind: "searchBar",
       otherwise: { kind: "navigate", to: { route: "Search" }, refocusContentFirst: true },
     });
   });
 
   it("l'entrée de la page courante : la page la reprend", () => {
-    expect(railSelect({ key: "Favorites", activeKey: "Favorites", moving: false })).toEqual({ kind: "reselect" });
+    expect(railSelect({ key: "Favorites", activeKey: "Favorites" })).toEqual({ kind: "reselect" });
   });
 
   it("une autre page : on y va ; en quittant l'accueil, le focus repasse d'abord au contenu", () => {
-    expect(railSelect({ key: "Library_x", activeKey: "Home", moving: false })).toEqual({
+    expect(railSelect({ key: "Library_x", activeKey: "Home" })).toEqual({
       kind: "navigate",
       to: { route: "Library", libraryId: "x" },
       refocusContentFirst: true,
     });
-    expect(railSelect({ key: "Home", activeKey: "Library_x", moving: false })).toEqual({
+    expect(railSelect({ key: "Home", activeKey: "Library_x" })).toEqual({
       kind: "navigate",
       to: { route: "Home" },
       refocusContentFirst: false,
@@ -39,7 +30,7 @@ describe("railSelect — OK sur une entrée du rail", () => {
   });
 
   it("une clé sans page : rien ne s'ouvre (l'accueil a quand même rendu son focus)", () => {
-    expect(railSelect({ key: "Inconnue", activeKey: "Home", moving: false })).toEqual({ kind: "navigate", to: null, refocusContentFirst: true });
+    expect(railSelect({ key: "Inconnue", activeKey: "Home" })).toEqual({ kind: "navigate", to: null, refocusContentFirst: true });
   });
 });
 
@@ -49,7 +40,7 @@ describe("railDestinationOf — la page d'une entrée", () => {
       expect(railDestinationOf(route)).toEqual({ route });
     }
     expect(railDestinationOf("Library_abc")).toEqual({ route: "Library", libraryId: "abc" });
-    expect(railDestinationOf("RailShowAll")).toBeNull();
+    expect(railDestinationOf("Inconnue")).toBeNull();
   });
 });
 
@@ -75,8 +66,7 @@ describe("railStack — la pile en onglets", () => {
     expect(railStack(undefined, { name: "Home" })).toEqual({ index: 0, routes: [{ name: "Home" }] });
   });
 
-  it("« Changer de profil » mène à « Qui regarde ? », sauf pendant un déplacement", () => {
-    expect(railSelect({ key: "SwitchProfile", activeKey: "Home", moving: false })).toEqual({ kind: "switchProfile" });
-    expect(railSelect({ key: "SwitchProfile", activeKey: "Home", moving: true })).toEqual({ kind: "drop" });
+  it("« Changer de profil » mène à « Qui regarde ? »", () => {
+    expect(railSelect({ key: "SwitchProfile", activeKey: "Home" })).toEqual({ kind: "switchProfile" });
   });
 });

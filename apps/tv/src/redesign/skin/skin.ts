@@ -1,7 +1,10 @@
 /**
  * LA PEAU : cinq nombres, toutes les couleurs (`@tentacle-tv/theme`,
- * `tvSkin/` : le calcul et ses essais). Trois règles : BLANC = le focus ; le
- * DÉGRADÉ violet → rose = lire et mesurer ; la COULEUR DU FILM = le décor.
+ * `tvSkin/` : le calcul, les thèmes et leurs essais). Trois règles : BLANC = le
+ * focus ; le DÉGRADÉ = lire et mesurer ; la COULEUR DU FILM = le décor.
+ * `BRAND_SKIN` et `NEUTRAL_SKIN` se donnent à `SkinProvider` ou à
+ * `useSkinColors`, jamais à `skinColors` : ce sont les repères du THÈME du
+ * profil (`SkinProvider.tsx`).
  */
 export {
   alpha,

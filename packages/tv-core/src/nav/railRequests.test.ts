@@ -1,17 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { isPushedPage, isRailPage } from "./railPages";
-import { requestRowKey, requestsAfterLeave, requestsDockLocked, requestsEntryKey } from "./railRequests";
+import { requestRowKey, requestsAfterLeave, requestsEntryKey } from "./railRequests";
 
 describe("« Mes demandes », une page de la barre", () => {
   it("c'est une page du rail : Retour ouvre la barre, elle ne s'empile pas", () => {
     expect(isRailPage("Requests")).toBe(true);
     expect(isPushedPage("Requests", true)).toBe(false);
-  });
-
-  it("son entrée est verrouillée pendant un déplacement", () => {
-    expect(requestsDockLocked(true)).toBe(true);
-    expect(requestsDockLocked(false)).toBe(false);
   });
 
   it("on entre par la première demande, par la sortie d'une page vide, par rien tant qu'elle se lit", () => {

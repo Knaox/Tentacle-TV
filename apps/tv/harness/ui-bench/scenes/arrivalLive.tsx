@@ -8,7 +8,6 @@ import { HomeView } from "../../../src/redesign/screens/home/HomeView";
 import { colors } from "../../../src/redesign/theme/tokens";
 import { absentOf } from "../../../src/redesignWiring/vigie/absentStates";
 import type { ArrivalReading } from "../../../src/redesignWiring/vigie/arrivalModels";
-import { requestsDockModel } from "../../../src/redesignWiring/vigie/requestModels";
 import { t as tf } from "../data/absentModels";
 import { benchMine, t } from "../data/arrivalModels";
 import type { BenchData } from "../data/benchData";
@@ -116,16 +115,15 @@ export function LivePanel({ data, durationS }: { data: BenchData; durationS: num
 }
 
 /** L'accueil, sa navigation et l'aperçu des demandes en direct (rail replié ou ouvert). */
-export function LiveHome({ data, titles, reading, expanded }: { data: BenchData; titles: MyTitle[]; reading: ArrivalReading; expanded: boolean }) {
+export function LiveHome({ data, titles, expanded }: { data: BenchData; titles: MyTitle[]; expanded: boolean }) {
   const rows = useMemo(() => rowsOf(data), [data]);
   const hero = useMemo(() => {
     const items = heroItems(data);
     return items[0] ? heroOf(data, items[0], t("common:resumeWatching"), { index: 0, count: items.length }) : null;
   }, [data]);
-  const dock = requestsDockModel(titles, t, reading);
   const nav = {
     ...benchNav(data, "Home", { expanded, libraries: data.snapshot.libraries.length }),
-    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock model={dock} /> },
+    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock label={t("requests:dockLabel")} count={titles.length} /> },
   };
   return <HomeView nav={nav} hero={hero} rows={rows} palette={hero?.palette ?? { glows: ["#3a3f5c", "#5c4a2e", "#6b4a3a"], deep: "#0d0b0f" }} />;
 }
@@ -133,8 +131,8 @@ export function LiveHome({ data, titles, reading, expanded }: { data: BenchData;
 /** Le rail en direct : l'aperçu met devant ce qui bouge. */
 export function LiveRail({ data, durationS, expanded }: { data: BenchData; durationS: number; expanded: boolean }) {
   const specs = useMemo(() => [...liveCardSpecs(data, durationS), stillSpec(benchMine(data, 24, "pending", null, null, "movies", 1))], [data, durationS]);
-  const { titles, reading } = useLiveFeed(specs);
-  return <LiveHome data={data} titles={titles} reading={reading} expanded={expanded} />;
+  const { titles } = useLiveFeed(specs);
+  return <LiveHome data={data} titles={titles} expanded={expanded} />;
 }
 
 const styles = StyleSheet.create({

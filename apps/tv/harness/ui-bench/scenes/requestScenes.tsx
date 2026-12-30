@@ -8,7 +8,7 @@ import { RequestsView } from "../../../src/redesign/screens/requests/RequestsVie
 import { HomeView } from "../../../src/redesign/screens/home/HomeView";
 import { colors, fonts } from "../../../src/redesign/theme/tokens";
 import type { ArrivalReading } from "../../../src/redesignWiring/vigie/arrivalModels";
-import { requestItemModel, requestsDockModel } from "../../../src/redesignWiring/vigie/requestModels";
+import { requestItemModel } from "../../../src/redesignWiring/vigie/requestModels";
 import type { BenchData } from "../data/benchData";
 import { benchNav } from "../data/navModels";
 import { benchAllStates, benchLong, benchOne, benchTwo } from "../data/requestModels";
@@ -32,10 +32,9 @@ function Home({ data, titles, expanded }: { data: BenchData; titles: MyTitle[] |
     const items = heroItems(data);
     return items[0] ? heroOf(data, items[0], t("common:resumeWatching"), { index: 0, count: items.length }) : null;
   }, [data]);
-  const dock = requestsDockModel(titles, t);
   const nav = {
     ...benchNav(data, "Home", { expanded, libraries: data.snapshot.libraries.length }),
-    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock model={dock} /> },
+    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock label={t("requests:dockLabel")} count={titles?.length ?? 0} /> },
   };
   return (
     <HomeView nav={nav} hero={hero} rows={rows} palette={hero?.palette ?? { glows: ["#3a3f5c", "#5c4a2e", "#6b4a3a"], deep: "#0d0b0f" }} />
@@ -46,7 +45,7 @@ function Home({ data, titles, expanded }: { data: BenchData; titles: MyTitle[] |
 export function RequestsPage({ data, titles, reading }: { data: BenchData; titles: MyTitle[] | null; reading?: ArrivalReading }) {
   const nav = {
     ...benchNav(data, "Requests", { libraries: data.snapshot.libraries.length }),
-    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock model={requestsDockModel(titles, t, reading)} /> },
+    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock label={t("requests:dockLabel")} count={titles?.length ?? 0} /> },
   };
   return (
     <RequestsView

@@ -160,6 +160,23 @@ export {
   type Skin,
   type SkinColors,
 } from "./tvSkin/skin";
+// Ses thèmes, ceux du bureau et du mobile, et ce qu'un film en fait.
+export {
+  DEFAULT_THEME_CHOICE,
+  FILM_MODES,
+  READY_THEMES,
+  readThemeChoice,
+  readyThemeOf,
+  THEME_FILM_KEY,
+  THEME_SKIN_KEY,
+  themeCode,
+  themeKey,
+  wornSkin,
+  type FilmMode,
+  type ReadyTheme,
+  type ThemeChoice,
+  type ThemeId,
+} from "./tvSkin/themes";
 export { skinOfSamples } from "./tvSkin/artwork";
 export { oklab, oklch, toOklch, type Oklch } from "./tvSkin/oklch";
 // Son mouvement — Apple TV seulement (courbes, ressorts, durées).

@@ -5,11 +5,10 @@ import {
 } from "./railShortcuts";
 
 describe("railShortcuts — les raccourcis du rail", () => {
-  it("existent rail focalisé, hors menu et déplacement", () => {
-    expect(railShortcutsActive({ railFocused: true, heldKey: null, movingKey: null })).toBe(true);
-    expect(railShortcutsActive({ railFocused: false, heldKey: null, movingKey: null })).toBe(false);
-    expect(railShortcutsActive({ railFocused: true, heldKey: "Library_a", movingKey: null })).toBe(false);
-    expect(railShortcutsActive({ railFocused: true, heldKey: null, movingKey: "Library_a" })).toBe(false);
+  it("existent rail focalisé, hors menu", () => {
+    expect(railShortcutsActive({ railFocused: true, heldKey: null })).toBe(true);
+    expect(railShortcutsActive({ railFocused: false, heldKey: null })).toBe(false);
+    expect(railShortcutsActive({ railFocused: true, heldKey: "Library_a" })).toBe(false);
   });
 
   it("au-dessus → profil, au-dessous → Rechercher, à gauche → profil", () => {
