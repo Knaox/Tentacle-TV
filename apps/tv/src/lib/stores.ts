@@ -6,6 +6,7 @@ import { bootSoundStore } from "./bootSoundSetting";
 import { cardSizeStore } from "./cardSize";
 import { exoTunnelingStore } from "./exoSettings";
 import { liquidGlassStore } from "./liquidGlass";
+import { themeStore } from "./themeSetting";
 import { rehydrateTrailerPreviewSettings } from "./trailerPreviewSettings";
 import { tvStorage } from "../storage/RNStorageAdapter";
 
@@ -30,6 +31,7 @@ export function rehydrateStores(): void {
   liquidGlassStore.rehydrate();
   cardSizeStore.rehydrate();
   bootSoundStore.rehydrate();
+  themeStore.sync();
   // Les aperçus au focus : sans cette relecture, un aperçu coupé (ou muet) se rallumait au démarrage.
   rehydrateTrailerPreviewSettings();
   initPlaybackSettingsStore(tvStorage);

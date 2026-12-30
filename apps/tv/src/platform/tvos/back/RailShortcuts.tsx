@@ -10,8 +10,7 @@ import { REMOTE_SUPPORTED } from "../../input";
  * Les RACCOURCIS de la navigation (Apple TV et Android TV : les guides de
  * focus de react-native-tvos servent les deux) — l'applicateur de tv-core
  * (`nav/railShortcuts`) : trois guides invisibles aux bords des capsules,
- * posés seulement pendant que le focus est dans le rail, hors menu et
- * déplacement — HAUT depuis Rechercher y reste, BAS depuis le profil y reste
+ * posés seulement pendant que le focus est dans le rail, hors menu — HAUT depuis Rechercher y reste, BAS depuis le profil y reste
  * (le rail s'arrête à ses bouts, il ne boucle plus), GAUCHE → le profil une
  * fois armé (`railLeftArmDelay`). La
  * astuce du rail ouvert le dit (« ◀ Réglages », tv-core `nav/railHint`).
@@ -21,12 +20,11 @@ export interface RailShortcutsProps {
   focus: FocusStore;
   railFocused: boolean;
   heldKey: string | null;
-  movingKey: string | null;
   railGeometry: RailFrame | null;
 }
 
-export function RailShortcuts({ focus, railFocused, heldKey, movingKey, railGeometry }: RailShortcutsProps) {
-  const active = railShortcutsActive({ railFocused, heldKey, movingKey });
+export function RailShortcuts({ focus, railFocused, heldKey, railGeometry }: RailShortcutsProps) {
+  const active = railShortcutsActive({ railFocused, heldKey });
   const [armed, setArmed] = useState(false);
   // Le dernier focus posé dans le contenu : une arrivée juste après lui vient
   // d'une flèche maintenue.

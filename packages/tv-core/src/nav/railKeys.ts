@@ -28,13 +28,6 @@ export const RAIL_MOVABLE_FIXED: readonly string[] = ["Recommendations", "Watchl
 const LIBRARY_PREFIX = "Library_";
 
 /**
- * Ce qui ne bouge jamais et reste INFOCALISABLE pendant un déplacement :
- * HAUT / BAS ne sortent pas de la liste. (L'aperçu des demandes l'est aussi,
- * par son propre câblage.)
- */
-export const RAIL_LOCKED_WHILE_MOVING: readonly string[] = [RAIL_SEARCH_KEY, RAIL_HOME_KEY, RAIL_SHOW_ALL_KEY, RAIL_SWITCH_PROFILE_KEY, RAIL_PROFILE_KEY];
-
-/**
  * Le GROUPE du rail entier (Rechercher, la liste, les demandes, le profil) :
  * un tout pour le focus. La plateforme décide ce qu'il retient — Android TV y
  * garde HAUT et BAS (sous le rail ouvert, le contenu est recouvert : tvOS ne

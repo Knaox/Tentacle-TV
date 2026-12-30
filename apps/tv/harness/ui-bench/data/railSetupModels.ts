@@ -1,14 +1,14 @@
 import { i18n } from "@tentacle-tv/shared";
 import { libraryIdOf } from "@tentacle-tv/tv-core";
-import type { RailPreviewEntry, RailSetupModel, RailSetupTarget } from "../../../src/redesign/screens/railSetup/railSetupTypes";
+import type { RailSetupModel, RailSetupTarget } from "../../../src/redesign/screens/railSetup/railSetupTypes";
 import type { BenchData } from "./benchData";
-import { benchMovable } from "./navModels";
+import { benchMovable, benchNav } from "./navModels";
 
 /**
  * La préconfiguration de la barre au banc, comme l'intégration la compose
  * (`redesignWiring/railSetup`) : les bibliothèques du compte (de quoi en
- * avoir autant qu'on veut), épinglées sauf celles qu'on dit, et l'aperçu —
- * Rechercher, Accueil, puis ce qui reste affiché, dans l'ordre.
+ * avoir autant qu'on veut), épinglées sauf celles qu'on dit, et la barre telle
+ * qu'elle sera.
  */
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string;
@@ -17,29 +17,16 @@ export interface BenchRailSetupOptions {
   libraries?: number;
   /** Les bibliothèques retirées de la barre (clés `Library_…`). */
   unpinned?: string[];
-  order?: string[];
-  movingKey?: string | null;
-  profileName?: string | null;
 }
 
 export function benchRailSetup(data: BenchData, options: BenchRailSetupOptions = {}): Extract<RailSetupModel, { kind: "libraries" }> {
   const unpinned = new Set(options.unpinned ?? []);
-  const movable = benchMovable(data, { libraries: options.libraries, order: options.order });
+  const movable = benchMovable(data, { libraries: options.libraries });
   const libraries = movable
     .filter((entry) => libraryIdOf(entry.key) !== null)
-    .map((entry) => ({ ...entry, pinned: !unpinned.has(entry.key) }));
-  const preview: RailPreviewEntry[] = [
-    { key: "Search", label: t("nav:search"), icon: "search" },
-    { key: "Home", label: t("nav:home"), icon: "home" },
-    ...movable.filter((entry) => !unpinned.has(entry.key)),
-  ];
-  return {
-    kind: "libraries",
-    profileName: options.profileName ?? null,
-    libraries,
-    movingKey: options.movingKey ?? null,
-    preview,
-  };
+    .map((entry, index) => ({ ...entry, note: t("nav:libraryTitles", { count: 12 * index + 1 }), pinned: !unpinned.has(entry.key) }));
+  const preview = benchNav(data, "Home", { libraries: options.libraries, hidden: options.unpinned, family: true, expanded: true });
+  return { kind: "libraries", libraries, preview };
 }
 
 /** Les autres profils d'une famille de banc : Léa, Tom (déjà configuré), Mamie (invitée). */

@@ -1,10 +1,9 @@
 import { memo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { GlassSurface } from "../glass/GlassSurface";
-import { useNativeGlassBacking } from "../glass/glassBacking";
-import { MARGIN_BOTTOM, PANEL_RADIUS, PANEL_TOP, RAIL_LEFT } from "./navGeometry";
-import { RAIL_COLORS } from "./navSkin";
+import { RENDER } from "../render/renderProfile";
+import { EXPANDED_WIDTH, MARGIN_BOTTOM, PANEL_RADIUS, PANEL_TOP, RAIL_LEFT } from "./navGeometry";
 
 /**
  * Le panneau de la barre OUVERTE (`.rail::before` de l'artefact) : il arrive de
@@ -20,22 +19,19 @@ import { RAIL_COLORS } from "./navSkin";
 /** Ce dont il glisse en arrivant, en points. */
 const SLIDE = 30;
 
-export const NavPanel = memo(function NavPanel({ width, openness }: { width: number; openness: SharedValue<number> }) {
-  const backing = useNativeGlassBacking("strong");
-  const arrive = useAnimatedStyle(() => ({
+export const NavPanel = memo(function NavPanel({ openness }: { openness: SharedValue<number> }) {
+  const arrive = useAnimatedStyle(() => {
     // Le ressort dépasse un peu 1 : l'opacité, jamais.
-    opacity: Math.min(1, openness.value * 1.25),
-    transform: [{ translateX: -SLIDE * (1 - openness.value) }],
-  }));
+    const opacity = Math.min(1, openness.value * 1.25);
+    return RENDER.travel ? { opacity, transform: [{ translateX: -SLIDE * (1 - openness.value) }] } : { opacity };
+  });
   return (
-    <Animated.View pointerEvents="none" style={[styles.panel, { width }, arrive]}>
-      <View style={[StyleSheet.absoluteFill, styles.base, backing]} />
+    <Animated.View pointerEvents="none" style={[styles.panel, arrive]}>
       <GlassSurface radius={PANEL_RADIUS} tone="strong" style={StyleSheet.absoluteFill} />
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
-  panel: { position: "absolute", left: RAIL_LEFT, top: PANEL_TOP, bottom: MARGIN_BOTTOM },
-  base: { borderRadius: PANEL_RADIUS, backgroundColor: RAIL_COLORS.bg1 },
+  panel: { position: "absolute", left: RAIL_LEFT, top: PANEL_TOP, bottom: MARGIN_BOTTOM, width: EXPANDED_WIDTH },
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { railContentHeight, railMaxOffset, railRevealOffset, railThumb, type RailScrollGeometry } from "./railScroll";
+import { railContentHeight, railItemTop, railMaxOffset, railRevealOffset, type RailScrollGeometry } from "./railScroll";
 
 // Une géométrie de rail : entrées de 64, pas de 72, 685 visibles, une voisine
 // entière de confort (Apple TV prend la marge que tvOS tient lui-même, 180).
@@ -55,20 +55,13 @@ describe("railRevealOffset — l'entrée focalisée, jamais au ras du bord", () 
   });
 });
 
-describe("railThumb — l'indicateur de position", () => {
-  it("rien quand tout tient", () => {
-    expect(railThumb(8, G, 669)).toBeNull();
-  });
+describe("un intitulé entre deux entrées", () => {
+  const TITLED: RailScrollGeometry = { ...G, insert: { before: 4, size: 63 } };
 
-  it("proportionnel à la part visible, avec sa course", () => {
-    const thumb = railThumb(28, G, 669);
-    expect(thumb).not.toBeNull();
-    expect(thumb!.size).toBe(Math.round((669 * 685) / railContentHeight(28, G)));
-    expect(thumb!.size + thumb!.travel).toBe(669);
-  });
-
-  it("jamais plus petit que le plancher, même avec cent entrées", () => {
-    expect(railThumb(100, G, 669)!.size).toBe(Math.max(36, Math.round((669 * 685) / railContentHeight(100, G))));
-    expect(railThumb(1000, G, 669)!.size).toBe(36);
+  it("pousse les entrées qui le suivent, pas les autres", () => {
+    expect(railItemTop(3, TITLED)).toBe(railItemTop(3, G));
+    expect(railItemTop(4, TITLED)).toBe(railItemTop(4, G) + 63);
+    expect(railContentHeight(9, TITLED)).toBe(railContentHeight(9, G) + 63);
+    expect(railContentHeight(3, TITLED)).toBe(railContentHeight(3, G));
   });
 });

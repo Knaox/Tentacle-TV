@@ -6,7 +6,6 @@ import { useFocusStore, type FocusStore } from "../../platform/tvos/focus/focusS
 import { useContentAfterOutage } from "./useContentAfterOutage";
 import { useLibraryPrefetch } from "../library/useLibraryPrefetch";
 import { useNavEntries } from "../nav/useNavEntries";
-import { useRailHints } from "../nav/useRailHints";
 import { useRailArrange, type RailArrange } from "../nav/useRailArrange";
 import { openNavigationSettings, useRailActions, useRailFocused } from "../nav/useRailState";
 import { useRequestsAccessory } from "../vigie/RequestsEntry";
@@ -63,7 +62,7 @@ export interface RedesignScreenModel {
   focusRail: () => void;
   /** La clé de contenu que viserait `focusContent`. */
   contentKey: () => string | null;
-  /** L'organisation de la navigation : menu d'appui long, déplacement. */
+  /** L'organisation de la navigation : le menu d'appui maintenu. */
   arrange: RailArrange;
   /** Où sont les capsules de la navigation et quelle largeur elle prend
    *  ouverte (publié par la vue) : les ponts et les raccourcis s'y posent.
@@ -84,7 +83,7 @@ export function useRedesignScreen({
   const own = useFocusStore();
   const focus = given ?? own;
   const arrange = useRailArrange(focus, openNavigationSettings);
-  const entries = useNavEntries({ previewOrder: arrange.previewOrder, moving: arrange.movingKey !== null });
+  const entries = useNavEntries();
   const railFocused = useRailFocused(focus);
   // Les rangées lisent la clé de contenu, qui vient après elles.
   const remembered = useRef<() => string | null>(() => null);
@@ -118,27 +117,23 @@ export function useRedesignScreen({
 
   const { onSelect, onLongPress } = useRailActions(railKey, focus, focusContent, arrange, { onReselect, refocusContent });
 
-  // La géométrie que la vue publie : elle bouge avec les bibliothèques, la
-  // langue (la largeur suit les libellés) et l'élément au-dessus du profil.
+  // La géométrie que la vue publie : elle bouge avec les bibliothèques et
+  // l'élément au-dessus du profil.
   const [railGeometry, setRailGeometry] = useState<NavRailGeometry | null>(null);
   const onGeometry = useCallback(
     (next: NavRailGeometry) => setRailGeometry((previous) => (sameRailGeometry(previous, next) ? previous : next)),
     [],
   );
 
-  // Le menu d'une entrée ou un déplacement gardent la navigation ouverte.
-  const { heldKey, movingKey } = arrange;
+  // Le menu d'une entrée garde la barre ouverte.
+  const { heldKey } = arrange;
   // Un focus que la plateforme pose dans la navigation à l'arrivée ne l'ouvre pas (`railHeld`).
-  const railOpen = railFocused && !railHeld;
-  const expanded = railExpanded({ railFocused: railOpen, heldKey, movingKey });
+  const expanded = railExpanded({ railFocused: railFocused && !railHeld, heldKey });
   // Les demandes en cours (Vigie), dans le bloc du profil — ou rien.
-  const accessory = useRequestsAccessory(focus, movingKey !== null);
-  // Les astuces du rail ouvert — « Maintenir OK : organiser », « ◀ Réglages » —, tout de suite (tv-core `railHint`).
-  const railHints = useRailHints(focus, { railFocused: railOpen, moving: movingKey !== null, menuOpen: heldKey !== null });
-  const { organize: organizeHint, settings: settingsHint } = railHints;
+  const accessory = useRequestsAccessory();
   const nav = useMemo<NavRailProps>(
-    () => ({ ...entries, accessory, organizeHint, settingsHint, activeKey: railKey, expanded, heldKey, movingKey, onSelect, onLongPress, onGeometry }),
-    [entries, accessory, organizeHint, settingsHint, railKey, expanded, heldKey, movingKey, onSelect, onLongPress, onGeometry],
+    () => ({ ...entries, accessory, activeKey: railKey, expanded, heldKey, onSelect, onLongPress, onGeometry }),
+    [entries, accessory, railKey, expanded, heldKey, onSelect, onLongPress, onGeometry],
   );
 
   return { nav, focus, railKey, railFocused, focusContent, focusRail, contentKey, arrange, railGeometry, rows };

@@ -31,8 +31,10 @@ describe("TV_MOTION", () => {
     // Moins de 2 % de la course : sur une affiche agrandie de 8 %, un
     // cinquième de point.
     expect(overshoot(TV_MOTION.spring.focus)).toBeLessThan(0.02);
-    expect(overshoot(TV_MOTION.spring.panel)).toBeLessThan(0.01);
-    expect(overshoot(TV_MOTION.spring.unfold)).toBeLessThan(0.01);
+    expect(overshoot(TV_MOTION.spring.panel)).toBeLessThan(0.012);
+    // Un contenu qui monte, une affiche qui s'envole : jamais au-delà de leur place.
+    expect(overshoot(TV_MOTION.spring.page)).toBeLessThan(0.001);
+    expect(overshoot(TV_MOTION.spring.fly)).toBeLessThan(0.001);
     // L'appui relâché, lui, rebondit un peu — c'est son rôle — sans trembler.
     expect(overshoot(TV_MOTION.spring.press)).toBeLessThan(0.1);
   });

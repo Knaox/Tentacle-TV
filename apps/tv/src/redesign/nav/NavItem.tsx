@@ -1,5 +1,5 @@
 import { memo, useCallback } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { useFocusDressing } from "../cards/CardFocusDressing";
@@ -9,55 +9,47 @@ import type { IconName } from "../icons/Icon";
 import { ActiveFill, FocusFill, NavFace } from "./NavFace";
 import { useNavFrame } from "./navFrame";
 import { ITEM } from "./navGeometry";
-import { RAIL_COLORS, REST_OPACITY } from "./navSkin";
+import { REST_OPACITY } from "./navSkin";
 
 /**
- * Une entrée de la navigation : une icône nue quand la barre est repliée,
- * l'icône et son libellé quand elle s'ouvre. L'entrée de la page courante
- * porte le dégradé de la marque ; celle qui a le focus devient blanche, texte
- * noir. Rien ne grossit.
+ * Une entrée de la barre : une icône nue quand la barre est repliée, l'icône et
+ * son libellé quand elle s'ouvre. L'entrée de la page courante porte le dégradé
+ * du thème ; celle qui a le focus devient blanche, texte noir. Rien ne grossit.
  *
- * Sa largeur, son ouverture et l'apparition de ses libellés viennent du rail
- * (`useNavFrame`) : ouverte, elle prend la largeur que le texte le plus long
- * du rail lui donne ; ses libellés paraissent et s'effacent avec le panneau.
- *
- * Deux états d'organisation :
- * - `held` : son menu d'appui long est ouvert — un liseré de la couleur vive
- *   dit de quelle entrée il parle ;
- * - `moving` : on la déplace — son pictogramme devient la flèche double, le
- *   blanc du focus porte le même liseré.
+ * Sa largeur, son ouverture et l'apparition de son libellé viennent de la barre
+ * (`useNavFrame`).
  *
  * `fade` : le fondu du défilement, posé sur le dessin seulement — la cible
  * focalisable, elle, reste opaque (le moteur de focus l'ignore sinon).
  *
  * Le blanc du focus et son dessin noir (pictogramme, libellé) n'existent
  * qu'avec le focus et le temps de son retour (`FocusFill`) : au repos, il vaut
- * zéro. Monté pour chaque entrée, il doublait le rail.
+ * zéro. Monté pour chaque entrée, il doublait la barre.
  */
-
-export type NavItemMode = "held" | "moving";
 
 export interface NavItemProps {
   itemKey: string;
   label: string;
   icon: IconName;
-  /** Ce qu'il y a derrière l'entrée, barre ouverte (« +3 »). */
+  /** Ce qui attend derrière l'entrée, barre ouverte (« 2 »). */
   badge?: string | null;
   active: boolean;
-  mode?: NavItemMode | null;
+  /** Son rang dans la barre, de haut en bas. */
+  rank: number;
   fade?: StyleProp<ViewStyle>;
   onSelect?: (key: string) => void;
   onLongPress?: (key: string) => void;
   onFocusChange?: (key: string, focused: boolean) => void;
 }
 
-const RADIUS = TV_STAGE.nav.itemRadius;
+export const NAV_RADIUS = TV_STAGE.nav.itemRadius;
 
 export const NavItem = memo(function NavItem(props: NavItemProps) {
-  const { itemKey, label, onSelect, onLongPress, onFocusChange } = props;
+  const { itemKey, label, badge, onSelect, onLongPress, onFocusChange } = props;
   const press = useCallback(() => onSelect?.(itemKey), [onSelect, itemKey]);
   const longPress = useCallback(() => onLongPress?.(itemKey), [onLongPress, itemKey]);
   const focusChange = useCallback((focused: boolean) => onFocusChange?.(itemKey, focused), [onFocusChange, itemKey]);
+  if (useNavFrame().still) return <Body {...props} focused={false} />;
   return (
     <FocusTarget
       focusKey={`nav:${itemKey}`}
@@ -65,43 +57,32 @@ export const NavItem = memo(function NavItem(props: NavItemProps) {
       onPress={onSelect ? press : undefined}
       onLongPress={onLongPress ? longPress : undefined}
       onFocusChange={focusChange}
-      accessibilityLabel={label}
+      accessibilityLabel={badge ? `${label}, ${badge}` : label}
     >
       {(focused) => <Body {...props} focused={focused} />}
     </FocusTarget>
   );
 });
 
-function Body(props: NavItemProps & { focused: boolean }) {
-  const { active, mode, fade, focused, label, badge } = props;
-  const { expanded, openness, itemWidth, labels, labelWidth } = useNavFrame();
-  const p = useFocusProgress(focused);
-  const labelIn = useAnimatedStyle(() => ({ opacity: openness.value, transform: [{ translateX: -12 * (1 - openness.value) }] }));
-  const rest = useAnimatedStyle(() => ({ opacity: REST_OPACITY + (1 - REST_OPACITY) * openness.value }));
+function Body({ active, fade, focused, label, badge, icon, rank }: NavItemProps & { focused: boolean }) {
+  const { expanded, openness, itemWidth, labels } = useNavFrame();
+  const p = useFocusProgress(focused, "fill");
+  const rest = useAnimatedStyle(() => ({ opacity: REST_OPACITY + (1 - REST_OPACITY) * Math.min(1, openness.value) }));
   const [dressed, settle] = useFocusDressing(focused);
-  const icon = mode === "moving" ? "moveVertical" : props.icon;
-  const face = { icon, label, badge, filled: active, width: itemWidth, labelWidth, labelStyle: labelIn };
-  const lit = active || !!mode;
+  const face = { icon, label, badge, filled: active, width: itemWidth, rank };
   return (
     <Animated.View style={[{ width: itemWidth, height: ITEM }, fade]}>
-      {active ? <ActiveFill radius={RADIUS} /> : null}
-      {mode === "held" && !active ? <View style={[StyleSheet.absoluteFill, styles.held]} /> : null}
-      <Animated.View style={lit ? null : rest}>
-        <NavFace {...face} ink={lit ? "active" : "rest"} labels={labels} />
+      {active ? <ActiveFill radius={NAV_RADIUS} width={itemWidth} /> : null}
+      <Animated.View style={active ? null : rest}>
+        <NavFace {...face} ink={active ? "active" : "rest"} labels={labels} />
       </Animated.View>
       {/* Le texte noir n'existe que barre ouverte : au repli, le blanc est
           déjà réduit à son pictogramme. */}
       {dressed ? (
-        <FocusFill progress={p} focused={focused} radius={RADIUS} onSettled={settle}>
+        <FocusFill progress={p} focused={focused} radius={NAV_RADIUS} onSettled={settle}>
           <NavFace {...face} ink="focus" labels={expanded} />
         </FocusFill>
       ) : null}
-      {mode ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.ring]} /> : null}
     </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({
-  held: { borderRadius: RADIUS, backgroundColor: RAIL_COLORS.fill2 },
-  ring: { borderRadius: RADIUS, borderWidth: 4, borderColor: RAIL_COLORS.key },
-});

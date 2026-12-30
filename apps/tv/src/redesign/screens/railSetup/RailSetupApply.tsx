@@ -16,7 +16,7 @@ import { ListRow } from "../../list/ListRow";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
-import { DUO_WIDTH, DuoStage } from "../profiles/DuoStage";
+import { DuoStage } from "../profiles/DuoStage";
 import { ProfileAvatar } from "../profiles/ProfileAvatar";
 import type { RailSetupModel, RailSetupViewProps } from "./railSetupTypes";
 
@@ -43,8 +43,8 @@ export const RailSetupApply = memo(function RailSetupApply({ model, onToggleTarg
   const confirm = selected.length > 0 ? t("railSetup.applyConfirmCount", { count: selected.length }) : t("railSetup.applyConfirm");
 
   return (
-    <DuoStage subject={face ? { id: face.userId, name: face.name, color: face.color, uri: face.avatarUri } : null} centered>
-      <DisplayTitle width={DUO_WIDTH} max={116}>{t("railSetup.applyTitle")}</DisplayTitle>
+    <DuoStage subject={face ? { id: face.userId, name: face.name, color: face.color, uri: face.avatarUri } : null} width={WIDTH} style={styles.column}>
+      <DisplayTitle width={WIDTH} max={116}>{t("railSetup.applyTitle")}</DisplayTitle>
       <Text style={[styles.subtitle, { color: skin.ink2 }]}>{t("railSetup.applySubtitle")}</Text>
       <FocusSection focusKey={RAIL_SETUP_APPLY_TILES_GROUP}>
         {model.targets.map((target, index) => (
@@ -79,8 +79,12 @@ export const RailSetupApply = memo(function RailSetupApply({ model, onToggleTarg
   );
 });
 
+/** La colonne de l'artefact : 840 points, à 150 du haut. */
+const WIDTH = 840;
+
 const styles = StyleSheet.create({
-  subtitle: { ...fonts.medium, fontSize: 28, lineHeight: 40, marginTop: 20, marginBottom: 30 },
+  column: { paddingTop: 150 },
+  subtitle: { ...fonts.medium, fontSize: 28, lineHeight: 39, marginTop: 20.4, marginBottom: 34.4 },
   // Pleine largeur : BAS depuis n'importe quelle ligne y trouve une cible.
   actions: { flexDirection: "row", gap: 16, alignItems: "center", alignSelf: "stretch", marginTop: 34 },
   dimmed: { opacity: 0.4 },

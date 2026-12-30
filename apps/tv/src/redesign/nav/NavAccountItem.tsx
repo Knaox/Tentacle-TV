@@ -1,16 +1,16 @@
 import { memo, useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useFocusDressing } from "../cards/CardFocusDressing";
 import { FocusTarget } from "../focus/FocusTarget";
 import { useFocusProgress } from "../focus/useFocusProgress";
 import { Icon } from "../icons/Icon";
 import { ProfileAvatar } from "../screens/profiles/ProfileAvatar";
+import { useSkin } from "../skin/SkinProvider";
 import { FocusFill, navInk, navInkSoft, type NavInk } from "./NavFace";
 import { useNavFrame } from "./navFrame";
-import { ACCOUNT_HEIGHT, ICON, ITEM_WIDTH, PORTRAIT } from "./navGeometry";
+import { ACCOUNT_HEIGHT, ICON, ITEM_WIDTH, LABEL_TAIL, PORTRAIT } from "./navGeometry";
 import type { NavAccount } from "./NavRail";
-import { RAIL_COLORS } from "./navSkin";
+import { NavLabel } from "./NavLabel";
 import { navText } from "./navText";
 
 /**
@@ -29,6 +29,8 @@ const RING = 4;
 export interface NavAccountItemProps {
   account: NavAccount;
   active: boolean;
+  /** Son rang dans la barre : le dernier. */
+  rank: number;
   onSelect?: (key: string) => void;
   onLongPress?: (key: string) => void;
   onFocusChange?: (key: string, focused: boolean) => void;
@@ -39,6 +41,7 @@ export const NavAccountItem = memo(function NavAccountItem(props: NavAccountItem
   const press = useCallback(() => onSelect?.(account.key), [onSelect, account.key]);
   const longPress = useCallback(() => onLongPress?.(account.key), [onLongPress, account.key]);
   const focusChange = useCallback((focused: boolean) => onFocusChange?.(account.key, focused), [onFocusChange, account.key]);
+  if (useNavFrame().still) return <Body account={account} active={props.active} rank={props.rank} focused={false} />;
   return (
     <FocusTarget
       focusKey={`nav:${account.key}`}
@@ -48,21 +51,23 @@ export const NavAccountItem = memo(function NavAccountItem(props: NavAccountItem
       onFocusChange={focusChange}
       accessibilityLabel={account.caption ? `${account.label}, ${account.caption}` : account.label}
     >
-      {(focused) => <Body account={account} active={props.active} focused={focused} />}
+      {(focused) => <Body account={account} active={props.active} rank={props.rank} focused={focused} />}
     </FocusTarget>
   );
 });
 
-function Body({ account, active, focused }: { account: NavAccount; active: boolean; focused: boolean }) {
-  const { expanded, openness, itemWidth, labels } = useNavFrame();
-  const p = useFocusProgress(focused);
-  const labelIn = useAnimatedStyle(() => ({ opacity: openness.value, transform: [{ translateX: -12 * (1 - openness.value) }] }));
+function Body({ account, active, rank, focused }: { account: NavAccount; active: boolean; rank: number; focused: boolean }) {
+  const { expanded, itemWidth, labels } = useNavFrame();
+  const skin = useSkin();
+  const p = useFocusProgress(focused, "fill");
   const [dressed, settle] = useFocusDressing(focused);
   const texts = (ink: NavInk) => (
-    <Animated.View style={[styles.texts, { width: itemWidth - TEXT_LEFT - 20 }, labelIn]}>
-      <Text style={[navText.account, { color: ink === "focus" ? navInk(ink) : RAIL_COLORS.ink }]} numberOfLines={1}>{account.label}</Text>
-      {account.caption ? <Text style={[navText.caption, { color: navInkSoft(ink) }]} numberOfLines={1}>{account.caption}</Text> : null}
-    </Animated.View>
+    <NavLabel rank={rank} style={styles.texts}>
+      <View style={styles.lines}>
+        <Text style={[navText.account, { color: navInk(ink, skin) }]} numberOfLines={1}>{account.label}</Text>
+        {account.caption ? <Text style={[navText.caption, { color: navInkSoft(ink, skin) }]} numberOfLines={1}>{account.caption}</Text> : null}
+      </View>
+    </NavLabel>
   );
   const photo = account.portrait;
   return (
@@ -78,7 +83,7 @@ function Body({ account, active, focused }: { account: NavAccount; active: boole
       {photo ? (
         <View pointerEvents="none" style={styles.portrait}>
           <ProfileAvatar name={account.label} color={photo.color} uri={photo.uri} size={PORTRAIT} />
-          {active ? <View style={styles.ring} /> : null}
+          {active ? <View style={[styles.ring, { borderColor: skin.key }]} /> : null}
         </View>
       ) : dressed ? null : (
         <Gear ink={active ? "active" : "rest"} />
@@ -88,15 +93,17 @@ function Body({ account, active, focused }: { account: NavAccount; active: boole
 }
 
 function Gear({ ink }: { ink: NavInk }) {
+  const skin = useSkin();
   return (
     <View style={styles.gear}>
-      <Icon name="settings" size={ICON} color={navInk(ink)} filled={ink === "active"} />
+      <Icon name="settings" size={ICON} color={navInk(ink, skin)} filled={ink === "active"} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  texts: { position: "absolute", left: TEXT_LEFT, top: 0, bottom: 0, justifyContent: "center" },
+  texts: { left: TEXT_LEFT, right: LABEL_TAIL },
+  lines: { flex: 1, marginTop: 3 },
   portrait: { position: "absolute", left: PORTRAIT_PAD, top: (ACCOUNT_HEIGHT - PORTRAIT) / 2, width: PORTRAIT, height: PORTRAIT },
   // L'anneau de l'artefact : 4 points, à 3 points du portrait.
   ring: {
@@ -107,7 +114,6 @@ const styles = StyleSheet.create({
     bottom: -RING - 3,
     borderRadius: PORTRAIT / 2 + RING + 3,
     borderWidth: RING,
-    borderColor: RAIL_COLORS.key,
   },
   gear: { position: "absolute", left: 0, top: 0, bottom: 0, width: ITEM_WIDTH, alignItems: "center", justifyContent: "center" },
 });
