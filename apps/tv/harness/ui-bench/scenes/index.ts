@@ -36,6 +36,7 @@ import { PLAYER_SCENES } from "./playerScenes";
 import { PLAYER_WIRED_SCENES } from "./playerWiredScenes";
 import { PLAYER_HARD_SCENES } from "./playerHardScenes";
 import { PLAYHEAD_SCENES } from "./playheadScenes";
+import { PROFILES_ENTRY_SCENES } from "./profilesEntryScenes";
 import { PROFILES_SCENES } from "./profilesScenes";
 import { QUALITY_SCENES } from "./qualityScenes";
 import { RAIL_HOLD_SCENES } from "./railHoldScenes";
@@ -87,6 +88,7 @@ export const SCENES: BenchScene[] = [
   ...FOCUS_HOLD_SCENES,
   ...RAIL_HOLD_SCENES,
   ...COVERED_SCENES,
+  ...PROFILES_ENTRY_SCENES,
   ...SETTINGS_SCENES,
   // La taille des cartes, écran par écran : Petite, Normale, Grande.
   ...CARD_SIZE_SCENES,

@@ -1,6 +1,7 @@
 import { FAMILY_MAX_PROFILES, FAMILY_PROFILE_COLORS, type FamilyCandidateStatus } from "@tentacle-tv/shared";
 import { STATUS_ANCHOR_KEY, STATUS_PRIMARY_KEY } from "./homeEntry";
 import { manageSheetGuardedKeys } from "./manageSheetFocus";
+import { ARRIVAL_RAIL_IS_USER_MS } from "./screenEntry";
 
 /**
  * Le focus des PROFILS d'une Apple TV (Famille) — « Qui regarde ? », le pavé
@@ -20,7 +21,8 @@ export const PROFILES_TILES_GROUP = "profiles:tiles";
 export const PROFILES_ACTIONS_GROUP = "profiles:actions";
 export const PROFILES_STAY_KEY = "profiles:stay";
 export const PROFILES_MANAGE_KEY = "profiles:manage";
-export const profileTileKey = (index: number): string => `profiles:tile:${index}`;
+const PROFILE_TILE_PREFIX = "profiles:tile:";
+export const profileTileKey = (index: number): string => `${PROFILE_TILE_PREFIX}${index}`;
 
 /** La sortie d'un pavé BLOQUÉ : un bouton à la place des touches. Ailleurs, Retour suffit. */
 export const PROFILES_BACK_KEY = "profiles:back";
@@ -76,6 +78,34 @@ export function profilesEntryRound(input: ProfilesEntryInput): string {
   const key = profilesEntryKey(input);
   return input.phase === "pin" ? `${key}#${input.pinRestarts ?? 0}` : key;
 }
+
+/** Cette entrée est-elle celle de la RANGÉE (un portrait, ou « Gérer les profils » au retour) ? */
+export function isPickerEntry(entryKey: string | null): boolean {
+  return entryKey === PROFILES_MANAGE_KEY || !!entryKey?.startsWith(PROFILE_TILE_PREFIX);
+}
+
+/**
+ * L'ARRIVÉE sur la rangée : les boutons du haut qui ne se prennent pas encore.
+ *
+ * tvOS donne de lui-même le focus à ce qui est en haut à gauche dès que la page
+ * paraît — « Ne plus proposer à l'ouverture » —, et la réclamation de l'entrée ne
+ * vient qu'après. Perdue (vécu après un jumelage par mot de passe), le focus y
+ * restait : un OK de trop, et « Qui regarde ? » ne se montrait plus au lancement.
+ * La case n'est donc JAMAIS une entrée : tant que l'arrivée dure, seuls se
+ * prennent les portraits — et « Gérer les profils » quand on en revient.
+ */
+export function profilesHeldKeys(entryKey: string | null): readonly string[] {
+  if (!isPickerEntry(entryKey)) return [];
+  return [PROFILES_MANAGE_KEY, PROFILES_STAY_KEY].filter((key) => key !== entryKey);
+}
+
+/**
+ * Ce que l'arrivée dure encore, une fois l'entrée ATTEINTE : la plateforme peut
+ * reprendre le focus un peu après (la page d'avant s'en va). Le seuil des autres
+ * pages — plus tard, c'est l'utilisateur —, compté depuis le focus et non depuis
+ * la page : une rangée lente à se monter garde toute sa marge.
+ */
+export const PROFILES_ARRIVAL_MS = ARRIVAL_RAIL_IS_USER_MS;
 
 // ── « Gérer les profils » ───────────────────────────────────────────────────
 
