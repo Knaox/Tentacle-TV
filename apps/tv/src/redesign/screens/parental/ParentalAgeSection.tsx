@@ -53,6 +53,6 @@ export const ParentalAgeSection = memo(function ParentalAgeSection({ age, onAge 
 });
 
 const styles = StyleSheet.create({
-  ceiling: { flexDirection: "row", gap: 12, marginTop: 14 },
+  ceiling: { flexDirection: "row", gap: 12, marginTop: 8 },
   ceilingText: { ...text.small, flexShrink: 1 },
 });

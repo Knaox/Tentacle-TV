@@ -5,15 +5,14 @@ import type { TFunction } from "i18next";
 import { loginKeyboardSubmits, loginSubmitPress } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { Icon } from "../../icons/Icon";
 import { useSkin } from "../../skin/SkinProvider";
-import { colors, fonts } from "../../theme/tokens";
+import { fonts } from "../../theme/tokens";
 import { useRemoteHints } from "../../remote/remoteHints";
 import { FormStage } from "./FormStage";
 import { PairingError } from "./PairingError";
 import { PairingField, type PairingFieldHandle } from "./PairingField";
 import type { LoginError } from "./pairingTypes";
-import { spacedCode } from "./spacedCode";
+import { serverHost, spacedCode } from "./readable";
 
 /**
  * L'identifiant et le mot de passe, après le serveur saisi à la main : le
@@ -75,11 +74,7 @@ export const LoginStep = memo(function LoginStep({
   };
 
   return (
-    <FormStage title={t("auth:connectToAccount")} titleMax={96} note={t("pairing:tvLoginSubtitle")} crying={error !== null} hint={t(hints.loginTyping)}>
-      <View style={styles.server}>
-        <Icon name="server" size={28} color={colors.textTertiary} />
-        <Text style={styles.serverUrl} numberOfLines={1}>{serverUrl}</Text>
-      </View>
+    <FormStage title={t("pairing:tvSignInTitle")} note={t("pairing:tvSignInNote", { server: serverHost(serverUrl) })} crying={error !== null} hint={t(hints.loginTyping)}>
       {quickCode ? (
         <View style={[styles.quick, { backgroundColor: skin.fill }]}>
           <View style={styles.quickText}>
@@ -153,13 +148,11 @@ function loginMessage(t: TFunction, error: LoginError): string {
 }
 
 const styles = StyleSheet.create({
-  server: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 20 },
-  serverUrl: { ...fonts.semibold, fontSize: 26, lineHeight: 36, color: colors.textSecondary, flexShrink: 1 },
   quick: { flexDirection: "row", alignItems: "center", gap: 24, borderRadius: 28, paddingHorizontal: 30, paddingVertical: 20, marginBottom: 18 },
   quickText: { flex: 1 },
   quickTitle: { ...fonts.bold, fontSize: 28, lineHeight: 38 },
   quickHint: { ...fonts.medium, fontSize: 23, lineHeight: 31 },
   quickCode: { ...fonts.displayMid, fontSize: 60, lineHeight: 70, letterSpacing: 3 },
   fields: { gap: 14 },
-  actions: { flexDirection: "row", gap: 16, marginTop: 30 },
+  actions: { flexDirection: "row", gap: 26, marginTop: 30 },
 });

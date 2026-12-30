@@ -59,6 +59,8 @@ export const ProfilePanel = memo(function ProfilePanel({ model, index, count, ed
 });
 
 const NAME = { lit: 128, quiet: 72 } as const;
+/** Le nom d'un profil dans la pénombre. */
+const QUIET_NAME = 0.66;
 const faceOf = (size: number) => ({ large: fonts.display, mid: fonts.displayMid, text: fonts.displayText })[cutOf(size)];
 
 /** Le nom d'un profil, centré sous son portrait, et ce qu'il faut savoir avant d'y entrer. */
@@ -80,7 +82,7 @@ export const ProfileName = memo(function ProfileName({ model, index, count, edge
   const place = useAnimatedStyle(() => {
     const left = edgeAt(edges, index);
     const right = edgeAt(edges, index + 1);
-    return { opacity: chrome.value, transform: [{ translateX: (left + right - room) / 2 }] };
+    return { opacity: chrome.value * (QUIET_NAME + (1 - QUIET_NAME) * Math.min(1, Math.max(0, grown.value))), transform: [{ translateX: (left + right - room) / 2 }] };
   });
   const scale = useAnimatedStyle(() => ({ transform: [{ scale: quiet + (1 - quiet) * grown.value }] }));
   const box = Math.round(size * 1.2);

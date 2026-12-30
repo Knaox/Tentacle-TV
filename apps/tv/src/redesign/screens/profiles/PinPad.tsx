@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
   keys: { flexDirection: "row", flexWrap: "wrap", gap: KEY_GAP, width: 3 * KEY + 2 * KEY_GAP },
   key: { width: KEY, height: KEY, borderRadius: KEY / 2, alignItems: "center", justifyContent: "center" },
   off: { opacity: 0.35 },
-  label: { ...fonts.displayMid, fontSize: 46, lineHeight: 56, textAlign: "center" },
+  label: { ...fonts.extrabold, fontSize: 44, lineHeight: 54, textAlign: "center" },
 });

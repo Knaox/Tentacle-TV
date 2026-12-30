@@ -64,7 +64,7 @@ export const GuestForm = memo(function GuestForm({ name, color, creating, error,
         ))}
       </FocusSection>
       <FocusSection focusKey={GUEST_ACTIONS_GROUP} style={styles.submit}>
-        <PillButton label={creating ? t("guest.creating") : t("guest.create")} icon="check" focusKey={GUEST_CREATE_KEY} onPress={creating ? undefined : onSubmit} />
+        <PillButton label={creating ? t("guest.creating") : t("guest.create")} variant="brand" focusKey={GUEST_CREATE_KEY} onPress={creating ? undefined : onSubmit} />
         {creating ? <ActivitySpinner color={colors.text} /> : null}
       </FocusSection>
       <Text style={styles.error}>{error ?? " "}</Text>

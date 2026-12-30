@@ -41,6 +41,7 @@ export default {
   more: {
     title: "Plus d'options sur le bureau ou le web",
     detail: "Titres sans classification, étiquettes, plages horaires.",
+    line: "Titres sans classification, étiquettes, horaires : sur le bureau ou le web.",
   },
   saving: "Enregistrement…",
   saved: "Enregistré — Jellyfin l'applique.",

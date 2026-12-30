@@ -79,7 +79,7 @@ function Ready({ model, onAge, onLibrary }: {
         {model.age ? <View style={styles.ages}><ParentalAgeSection age={model.age} onAge={onAge} /></View> : null}
         {model.libraries ? <View style={styles.libraries}><ParentalLibrariesSection libraries={model.libraries} onLibrary={onLibrary} /></View> : null}
       </View>
-      <Text style={styles.more} numberOfLines={2}>{`${t("more.title")}. ${t("more.detail")}`}</Text>
+      <Text style={styles.more} numberOfLines={1}>{t("more.line")}</Text>
     </DuoStage>
   );
 }
@@ -95,7 +95,7 @@ function Notice({ notice, idle }: { notice: ParentalNotice | null; idle: string 
   );
 }
 
-const WIDTH = 960;
+const WIDTH = 930;
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgTop },
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   page: { paddingBottom: TV_STAGE.safe.y },
   notice: { flexDirection: "row", alignItems: "center", gap: 14, height: 40, marginTop: 12 },
   noticeText: { ...fonts.medium, fontSize: 28, lineHeight: 40, flexShrink: 1 },
-  body: { flex: 1, flexDirection: "row", gap: 50, marginTop: 24 },
+  body: { flex: 1, flexDirection: "row", gap: 48, marginTop: 18 },
   ages: { flex: 4 },
   libraries: { flex: 5 },
   more: { ...text.small, marginTop: 18 },

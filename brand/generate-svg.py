@@ -340,7 +340,7 @@ if not PREVIEW:
         else:
             print(f"  (ignoré, dossier absent : {target})")
     # ── TV : la mascotte qui tient le grand écran du jumelage (screen_mascot.py) ──
-    screen_mascot.write(ROOT, {"GRADS": GRADS, "COLORS": COLORS, "INK": INK, "HEAD": HEAD, "SHINE": SHINE, "SMILE": SMILE,
+    screen_mascot.write(ROOT, {"GRADS": GRADS, "COLORS": COLORS, "INK": INK, "HEAD": HEAD, "SHINE": SHINE, "SMILE": SMILE, "PLAY": PLAY,
                                "HAT_G": HAT_G, "EYE_WHITES": EYE_WHITES, "EYE_PUPILS": EYE_PUPILS,
                                "EYE_GLINTS": EYE_GLINTS, "CHEEKS": CHEEKS})
 

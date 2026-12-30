@@ -34,9 +34,7 @@ export const AvatarStoryPanel = memo(function AvatarStoryPanel({ character, coll
   const [laterFocused, setLaterFocused] = useState(false);
   return (
     <FocusGroup focusKey={AVATAR_GALLERY_ACTIONS_GROUP} style={styles.panel}>
-      <PortraitFrame layerKey={character?.id ?? ""} item={character} render={paint}>
-        <SoftGradient width={PORTRAIT_WIDTH} height={SHADE} colors={["rgba(12, 6, 22, 0)", "rgba(12, 6, 22, 0.86)", "rgba(12, 6, 22, 0.94)"]} locations={[0, 0.5, 1]} style={styles.shade} />
-      </PortraitFrame>
+      <PortraitFrame layerKey={character?.id ?? ""} item={character} render={paint} />
       <View style={styles.caption} pointerEvents="box-none">
         {character ? (
           <>
@@ -65,6 +63,8 @@ function Portrait({ character }: { character: AvatarGalleryCharacter }) {
         <Image source={character.thumb} style={styles.image} resizeMode="cover" fadeDuration={0} />
         <Image source={character.portrait} style={styles.image} resizeMode="cover" fadeDuration={0} />
       </Animated.View>
+      {/* Le pied du portrait s'assombrit sous son histoire ; il se fond à gauche dans la page, avec lui. */}
+      <SoftGradient width={PORTRAIT_WIDTH} height={SHADE} colors={["rgba(12, 6, 22, 0)", "rgba(12, 6, 22, 0.86)", "rgba(12, 6, 22, 0.94)"]} locations={[0, 0.5, 1]} style={styles.shade} />
     </View>
   );
 }
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   panel: { position: "absolute", right: 0, top: 0, bottom: 0, width: GROUP_WIDTH },
   portrait: { flex: 1, overflow: "hidden" },
   // À peine plus grand que son cadre : son geste ne découvre aucun bord.
-  image: { ...StyleSheet.absoluteFillObject, transform: [{ scale: 1.08 }] },
+  image: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%", transform: [{ scale: 1.08 }] },
   shade: { top: STAGE_SIZE.height - SHADE },
   caption: { position: "absolute", right: 80, bottom: 54, width: CAPTION },
   collection: { ...fonts.bold, fontSize: 25, lineHeight: 34, color: colors.accent, marginBottom: 10 },

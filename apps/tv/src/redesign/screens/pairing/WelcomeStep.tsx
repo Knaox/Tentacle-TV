@@ -51,6 +51,6 @@ export const WelcomeStep = memo(function WelcomeStep({ language, onShowCode, onM
 
 const styles = StyleSheet.create({
   subtitle: { ...fonts.medium, fontSize: 33, lineHeight: 46, marginTop: 30 },
-  actions: { flexDirection: "row", gap: 16, marginTop: 52 },
+  actions: { flexDirection: "row", gap: 26, marginTop: 52 },
   language: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 52 },
 });

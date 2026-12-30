@@ -48,7 +48,7 @@ export const PinSetupView = memo(function PinSetupView({ model, onCreate, onLate
             <DisplayTitle max={116} width={DUO_WIDTH} lines={3}>{t("pinSetup.title")}</DisplayTitle>
             <Text style={styles.body}>{`${t(`pinSetup.${model.reason}`)} ${t("pinSetup.sameCode")}`}</Text>
             <FocusGroup focusKey={PIN_SETUP_ACTIONS_GROUP} style={styles.actions}>
-              <PillButton label={t("pinSetup.create")} icon="lock" focusKey={PIN_SETUP_CREATE_KEY} onPress={onCreate} />
+              <PillButton variant="brand" label={t("pinSetup.create")} icon="lock" focusKey={PIN_SETUP_CREATE_KEY} onPress={onCreate} />
               <PillButton label={t("pinSetup.later")} focusKey={PIN_SETUP_LATER_KEY} onPress={onLater} />
             </FocusGroup>
             <Text style={styles.hint}>{t("pinSetup.settingsHint")}</Text>
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
   kicker: { ...fonts.bold, fontSize: 30, lineHeight: 40, color: colors.accent, marginBottom: 18 },
   body: { ...fonts.medium, fontSize: 31, lineHeight: 44, color: colors.textSecondary, marginTop: 28, maxWidth: 760 },
   // Une marge où le bouton focalisé grandit sans être coupé.
-  actions: { flexDirection: "row", gap: 16, alignItems: "center", marginTop: 44 },
+  actions: { flexDirection: "row", gap: 22, alignItems: "center", marginTop: 44 },
   hint: { ...text.small, marginTop: 34 },
 });

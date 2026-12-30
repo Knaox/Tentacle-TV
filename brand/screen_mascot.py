@@ -73,6 +73,9 @@ def write(root, art):
     head_defs = pick("gHd", "gS", "gH", "gV")
     eyes = ",\n".join(f'  {{ x: {cx}, y: {cy}, r: {r}, glint: {{ x: {gx}, y: {gy}, r: {gr} }} }}'
                       for (cx, cy, r), (gx, gy, gr) in zip(art["EYE_PUPILS"], art["EYE_GLINTS"]))
+    # Centré sur le play du logo, dans son propre cadre : il se pose où l'on veut.
+    play = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="78 100 100 100"><defs>{pick("gP")}</defs>'
+            f'<path d="{art["PLAY"]}" fill="url(#gP)" stroke="url(#gP)" stroke-width="10" stroke-linejoin="round"/></svg>')
     q = lambda text: json.dumps(text, ensure_ascii=False)
     save(root / "apps/tv/src/redesign/screens/pairing/mascotArt.generated.ts",
          "// GÉNÉRÉ par brand/generate-svg.py (brand/screen_mascot.py) — ne pas éditer à la main.\n\n"
@@ -85,6 +88,8 @@ def write(root, art):
          f"export const MASCOT_EYES = [\n{eyes},\n] as const;\n\n"
          "/** Les pattes, l'écran, les bras qui l'enlacent. */\n"
          f'export const MASCOT_BODY =\n  {q(_svg(pick("gA", "gT", "gV"), body))};\n\n'
+         "/** Le triangle de lecture, au milieu de l'écran tant qu'il n'a rien d'autre à montrer. */\n"
+         f'export const MASCOT_PLAY =\n  {q(play)};\n\n'
          "/** La tête et son tricorne, sans les pupilles : elle sourit, ou fait la moue. */\n"
          f'export const MASCOT_HEAD =\n  {q(_svg(head_defs, head(art["SMILE"])))};\n'
          f"export const MASCOT_HEAD_SAD =\n  {q(_svg(head_defs, head(FROWN)))};\n")

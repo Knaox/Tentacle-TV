@@ -101,7 +101,6 @@ const Row = memo(function Row({ row, index, armed, onAction, onShow, onBlur }: {
 const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 16, marginTop: 24 },
   blocked: { ...text.small, marginTop: 14 },
-  // Le texte des lignes tombe sous celui du titre : leur fond déborde à gauche.
-  rows: { marginTop: 14, marginLeft: -26, marginRight: -26 },
+  rows: { marginTop: 14 },
   pending: { opacity: 0.55 },
 });

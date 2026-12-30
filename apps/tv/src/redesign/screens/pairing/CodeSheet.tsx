@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Path, SvgXml } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { qrMatrix, qrSvgPath } from "@tentacle-tv/shared";
 import { TV_MOTION } from "@tentacle-tv/theme";
@@ -11,6 +11,7 @@ import { useSwap } from "../../motion/useSwap";
 import { FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { fitTitle } from "../../text/fitTitle";
 import { colors, fonts } from "../../theme/tokens";
+import { MASCOT_PLAY } from "./mascotArt.generated";
 import { SHEET_SIZE } from "./MascotScreen";
 import type { CodeState } from "./pairingTypes";
 
@@ -53,7 +54,7 @@ function Painted({ face }: { face: Face }) {
     case "error":
       return <View style={styles.center}><Icon name="alert" size={210} color={colors.warningFg} /></View>;
     case "play":
-      return <View style={styles.center}><Icon name="play" size={230} color={colors.accent} filled /></View>;
+      return <SvgXml xml={MASCOT_PLAY} width={SHEET_SIZE} height={SHEET_SIZE} />;
     case "qr":
       return <QrCode link={face.link} />;
     case "code":

@@ -58,5 +58,5 @@ export const ProfileSheet = memo(function ProfileSheet({ sheet, onRow, onRowBlur
 });
 
 const styles = StyleSheet.create({
-  rows: { marginTop: 26, marginLeft: -26, marginRight: -26, gap: 2 },
+  rows: { marginTop: 26 },
 });

@@ -34,7 +34,7 @@ export const ProfilePortrait = memo(function ProfilePortrait({ subject, width, h
     return () => clearTimeout(timer);
   }, [failures, uri]);
   const hidden = !!failures && failures.uri === uri && failures.count > attempt;
-  const letter = Math.round(Math.min(width, height) * 0.66);
+  const letter = Math.round(Math.min(width, height) * 0.54);
   return (
     <View style={[styles.frame, { width, height, backgroundColor: from }]}>
       <SoftGradient width={width} height={height} colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} />
@@ -44,7 +44,7 @@ export const ProfilePortrait = memo(function ProfilePortrait({ subject, width, h
           key={`${uri}#${attempt}`}
           source={{ uri }}
           resizeMode="cover"
-          style={StyleSheet.absoluteFill}
+          style={styles.image}
           fadeDuration={0}
           onError={() => setFailures((current) => ({ uri, count: current?.uri === uri ? current.count + 1 : 1 }))}
         />
@@ -55,5 +55,7 @@ export const ProfilePortrait = memo(function ProfilePortrait({ subject, width, h
 
 const styles = StyleSheet.create({
   frame: { overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  initial: { ...fonts.display, color: "rgba(255, 255, 255, 0.92)", textAlign: "center" },
+  image: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  // Un peu au-dessus du centre : le nom s'écrit au pied du portrait.
+  initial: { ...fonts.display, color: "rgba(255, 255, 255, 0.92)", textAlign: "center", marginBottom: "12%" },
 });

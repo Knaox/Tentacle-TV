@@ -13,11 +13,11 @@ import { fonts, text } from "../../theme/tokens";
  */
 const LEFT = 140;
 const WIDTH = 812;
-const MARK = 960;
+/** La mascotte sort par le bas de l'écran, comme sur l'artefact. */
+const MARK = 1180;
 
-export function FormStage({ title, titleMax = 116, note, crying = false, hint, children }: {
+export function FormStage({ title, note, crying = false, hint, children }: {
   title: string;
-  titleMax?: number;
   note: string;
   crying?: boolean;
   hint: string;
@@ -30,7 +30,7 @@ export function FormStage({ title, titleMax = 116, note, crying = false, hint, c
         <BrandMark size={MARK} crying={crying} />
       </View>
       <View style={styles.column} pointerEvents="box-none">
-        <DisplayTitle max={titleMax} width={WIDTH} lines={2}>{title}</DisplayTitle>
+        <DisplayTitle max={116} width={WIDTH} lines={2}>{title}</DisplayTitle>
         <Text style={[styles.note, { color: skin.ink2 }]}>{note}</Text>
         {children}
         <View style={styles.hint}>
@@ -43,7 +43,7 @@ export function FormStage({ title, titleMax = 116, note, crying = false, hint, c
 }
 
 const styles = StyleSheet.create({
-  mark: { position: "absolute", right: -10, top: 90, width: MARK, height: MARK },
+  mark: { position: "absolute", left: 828, top: 80, width: MARK, height: MARK },
   // Sous la croix, son libellé compris.
   column: { position: "absolute", left: LEFT, top: 158, bottom: 54, width: WIDTH, justifyContent: "center" },
   note: { ...fonts.medium, fontSize: 28, lineHeight: 40, marginTop: 20, marginBottom: 34 },

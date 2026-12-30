@@ -82,9 +82,9 @@ export const DuoStage = memo(function DuoStage({ subject, width = DUO_WIDTH, cen
 });
 
 /** La croix, en haut à gauche, dans sa bande pleine largeur : HAUT depuis n'importe où y monte. */
-export function DuoBack({ barKey, backKey, onBack }: { barKey: string; backKey: string; onBack?: () => void }) {
+export function DuoBack({ barKey, backKey, left = DUO_LEFT, onBack }: { barKey: string; backKey: string; left?: number; onBack?: () => void }) {
   return (
-    <FocusGroup focusKey={barKey} style={styles.backBar}>
+    <FocusGroup focusKey={barKey} style={[styles.backBar, { paddingLeft: left }]}>
       <BackButton focusKey={backKey} onPress={onBack} />
     </FocusGroup>
   );
@@ -102,7 +102,6 @@ const styles = StyleSheet.create({
     right: 0,
     height: BACK_TOP + BACK_BUTTON_SIZE,
     paddingTop: BACK_TOP,
-    paddingLeft: DUO_LEFT,
     flexDirection: "row",
     alignItems: "flex-start",
   },

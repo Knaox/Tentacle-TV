@@ -39,7 +39,7 @@ export const InviteMember = memo(function InviteMember({ query, candidates, more
   return (
     <DuoStage subject={shown ? { id: shown.id, name: shown.name, color: null, uri: shown.avatarUri } : null}>
       <DisplayTitle max={116} width={DUO_WIDTH} lines={1}>{t("invite.title")}</DisplayTitle>
-      <NoticeLine notice={notice} idle={t("invite.explain")} />
+      <NoticeLine notice={notice} idle={t("invite.explain")} lines={2} />
       {/* Pleine largeur : HAUT depuis n'importe quel résultat y remonte (tv-core `INVITE_SEARCH_BAR`). */}
       <FocusSection focusKey={INVITE_SEARCH_BAR} style={styles.searchBar}>
         <PairingField
@@ -101,9 +101,9 @@ function Candidate({ candidate, focusKey, onInvite, onShow }: {
 }
 
 const styles = StyleSheet.create({
-  searchBar: { alignSelf: "stretch", marginTop: 30 },
-  hidden: { ...text.small, marginTop: 16 },
+  searchBar: { alignSelf: "stretch", marginTop: 22 },
+  hidden: { ...text.small, marginTop: 14 },
   spinner: { marginTop: 48, alignSelf: "flex-start" },
   empty: { ...text.body, marginTop: 40 },
-  results: { marginTop: 18, marginLeft: -26, marginRight: -26 },
+  results: { marginTop: 10 },
 });

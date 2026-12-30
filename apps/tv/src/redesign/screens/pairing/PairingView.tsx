@@ -4,9 +4,10 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { MOTION_ENABLED } from "../../motion/motion";
 import { colors } from "../../theme/tokens";
-import { DuoBack } from "../profiles/DuoStage";
+import { DUO_LEFT, DuoBack } from "../profiles/DuoStage";
 import { CodeSheet } from "./CodeSheet";
 import { CodeStep } from "./CodeStep";
+import { JOIN_LEFT } from "./JoinColumn";
 import { LoginStep } from "./LoginStep";
 import { MascotScreen } from "./MascotScreen";
 import type { CodeState, PairingStep, PairingViewProps } from "./pairingTypes";
@@ -135,7 +136,7 @@ export const PairingView = memo(function PairingView({
           />
         ) : null}
         {step.kind === "success" ? <SuccessStep userName={step.userName} avatarUri={step.avatarUri} /> : null}
-        {back !== null ? <DuoBack barKey="pairing:top" backKey="pairing:back" onBack={back} /> : null}
+        {back !== null ? <DuoBack barKey="pairing:top" backKey="pairing:back" left={held === undefined ? DUO_LEFT : JOIN_LEFT} onBack={back} /> : null}
       </Animated.View>
     </View>
   );

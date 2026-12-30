@@ -4,3 +4,6 @@ export function spacedCode(code: string): string {
   const half = Math.ceil(code.length / 2);
   return `${code.slice(0, half)} ${code.slice(half)}`;
 }
+
+/** L'adresse d'un serveur telle qu'on la dit : sans son protocole ni sa barre finale. */
+export const serverHost = (url: string): string => url.replace(/^https?:\/\//i, "").replace(/\/+$/, "");

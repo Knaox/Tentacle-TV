@@ -12,7 +12,7 @@ import { fonts, text } from "../../theme/tokens";
 import { JOIN_WIDTH, JoinColumn } from "./JoinColumn";
 import { LANGUAGES } from "./languages";
 import type { CodeState, PairingLanguage } from "./pairingTypes";
-import { spacedCode } from "./spacedCode";
+import { serverHost, spacedCode } from "./readable";
 
 /**
  * L'écran du code — celui du relais comme celui du serveur saisi à la main. À
@@ -90,7 +90,7 @@ export const CodeStep = memo(function CodeStep({ source, code, serverUrl, codeFi
       {serverUrl ? (
         <View style={styles.server}>
           <Icon name="server" size={28} color={skin.ink3} />
-          <Text style={[text.small, styles.shrink]} numberOfLines={1}>{serverUrl}</Text>
+          <Text style={[text.small, styles.shrink]} numberOfLines={1}>{serverHost(serverUrl)}</Text>
         </View>
       ) : null}
     </JoinColumn>
@@ -126,7 +126,7 @@ function CodeLine({ code, link }: { code: CodeState; link?: string }) {
   return (
     <View style={[styles.band, { backgroundColor: skin.fill }]}>
       <View style={styles.shrink}>
-        <Text style={[styles.bandHint, { color: skin.ink3 }]}>{link ? t("pairing:tvScanWithout") : t("pairing:tvYourCode")}</Text>
+        <Text style={[styles.bandHint, { color: skin.ink3 }]}>{t(link ? "pairing:tvScanWithout" : "pairing:tvScanInApp")}</Text>
         <View style={styles.path}>
           {path.map((place, index) => (
             <View key={place} style={styles.place}>
@@ -159,13 +159,13 @@ const styles = StyleSheet.create({
   band: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 26, marginTop: 38, height: 124, paddingLeft: 32, paddingRight: 30, borderRadius: 32 },
   bandHint: { ...fonts.medium, fontSize: 23, lineHeight: 32 },
   path: { flexDirection: "row", alignItems: "center", marginTop: 4 },
-  place: { flexDirection: "row", alignItems: "center" },
-  placeText: { ...fonts.bold, fontSize: 26, lineHeight: 36, marginRight: 8 },
+  place: { flexDirection: "row", alignItems: "center", gap: 10 },
+  placeText: { ...fonts.bold, fontSize: 26, lineHeight: 36, marginRight: 10 },
   codeBlock: { alignItems: "stretch" },
   code: { ...fonts.displayMid, fontSize: 60, lineHeight: 62, letterSpacing: 3, textAlign: "right", fontVariant: ["tabular-nums"] },
   longCode: { fontSize: 50, lineHeight: 58 },
   time: { ...fonts.medium, fontSize: 20, lineHeight: 26, textAlign: "right", marginBottom: 6, fontVariant: ["tabular-nums"] },
   actions: { flexDirection: "row", gap: 16, marginTop: 36 },
-  group: { flexDirection: "row", alignItems: "center", gap: 16 },
+  group: { flexDirection: "row", alignItems: "center", gap: 26 },
   server: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 26 },
 });
