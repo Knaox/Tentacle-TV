@@ -56,11 +56,33 @@ export function detailArtBox(tall: boolean, height: number) {
     : { x: 0, y: 0, width: WIDTH, height: height - FOOT };
 }
 
-export const DetailScene = memo(function DetailScene({ uri, posterUri, height, scrollY }: DetailSceneProps) {
+/** Les deux dégradés du voile : le pied, et le côté du texte — ce côté est à gauche, d'où l'affiche se fond aussi. */
+const SHADES = {
+  wide: { foot: [[0, 0.34], [0.2, 0.48], [0.82, 0.76], [1, 0.97]], side: [[0.92, 0], [0.7, 0.3], [0, 0.66]] },
+  tall: { foot: [[0, 0.56], [1, 0.98]], side: [[1, 0], [0.5, 0.38], [0, 0.74]] },
+} as const;
+
+/** Le voile de l'image. `flying` : posé dans le cadre de l'image qui vole (`ArrivalPage`, `veil`), au même endroit qu'à l'arrivée. */
+export const DetailVeil = memo(function DetailVeil({ tall, height, flying = false }: { tall: boolean; height: number; flying?: boolean }) {
   const { bg } = useSkin();
+  const width = tall ? POSTER.frame : WIDTH;
+  const { foot, side } = tall ? SHADES.tall : SHADES.wide;
+  const shades = (stops: ReadonlyArray<readonly [number, number]>) => ({ colors: stops.map(([a]) => alpha(bg, a)), locations: stops.map(([, at]) => at) });
+  const place = flying && tall ? { left: -POSTER.left, top: -posterBox(POSTER.ratio).top } : { left: 0, top: 0 };
+  return (
+    <View pointerEvents="none" style={[styles.veil, place, { width, height }]}>
+      <SoftGradient width={width} height={height} {...shades(side)} {...FROM_LEFT} />
+      <SoftGradient width={width} height={height} {...shades(foot)} />
+      {/* L'affiche en vol descend sous la scène, jusqu'au bas de l'écran : la page se referme sur elle avec le voile. */}
+      {flying && tall ? <View style={[styles.below, { top: height - FOOT, height: SCREEN - height + FOOT, backgroundColor: bg }]} /> : null}
+    </View>
+  );
+});
+
+export const DetailScene = memo(function DetailScene({ uri, posterUri, height, scrollY }: DetailSceneProps) {
   const calm = useCalm();
   const covered = useStill();
-  const { flight, landed, away } = useArrival();
+  const { flight, away } = useArrival();
   const tall = !uri && !!posterUri;
   const drift = tall ? null : SCENE_DRIFT;
   const [ready, setReady] = useState(false);
@@ -82,12 +104,9 @@ export const DetailScene = memo(function DetailScene({ uri, posterUri, height, s
   });
   if (!uri && !posterUri) return null;
   const image = height - FOOT;
-  const foot = tall ? [[0, 0.56], [1, 0.98]] : [[0, 0.34], [0.2, 0.48], [0.82, 0.76], [1, 0.97]];
-  const side = tall ? [[1, 0], [0.5, 0.38], [0, 0.74]] : [[0.92, 0], [0.7, 0.3], [0, 0.66]];
   const width = tall ? POSTER.frame : WIDTH;
-  const shades = (stops: number[][]) => ({ colors: stops.map(([a]) => alpha(bg, a)), locations: stops.map(([, at]) => at) });
   return (
-    <Animated.View pointerEvents="none" style={[styles.art, tall ? styles.right : styles.left, { width, height }, tall && !landed ? null : styles.cut, SCENE_PARALLAX > 0 ? follow : null]}>
+    <Animated.View pointerEvents="none" style={[styles.art, tall ? styles.right : styles.left, { width, height }, SCENE_PARALLAX > 0 ? follow : null]}>
       <ArrivalArt ready={ready}>
         <View style={[styles.clip, tall ? { left: POSTER.clipLeft, right: 0, height: image * POSTER.clip } : { left: 0, right: 0, height: image }]}>
           {tall ? (
@@ -99,26 +118,21 @@ export const DetailScene = memo(function DetailScene({ uri, posterUri, height, s
           )}
         </View>
       </ArrivalArt>
-      {/* L'affiche en vol descend sous la scène : le bas de la page se referme sur elle avec le voile. */}
-      {tall && flight && !landed ? <Animated.View style={[styles.below, { top: image, height: SCREEN - image, backgroundColor: bg }, veiled]} /> : null}
       <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, veiled]}>
-        <SoftGradient width={width} height={height} {...shades(side)} {...FROM_LEFT} />
-      </Animated.View>
-      <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, veiled]}>
-        <SoftGradient width={width} height={height} {...shades(foot)} />
+        <DetailVeil tall={tall} height={height} />
       </Animated.View>
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
-  art: { position: "absolute", top: 0 },
-  // L'image qui se pose est un peu plus grande que la scène : elle n'en déborde pas.
-  cut: { overflow: "hidden" },
+  // Rognée : l'image qui se pose est un peu plus grande que la scène.
+  art: { position: "absolute", top: 0, overflow: "hidden" },
   left: { left: 0 },
   right: { right: 0 },
   // Droit, sans arrondi : un simple rognage, aucune passe.
   clip: { position: "absolute", top: 0, overflow: "hidden" },
   poster: { position: "absolute", left: POSTER.left - POSTER.clipLeft, width: POSTER.width },
-  below: { position: "absolute", left: -WIDTH, right: 0 },
+  veil: { position: "absolute" },
+  below: { position: "absolute", left: POSTER.left, width: POSTER.width },
 });

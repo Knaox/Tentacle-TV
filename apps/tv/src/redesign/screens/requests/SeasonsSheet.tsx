@@ -114,47 +114,47 @@ export const SeasonsSheet = memo(function SeasonsSheet({
   const request = sheet.submit.kind === "request";
   const seasons = sheet.seasons ?? [];
   const scrolls = seasons.length + (sheet.all ? 1 : 0) > VISIBLE_ROWS;
-  const list = (
-    <View>
-      {sheet.all ? (
-        <ListRow focusKey={SEASONS_ALL_KEY} title={sheet.all.label} checked={sheet.all.selected} onPress={onToggleAll} />
-      ) : null}
-      {seasons.map((row) =>
-        row.status ? (
-          <SettledRow key={row.number} row={row} />
-        ) : (
-          <ListRow
-            key={row.number}
-            focusKey={seasonFocusKey(row.number)}
-            title={row.label}
-            note={row.detail}
-            checked={row.selected}
-            onPress={onToggle ? () => onToggle(row.number) : undefined}
-          />
-        ),
-      )}
-    </View>
+  const rows = [
+    sheet.message ? <Message key="message">{sheet.message}</Message> : null,
+    sheet.all ? <ListRow key="all" focusKey={SEASONS_ALL_KEY} title={sheet.all.label} checked={sheet.all.selected} onPress={onToggleAll} /> : null,
+    ...seasons.map((row) =>
+      row.status ? (
+        <SettledRow key={row.number} row={row} />
+      ) : (
+        <ListRow
+          key={row.number}
+          focusKey={seasonFocusKey(row.number)}
+          title={row.label}
+          note={row.detail}
+          checked={row.selected}
+          onPress={onToggle ? () => onToggle(row.number) : undefined}
+        />
+      ),
+    ),
+  ];
+  const footer = (
+    // Sur toute la largeur du volet : BAS y mène depuis n'importe quelle ligne.
+    <FocusGroup key="footer" focusKey="sheet:footer" style={styles.footer}>
+      <PillButton
+        variant={request ? "brand" : "glass"}
+        icon={request ? "plus" : undefined}
+        label={sheet.submit.label}
+        focusKey="sheet:apply"
+        onPress={request ? onSubmit : onClose}
+      />
+    </FocusGroup>
   );
+  // Une liste qui tient : ses lignes et son bouton arrivent l'un après l'autre (`SidePanel`). Une longue défile, son bouton reste au pied.
   return (
     <SidePanel title={sheet.title} note={sheet.subtitle} skin={skin}>
-      {sheet.message ? <Message>{sheet.message}</Message> : null}
-      {seasons.length === 0 ? null : scrolls ? (
-        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-          {list}
-        </ScrollView>
+      {scrolls ? (
+        <>
+          <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>{rows}</ScrollView>
+          {footer}
+        </>
       ) : (
-        list
+        <ScrollView showsVerticalScrollIndicator={false}>{[...rows, footer]}</ScrollView>
       )}
-      {/* Sur toute la largeur du volet : BAS y mène depuis n'importe quelle ligne. */}
-      <FocusGroup focusKey="sheet:footer" style={styles.footer}>
-        <PillButton
-          variant={request ? "brand" : "glass"}
-          icon={request ? "plus" : undefined}
-          label={sheet.submit.label}
-          focusKey="sheet:apply"
-          onPress={request ? onSubmit : onClose}
-        />
-      </FocusGroup>
     </SidePanel>
   );
 });
