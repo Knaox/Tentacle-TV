@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { runOnJS, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import { swapStep } from "@tentacle-tv/tv-core";
 import { EASE, MOTION_ENABLED } from "./motion";
 
 /**
@@ -37,27 +38,20 @@ export function useSwap<T>(key: string, item: T, outMs: number, inMs: number): {
     setShown(latest.current);
   }, []);
 
+  // Ce que le changement demande : tv-core `swapStep`.
   useLayoutEffect(() => {
-    if (key === shown.key) {
-      // Le même contenu mis à jour : sur place, sans échange.
-      if (item !== shown.item) setShown({ key, item });
-      // Revenu pendant sa propre sortie : il rentre d'où il en est, sinon elle s'achèverait et il resterait invisible.
-      if (leaving.current) {
-        leaving.current = false;
-        progress.value = withTiming(1, { duration: inMs, easing: EASE.out });
-      }
-      return;
+    const step = swapStep({ sameKey: key === shown.key, sameItem: item === shown.item, leaving: leaving.current, instant });
+    if (step.show) setShown({ key, item });
+    if (step.motion === "enter") {
+      leaving.current = false;
+      progress.value = withTiming(1, { duration: inMs, easing: EASE.out });
+    } else if (step.motion === "leave") {
+      leaving.current = true;
+      progress.value = withTiming(SWAP_FLOOR, { duration: outMs, easing: EASE.in }, (finished) => {
+        "worklet";
+        if (finished) runOnJS(swap)();
+      });
     }
-    if (leaving.current) return;
-    if (instant) {
-      setShown({ key, item });
-      return;
-    }
-    leaving.current = true;
-    progress.value = withTiming(SWAP_FLOOR, { duration: outMs, easing: EASE.in }, (finished) => {
-      "worklet";
-      if (finished) runOnJS(swap)();
-    });
   }, [key, item, shown, instant, outMs, inMs, progress, swap]);
 
   // Le nouveau contenu est rendu (invisible) : il entre.
