@@ -14,7 +14,6 @@ import { PassedSection, useSectionFocus } from "../../openRow/pageSections";
 import { RowHeader } from "../../rows/RowHeader";
 import { FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
-import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
 
 /**
@@ -96,11 +95,12 @@ function Slider({ model, onFocus }: { model: TimeBudgetModel; onFocus: (focusKey
   const focusChange = useCallback((focused: boolean) => {
     if (focused) onFocus(TIME_SLIDER_KEY);
   }, [onFocus]);
+  const { onTargetFocusChange } = useCardFocused(TIME_SLIDER_KEY, focusChange);
   return (
-    <FocusTarget focusKey={TIME_SLIDER_KEY} form="row" onPress={NOTHING} onFocusChange={focusChange} accessibilityLabel={`${model.title} ${model.time}. ${model.ends}, ${model.count}`}>
+    <FocusTarget focusKey={TIME_SLIDER_KEY} form="row" onPress={NOTHING} onFocusChange={onTargetFocusChange} accessibilityLabel={`${model.title} ${model.time}. ${model.ends}, ${model.count}`}>
       {(focused) => (
         <View style={[styles.slider, { backgroundColor: focused ? FOCUS_WHITE : skin.fill }]}>
-          <DisplayTitle width={SLIDER.time} max={84} lines={1} color={focused ? FOCUS_INK : skin.ink}>{model.time}</DisplayTitle>
+          <Text style={[styles.time, { color: focused ? FOCUS_INK : skin.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{model.time}</Text>
           <ProgressBar value={model.share} height={SLIDER.bar} onWhite={focused} style={styles.bar} />
           <View style={styles.words}>
             <Text style={[styles.ends, { color: focused ? FOCUS_INK : skin.ink }]} numberOfLines={1}>{model.ends}</Text>
@@ -177,6 +177,8 @@ const styles = StyleSheet.create({
   section: { height: TIME_BUDGET_HEIGHT },
   inset: { paddingLeft: LEFT },
   slider: { width: WIDTH, height: SLIDER.height, borderRadius: SLIDER.radius, paddingHorizontal: SLIDER.padX, flexDirection: "row", alignItems: "center", gap: SLIDER.gap },
+  // Chiffres de même largeur : la barre ne bouge pas d'un cran à l'autre.
+  time: { ...fonts.display, width: SLIDER.time, fontSize: 84, lineHeight: 101, fontVariant: ["tabular-nums"] },
   bar: { flex: 1 },
   words: { width: SLIDER.words, alignItems: "flex-end" },
   ends: { ...fonts.semibold, fontSize: 28, lineHeight: 40 },

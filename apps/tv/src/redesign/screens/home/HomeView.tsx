@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo } from "react";
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { HOME_LOADING_KEY, openPageBottomRoom, type OpenCardMetrics } from "@tentacle-tv/tv-core";
+import { HOME_LOADING_KEY, OPEN_PAGE, openPageBottomRoom, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../cards/cardTypes";
 import { Chip } from "../../controls/Chip";
 import { FocusTarget } from "../../focus/FocusTarget";
@@ -59,6 +59,8 @@ export interface HomeViewProps {
   rows: HomeRowModel[];
   status?: StatusPanelProps | null;
   holdFocus?: boolean;
+  /** La page est là mais ne bouge pas encore (l'ouverture du démarrage la couvre) : ni dérive, ni rangées hors de l'écran. */
+  still?: boolean;
   filter?: { label: string } | null;
   filterRowKey?: string | null;
   onRemoveFilter?: () => void;
@@ -73,16 +75,17 @@ export interface HomeViewProps {
 const FIRST_ROW = SCENE_RANK + 1;
 
 export const HomeView = memo(function HomeView({
-  nav, hero, rows, status, holdFocus = false, filter, filterRowKey, onRemoveFilter, onPressHero, onLongPressHero, onPressCard, onLongPressCard,
+  nav, hero, rows, status, holdFocus = false, still = false, filter, filterRowKey, onRemoveFilter, onPressHero, onLongPressHero, onPressCard, onLongPressCard,
 }: HomeViewProps) {
   const { t } = useTranslation();
   const loadingLabel = t("common:loading");
-  const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal();
+  const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal(undefined, OPEN_PAGE.anchorTop);
   const rewind = useRowRewindPort();
   const metrics = useOpenCardMetrics();
   const wideHeight = useWideRowHeight();
   // La scène d'abord, puis les rangées, une par image.
-  const limit = useRowsAfterScene({ shown: !status && !holdFocus, scene: hero !== null, rows: rows.length });
+  const released = useRowsAfterScene({ shown: !status && !holdFocus, scene: hero !== null, rows: rows.length });
+  const limit = still ? Math.min(released, 1) : released;
   const scrollContent = useMemo(() => ({ paddingTop: hero ? 0 : SCENE.bareTop, paddingBottom: openPageBottomRoom(metrics) }), [hero, metrics]);
   const heightOf = useCallback((row: HomeRowModel) => (row.variant === "poster" ? metrics.rowHeight : wideHeight), [metrics, wideHeight]);
   const handleScroll = useCallback(
@@ -93,7 +96,7 @@ export const HomeView = memo(function HomeView({
     [rewind],
   );
   return (
-    <SceneProvider hero={hero}>
+    <SceneProvider hero={hero} still={still}>
       <View style={styles.root}>
         <SceneBackground />
         {holdFocus && status ? <StatusPanel {...status} /> : null}

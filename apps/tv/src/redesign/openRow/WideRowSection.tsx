@@ -1,5 +1,5 @@
 import { memo, useCallback, type ReactNode } from "react";
-import type { LayoutChangeEvent } from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { openRowReveal } from "@tentacle-tv/tv-core";
 import { useCardMetrics } from "../cards/cardSizeMode";
@@ -29,6 +29,7 @@ export const WideRowSection = memo(function WideRowSection({ rowKey, title, card
   onFocusCard?: (card: CardModel) => void;
 }) {
   const reveal = openRowReveal(useOpenPageAnchor());
+  const height = useWideRowHeight();
   const rewind = useRowRewindPort();
   const onSectionFocus = useSectionFocus(rank);
   const layout = useCallback(
@@ -49,7 +50,9 @@ export const WideRowSection = memo(function WideRowSection({ rowKey, title, card
   return (
     <FocusSection focusKey={`section:${rowKey}`} reveal={reveal} rowReveal onLayout={layout}>
       <PassedSection rank={rank}>
-        <MediaRow rowKey={rowKey} title={title} cards={cards} variant="landscape" inset={TV_STAGE.contentLeft} stageRank={stageRank} accessory={accessory} onPressCard={onPressCard} onLongPressCard={onLongPressCard} onFocusCard={focus} />
+        <View style={{ height }}>
+          <MediaRow rowKey={rowKey} title={title} cards={cards} variant="landscape" inset={TV_STAGE.contentLeft} stageRank={stageRank} accessory={accessory} onPressCard={onPressCard} onLongPressCard={onLongPressCard} onFocusCard={focus} />
+        </View>
       </PassedSection>
     </FocusSection>
   );

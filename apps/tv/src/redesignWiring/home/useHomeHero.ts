@@ -38,6 +38,8 @@ export interface HomeHero {
   imagePending: boolean;
   onPress: (index: number) => void;
   onLongPress: (index: number) => void;
+  /** Au retour sur l'accueil, la vignette du titre que la scène montre (`useStripIndex`). */
+  returnKey: (contentKey: string | null) => string | null;
 }
 
 export interface HomeHeroActions {
@@ -55,7 +57,8 @@ export function useHomeHero(focus: FocusStore, actions: HomeHeroActions): HomeHe
   const client = useJellyfinClient();
   const { items, source, recoOf } = useHeroSources();
   const fromResume = source === "resume";
-  const index = useStripIndex(focus, items.length);
+  const ids = useMemo(() => items.map((item) => item.Id), [items]);
+  const { index, returnKey } = useStripIndex(focus, ids);
 
   // Les fonds en cache avant leur tour : le fondu n'attend pas le réseau.
   useEffect(() => {
@@ -115,5 +118,6 @@ export function useHomeHero(focus: FocusStore, actions: HomeHeroActions): HomeHe
     imagePending: hero !== null && !imageReady,
     onPress,
     onLongPress,
+    returnKey,
   };
 }

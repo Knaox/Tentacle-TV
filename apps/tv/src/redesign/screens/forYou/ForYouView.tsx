@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo } from "react";
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { openPageBottomRoom, type OpenCardMetrics } from "@tentacle-tv/tv-core";
+import { OPEN_PAGE, openPageBottomRoom, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../cards/cardTypes";
 import { Chip } from "../../controls/Chip";
 import { HeroScene, SCENE_RANK } from "../../hero/HeroScene";
@@ -73,7 +73,7 @@ const FIRST_SHELF = TIME_RANK + 1;
 export const ForYouView = memo(function ForYouView({
   nav, hero, notice, time, shelves, filter, status, onPressHero, onLongPressHero, onPressPick, onLongPressPick, onRemoveFilter, onPressCard, onLongPressCard,
 }: ForYouViewProps) {
-  const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal();
+  const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal(undefined, OPEN_PAGE.anchorTop);
   const rewind = useRowRewindPort();
   const metrics = useOpenCardMetrics();
   // La scène d'abord, puis la glissière, puis les étagères, une par image.

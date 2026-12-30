@@ -6,7 +6,7 @@ import { motionTo } from "../motion/motion";
 import { useSectionPassed } from "../openRow/pageSections";
 import { SCENE } from "./sceneLayout";
 import { SCENE_DRIFT, SCENE_PARALLAX } from "./sceneMotion";
-import { useScene } from "./SceneProvider";
+import { useScene, useSceneStill } from "./SceneProvider";
 import { SceneVeil } from "./SceneVeil";
 import type { SceneItem, SceneLayerIndex } from "./useSceneLayers";
 
@@ -73,10 +73,11 @@ const SceneImage = memo(function SceneImage({ layer, item, opacity, leaving, pas
     arriving.current = false;
     onSettled(layer, key);
   }, [arrival, reduced, onSettled, layer, key]);
+  const still = useSceneStill();
   useEffect(() => {
-    if (!SCENE_DRIFT || reduced) return;
+    if (!SCENE_DRIFT || reduced || still) return;
     drift.value = withTiming(1, { duration: SCENE_DRIFT.ms, easing: Easing.bezier(...SCENE_DRIFT.curve) });
-  }, [drift, reduced]);
+  }, [drift, reduced, still]);
   const face = useAnimatedStyle(() => {
     const shown = opacity.value * arrival.value * (1 - passed.value) * (leaving ? 1 - leaving.value : 1);
     if (!SCENE_DRIFT) return { opacity: shown };

@@ -26,7 +26,7 @@ import { useRedesignScreen } from "../screen/useRedesignScreen";
 import { useHomeHero } from "./useHomeHero";
 import { useHomeRowModels } from "./useHomeRowModels";
 import { useArrivalQuiet } from "./useArrivalQuiet";
-import { useReportScreenToBootIntro } from "@tentacle-tv/brand-intro-native";
+import { useBootIntroPlaying, useReportScreenToBootIntro } from "@tentacle-tv/brand-intro-native";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Home">;
 
@@ -99,10 +99,12 @@ export function HomeRedesign({ navigation, route }: Props) {
   usePerfReady("accueil", !loading && !failed);
   // L'ouverture du démarrage attend l'accueil d'un bloc pour allumer l'écran du poulpe dessus.
   useReportScreenToBootIntro("Home", failed ? "failed" : loading ? "loading" : "ready");
+  // Pendant l'ouverture, la page est posée mais inerte : rien n'y dérive, une seule rangée.
+  const still = useBootIntroPlaying();
   const entryKey = homeEntryKey({ failed, loading, empty, hasHero: hero.hero !== null, firstRowKey: home.rows[0]?.key ?? null });
 
   // Ses rangées reviennent au début : hors de l'écran, au changement de page, et par Retour.
-  const screen = useRedesignScreen({ railKey: "Home", entryKey, focus, rewindRows: true });
+  const screen = useRedesignScreen({ railKey: "Home", entryKey, focus, rewindRows: true, onReturn: hero.returnKey });
   // La pastille du filtre, TÊTE de sa rangée comme dans « Pour vous » : BAS y mène à la première
   // carte, HAUT depuis elle à la pastille, où que la longueur du titre la pose.
   useSectionHead(focus, filter && filterRowKey ? `section:${filterRowKey}` : null, filter ? HOME_FILTER_KEY : null);
@@ -183,6 +185,7 @@ export function HomeRedesign({ navigation, route }: Props) {
         rows={home.rows}
         status={status}
         holdFocus={loading}
+        still={still}
         filter={filter}
         filterRowKey={filterRowKey}
         onRemoveFilter={removeFilter}
