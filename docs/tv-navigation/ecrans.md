@@ -499,7 +499,7 @@ NON modifiés : `hooks/usePairingFlow.ts`, `hooks/usePairingCode.ts`.
   | Étape | Entrée |
   |---|---|
   | accueil | `pairing:showCode` |
-  | code du relais : chargement ou actif | `pairing:back` (la croix, seule action) |
+  | code du relais : chargement ou actif | `pairing:manual` (« Utiliser un mot de passe », gardé du clic fantôme) ; HAUT : la croix |
   | code (relais ou serveur) en erreur | `pairing:retry` |
   | code expiré | `pairing:regenerate` |
   | code du serveur actif ou en chargement | `pairing:changeServer` |
