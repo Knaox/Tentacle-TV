@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusTarget } from "../focus/FocusTarget";
@@ -9,12 +9,11 @@ import { pressScale, usePressProgress } from "../motion/pressProgress";
 import { focusScale } from "../render/focusScale";
 import { FOCUS_INK, FOCUS_WHITE } from "../skin/skin";
 import { useSkin } from "../skin/SkinProvider";
-import { fonts } from "../theme/tokens";
 
 /**
  * Le bouton rond : Ma liste, favori, vu, note. Le remplissage de la peau au
- * repos, un aplat BLANC et un signe sombre au focus. Son libellé s'écrit
- * DESSOUS, et ne paraît qu'au focus — un rond ne dit pas ce qu'il fait.
+ * repos, un aplat BLANC et un signe sombre au focus. Son libellé ne s'écrit pas :
+ * VoiceOver le lit.
  * `active` : l'état est posé (le dessin plein, à la couleur vive).
  */
 
@@ -52,7 +51,7 @@ export const RoundButton = memo(function RoundButton({
         veiled && !focused ? (
           <View style={{ width: size, height: size }} />
         ) : (
-          <Round focused={focused} icon={active && activeIcon ? activeIcon : icon} active={active} size={size} label={label} />
+          <Round focused={focused} icon={active && activeIcon ? activeIcon : icon} active={active} size={size} />
         )
       }
     </FocusTarget>
@@ -63,30 +62,19 @@ const LIFT = focusScale(TV_STAGE.focus.buttonScale) - 1;
 /** Le signe, dans son rond (30 × 1,2 pour 76). */
 const GLYPH = 36 / 76;
 
-function Round({ focused, icon, active, size, label }: { focused: boolean; icon: IconName; active: boolean; size: number; label: string }) {
+function Round({ focused, icon, active, size }: { focused: boolean; icon: IconName; active: boolean; size: number }) {
   const skin = useSkin();
   const p = useFocusProgress(focused);
   const press = usePressProgress();
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: (1 + LIFT * p.value) * pressScale(press ? press.value : 0) }] }));
-  const caption = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: 6 * (1 - p.value) }] }));
   const color = focused ? FOCUS_INK : active ? skin.key : skin.ink;
   return (
-    <View style={styles.column}>
-      <Animated.View
-        style={[styles.center, { width: size, height: size, borderRadius: size / 2, backgroundColor: focused ? FOCUS_WHITE : skin.fill2 }, lift]}
-      >
-        <Icon name={icon} size={Math.round(size * GLYPH)} color={color} filled={active} />
-      </Animated.View>
-      <Animated.View style={[styles.captionBox, caption]}>
-        <Text style={[styles.caption, { color: skin.ink }]} numberOfLines={1}>{label}</Text>
-      </Animated.View>
-    </View>
+    <Animated.View style={[styles.center, { width: size, height: size, borderRadius: size / 2, backgroundColor: focused ? FOCUS_WHITE : skin.fill2 }, lift]}>
+      <Icon name={icon} size={Math.round(size * GLYPH)} color={color} filled={active} />
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  column: { alignItems: "center" },
   center: { alignItems: "center", justifyContent: "center" },
-  captionBox: { position: "absolute", top: "100%", marginTop: 14, width: 300, alignItems: "center" },
-  caption: { ...fonts.semibold, fontSize: 24 },
 });
