@@ -3,8 +3,8 @@ import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SCREEN_ERROR_FOCUS } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
-import { NEUTRAL_SKIN, skinColors } from "../../skin/skin";
-import { SkinProvider } from "../../skin/SkinProvider";
+import { NEUTRAL_SKIN } from "../../skin/skin";
+import { SkinProvider, useSkinColors } from "../../skin/SkinProvider";
 import { STATE_BARE_INSET, StatePage } from "../../state/StatePage";
 
 /**
@@ -24,8 +24,9 @@ export interface ScreenErrorViewProps {
 
 export const ScreenErrorView = memo(function ScreenErrorView({ onRetry, onBack }: ScreenErrorViewProps) {
   const { t } = useTranslation("common");
+  const { bg } = useSkinColors(NEUTRAL_SKIN);
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: bg }]}>
       <SkinProvider skin={NEUTRAL_SKIN}>
         <StatePage title={t("tvScreenErrorTitle")} note={t("tvScreenErrorText")} crying inset={STATE_BARE_INSET}>
           <PillButton variant="primary" icon="refresh" label={t("retry")} focusKey={SCREEN_ERROR_FOCUS.entry} onPress={onRetry} />
@@ -37,5 +38,5 @@ export const ScreenErrorView = memo(function ScreenErrorView({ onRetry, onBack }
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: skinColors(NEUTRAL_SKIN).bg },
+  root: { flex: 1 },
 });

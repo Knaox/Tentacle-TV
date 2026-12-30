@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { useEntrance } from "../../motion/useMotion";
-import { colors } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
 import { PageArrival } from "../shared/PageArrival";
 import { CodeSheet } from "./CodeSheet";
 import { CodeStep } from "./CodeStep";
@@ -56,10 +56,11 @@ export const PairingView = memo(function PairingView({
 }: PairingViewProps) {
   // Abonné à la langue : l'écran se retraduit dès qu'on la change ici.
   useTranslation();
+  const skin = useSkin();
   const { code, guest, success, flown } = useHandover(step);
   const leaving = guest !== null;
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: skin.bg }]}>
       {code ? (
         <View key={code.kind} style={styles.layer}>
           <PageArrival>
@@ -114,13 +115,13 @@ export const PairingView = memo(function PairingView({
 const VEIL_MS = 340;
 
 function Veil() {
+  const skin = useSkin();
   const p = useEntrance(VEIL_MS);
   const style = useAnimatedStyle(() => ({ opacity: p.value }));
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil, style]} />;
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: skin.bg }, style]} />;
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgTop },
+  root: { flex: 1 },
   layer: StyleSheet.absoluteFillObject,
-  veil: { backgroundColor: colors.bgTop },
 });

@@ -8,6 +8,7 @@ import { useFocusProgress } from "../../focus/useFocusProgress";
 import { Icon } from "../../icons/Icon";
 import { pressScale, usePressProgress } from "../../motion/pressProgress";
 import { focusScale } from "../../render/focusScale";
+import { useSkin } from "../../skin/SkinProvider";
 import { colors, scrim } from "../../theme/tokens";
 import type { AvatarGalleryCharacter } from "./avatarGalleryTypes";
 
@@ -48,6 +49,7 @@ function Body({ character, focused, state }: { character: AvatarGalleryCharacter
   const p = useFocusProgress(focused);
   const press = usePressProgress();
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: (1 + LIFT * p.value) * pressScale(press ? press.value : 0) }] }));
+  const skin = useSkin();
   const done = state === "done";
   return (
     <Animated.View style={[styles.tile, lift]}>
@@ -55,13 +57,13 @@ function Body({ character, focused, state }: { character: AvatarGalleryCharacter
         <Image source={character.thumb} style={styles.image} fadeDuration={0} />
         {state === "sending" ? (
           <View style={[StyleSheet.absoluteFill, styles.veil]}>
-            <ActivityIndicator size="large" color={colors.text} />
+            <ActivityIndicator size="large" color="#fff" />
           </View>
         ) : null}
       </View>
       {done || state === "failed" ? (
-        <View style={[styles.badge, { backgroundColor: done ? colors.accent : colors.surface2 }]}>
-          <Icon name={done ? "check" : "alert"} size={26} color={done ? colors.onAccent : colors.warningFg} />
+        <View style={[styles.badge, { backgroundColor: done ? skin.key : skin.bg2 }]}>
+          <Icon name={done ? "check" : "alert"} size={26} color={done ? skin.onKey : colors.warningFg} />
         </View>
       ) : null}
       <FocusFrame radius={RADIUS} progress={p} />

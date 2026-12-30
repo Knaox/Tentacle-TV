@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
 import { MOTION_ENABLED, springOf } from "../../motion/motion";
-import { FOCUS_SCALES } from "../../render/focusScale";
+import { RENDER } from "../../render/renderProfile";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
 import { codeGroups } from "./readable";
@@ -30,10 +30,10 @@ export const CodeDigits = memo(function CodeDigits({ code, faded }: { code: stri
   );
 });
 
-const SPRING = springOf(TV_MOTION.spring.scroll);
+const SPRING = springOf(TV_MOTION.spring.page);
 
 function Sign({ sign, rank, size, color }: { sign: string; rank: number; size: number; color: string }) {
-  const still = useReducedMotion() || !MOTION_ENABLED || !FOCUS_SCALES;
+  const still = useReducedMotion() || !MOTION_ENABLED || !RENDER.travel;
   const p = useSharedValue(still ? 1 : 0);
   useLayoutEffect(() => {
     if (!still) p.value = withDelay(rank * 30, withSpring(1, SPRING));

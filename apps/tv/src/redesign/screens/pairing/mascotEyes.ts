@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { MOTION_ENABLED } from "../../motion/motion";
-import { FOCUS_SCALES } from "../../render/focusScale";
+import { RENDER } from "../../render/renderProfile";
 
 /**
  * LE REGARD de la mascotte (Apple TV) : elle regarde ce qu'il faut lire, à sa
@@ -23,7 +23,7 @@ export interface MascotGaze {
 }
 
 export function useMascotGaze(wake: string, glad: boolean): MascotGaze {
-  const still = useReducedMotion() || !MOTION_ENABLED || !FOCUS_SCALES;
+  const still = useReducedMotion() || !MOTION_ENABLED || !RENDER.travel;
   const clock = useSharedValue(0);
   const lid = useSharedValue(1);
   const down = useSharedValue(0);

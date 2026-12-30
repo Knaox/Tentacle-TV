@@ -5,12 +5,12 @@ import type { TFunction } from "i18next";
 import { AVATAR_GALLERY_LATER_KEY, AVATAR_GALLERY_LATER_ROW, avatarRowKey, avatarTileKey, type AvatarGalleryPhase } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { FocusSection } from "../../focus/FocusSection";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { DUO_LEFT } from "../profiles/DuoStage";
 import { NoticeLine } from "../profiles/NoticeLine";
 import { PageArrival } from "../shared/PageArrival";
-import { Rise } from "../shared/Rise";
 import { AvatarPortrait } from "./AvatarPortrait";
 import { AvatarTile, type AvatarTileState } from "./AvatarTile";
 import type { AvatarGalleryCharacter, AvatarGalleryViewProps } from "./avatarGalleryTypes";
@@ -51,26 +51,28 @@ export const AvatarGalleryView = memo(function AvatarGalleryView({ model, onPick
       <PageArrival>
         <AvatarPortrait character={shown} />
         <ScrollView style={styles.column} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Rise rank={0}><DisplayTitle max={116} width={COLUMN} lines={1}>{guestName ? t("guest.title", { name: guestName }) : t("yourPhoto")}</DisplayTitle></Rise>
-          <Rise rank={1}><NoticeLine notice={noticeOf(phase, shown, guestName, t)} idle={guestName ? t("tv.subtitleGuest") : t("tv.subtitle")} style={styles.line} /></Rise>
-          {rows.map((row, at) => (
-            <Rise key={at} rank={2 + at}>
-              <FocusSection focusKey={avatarRowKey(at)} reveal={REVEAL} style={styles.row}>
-                {row.map((character) => (
-                  <AvatarTile
-                    key={character.id}
-                    character={character}
-                    focusKey={avatarTileKey(character.id)}
-                    label={t(`characters.${character.id}.name`)}
-                    state={tileState(phase, character.id)}
-                    onPick={onPick}
-                    onFocusChange={onTileFocus}
-                  />
-                ))}
-                {at === AVATAR_GALLERY_LATER_ROW ? <PillButton label={t("tv.later")} focusKey={AVATAR_GALLERY_LATER_KEY} onPress={onLater} /> : null}
-              </FocusSection>
-            </Rise>
-          ))}
+          <RiseGroup>
+            <Rise index={0}><DisplayTitle max={116} width={COLUMN} lines={1}>{guestName ? t("guest.title", { name: guestName }) : t("yourPhoto")}</DisplayTitle></Rise>
+            <Rise index={1}><NoticeLine notice={noticeOf(phase, shown, guestName, t)} idle={guestName ? t("tv.subtitleGuest") : t("tv.subtitle")} style={styles.line} /></Rise>
+            {rows.map((row, at) => (
+              <Rise key={at} index={2 + at}>
+                <FocusSection focusKey={avatarRowKey(at)} reveal={REVEAL} style={styles.row}>
+                  {row.map((character) => (
+                    <AvatarTile
+                      key={character.id}
+                      character={character}
+                      focusKey={avatarTileKey(character.id)}
+                      label={t(`characters.${character.id}.name`)}
+                      state={tileState(phase, character.id)}
+                      onPick={onPick}
+                      onFocusChange={onTileFocus}
+                    />
+                  ))}
+                  {at === AVATAR_GALLERY_LATER_ROW ? <PillButton label={t("tv.later")} focusKey={AVATAR_GALLERY_LATER_KEY} onPress={onLater} /> : null}
+                </FocusSection>
+              </Rise>
+            ))}
+          </RiseGroup>
         </ScrollView>
       </PageArrival>
     </View>

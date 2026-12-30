@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 import { SvgXml } from "react-native-svg";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { MOTION_ENABLED, springOf } from "../../motion/motion";
-import { FOCUS_SCALES } from "../../render/focusScale";
+import { RENDER } from "../../render/renderProfile";
 import {
   MASCOT_BODY, MASCOT_BODY_BOX, MASCOT_BOX, MASCOT_EYES, MASCOT_HEAD, MASCOT_HEAD_BOX, MASCOT_HEAD_CLIP, MASCOT_HEAD_SAD, MASCOT_INK,
 } from "./mascotArt.generated";
@@ -36,7 +36,7 @@ export const SHEET_ON_STAGE = { x: 1920 - WIDTH + SHEET.left, y: SHEET.top - 2, 
 
 const PANEL = springOf(TV_MOTION.spring.panel);
 /** La tête dépasse un peu sa place avant de s'y poser. */
-const POP = springOf({ response: 0.5, dampingFraction: 0.62 });
+const POP = springOf(TV_MOTION.spring.pop);
 
 export const MascotScreen = memo(function MascotScreen({ sad = false, glad = false, wake, children }: {
   sad?: boolean;
@@ -45,7 +45,7 @@ export const MascotScreen = memo(function MascotScreen({ sad = false, glad = fal
   wake: string;
   children?: ReactNode;
 }) {
-  const still = useReducedMotion() || !MOTION_ENABLED || !FOCUS_SCALES;
+  const still = useReducedMotion() || !MOTION_ENABLED || !RENDER.travel;
   const risen = useSharedValue(still ? 1 : 0);
   const peeked = useSharedValue(still ? 1 : 0);
   useLayoutEffect(() => {

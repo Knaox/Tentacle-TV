@@ -5,7 +5,7 @@ import { FocusTarget } from "../../focus/FocusTarget";
 import { Icon, type IconName } from "../../icons/Icon";
 import { alpha, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
-import { colors, fonts } from "../../theme/tokens";
+import { fonts } from "../../theme/tokens";
 import { useKeyboardEntry } from "./keyboardOpener";
 
 /**
@@ -19,9 +19,8 @@ import { useKeyboardEntry } from "./keyboardOpener";
  *
  * `open()` ouvre le clavier depuis un autre bouton (« Se connecter » vers
  * le premier champ vide) — toujours sur un appui : demandé pendant qu'un
- * autre clavier se retire, il ne s'ouvre pas (mesuré). Avec `caption`, le
- * libellé se lit AU-DESSUS du champ, toujours visible ; l'invite, elle,
- * titre aussi le clavier système.
+ * autre clavier se retire, il ne s'ouvre pas (mesuré). L'invite titre aussi le
+ * clavier système.
  *
  * Le geste natif d'ouverture n'est pas ici : la plateforme le fournit
  * (`useKeyboardEntry`, son applicateur) — il oublie d'abord un focus périmé
@@ -35,9 +34,8 @@ export interface PairingFieldHandle {
 export interface PairingFieldProps {
   focusKey: string;
   icon: IconName;
-  /** Le libellé : lu par VoiceOver, et écrit au-dessus du champ avec `caption`. */
+  /** Le libellé, lu par VoiceOver. */
   label: string;
-  caption?: boolean;
   value: string;
   placeholder: string;
   /** Une vérification en cours : la roue au bout du champ. */
@@ -56,7 +54,7 @@ const MAX_DOTS = 24;
 
 export const PairingField = memo(
   forwardRef<PairingFieldHandle, PairingFieldProps>(function PairingField(
-    { focusKey, icon, label, caption, value, placeholder, busy = false, secure = false, keyboard, onChangeText, onSubmitEditing },
+    { focusKey, icon, label, value, placeholder, busy = false, secure = false, keyboard, onChangeText, onSubmitEditing },
     ref,
   ) {
     const input = useRef<TextInput>(null);
@@ -71,7 +69,6 @@ export const PairingField = memo(
     const shown = secure ? "•".repeat(Math.min(value.length, MAX_DOTS)) : value;
     return (
       <View style={styles.block}>
-        {caption ? <Text style={styles.caption}>{label}</Text> : null}
         <FocusTarget focusKey={focusKey} form="row" onPress={open} accessibilityLabel={label}>
           {(focused) => <Face focused={focused} icon={icon} shown={shown} placeholder={placeholder} busy={busy} />}
         </FocusTarget>
@@ -99,7 +96,7 @@ function Face({ focused, icon, shown, placeholder, busy }: { focused: boolean; i
   const color = focused ? (empty ? FOCUS_INK_SOFT : FOCUS_INK) : empty ? alpha(skin.ink3, 0.8) : skin.ink;
   return (
     <View style={[styles.field, { backgroundColor: focused ? FOCUS_WHITE : skin.fill }]}>
-      <Icon name={icon} size={36} color={focused ? FOCUS_INK : skin.ink2} />
+      <View style={styles.icon}><Icon name={icon} size={34.8} color={focused ? FOCUS_INK : skin.ink} /></View>
       <Text style={[styles.value, { color }]} numberOfLines={1}>{empty ? placeholder : shown}</Text>
       {busy ? <ActivitySpinner size="large" color={focused ? FOCUS_INK : skin.ink} /> : null}
     </View>
@@ -108,8 +105,8 @@ function Face({ focused, icon, shown, placeholder, busy }: { focused: boolean; i
 
 const styles = StyleSheet.create({
   block: { alignSelf: "stretch" },
-  caption: { ...fonts.semibold, fontSize: 23, lineHeight: 31, color: colors.textTertiary, marginBottom: 12 },
-  field: { height: FIELD.height, borderRadius: FIELD.radius, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 30 },
-  value: { ...fonts.semibold, flex: 1, fontSize: 31, lineHeight: 42 },
+  field: { height: FIELD.height, borderRadius: FIELD.radius, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 26 },
+  icon: { opacity: 0.85 },
+  value: { ...fonts.semibold, flex: 1, fontSize: 31, lineHeight: 44 },
   hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0 },
 });

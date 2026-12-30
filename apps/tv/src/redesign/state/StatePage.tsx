@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
+import { Rise, RiseGroup } from "../motion/rise";
 import { useSkin } from "../skin/SkinProvider";
 import { DisplayTitle } from "../text/DisplayTitle";
 import { fonts } from "../theme/tokens";
@@ -50,11 +51,13 @@ export const StatePage = memo(function StatePage({
     <View style={styles.page} pointerEvents="box-none">
       <StateMascot center={mascot} crying={crying} />
       <View style={[styles.texts, { left: inset, width }]} pointerEvents="box-none">
-        <DisplayTitle max={116} width={width} lines={3}>{title}</DisplayTitle>
-        {note ? <Text style={[styles.note, { color: skin.ink2, marginTop: noteTop }]}>{note}</Text> : null}
-        {details ? <View style={styles.details}>{details}</View> : null}
-        {children ? <View style={[styles.actions, { marginTop: actionsTop }]}>{children}</View> : null}
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        <RiseGroup>
+          <Rise index={0}><DisplayTitle max={116} width={width} lines={3}>{title}</DisplayTitle></Rise>
+          {note ? <Rise index={1}><Text style={[styles.note, { color: skin.ink2, marginTop: noteTop }]}>{note}</Text></Rise> : null}
+          {details ? <Rise index={2} style={styles.details}>{details}</Rise> : null}
+          {children ? <Rise index={3} style={[styles.actions, { marginTop: actionsTop }]}>{children}</Rise> : null}
+          {footer ? <Rise index={4} style={styles.footer}>{footer}</Rise> : null}
+        </RiseGroup>
       </View>
     </View>
   );

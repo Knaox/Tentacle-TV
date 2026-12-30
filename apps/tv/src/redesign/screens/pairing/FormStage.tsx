@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { useRemoteHints } from "../../remote/remoteHints";
 import { useSkin } from "../../skin/SkinProvider";
 import { StateMascot } from "../../state/StateMascot";
 import { STATE_BARE_INSET, stateColumns } from "../../state/StatePage";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
-import { Rise } from "../shared/Rise";
 import { PairingError } from "./PairingError";
 
 /**
@@ -31,12 +31,14 @@ export function FormStage({ title, note, error = null, children }: {
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <StateMascot center={MASCOT} crying={error !== null} />
       <View style={styles.column} pointerEvents="box-none">
-        <Rise rank={0}><DisplayTitle max={116} width={WIDTH} lines={1}>{title}</DisplayTitle></Rise>
-        <Rise rank={1}><Text style={[styles.note, { color: skin.ink2 }]} numberOfLines={2}>{note}</Text></Rise>
-        <Rise rank={2}>{children}</Rise>
-        <Rise rank={3} style={styles.foot}>
-          {error !== null ? <PairingError message={error} /> : <Text style={[styles.hint, { color: skin.ink3 }]}>{t(hints.loginTyping)}</Text>}
-        </Rise>
+        <RiseGroup>
+          <Rise index={0}><DisplayTitle max={116} width={WIDTH} lines={1}>{title}</DisplayTitle></Rise>
+          <Rise index={1}><Text style={[styles.note, { color: skin.ink2 }]} numberOfLines={2}>{note}</Text></Rise>
+          <Rise index={2}>{children}</Rise>
+          <Rise index={3} style={styles.foot}>
+            {error !== null ? <PairingError message={error} /> : <Text style={[styles.hint, { color: skin.ink3 }]}>{t(hints.loginTyping)}</Text>}
+          </Rise>
+        </RiseGroup>
       </View>
     </View>
   );

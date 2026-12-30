@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { NEUTRAL_SKIN, skinColors } from "../../skin/skin";
-import { SkinProvider } from "../../skin/SkinProvider";
+import { NEUTRAL_SKIN } from "../../skin/skin";
+import { SkinProvider, useSkinColors } from "../../skin/SkinProvider";
 
 /**
  * Ce qui couvre TOUT l'écran tant que la panne dure (serveur injoignable,
@@ -12,9 +12,10 @@ import { SkinProvider } from "../../skin/SkinProvider";
  * rien n'est focalisable.
  */
 export function BlockingPage({ focusKey, children }: { focusKey?: string; children: ReactNode }) {
+  const { bg } = useSkinColors(NEUTRAL_SKIN);
   return (
     <SkinProvider skin={NEUTRAL_SKIN}>
-      <View style={styles.page}>
+      <View style={[styles.page, { backgroundColor: bg }]}>
         {focusKey ? <FocusGroup focusKey={focusKey} style={StyleSheet.absoluteFill}>{children}</FocusGroup> : <View style={StyleSheet.absoluteFill}>{children}</View>}
       </View>
     </SkinProvider>
@@ -22,5 +23,5 @@ export function BlockingPage({ focusKey, children }: { focusKey?: string; childr
 }
 
 const styles = StyleSheet.create({
-  page: { ...StyleSheet.absoluteFillObject, zIndex: 1000, backgroundColor: skinColors(NEUTRAL_SKIN).bg },
+  page: { ...StyleSheet.absoluteFillObject, zIndex: 1000 },
 });

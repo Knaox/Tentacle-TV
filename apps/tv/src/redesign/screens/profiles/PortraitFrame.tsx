@@ -6,7 +6,7 @@ import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
 import { useLayerPool } from "../../motion/LayerStack";
 import { MOTION_ENABLED, springOf } from "../../motion/motion";
 import { useEntrance } from "../../motion/useMotion";
-import { FOCUS_SCALES } from "../../render/focusScale";
+import { RENDER } from "../../render/renderProfile";
 import { alpha } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
 
@@ -22,10 +22,10 @@ const PORTRAIT_LEFT = STAGE_SIZE.width - PORTRAIT_WIDTH;
 /** Un cadre de l'écran, en points. */
 export interface StageRect { x: number; y: number; width: number; height: number }
 
-const PAGE = springOf(TV_MOTION.spring.scroll);
-const FLY = springOf({ response: 0.62, dampingFraction: 0.94 });
+const PAGE = springOf(TV_MOTION.spring.page);
+const FLY = springOf(TV_MOTION.spring.fly);
 
-const useStill = () => useReducedMotion() || !MOTION_ENABLED || !FOCUS_SCALES;
+const useStill = () => useReducedMotion() || !MOTION_ENABLED || !RENDER.travel;
 
 function PortraitFrameView<T>({ layerKey, item, render, from, children }: {
   /** L'identité de ce qui est peint : elle change, le nouveau passe par-dessus. */

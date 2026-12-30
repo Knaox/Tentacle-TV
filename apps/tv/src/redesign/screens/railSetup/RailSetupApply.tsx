@@ -43,7 +43,7 @@ export const RailSetupApply = memo(function RailSetupApply({ model, onToggleTarg
   const confirm = selected.length > 0 ? t("railSetup.applyConfirmCount", { count: selected.length }) : t("railSetup.applyConfirm");
 
   return (
-    <DuoStage subject={face ? { id: face.userId, name: face.name, color: face.color, uri: face.avatarUri } : null} width={WIDTH} style={styles.column}>
+    <DuoStage subject={face ? { id: face.userId, name: face.name, color: face.color, uri: face.avatarUri } : null} top={150} width={WIDTH}>
       <DisplayTitle width={WIDTH} max={116}>{t("railSetup.applyTitle")}</DisplayTitle>
       <Text style={[styles.subtitle, { color: skin.ink2 }]}>{t("railSetup.applySubtitle")}</Text>
       <FocusSection focusKey={RAIL_SETUP_APPLY_TILES_GROUP}>
@@ -83,7 +83,6 @@ export const RailSetupApply = memo(function RailSetupApply({ model, onToggleTarg
 const WIDTH = 840;
 
 const styles = StyleSheet.create({
-  column: { paddingTop: 150 },
   subtitle: { ...fonts.medium, fontSize: 28, lineHeight: 39, marginTop: 20.4, marginBottom: 34.4 },
   // Pleine largeur : BAS depuis n'importe quelle ligne y trouve une cible.
   actions: { flexDirection: "row", gap: 16, alignItems: "center", alignSelf: "stretch", marginTop: 34 },

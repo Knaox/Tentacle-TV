@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 import Svg, { Path } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { qrMatrix, qrSvgPath } from "@tentacle-tv/shared";
+import { TV_MOTION } from "@tentacle-tv/theme";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
 import { Icon, type IconName } from "../../icons/Icon";
 import { springOf } from "../../motion/motion";
@@ -26,7 +27,7 @@ const keyOf = (face: Face) => (face.kind === "qr" ? face.link : face.kind);
 
 /** La feuille qui s'en va par la tranche, puis revient de l'autre côté. */
 const FLIP = { outMs: 170, inMs: 420 };
-const FLY = springOf({ response: 0.62, dampingFraction: 0.94 });
+const FLY = springOf(TV_MOTION.spring.fly);
 
 export const CodeSheet = memo(function CodeSheet({ code, guest = null }: { code: CodeState; guest?: PortraitSubject | null }) {
   const { status } = code;

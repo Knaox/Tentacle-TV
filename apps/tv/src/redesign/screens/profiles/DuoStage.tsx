@@ -1,7 +1,7 @@
 import { Children, isValidElement, memo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { STAGE_SIZE } from "../../background/SoftGradient";
-import { Rise } from "../shared/Rise";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { PORTRAIT_WIDTH, PortraitFrame, type StageRect } from "./PortraitFrame";
 import { ProfilePortrait, type PortraitSubject } from "./ProfilePortrait";
 
@@ -11,7 +11,7 @@ import { ProfilePortrait, type PortraitSubject } from "./ProfilePortrait";
  * sa gauche. Le portrait suit ce que le focus désigne (`subject`).
  *
  * Aucune croix : Retour recule. Rien de focalisable ici. Les morceaux de la
- * colonne montent l'un après l'autre à l'arrivée (`Rise`).
+ * colonne montent l'un après l'autre à l'arrivée (`motion/rise`).
  */
 
 /** Où commence le texte d'une page sans barre, et la largeur de sa colonne. */
@@ -24,12 +24,10 @@ const keyOf = (subject: PortraitSubject | null) =>
 const paint = (subject: PortraitSubject | null) =>
   subject ? <ProfilePortrait subject={subject} width={PORTRAIT_WIDTH} height={STAGE_SIZE.height} /> : null;
 
-export const DuoStage = memo(function DuoStage({ subject, top = 0, centered = false, width = DUO_WIDTH, from, children }: {
+export const DuoStage = memo(function DuoStage({ subject, top = 0, width = DUO_WIDTH, from, children }: {
   subject: PortraitSubject | null;
   /** Où commence la colonne, du haut de l'écran. */
   top?: number;
-  /** La colonne centrée dans la hauteur. */
-  centered?: boolean;
   /** La largeur de la colonne de gauche. */
   width?: number;
   /** D'où vient le portrait, quand il vient de quelque part. */
@@ -39,10 +37,10 @@ export const DuoStage = memo(function DuoStage({ subject, top = 0, centered = fa
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <PortraitFrame layerKey={keyOf(subject)} item={subject} render={paint} from={from} />
-      <View pointerEvents="box-none" style={[styles.column, { width, paddingTop: top }, centered ? styles.centered : null]}>
-        {Children.toArray(children).map((child, rank) => (
-          <Rise key={isValidElement(child) ? child.key : rank} rank={rank} first={from ? FLOWN_IN_MS : undefined}>{child}</Rise>
-        ))}
+      <View pointerEvents="box-none" style={[styles.column, { width, paddingTop: top }]}>
+        <RiseGroup delayMs={from ? FLOWN_IN_MS : undefined}>
+          {Children.toArray(children).map((child, index) => <Rise key={isValidElement(child) ? child.key : index} index={index}>{child}</Rise>)}
+        </RiseGroup>
       </View>
     </View>
   );
@@ -53,5 +51,4 @@ const FLOWN_IN_MS = 190;
 
 const styles = StyleSheet.create({
   column: { position: "absolute", left: DUO_LEFT, top: 0, bottom: 0 },
-  centered: { justifyContent: "center" },
 });

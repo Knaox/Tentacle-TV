@@ -6,10 +6,10 @@ import { Chip } from "../../controls/Chip";
 import { RoundButton } from "../../controls/RoundButton";
 import { FocusSection } from "../../focus/FocusSection";
 import { Icon } from "../../icons/Icon";
+import { Rise } from "../../motion/rise";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
-import { Rise } from "../shared/Rise";
 import { CodeDigits } from "./CodeDigits";
 import { JOIN_WIDTH, JoinColumn } from "./JoinColumn";
 import type { CodeOrigin, CodeState, PairingLanguage } from "./pairingTypes";
@@ -42,17 +42,17 @@ export const CodeStep = memo(function CodeStep({ code, origin, language, onNewCo
   const typed = digits !== null && isPairingCode(digits);
   return (
     <JoinColumn>
-      <Rise rank={0}>
+      <Rise index={0}>
         {words.kicker ? <Text style={[styles.kicker, { color: skin.key }]}>{t(words.kicker)}</Text> : null}
         <DisplayTitle max={124} width={JOIN_WIDTH} lines={2}>{t(words.title)}</DisplayTitle>
       </Rise>
-      <Rise rank={1} style={styles.gestures}>
+      <Rise index={1} style={styles.gestures}>
         <Gesture rank={1} title={t("tvScanCamera")} hint={t("tvScanCameraHint")} />
         <Gesture rank={2} title={t("tvScanAim")} hint={t("tvScanAimHint")} />
         {/* Quatre signes : l'app mobile d'aujourd'hui les demande encore. */}
         <Gesture rank={3} title={t("tvScanAllow")} hint={t(typed ? "tvScanAllowTyped" : "tvScanAllowHint")} />
       </Rise>
-      <Rise rank={2}>
+      <Rise index={2}>
         <FocusSection focusKey={PAIRING_CODE_SECTION} style={[styles.band, { backgroundColor: skin.fill }]}>
           <View style={styles.way}>
             <Text style={[styles.wayHint, { color: skin.ink3 }]}>{t("tvScanWithout")}</Text>
@@ -62,13 +62,13 @@ export const CodeStep = memo(function CodeStep({ code, origin, language, onNewCo
           <RoundButton icon="refresh" label={t("directNewCode")} focusKey={PAIRING_NEW_CODE_KEY} onPress={code.status === "loading" ? undefined : onNewCode} />
         </FocusSection>
       </Rise>
-      <Rise rank={3}>
+      <Rise index={3}>
         <FocusSection focusKey={PAIRING_WAYS_SECTION} style={styles.ways}>
           <Chip icon="key" label={t("tvUsePassword")} focusKey={PAIRING_MANUAL_KEY} onPress={onManualSetup} />
           <Chip icon="translate" label={OWN_NAME[other]} focusKey={PAIRING_LANGUAGE_KEY} onPress={onChangeLanguage ? () => onChangeLanguage(other) : undefined} />
         </FocusSection>
       </Rise>
-      <Rise rank={4} style={styles.origin}>
+      <Rise index={4} style={styles.origin}>
         <Icon name={origin.kind === "near" ? "server" : "globe"} size={27.6} color={skin.ink3} />
         <Text style={[styles.originText, { color: skin.ink3 }]} numberOfLines={1}>{originText(origin, t)}</Text>
       </Rise>
