@@ -125,7 +125,7 @@ function LivePlayer({ data, startPaused, policy }: { data: BenchData; startPause
   // Le Retour du lecteur refondu, tel que `PlayerScreen` et `PlayerRedesignStage` le câblent.
   const back = useTVPlayerBack({
     scrubbing: controls.scrubbing, cancelScrub: controls.cancelScrub, surfaceActive: false, skipRefusable: false,
-    dismissSegment: noop, surfaceRef: NO_SURFACE, dismissAutoPlay: () => false, holdsSystemBack: false,
+    dismissSegment: noop, surfaceRef: NO_SURFACE, dismissAutoPlay: () => false,
   });
   const pin = useOsdPin(paused, controls.overlayVisible);
   const osdVisible = controls.overlayVisible || (pin.pinned && !controls.scrubbing);

@@ -1,152 +1,134 @@
 import { memo, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
-import { TV_MOTION, TV_STAGE } from "@tentacle-tv/theme";
-import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
-import { BACK_BUTTON_SIZE, BackButton } from "../../controls/BackButton";
+import { BackButton } from "../../controls/BackButton";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { GlassSurface } from "../../glass/GlassSurface";
-import { useNativeGlassBacking } from "../../glass/glassBacking";
-import { Icon, type IconName } from "../../icons/Icon";
-import { useOverlayArrival } from "../../motion/useOverlayArrival";
-import { colors, fonts, scrim, white } from "../../theme/tokens";
+import type { IconName } from "../../icons/Icon";
+import { ListRow } from "../../list/ListRow";
+import { SIDE_PANEL, SIDE_PANEL_INNER, SidePanel } from "../../panel/SidePanel";
+import { DisplayTitle } from "../../text/DisplayTitle";
+import { fonts } from "../../theme/tokens";
 import type { TrackOptionModel } from "./playerTypes";
-import { DENSE_BASE } from "./surfaces";
-import { TrackOptionRow } from "./TrackOptionRow";
+import { PLAYER, PLAYER_SKIN } from "./surfaces";
 
 /**
- * La feuille des panneaux du lecteur — « Pistes » et « Réglages » : une
- * grande feuille de verre qui monte du bas, la vidéo visible au-dessus, des
- * colonnes lues d'un coup d'œil (chacune défile seule, ouverte sur son choix
- * retenu). La croix Retour en haut à gauche, dans une marge à elle (son
- * libellé paraît dessous au focus) : GAUCHE depuis la première colonne.
+ * Le volet d'un choix du lecteur — « Pistes », « Qualité » — : à droite, la
+ * vidéo visible à gauche ; un en-tête (la croix Retour, le titre), puis les
+ * listes, l'une sous l'autre, ouvertes sur le choix retenu.
  *
- * Clés, pour un panneau `p` : `p:close` (la croix) ; groupes `p:panel` — la
- * feuille, où l'intégration retient le focus tant qu'elle est ouverte — et
- * `p:back`, la marge de la croix. Une colonne nomme ses options
- * `p:<colonne>:<clé>`.
+ * Clés, pour un volet `p` : `p:close` (la croix) ; groupes `p:panel` — le
+ * volet, où l'intégration retient le focus tant qu'il est ouvert — et
+ * `p:back`, la marge gauche : GAUCHE depuis n'importe quelle ligne y entre et
+ * rejoint la croix. HAUT depuis la première ligne y mène aussi. Une liste
+ * nomme ses options `p:<colonne>:<clé>`.
  */
 
-const SAFE = TV_STAGE.safe;
-const HEIGHT = 680;
-const ROW_STEP = 76;
-/** Le haut des colonnes, la ligne de leurs titres, et l'écart qui la sépare de la première option. */
-const COLUMNS_TOP = 34;
-const HEADING_HEIGHT = 64;
-const HEADING_GAP = 10;
-/**
- * La croix, dans sa marge à gauche des colonnes, à cheval sur le haut de la
- * première ligne d'options : tvOS ne vise que ce qui chevauche — calée sur
- * les titres, GAUCHE depuis la première option ne la trouvait pas (mesuré),
- * et DROITE depuis elle rejoint cette première option. La marge entière est
- * un groupe (`p:back`) : l'intégration y mène GAUCHE depuis toute la
- * première colonne.
- */
-const BACK_LEFT = 36;
-const BACK_TOP_IN_SHEET = COLUMNS_TOP + HEADING_HEIGHT + HEADING_GAP - BACK_BUTTON_SIZE / 2;
-const GUTTER = BACK_LEFT + BACK_BUTTON_SIZE + 12;
+/** La croix, et la place de son libellé (« Retour ») qui paraît dessous. */
+const HEADER_MIN = 104;
+const TITLE_LEFT = 82;
+/** Une ligne à deux étages, le cas courant. */
+const ROW_STEP = 99;
 
-/** Le titre d'une colonne : son pictogramme et son nom. */
-export function SheetHeading({ title, icon }: { title: string; icon: IconName }) {
+/** L'en-tête d'un volet : la croix, le titre, une précision. */
+export function SheetHeader({ closeKey, title, note, onClose }: { closeKey: string; title: string; note?: string; onClose?: () => void }) {
   return (
-    <View style={styles.heading}>
-      <Icon name={icon} size={30} color={colors.textSecondary} strokeWidth={2.2} />
-      <Text style={styles.headingText}>{title}</Text>
+    <View style={styles.header}>
+      <BackButton focusKey={closeKey} onPress={onClose} />
+      <View style={styles.titles}>
+        <DisplayTitle max={62} lines={2} width={SIDE_PANEL_INNER - 20 - TITLE_LEFT}>{title}</DisplayTitle>
+        {note ? <Text style={styles.note}>{note}</Text> : null}
+      </View>
     </View>
   );
 }
 
-/** Une colonne de choix : son titre, puis ses options, ouverte sur celle retenue. */
-export function SheetColumn({
+/** Le nom d'une liste. */
+export function SheetHeading({ title }: { title: string; icon?: IconName }) {
+  return <Text style={styles.heading}>{title}</Text>;
+}
+
+/** Une liste de choix : son nom (absent quand le volet le dit déjà), puis ses options. */
+export const SheetColumn = memo(function SheetColumn({
   title,
-  icon,
   options,
   keyPrefix,
   autoLabel,
   onSelect,
 }: {
-  title: string;
-  icon: IconName;
+  title?: string;
+  icon?: IconName;
   options: TrackOptionModel[];
   /** `p:<colonne>` — chaque option ajoute `:<clé>`. */
   keyPrefix: string;
+  /** Le mot d'un choix fait par le plafond automatique de débit. */
   autoLabel: string;
   onSelect?: (key: string) => void;
 }) {
-  const selected = Math.max(0, options.findIndex((option) => option.selected));
   return (
-    <View style={styles.column}>
-      <SheetHeading title={title} icon={icon} />
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.options}
-        contentOffset={{ x: 0, y: Math.max(0, selected - 3) * ROW_STEP }}
-        showsVerticalScrollIndicator={false}
-      >
-        {options.map((option) => (
-          <TrackOptionRow
-            key={option.key}
-            option={option}
-            autoLabel={autoLabel}
-            focusKey={`${keyPrefix}:${option.key}`}
-            onPress={onSelect ? () => onSelect(option.key) : undefined}
-          />
-        ))}
-      </ScrollView>
+    <View>
+      {title ? <SheetHeading title={title} /> : null}
+      {options.map((option) => (
+        <ListRow
+          key={option.key}
+          focusKey={`${keyPrefix}:${option.key}`}
+          title={option.label}
+          note={[option.detail, ...(option.badges ?? [])].filter(Boolean).join(" · ") || undefined}
+          value={option.auto ? autoLabel : undefined}
+          selected={option.selected}
+          trailingIcon={option.selected ? "check" : undefined}
+          onPress={onSelect ? () => onSelect(option.key) : undefined}
+        />
+      ))}
     </View>
   );
-}
+});
 
-/** Le filet entre deux colonnes. */
+/** Entre deux listes, l'espace suffit. */
 export function SheetDivider() {
-  return <View style={styles.divider} />;
+  return null;
 }
 
 export const PlayerSheet = memo(function PlayerSheet({
   prefix,
+  title = "",
+  note,
+  entry = 0,
   onClose,
   children,
 }: {
   /** `tracks`, `settings` : le préfixe des clés et des groupes. */
   prefix: string;
+  title?: string;
+  note?: string;
+  /** Le rang du choix retenu dans la première liste : le volet s'ouvre dessus. */
+  entry?: number;
   onClose?: () => void;
   children: ReactNode;
 }) {
-  const backing = useNativeGlassBacking("strong");
-  // Le voile en fondu, la feuille qui monte du bas (Apple TV).
-  const arrival = useOverlayArrival("y", TV_MOTION.player.panelSlide);
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, arrival.veil]}>
-        <SoftGradient {...STAGE_SIZE} colors={[scrim(0.15), scrim(0.55), scrim(0.85)]} locations={[0, 0.4, 1]} />
-      </Animated.View>
-      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, arrival.body]}>
-        <FocusGroup focusKey={`${prefix}:panel`} style={styles.sheet}>
-          <GlassSurface radius={44} tone="strong" elevated style={[styles.glass, backing]} />
-          <View style={styles.columns}>{children}</View>
-          <FocusGroup focusKey={`${prefix}:back`} style={styles.gutter}>
-            <View style={styles.back}>
-              <BackButton focusKey={`${prefix}:close`} onPress={onClose} />
-            </View>
-          </FocusGroup>
-        </FocusGroup>
-      </Animated.View>
-    </View>
+    <FocusGroup focusKey={`${prefix}:panel`} style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <SidePanel skin={PLAYER_SKIN} header={<SheetHeader closeKey={`${prefix}:close`} title={title} note={note} onClose={onClose} />}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.lists}
+          contentOffset={{ x: 0, y: Math.max(0, entry - 3) * ROW_STEP }}
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
+        <FocusGroup focusKey={`${prefix}:back`} style={styles.margin} />
+      </SidePanel>
+    </FocusGroup>
   );
 });
 
 const styles = StyleSheet.create({
-  sheet: { position: "absolute", left: SAFE.x - 24, right: SAFE.x - 24, bottom: SAFE.y - 14, height: HEIGHT },
-  glass: { ...StyleSheet.absoluteFillObject, backgroundColor: DENSE_BASE },
-  // La liste qui continue se lit à sa dernière ligne coupée, dans le verre.
-  columns: { flex: 1, flexDirection: "row", paddingLeft: GUTTER, paddingRight: 24, paddingTop: COLUMNS_TOP, paddingBottom: 28 },
-  column: { flex: 1, paddingHorizontal: 20 },
-  divider: { width: 1, marginVertical: 12, backgroundColor: white(0.1) },
-  heading: { flexDirection: "row", alignItems: "center", gap: 14, height: HEADING_HEIGHT, paddingLeft: 16, marginBottom: HEADING_GAP },
-  headingText: { ...fonts.bold, fontSize: 34, color: colors.text },
-  scroll: { flex: 1 },
-  options: { gap: 8, paddingBottom: 24 },
-  // La marge, sur toute la hauteur de la feuille ; la croix y est posée à sa place.
-  gutter: { position: "absolute", top: 0, bottom: 0, left: 0, width: GUTTER },
-  back: { position: "absolute", top: BACK_TOP_IN_SHEET, left: BACK_LEFT },
+  header: { minHeight: HEADER_MIN, flexDirection: "row", gap: TITLE_LEFT - 60, paddingHorizontal: 20 },
+  titles: { flex: 1, paddingBottom: 26 },
+  note: { ...fonts.text[500], fontSize: 25, lineHeight: 34, marginTop: 10, color: PLAYER.ink3 },
+  heading: { ...fonts.text[600], fontSize: 23, lineHeight: 32, paddingTop: 26, paddingBottom: 8, paddingHorizontal: 26, color: PLAYER.ink3 },
+  // Jusqu'au bord du volet : une liste qui continue ne se coupe pas dans le vide.
+  scroll: { flex: 1, marginBottom: -SIDE_PANEL.padBottom },
+  lists: { paddingBottom: SIDE_PANEL.padBottom },
+  // Le bord du volet, à gauche des lignes, sans en toucher une.
+  margin: { position: "absolute", left: -SIDE_PANEL.padX, top: 0, bottom: 0, width: SIDE_PANEL.padX - 4 },
 });

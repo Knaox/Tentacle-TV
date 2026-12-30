@@ -1,5 +1,6 @@
 import { memo, useCallback, useState } from "react";
 import { FlatList, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { SIDE_PANEL } from "../../panel/SidePanel";
 import { EPISODE_ROW_HEIGHT, EpisodeRow } from "./EpisodeRow";
 import type { EpisodeRowModel } from "./playerTypes";
 
@@ -17,15 +18,9 @@ import type { EpisodeRowModel } from "./playerTypes";
  * Clés : `episodes:episode:<n>` (rang dans la saison).
  */
 
-const ROW_GAP = 14;
-const STRIDE = EPISODE_ROW_HEIGHT + ROW_GAP;
-const PAD_TOP = 22;
+const STRIDE = EPISODE_ROW_HEIGHT;
 
 const keyOf = (episode: EpisodeRowModel) => episode.id;
-// La marge du haut (PAD_TOP) reste HORS des positions : `initialScrollIndex`
-// ouvre alors la ligne visée à cette distance du bord, comme la liste d'avant,
-// au lieu de la coller sous les saisons. La fenêtre de virtualisation, elle,
-// s'accommode de 22 points d'écart (deux écrans de marge de chaque côté).
 const layoutOf = (_: unknown, index: number) => ({ length: STRIDE, offset: STRIDE * index, index });
 
 export const EpisodeList = memo(function EpisodeList({
@@ -82,7 +77,8 @@ export const EpisodeList = memo(function EpisodeList({
 });
 
 const styles = StyleSheet.create({
-  viewport: { flex: 1 },
+  // Jusqu'au bord du volet : une liste qui continue ne se coupe pas dans le vide.
+  viewport: { flex: 1, marginBottom: -SIDE_PANEL.padBottom },
   cell: { height: STRIDE },
-  list: { paddingHorizontal: 28, paddingTop: PAD_TOP, paddingBottom: 40 },
+  list: { paddingBottom: SIDE_PANEL.padBottom },
 });

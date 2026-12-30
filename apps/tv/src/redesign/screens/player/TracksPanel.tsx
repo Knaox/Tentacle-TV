@@ -1,18 +1,17 @@
 import { memo } from "react";
-import { PlayerSheet, SheetColumn, SheetDivider } from "./PlayerSheet";
+import { PlayerSheet, SheetColumn } from "./PlayerSheet";
 import type { TracksPanelModel } from "./playerTypes";
 
 /**
- * Le panneau des pistes : l'audio et les sous-titres, côte à côte — rien
- * d'autre (la qualité et ce qui n'est pas un choix de piste vivent dans
- * « Réglages », `SettingsPanel`, depuis le 2026-10-01 : rangée ici, la
- * qualité ne se trouvait pas). La feuille, la croix et leurs groupes :
- * `PlayerSheet`, préfixe `tracks`.
+ * Le volet des pistes : l'audio, puis les sous-titres — rien d'autre (la
+ * qualité a son bouton et son volet, `SettingsPanel`). Le volet, la croix et
+ * leurs groupes : `PlayerSheet`, préfixe `tracks`.
  * Clés : `tracks:close` (la croix), `tracks:audio:<clé>`,
  * `tracks:subtitle:<clé>` ; groupes `tracks:panel` et `tracks:back`.
  */
 
 export interface TracksPanelLabels {
+  tracks: string;
   audio: string;
   subtitles: string;
   auto: string;
@@ -32,24 +31,9 @@ export const TracksPanel = memo(function TracksPanel({
   onClose?: () => void;
 }) {
   return (
-    <PlayerSheet prefix="tracks" onClose={onClose}>
-      <SheetColumn
-        title={labels.audio}
-        icon="audio"
-        options={model.audio}
-        keyPrefix="tracks:audio"
-        autoLabel={labels.auto}
-        onSelect={onSelectAudio}
-      />
-      <SheetDivider />
-      <SheetColumn
-        title={labels.subtitles}
-        icon="subtitles"
-        options={model.subtitles}
-        keyPrefix="tracks:subtitle"
-        autoLabel={labels.auto}
-        onSelect={onSelectSubtitle}
-      />
+    <PlayerSheet prefix="tracks" title={labels.tracks} entry={model.audio.findIndex((option) => option.selected)} onClose={onClose}>
+      <SheetColumn title={labels.audio} options={model.audio} keyPrefix="tracks:audio" autoLabel={labels.auto} onSelect={onSelectAudio} />
+      <SheetColumn title={labels.subtitles} options={model.subtitles} keyPrefix="tracks:subtitle" autoLabel={labels.auto} onSelect={onSelectSubtitle} />
     </PlayerSheet>
   );
 });

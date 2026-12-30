@@ -13,8 +13,8 @@ export type Translate = (key: string, options?: Record<string, unknown>) => stri
 
 /** `hints` : les mots qui nomment les touches (`RemoteBindings.hints`) ; le banc garde ceux de la Siri Remote. */
 export function playerChromeLabels(t: Translate, seek: { back: number; forward: number }, hints: RemoteHints = BASE_REMOTE_HINTS): PlayerLabels {
-  // Ni « Retour » ni « Fermer » : la croix (`BackButton`) dit « Retour » elle-même.
   return {
+    back: t("common:back"),
     play: t("player:play"),
     pause: t("player:pause"),
     seekBack: t("player:seekBackBy", { seconds: seek.back }),
@@ -24,17 +24,16 @@ export function playerChromeLabels(t: Translate, seek: { back: number; forward: 
     next: t("player:nextEpisodeLabel"),
     episodes: t("player:episodes"),
     tracks: t("player:tracks"),
-    settings: t("player:playbackSettings"),
     dismiss: t("player:dismiss"),
     playNow: t("player:playNow"),
     upNext: t("player:upNext"),
     nowPlaying: t("player:nowPlaying"),
+    opening: t("player:prismPreparing"),
     retry: t("player:retry"),
     audio: t("player:audio"),
     subtitles: t("player:subtitles"),
     quality: t("player:quality"),
     auto: t("player:qualityAutoBadge"),
-    qualityGuideTitle: t("player:qualityGuideTitle"),
     qualityGuideOriginal: t("player:qualityGuideOriginal"),
     qualityGuideConverted: t("player:qualityGuideConverted"),
     scrubConfirm: t(hints.scrubConfirm),
@@ -68,7 +67,13 @@ export function scrubCountdownLabels(
     : { label: t("player:scrubPlayIn", { seconds }), hint: t(hints.scrubGoBack, { time }) };
 }
 
-/** « Épisode suivant dans 8 s » — carte du générique et affiche de fin. */
+/** « Lire maintenant dans 8 s » — le geste de « À suivre » et de l'affiche de fin, quand il part tout seul. */
 export function nextCountdownLabel(t: Translate, seconds: number): string {
-  return t("player:autoplayCountdown", { seconds });
+  return t("player:playNowIn", { seconds });
+}
+
+/** « OK · Lire ici » en deux : la touche, et ce qu'elle fait (`KeyHint`). */
+export function splitHint(hint: string): { key: string; label: string } {
+  const at = hint.indexOf(" · ");
+  return at < 0 ? { key: hint, label: "" } : { key: hint.slice(0, at), label: hint.slice(at + 3) };
 }

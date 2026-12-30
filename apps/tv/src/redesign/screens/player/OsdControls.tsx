@@ -1,18 +1,17 @@
-import { memo } from "react";
-import { StyleSheet, View } from "react-native";
-import { PillButton } from "../../controls/PillButton";
-import { useNativeGlassBacking } from "../../glass/glassBacking";
-import { white } from "../../theme/tokens";
-import { SOFT_BASE } from "./surfaces";
-import { CircleButton } from "./CircleButton";
+import { memo, useCallback, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { fonts } from "../../theme/tokens";
+import { PlayerButton } from "./PlayerButton";
+import { CONTROLS_HEIGHT } from "./playerLayout";
 import type { PlayerLabels, PlayerTransport } from "./playerTypes";
+import { PLAYER } from "./surfaces";
 
 /**
- * La rangée de commandes, centrée : précédent, −10 s, LECTURE/PAUSE (le
- * disque blanc, seule action principale), +30 s, déplacement, suivant — puis,
- * après un filet, les pilules de verre « Épisodes » (série), « Pistes »
- * (audio, sous-titres) et, juste après, « Réglages » (la qualité et tout ce
- * qui n'est pas un choix de piste), dont le libellé se lit sans focus.
+ * La seule rangée de commandes. À gauche, la lecture : précédent, −10 s,
+ * lecture/pause, +30 s, avance rapide, suivant — des dessins nus ; celui qui a
+ * le focus se dit en toutes lettres à leur suite, un rond ne disant pas ce
+ * qu'il fait. À droite, ce qui ouvre un volet : « Épisodes » (série),
+ * « Pistes » (audio, sous-titres), « Qualité ».
  *
  * Clés de focus : `player:prev`, `player:seekback`, `player:playpause`,
  * `player:seekforward`, `player:scrub`, `player:next`, `player:episodes`,
@@ -34,6 +33,23 @@ export interface OsdControlsProps {
   onOpenSettings?: () => void;
 }
 
+type Named = "previous" | "seekBack" | "playPause" | "seekForward" | "seekMode" | "next";
+
+/** Le nom du dessin focalisé. Un focus qui passe au voisin l'annonce AVANT le
+ *  départ de l'ancien (ou après) : un départ n'efface que son propre nom. */
+function useNamed() {
+  const [named, setNamed] = useState<Named | null>(null);
+  const [on] = useState(() => {
+    const handler = (name: Named) => (focused: boolean) =>
+      setNamed((current) => (focused ? name : current === name ? null : current));
+    return {
+      previous: handler("previous"), seekBack: handler("seekBack"), playPause: handler("playPause"),
+      seekForward: handler("seekForward"), seekMode: handler("seekMode"), next: handler("next"),
+    };
+  });
+  return { named, on };
+}
+
 export const OsdControls = memo(function OsdControls({
   transport,
   paused,
@@ -48,52 +64,41 @@ export const OsdControls = memo(function OsdControls({
   onOpenTracks,
   onOpenSettings,
 }: OsdControlsProps) {
-  const backing = useNativeGlassBacking("clear");
+  const { named, on } = useNamed();
+  const playPause = paused ? labels.play : labels.pause;
+  const nameOf = useCallback((name: Named | null) => (name === null ? "" : name === "playPause" ? playPause : labels[name]), [labels, playPause]);
   return (
     <View style={styles.row} pointerEvents="box-none">
       {transport.hasPrevious ? (
-        <CircleButton icon="skipPrevious" label={labels.previous} focusKey="player:prev" onPress={onPrevious} />
+        <PlayerButton icon="skipPrevious" label={labels.previous} focusKey="player:prev" onPress={onPrevious} onFocusChange={on.previous} />
       ) : null}
-      <CircleButton
-        seconds={{ value: transport.seekBackSeconds, forward: false }}
-        label={labels.seekBack}
-        focusKey="player:seekback"
-        onPress={onSeekBack}
-      />
-      <CircleButton
-        primary
-        size={96}
+      <PlayerButton icon="seekBack" label={labels.seekBack} focusKey="player:seekback" onPress={onSeekBack} onFocusChange={on.seekBack} />
+      <PlayerButton
         icon={paused ? "play" : "pause"}
-        label={paused ? labels.play : labels.pause}
+        label={playPause}
         focusKey="player:playpause"
         onPress={onPlayPause}
+        onFocusChange={on.playPause}
       />
-      <CircleButton
-        seconds={{ value: transport.seekForwardSeconds, forward: true }}
-        label={labels.seekForward}
-        focusKey="player:seekforward"
-        onPress={onSeekForward}
-      />
-      <CircleButton icon="fastForward" label={labels.seekMode} focusKey="player:scrub" onPress={onScrub} />
-      {transport.hasNext ? <CircleButton icon="skipNext" label={labels.next} focusKey="player:next" onPress={onNext} /> : null}
-      <View style={styles.rule} />
-      {transport.hasEpisodes ? (
-        <View style={[styles.base, backing]}>
-          <PillButton variant="glass" icon="layers" label={labels.episodes} focusKey="player:episodes" onPress={onOpenEpisodes} />
-        </View>
+      <PlayerButton icon="seekForward" label={labels.seekForward} focusKey="player:seekforward" onPress={onSeekForward} onFocusChange={on.seekForward} />
+      <PlayerButton icon="fastForward" label={labels.seekMode} focusKey="player:scrub" onPress={onScrub} onFocusChange={on.seekMode} />
+      {transport.hasNext ? (
+        <PlayerButton icon="skipNext" label={labels.next} focusKey="player:next" onPress={onNext} onFocusChange={on.next} />
       ) : null}
-      <View style={[styles.base, backing]}>
-        <PillButton variant="glass" icon="subtitles" label={labels.tracks} focusKey="player:tracks" onPress={onOpenTracks} />
+      <View style={styles.name} pointerEvents="none">
+        <Text style={styles.nameText} numberOfLines={1}>{nameOf(named)}</Text>
       </View>
-      <View style={[styles.base, backing]}>
-        <PillButton variant="glass" icon="settings" label={labels.settings} focusKey="player:settings" onPress={onOpenSettings} />
-      </View>
+      {transport.hasEpisodes ? (
+        <PlayerButton icon="list" label={labels.episodes} text={labels.episodes} focusKey="player:episodes" onPress={onOpenEpisodes} />
+      ) : null}
+      <PlayerButton icon="subtitles" label={labels.tracks} text={labels.tracks} focusKey="player:tracks" onPress={onOpenTracks} />
+      <PlayerButton icon="gauge" label={labels.quality} text={labels.quality} focusKey="player:settings" onPress={onOpenSettings} />
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 30, height: 96 },
-  base: { borderRadius: 34, backgroundColor: SOFT_BASE },
-  rule: { width: 2, height: 44, borderRadius: 1, backgroundColor: white(0.22), marginHorizontal: 6 },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, height: CONTROLS_HEIGHT },
+  name: { flex: 1, paddingLeft: 12 },
+  nameText: { ...fonts.text[600], fontSize: 26, color: PLAYER.ink2 },
 });

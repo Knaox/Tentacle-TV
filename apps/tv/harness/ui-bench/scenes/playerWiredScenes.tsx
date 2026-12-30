@@ -8,6 +8,7 @@ import {
   type PlayerFocusState,
 } from "../../../src/platform/tvos/player";
 import type { BenchData } from "../data/benchData";
+import { PLAYER_QUALITY_SCENES } from "./playerQualityScenes";
 import { PLAYER_SCENES } from "./playerScenes";
 import type { BenchScene } from "./types";
 
@@ -21,6 +22,9 @@ import type { BenchScene } from "./types";
  * Pas de figeage : les clés `focusKeys` restent vides, le focus est celui de
  * tvOS. D'une scène câblée à l'autre, passer par le catalogue (`menu`).
  */
+
+const SOURCES = [...PLAYER_SCENES, ...PLAYER_QUALITY_SCENES];
+const sourceOf = (id: string) => SOURCES.find((scene) => scene.id === id);
 
 function WiredPlayer({ data, sourceId, entry }: { data: BenchData; sourceId: string; entry: string }) {
   const store = useFocusStore();
@@ -39,7 +43,7 @@ function WiredPlayer({ data, sourceId, entry }: { data: BenchData; sourceId: str
   );
   // L'entrée réclamée à l'apparition, comme `useClaimOnRise` du lecteur.
   useEffect(() => store.claim(entry), [store, entry]);
-  const source = PLAYER_SCENES.find((scene) => scene.id === sourceId);
+  const source = sourceOf(sourceId);
   return (
     <FocusBindingProvider bind={bind}>
       <PlayerFocusStateProvider value={state}>{source ? source.render(data) : <></>}</PlayerFocusStateProvider>
@@ -48,7 +52,7 @@ function WiredPlayer({ data, sourceId, entry }: { data: BenchData; sourceId: str
 }
 
 function wired(id: string, label: string, sourceId: string, entry: string): BenchScene {
-  const source = PLAYER_SCENES.find((scene) => scene.id === sourceId);
+  const source = sourceOf(sourceId);
   return {
     id: `retour/${id}`,
     group: "Retour",
@@ -62,4 +66,9 @@ function wired(id: string, label: string, sourceId: string, entry: string): Benc
 export const PLAYER_WIRED_SCENES: BenchScene[] = [
   wired("fin-cablee", "Câblée (focus natif) — affiche de fin : entrée « Lire maintenant », HAUT → croix", "lecteur/fin", "end:play"),
   wired("ouverture-cablee", "Câblée (focus natif) — ouverture : la croix seule, piégée", "lecteur/resolution", "loading:back"),
+  wired("habillage-cable", "Câblée (focus natif) — habillage : lecture/pause, HAUT → croix, DROITE jusqu'à « Qualité »", "lecteur/osd-episode", "player:playpause"),
+  wired("pistes-cablee", "Câblée (focus natif) — volet des pistes : la piste retenue ; GAUCHE et HAUT → croix", "lecteur/pistes", "tracks:audio:2"),
+  wired("qualite-cablee", "Câblée (focus natif) — volet de la qualité : « Original » ; GAUCHE et HAUT → croix", "lecteur/reglages", "settings:quality:original"),
+  wired("episodes-cablee", "Câblée (focus natif) — volet des épisodes : celui qui se lit ; HAUT → saisons, puis croix", "lecteur/episodes", "episodes:episode:2"),
+  wired("panne-cablee", "Câblée (focus natif) — panne : « Réessayer maintenant », HAUT → croix", "lecteur/panne-active", "trouble:retry"),
 ];
