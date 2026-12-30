@@ -233,7 +233,7 @@ const Caption = memo(function Caption({ rank, ...slot }: SlotProps & { rank: num
   const { labels } = useNavFrame();
   const fade = useSlotFade(slot);
   return (
-    <Animated.View pointerEvents="none" style={[styles.caption, fade]}>
+    <Animated.View needsOffscreenAlphaCompositing={false} pointerEvents="none" style={[styles.caption, fade]}>
       {labels ? <NavLabel rank={rank} style={styles.captionLabel}><NavCaptionText /></NavLabel> : null}
     </Animated.View>
   );

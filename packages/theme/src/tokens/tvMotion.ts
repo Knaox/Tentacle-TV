@@ -36,6 +36,8 @@ export const TV_MOTION = {
     inOut: [0.45, 0, 0.25, 1] as Bezier,
     /** Ce qui S'EN VA : part doucement, finit vite. */
     in: [0.4, 0, 1, 1] as Bezier,
+    /** La courbe que CSS prend quand on n'en dit aucune : les voiles et les aplats de l'artefact. */
+    ease: [0.25, 0.1, 0.25, 1] as Bezier,
   },
   spring: {
     /** Le focus qui arrive : vif (75 % en 100 ms), un dépassement invisible. */
