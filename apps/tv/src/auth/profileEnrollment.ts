@@ -7,7 +7,7 @@ import {
   planProfileLaunch,
   tvSessionMode,
 } from "@tentacle-tv/tv-core";
-import { loadProfiles, openProfile, refusalOfError } from "./profileOpening";
+import { familyCallLimit, loadProfiles, openProfile, refusalOfError } from "./profileOpening";
 import { showProfiles } from "./profileSession";
 import { notifySessionChanged } from "./sessionEvents";
 import { unpairDevice, type UnpairContext } from "./unpair";
@@ -68,7 +68,7 @@ export async function enrollNow(context: UnpairContext): Promise<EnrollOutcome> 
   resetSocketSession();
   storage.setItem(TV_ENROLL_PENDING_KEY, "1");
   try {
-    const { pairingToken } = await enrollTvProfiles({ serverUrl, token });
+    const { pairingToken } = await enrollTvProfiles({ serverUrl, token, signal: familyCallLimit() });
     adoptPairing(context, pairingToken);
     return "enrolled";
   } catch (error) {

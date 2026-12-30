@@ -1,6 +1,7 @@
 import { fetchTvProfiles, openTvProfileSession, TentacleApiError } from "@tentacle-tv/api-client";
 import type { TvProfilesDto } from "@tentacle-tv/shared";
 import {
+  PROFILE_CALL_LIMIT_MS,
   PROFILE_STORAGE_KEYS,
   TV_PAIRING_TOKEN_KEY,
   cacheProfiles,
@@ -27,6 +28,13 @@ export interface ProfilesCall {
   token: string;
 }
 
+/** Un appel sans réponse finit de lui-même : jamais un « Chargement… » sans fin devant un serveur muet. */
+export function familyCallLimit(): AbortSignal {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), PROFILE_CALL_LIMIT_MS);
+  return controller.signal;
+}
+
 /** L'adresse et le jeton de jumelage ; null hors d'une TV passée aux profils. */
 export function pairingCall(storage: UnpairContext["storage"]): ProfilesCall | null {
   const serverUrl = storage.getItem("tentacle_server_url");
@@ -51,7 +59,7 @@ export async function loadProfiles({ storage }: Pick<UnpairContext, "storage">, 
   const call = pairingCall(storage);
   if (!call) return { ok: false, refusal: { kind: "unpaired" } };
   try {
-    const listing = await fetchTvProfiles({ ...call, signal });
+    const listing = await fetchTvProfiles({ ...call, signal: signal ?? familyCallLimit() });
     cacheProfiles(storage, listing);
     for (const gone of rememberProfiles(storage, listing.profiles.map((profile) => profile.userId))) {
       storage.removeItem(scrubCountdownKey(gone));
@@ -81,7 +89,7 @@ export async function openProfile(context: UnpairContext, listing: TvProfilesDto
   const call = pairingCall(context.storage);
   if (!call) return { ok: false, refusal: { kind: "unpaired" } };
   try {
-    const session = await openTvProfileSession(call, {
+    const session = await openTvProfileSession({ ...call, signal: familyCallLimit() }, {
       profileId: request.profileId,
       ...(request.pin ? { pin: request.pin } : {}),
       remember: request.remember,
