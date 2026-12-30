@@ -3,13 +3,11 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { PRESET_LABEL_KEYS, heroModeLabelKey, type HeroMode, type PlaybackPreset, type StillWatchingSettings } from "@tentacle-tv/shared";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { AmbientBackdrop } from "../../background/AmbientBackdrop";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusSection } from "../../focus/FocusSection";
-import { GlassSurface } from "../../glass/GlassSurface";
 import { useLiquidGlassEnabled } from "../../glass/liquidGlassMode";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
+import { useSkin } from "../../skin/SkinProvider";
 import { text } from "../../theme/tokens";
 import { AboutPanel } from "./AboutPanel";
 import { AccountPanel } from "./AccountPanel";
@@ -37,11 +35,11 @@ import type {
 } from "./settingsTypes";
 
 /**
- * Les réglages : la navigation (Réglages actif), le titre, les onglets en
- * colonne — Compte · Lecture · Accueil · Apparence · Navigation ·
- * À propos — et à droite
- * un grand panneau de verre. La liste de choix d'un réglage s'ouvre
- * par-dessus tout.
+ * Les réglages (« Mue TV », `.split` de l'artefact) : les rubriques à gauche —
+ * Compte · Lecture · Accueil · Apparence · Navigation · À propos · Licences —
+ * et à droite, sur la page nue, une seule sorte de ligne (`list/ListRow`).
+ * Aux couleurs de la marque : aucun film ici. La liste de choix d'un réglage
+ * s'ouvre dans le volet, par-dessus tout.
  *
  * Contrat (tout arrive résolu ; les libellés fixes sont traduits ici) :
  * - `tab` / `onSelectTab` : l'onglet est un état de l'ÉCRAN (Retour quitte
@@ -97,10 +95,6 @@ export interface SettingsViewProps {
   /** L'onglet « Licences » ; absent, l'onglet ne paraît pas. */
   licenses?: SettingsLicenses | null;
   choiceList?: ChoiceListModel | null;
-  /** Un fond d'œuvre pour l'aperçu du verre ; absent → un dégradé. */
-  glassPreviewUri?: string;
-  /** La lumière du fond (neutre et chaude par défaut). */
-  palette?: ArtworkPalette;
   /** Une action du compte déjà armée à l'ouverture (reprise, banc). */
   armedAction?: AccountAction | null;
   /** Le défilement du panneau à l'ouverture (retour sur l'onglet, banc). */
@@ -151,26 +145,26 @@ export interface SettingsViewProps {
   onOpenLicense?: (index: number) => void;
 }
 
+/** Les deux colonnes de l'artefact : 430, 72 d'écart, puis la page. */
 const LEFT = TV_STAGE.contentLeft;
-const TITLE_TOP = TV_STAGE.safe.y + 14;
-const PANEL_TOP = 164;
-const PANEL_LEFT = LEFT + TAB_WIDTH + 44;
-const PANEL_WIDTH = 1920 - PANEL_LEFT - TV_STAGE.safe.x;
-const PANEL_PAD_X = 52;
-const PANEL_RADIUS = TV_STAGE.hero.radius;
-/** La largeur utile du panneau, pour ce qui s'y partage (aperçu du verre). */
-const PANEL_INNER = PANEL_WIDTH - PANEL_PAD_X * 2;
+const TOP = 84;
+const TITLE_HEIGHT = 88;
+const PANEL_LEFT = LEFT + TAB_WIDTH + 72;
+/** La marge où une pastille qui grossit au focus n'est pas coupée par le défilement. */
+const BLEED = 6;
+const PANEL_WIDTH = 1010;
 
 export const SettingsView = memo(function SettingsView(props: SettingsViewProps) {
-  const { nav, tab, account, playback, about, navigation, home, licenses, choiceList, palette = NEUTRAL_PALETTE, appearance = true, renderTier } = props;
+  const { nav, tab, account, playback, about, navigation, home, licenses, choiceList, appearance = true, renderTier } = props;
   const { t } = useTranslation(["preferences", "nav", "about", "homeSettings"]);
   const liquid = useLiquidGlassEnabled();
+  const skin = useSkin();
   const navTotal = navigation?.entries.length ?? 0;
   const navShown = navigation?.entries.filter((entry) => !entry.hidden).length ?? 0;
 
   const tabs = useMemo<SettingsTabItem[]>(() => [
     { key: "account", label: t("preferences:sectionAccount"), caption: account.name, icon: "user" },
-    { key: "playback", label: t("preferences:sectionPlayback"), caption: t(`preferences:${PRESET_LABEL_KEYS[playback.preset]}`), icon: "playCircle" },
+    { key: "playback", label: t("preferences:sectionPlayback"), caption: t(`preferences:${PRESET_LABEL_KEYS[playback.preset]}`), icon: "play" },
     // « Accueil », et ce qu'il règle en ce moment : la source du bandeau (« Pour vous — Films »).
     ...(home ? [{
       key: "home" as const,
@@ -186,97 +180,92 @@ export const SettingsView = memo(function SettingsView(props: SettingsViewProps)
       caption: appearance
         ? t(liquid ? "preferences:liquidGlassTitle" : "preferences:glassClassic")
         : t(renderTier?.tier === "lite" ? "preferences:liteTierLite" : "preferences:liteTierNormal"),
-      icon: "sparkles" as const,
+      icon: "palette" as const,
     },
     ...(navigation ? [{
       key: "navigation" as const,
       label: t("preferences:sectionNavigation"),
       // Ce qu'il règle en ce moment : « 24 sur 27 affichées ».
       caption: navShown === navTotal ? t("preferences:navigationAllShown") : t("preferences:navigationCount", { shown: navShown, total: navTotal }),
-      icon: "panelLeft" as const,
+      icon: "rows" as const,
     }] : []),
     { key: "about", label: t("nav:about"), caption: t("about:version", { version: about.version }), icon: "info" },
-    ...(licenses ? [{ key: "licenses" as const, label: t("about:licensesTitle"), caption: "GNU AGPL v3", icon: "list" as const }] : []),
+    ...(licenses ? [{ key: "licenses" as const, label: t("about:licensesTitle"), caption: "GNU AGPL v3", icon: "file" as const }] : []),
   ], [t, account.name, playback.preset, home, appearance, renderTier, liquid, navigation, navShown, navTotal, about.version, licenses]);
 
   return (
-    <View style={styles.root}>
-      <AmbientBackdrop palette={palette} />
-      <Text style={[text.title, styles.title]}>{t("preferences:settingsTitle")}</Text>
+    <View style={[styles.root, { backgroundColor: skin.bg }]}>
+      <Text style={[text.d2, styles.title, { color: skin.ink }]}>{t("preferences:settingsTitle")}</Text>
       <FocusGroup focusKey="settings:tabs" style={styles.tabs}>
         <SettingsTabs items={tabs} active={tab} onSelect={props.onSelectTab} />
       </FocusGroup>
-      <GlassSurface radius={PANEL_RADIUS} style={styles.panel} elevated>
-        <FocusGroup focusKey="settings:panel" style={styles.clip}>
-          <ScrollView
-            key={tab}
-            contentOffset={{ x: 0, y: props.panelScrollY ?? 0 }}
-            contentContainerStyle={styles.scroll}
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Les réglages, une LISTE de lignes : HAUT / BAS à la ligne
-                voisine, au plus proche — même un réglage un peu décalé. */}
-            <FocusSection focusKey="settings:lines" list>
-              {tab === "account" ? (
-                <AccountPanel
-                  account={account}
-                  initialArmed={props.armedAction}
-                  onChangeServer={props.onChangeServer}
-                  onLogout={props.onLogout}
-                  onSwitchProfile={props.onSwitchProfile}
-                  onManageProfiles={props.onManageProfiles}
-                  onOwnPin={props.onOwnPin}
-                  onChangePhoto={props.onChangePhoto}
-                />
-              ) : null}
-              {tab === "playback" ? (
-                <PlaybackPanel
-                  playback={playback}
-                  onSelectPreset={props.onSelectPreset}
-                  onSelectLanguage={props.onSelectLanguage}
-                  onOpenLibrarySetting={props.onOpenLibrarySetting}
-                  onResetLibrary={props.onResetLibrary}
-                  onToggleTunneling={props.onToggleTunneling}
-                  onToggleMatchFrameRate={props.onToggleMatchFrameRate}
-                  onSelectScrubOutcome={props.onSelectScrubOutcome}
-                  onSelectScrubDelay={props.onSelectScrubDelay}
-                  onChangeStillWatching={props.onChangeStillWatching}
-                  onToggleTrailerPreviews={props.onToggleTrailerPreviews}
-                  onToggleTrailerPreviewSound={props.onToggleTrailerPreviewSound}
-                  onSelectTrailerPreviewDelay={props.onSelectTrailerPreviewDelay}
-                />
-              ) : null}
-              {tab === "home" && home ? (
-                <HomePanel home={home} onSelectHeroMode={props.onSelectHeroMode} onChangeFixedTitle={props.onChangeFixedTitle} onToggleTrendingNow={props.onToggleTrendingNow} />
-              ) : null}
-              {tab === "appearance" ? (
-                <AppearancePanel
-                  width={PANEL_INNER}
-                  previewImageUri={props.glassPreviewUri}
-                  onToggleLiquidGlass={props.onToggleLiquidGlass}
-                  liquidGlass={appearance}
-                  renderTier={renderTier}
-                  onSelectLiteMode={props.onSelectLiteMode}
-                  onSelectCardSize={props.onSelectCardSize}
-                  bootSound={props.bootSound}
-                />
-              ) : null}
-              {tab === "navigation" && navigation ? (
-                <NavigationPanel
-                  navigation={navigation}
-                  onMoveEntry={props.onMoveNavEntry}
-                  onToggleEntry={props.onToggleNavEntry}
-                  onShowAll={props.onShowAllNav}
-                  onResetOrder={props.onResetNavOrder}
-                  onApplyToProfiles={props.onApplyNavToProfiles}
-                />
-              ) : null}
-              {tab === "about" ? <AboutPanel about={about} /> : null}
-              {tab === "licenses" && licenses ? <LicensesPanel licenses={licenses} onOpen={props.onOpenLicense} /> : null}
-            </FocusSection>
-          </ScrollView>
-        </FocusGroup>
-      </GlassSurface>
+      <FocusGroup focusKey="settings:panel" style={styles.panel}>
+        <ScrollView
+          key={tab}
+          contentOffset={{ x: 0, y: props.panelScrollY ?? 0 }}
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Les réglages, une LISTE de lignes : HAUT / BAS à la ligne
+              voisine, au plus proche — même un réglage un peu décalé. */}
+          <FocusSection focusKey="settings:lines" list>
+            {tab === "account" ? (
+              <AccountPanel
+                account={account}
+                initialArmed={props.armedAction}
+                onChangeServer={props.onChangeServer}
+                onLogout={props.onLogout}
+                onSwitchProfile={props.onSwitchProfile}
+                onManageProfiles={props.onManageProfiles}
+                onOwnPin={props.onOwnPin}
+                onChangePhoto={props.onChangePhoto}
+              />
+            ) : null}
+            {tab === "playback" ? (
+              <PlaybackPanel
+                playback={playback}
+                onSelectPreset={props.onSelectPreset}
+                onSelectLanguage={props.onSelectLanguage}
+                onOpenLibrarySetting={props.onOpenLibrarySetting}
+                onResetLibrary={props.onResetLibrary}
+                onToggleTunneling={props.onToggleTunneling}
+                onToggleMatchFrameRate={props.onToggleMatchFrameRate}
+                onSelectScrubOutcome={props.onSelectScrubOutcome}
+                onSelectScrubDelay={props.onSelectScrubDelay}
+                onChangeStillWatching={props.onChangeStillWatching}
+                onToggleTrailerPreviews={props.onToggleTrailerPreviews}
+                onToggleTrailerPreviewSound={props.onToggleTrailerPreviewSound}
+                onSelectTrailerPreviewDelay={props.onSelectTrailerPreviewDelay}
+              />
+            ) : null}
+            {tab === "home" && home ? (
+              <HomePanel home={home} onSelectHeroMode={props.onSelectHeroMode} onChangeFixedTitle={props.onChangeFixedTitle} onToggleTrendingNow={props.onToggleTrendingNow} />
+            ) : null}
+            {tab === "appearance" ? (
+              <AppearancePanel
+                onToggleLiquidGlass={props.onToggleLiquidGlass}
+                liquidGlass={appearance}
+                renderTier={renderTier}
+                onSelectLiteMode={props.onSelectLiteMode}
+                onSelectCardSize={props.onSelectCardSize}
+                bootSound={props.bootSound}
+              />
+            ) : null}
+            {tab === "navigation" && navigation ? (
+              <NavigationPanel
+                navigation={navigation}
+                onMoveEntry={props.onMoveNavEntry}
+                onToggleEntry={props.onToggleNavEntry}
+                onShowAll={props.onShowAllNav}
+                onResetOrder={props.onResetNavOrder}
+                onApplyToProfiles={props.onApplyNavToProfiles}
+              />
+            ) : null}
+            {tab === "about" ? <AboutPanel about={about} /> : null}
+            {tab === "licenses" && licenses ? <LicensesPanel licenses={licenses} onOpen={props.onOpenLicense} /> : null}
+          </FocusSection>
+        </ScrollView>
+      </FocusGroup>
       <NavRail {...nav} />
       {choiceList ? <ChoiceSheet list={choiceList} onChoose={props.onChoose} /> : null}
     </View>
@@ -284,16 +273,9 @@ export const SettingsView = memo(function SettingsView(props: SettingsViewProps)
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
-  title: { position: "absolute", left: LEFT, top: TITLE_TOP },
-  tabs: { position: "absolute", left: LEFT, top: PANEL_TOP },
-  panel: {
-    position: "absolute",
-    left: PANEL_LEFT,
-    top: PANEL_TOP,
-    width: PANEL_WIDTH,
-    bottom: TV_STAGE.safe.y,
-  },
-  clip: { flex: 1, borderRadius: PANEL_RADIUS, overflow: "hidden" },
-  scroll: { paddingHorizontal: PANEL_PAD_X, paddingTop: 48, paddingBottom: 56 },
+  root: { flex: 1 },
+  title: { position: "absolute", left: LEFT + 26, top: TOP },
+  tabs: { position: "absolute", left: LEFT, top: TOP + TITLE_HEIGHT },
+  panel: { position: "absolute", left: PANEL_LEFT, top: 0, bottom: 0, width: PANEL_WIDTH + BLEED * 2, overflow: "hidden" },
+  scroll: { paddingHorizontal: BLEED, paddingTop: TOP, paddingBottom: 90 },
 });

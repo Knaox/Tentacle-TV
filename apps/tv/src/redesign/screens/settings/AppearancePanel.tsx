@@ -1,13 +1,12 @@
 import { memo } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { CardSize } from "@tentacle-tv/tv-core";
 import { useCardMetrics } from "../../cards/cardSizeMode";
 import { useLiquidGlassEnabled } from "../../glass/liquidGlassMode";
 import { CardSizeSection } from "./CardSizeSection";
-import { GlassPreview } from "./GlassPreview";
 import { LiteModeSection } from "./LiteModeSection";
-import { SectionTitle } from "./settingsParts";
+import { GroupTitle, PanelTitle } from "./settingsParts";
 import { ToggleRow } from "./ToggleRow";
 import type { SettingsRenderTier } from "./settingsTypes";
 
@@ -16,7 +15,8 @@ import type { SettingsRenderTier } from "./settingsTypes";
  * `CardSizeSection`, la valeur lue sur `CardSizeProvider`), puis
  * l'interrupteur Liquid Glass, dans le même sens que le
  * bureau et le mobile — activé par défaut ; coupé, les surfaces passent au
- * verre ENRICHI (plus dense, liseré, reflet), jamais à une surface opaque.
+ * verre ENRICHI (plus dense, liseré, reflet) : la barre, juste à côté, le
+ * montre aussitôt.
  *
  * La valeur affichée est celle du fournisseur (`useLiquidGlassEnabled`) : la
  * vue ne lit aucun stockage. Branchement : `LiquidGlassProvider` sur la clé
@@ -27,12 +27,9 @@ import type { SettingsRenderTier } from "./settingsTypes";
  * Lite : rien n'y change.
  */
 
-export const AppearancePanel = memo(function AppearancePanel({ width, previewImageUri, onToggleLiquidGlass, liquidGlass = true, renderTier, onSelectLiteMode, onSelectCardSize, bootSound }: {
-  /** Largeur utile du panneau (l'aperçu s'y partage en deux). */
-  width: number;
-  previewImageUri?: string;
+export const AppearancePanel = memo(function AppearancePanel({ onToggleLiquidGlass, liquidGlass = true, renderTier, onSelectLiteMode, onSelectCardSize, bootSound }: {
   onToggleLiquidGlass?: (next: boolean) => void;
-  /** Faux : ni le réglage Liquid Glass ni son aperçu (Android TV). */
+  /** Faux : pas de réglage Liquid Glass (Android TV). */
   liquidGlass?: boolean;
   /** Le mode Lite (Android TV) ; absent : la section n'existe pas. */
   renderTier?: SettingsRenderTier | null;
@@ -46,43 +43,38 @@ export const AppearancePanel = memo(function AppearancePanel({ width, previewIma
   const liquid = useLiquidGlassEnabled();
   const cardSize = useCardMetrics().size;
   return (
-    <View style={styles.root}>
+    <View>
+      <PanelTitle title={t("sectionAppearance")} />
       <CardSizeSection size={cardSize} onSelect={onSelectCardSize} />
       {renderTier ? <LiteModeSection model={renderTier} onSelectMode={onSelectLiteMode} /> : null}
-      {liquidGlass ? <View>
-        <SectionTitle title={t("effects")} />
-        <ToggleRow
-          icon="droplet"
-          title={t("liquidGlassTitle")}
-          description={t("liquidGlassDescription")}
-          value={liquid}
-          onLabel={t("reglageActive")}
-          offLabel={t("reglageDesactive")}
-          focusKey="settings:liquidGlass"
-          onToggle={onToggleLiquidGlass}
-        />
-      </View> : null}
-      {liquidGlass ? <View>
-        <SectionTitle title={t("previewTitle")} />
-        <GlassPreview width={width} liquid={liquid} imageUri={previewImageUri} />
-      </View> : null}
-      {bootSound ? <View>
-        <SectionTitle title={t("opening")} />
-        <ToggleRow
-          icon="audio"
-          title={t("bootSoundTitle")}
-          description={t("bootSoundDescription")}
-          value={bootSound.enabled}
-          onLabel={t("reglageActive")}
-          offLabel={t("reglageDesactive")}
-          focusKey="settings:bootSound"
-          onToggle={bootSound.onToggle}
-        />
-      </View> : null}
+      {liquidGlass ? (
+        <>
+          <GroupTitle title={t("effects")} />
+          <ToggleRow
+            title={t("liquidGlassTitle")}
+            description={t("liquidGlassDescription")}
+            value={liquid}
+            onLabel={t("reglageActive")}
+            offLabel={t("reglageDesactive")}
+            focusKey="settings:liquidGlass"
+            onToggle={onToggleLiquidGlass}
+          />
+        </>
+      ) : null}
+      {bootSound ? (
+        <>
+          <GroupTitle title={t("opening")} />
+          <ToggleRow
+            title={t("bootSoundTitle")}
+            description={t("bootSoundDescription")}
+            value={bootSound.enabled}
+            onLabel={t("reglageActive")}
+            offLabel={t("reglageDesactive")}
+            focusKey="settings:bootSound"
+            onToggle={bootSound.onToggle}
+          />
+        </>
+      ) : null}
     </View>
   );
-});
-
-const styles = StyleSheet.create({
-  root: { gap: 52 },
 });

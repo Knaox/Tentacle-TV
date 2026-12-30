@@ -131,17 +131,9 @@ export function aboutOf(data: BenchData): SettingsAbout {
   };
 }
 
-const heroItem = (data: BenchData) => data.list("resume")[0] ?? data.list("movies")[0];
-
-/** Le fond d'œuvre de l'aperçu du verre : celui du titre en reprise. */
-export function glassPreviewOf(data: BenchData): string | undefined {
-  const item = heroItem(data);
-  return item ? data.image(item.SeriesId ?? item.Id, "Backdrop") ?? data.image(item.Id, "Backdrop") : undefined;
-}
-
-/** La lumière du fond : celle du héros de l'accueil, d'où l'on vient. */
+/** La lumière du fond : celle du héros de l'accueil, d'où l'on vient (les surimpressions la lisent). */
 export function heroPaletteOf(data: BenchData) {
-  const item = heroItem(data);
+  const item = data.list("resume")[0] ?? data.list("movies")[0];
   return item ? paletteOf(data, item) : undefined;
 }
 
@@ -154,15 +146,13 @@ export function settingsPropsOf(data: BenchData, overrides: Partial<SettingsView
     about: aboutOf(data),
     navigation: benchNavigationSettings(data),
     home: homeOf(data, "reco"),
-    glassPreviewUri: glassPreviewOf(data),
-    palette: heroPaletteOf(data),
     ...overrides,
   };
 }
 
 /** Les images d'une scène des réglages, à précharger. */
 export function settingsImages(data: BenchData): string[] {
-  return [accountOf(data).avatarUri, glassPreviewOf(data)].filter((uri): uri is string => !!uri);
+  return [accountOf(data).avatarUri].filter((uri): uri is string => !!uri);
 }
 
 /**

@@ -1,8 +1,6 @@
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Chip } from "../../controls/Chip";
-import { SectionTitle, settingsText } from "./settingsParts";
+import { GroupTitle, Hint, PillChoices } from "./settingsParts";
 import type { SettingsRenderTier } from "./settingsTypes";
 
 /**
@@ -15,10 +13,10 @@ import type { SettingsRenderTier } from "./settingsTypes";
  */
 
 const MODES = [
-  // Automatique : l'appareil décide ; Activé : la jauge allégée ; Désactivé : tous les effets.
-  { value: "auto", labelKey: "liteModeAuto", icon: "sliders" },
-  { value: "on", labelKey: "reglageActive", icon: "gauge" },
-  { value: "off", labelKey: "reglageDesactive", icon: "sparkles" },
+  // Automatique : l'appareil décide ; Activé : le rendu allégé ; Désactivé : tous les effets.
+  { value: "auto", labelKey: "liteModeAuto" },
+  { value: "on", labelKey: "reglageActive" },
+  { value: "off", labelKey: "reglageDesactive" },
 ] as const;
 
 /** La raison détectée → sa phrase (`preferences:liteReason*`). */
@@ -38,31 +36,20 @@ export const LiteModeSection = memo(function LiteModeSection({ model, onSelectMo
   const { t } = useTranslation("preferences");
   const reasonKey = REASON_KEYS[model.detected.reason] ?? "liteReasonUnknown";
   return (
-    <View>
-      <SectionTitle title={t("liteModeTitle")} caption={t("liteModeCaption")} />
-      <View style={styles.chips}>
-        {MODES.map((choice) => (
-          <Chip
-            key={choice.value}
-            label={t(choice.labelKey)}
-            icon={model.mode === choice.value ? "check" : choice.icon}
-            selected={model.mode === choice.value}
-            focusKey={`settings:lite:${choice.value}`}
-            onPress={onSelectMode && model.mode !== choice.value ? () => onSelectMode(choice.value) : undefined}
-          />
-        ))}
-      </View>
-      <Text style={[settingsText.hint, styles.hint]}>
-        {t("liteModeDetected", { reason: t(reasonKey, { detail: model.detected.detail ?? "" }) })}
-      </Text>
-      {model.forced ? <Text style={[settingsText.small, styles.note]}>{t("liteModeForced")}</Text> : null}
-      <Text style={[settingsText.small, styles.note]}>{t("liteModeReloadHint")}</Text>
-    </View>
+    <>
+      <GroupTitle title={t("liteModeTitle")} note={t("liteModeCaption")} />
+      <PillChoices
+        choices={MODES.map((choice) => ({
+          key: choice.value,
+          label: t(choice.labelKey),
+          selected: model.mode === choice.value,
+          focusKey: `settings:lite:${choice.value}`,
+          onPress: onSelectMode && model.mode !== choice.value ? () => onSelectMode(choice.value) : undefined,
+        }))}
+      />
+      <Hint>{t("liteModeDetected", { reason: t(reasonKey, { detail: model.detected.detail ?? "" }) })}</Hint>
+      {model.forced ? <Hint strong>{t("liteModeForced")}</Hint> : null}
+      <Hint>{t("liteModeReloadHint")}</Hint>
+    </>
   );
-});
-
-const styles = StyleSheet.create({
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 8 },
-  hint: { marginTop: 22, maxWidth: 1040 },
-  note: { marginTop: 12, maxWidth: 1040 },
 });
