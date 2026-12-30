@@ -67,6 +67,7 @@ function Rows() {
           <ListRow title="Changer de profil" icon="users" chevron focusKey="ligne:chevron" />
           <ListRow title="Films" icon="film" checked focusKey="ligne:coche" />
           <ListRow title="Séries" icon="tv" checked={false} focusKey="ligne:vide" />
+          <ListRow title="Français (Dolby Digital 5.1)" trailingIcon="check" focusKey="ligne:unique" />
           <ListRow title="Déjumeler cet appareil" icon="logout" danger note="Cette TV oubliera sa famille." focusKey="ligne:danger" />
           <ListRow title="Désactivée" icon="lock" disabled focusKey="ligne:non" />
         </View>
@@ -130,10 +131,10 @@ function Panel({ data }: { data: BenchData }) {
     <View style={styles.fill}>
       <Scene data={data} at={2} />
       <SidePanel title="Trier par" note="La grille suit aussitôt.">
-        <ListRow title="Titre" checked focusKey="volet:titre" />
-        <ListRow title="Date d’ajout" checked={false} focusKey="volet:date" />
-        <ListRow title="Note" checked={false} focusKey="volet:note" />
-        <ListRow title="Année" checked={false} focusKey="volet:annee" />
+        <ListRow title="Titre" trailingIcon="check" focusKey="volet:titre" />
+        <ListRow title="Date d’ajout" focusKey="volet:date" />
+        <ListRow title="Note" focusKey="volet:note" />
+        <ListRow title="Année" focusKey="volet:annee" />
       </SidePanel>
     </View>
   );
