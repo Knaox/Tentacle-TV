@@ -4,6 +4,7 @@ import { BACK_SCENES } from "./backScenes";
 import { BENCH_SCENES } from "./benchScenes";
 import { BRICK_SCENES } from "./brickScenes";
 import { BROWSE_SCENES } from "./browseScenes";
+import { CARD_SCENES } from "./cardScenes";
 import { CARD_SIZE_SCENES } from "./cardSizeScenes";
 import { COLLECTION_SCENES } from "./collectionScenes";
 import { DETAIL_SCENES } from "./detailScenes";
@@ -53,6 +54,8 @@ export const SCENES: BenchScene[] = [
   ...PIN_SETUP_SCENES,
   ...RAIL_SETUP_SCENES,
   ...HOME_SCENES,
+  // Les cartes seules : ouverte, sa bande-annonce, absente, ses états, les vignettes.
+  ...CARD_SCENES,
   ...NAV_SCENES,
   ...RAIL_SCENES,
   ...DETAIL_SCENES,
