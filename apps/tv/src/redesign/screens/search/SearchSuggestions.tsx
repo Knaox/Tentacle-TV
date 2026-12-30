@@ -17,8 +17,8 @@ import { KEYBOARD_WIDTH, type SearchSuggestionModel } from "./searchViewModel";
 
 const HEIGHT = 50;
 const MAX = 5;
-/** La ligne déborde de la colonne : son texte s'aligne sur les touches. */
-const BLEED = 16;
+/** La ligne déborde un peu de la colonne, sans passer sous celle des résultats (`RESULTS_CLIP`). */
+const BLEED = 12;
 
 function Label({ query, typed, color, strong }: { query: string; typed: string; color: string; strong: boolean }) {
   const head = typed && query.toLocaleLowerCase().startsWith(typed.toLocaleLowerCase()) ? query.slice(0, typed.length) : "";
