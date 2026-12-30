@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { Modal, StyleSheet, Text, View } from "react-native";
 import { STATUS_ANCHOR_KEY, manageRowKey } from "@tentacle-tv/tv-core";
 import { createFocusStore, type FocusStore } from "../../../src/platform/tvos/focus/focusStore";
+import { PageHold } from "../../../src/redesign/focus/FocusAnchor";
 import { FocusBindingProvider } from "../../../src/redesign/focus/focusBinding";
 import { ListRow } from "../../../src/redesign/list/ListRow";
 import { NavRail } from "../../../src/redesign/nav/NavRail";
@@ -63,7 +64,7 @@ const sheet = (page: ReactElement) => (
 );
 
 const STEPS: readonly Step[] = [
-  { label: "témoin : un panneau sans ancre", expected: null, first: <StatusPanel kind="loading" title="…" held /> },
+  { label: "témoin : un panneau sans ancre", expected: null, first: <PageHold anchored={false}><StatusPanel kind="loading" title="…" /></PageHold> },
   { label: "Gérer les profils, chargement", expected: STATUS_ANCHOR_KEY, first: <ManageProfilesView model={{ kind: "loading" }} /> },
   { label: "Contrôle parental, chargement", expected: STATUS_ANCHOR_KEY, first: <ParentalView model={{ kind: "loading" }} /> },
   { label: "« Qui regarde ? », chargement", expected: STATUS_ANCHOR_KEY, first: <ProfilesView model={{ kind: "loading", label: "…" }} /> },

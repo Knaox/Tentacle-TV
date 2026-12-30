@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
 import { PillButton } from "../../controls/PillButton";
-import { FocusAnchor } from "../../focus/FocusAnchor";
+import { FocusAnchor, useHeldByFrame } from "../../focus/FocusAnchor";
 import type { IconName } from "../../icons/Icon";
 import { useSkin } from "../../skin/SkinProvider";
 import { STATE_BARE_INSET, StatePage } from "../../state/StatePage";
@@ -17,6 +17,7 @@ import { fonts } from "../../theme/tokens";
  *
  * SANS ACTION, le panneau tient lui-même le focus (`FocusAnchor`, sous
  * `STATUS_ANCHOR_KEY`) : aucune page n'a à y penser, aucune ne peut l'oublier.
+ * Dans une page à barre, c'est le cadre qui le fait (`PageHold`).
  */
 
 export interface StatusPanelProps {
@@ -28,12 +29,11 @@ export interface StatusPanelProps {
   /** Le retrait à gauche : la place de la navigation, qu'un écran sans
    *  navigation (la fiche) ramène à 0. */
   inset?: number;
-  /** La page tient déjà le focus elle-même, depuis avant ce panneau (l'accueil : son ancre précède l'indicateur). */
-  held?: boolean;
 }
 
-export const StatusPanel = memo(function StatusPanel({ kind, title, message, primary, secondary, inset = TV_STAGE.contentLeft, held = false }: StatusPanelProps) {
+export const StatusPanel = memo(function StatusPanel({ kind, title, message, primary, secondary, inset = TV_STAGE.contentLeft }: StatusPanelProps) {
   const skin = useSkin();
+  const held = useHeldByFrame();
   const actions = primary || secondary ? (
     <>
       {primary ? <PillButton variant="primary" label={primary.label} icon={primary.icon} focusKey="status:primary" onPress={primary.onPress} /> : null}

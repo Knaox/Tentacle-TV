@@ -104,7 +104,7 @@ static CGRect TentacleBox(NSString *mark)
 }
 
 /// La carte est toujours là : une image, à l'écran, à la place et à la taille notées au départ — à l'agrandissement du
-/// focus près.
+/// focus près. Une carte OUVERTE n'a pas d'image en son milieu : son affiche en tient la gauche, ses mots la droite.
 static BOOL TentacleHasCard(UIView *page, CGRect box)
 {
   NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:page];
@@ -112,7 +112,9 @@ static BOOL TentacleHasCard(UIView *page, CGRect box)
     UIView *view = queue[i];
     if ([view isKindOfClass:UIImageView.class] && ((UIImageView *)view).image != nil) {
       CGRect at = [view convertRect:view.bounds toView:page];
-      BOOL near = fabs(CGRectGetMidX(at) - CGRectGetMidX(box)) < 24 && fabs(CGRectGetMidY(at) - CGRectGetMidY(box)) < 24;
+      BOOL centred = fabs(CGRectGetMidX(at) - CGRectGetMidX(box)) < 24;
+      BOOL leading = at.size.width < box.size.width && fabs(CGRectGetMinX(at) - CGRectGetMinX(box)) < 24;
+      BOOL near = (centred || leading) && fabs(CGRectGetMidY(at) - CGRectGetMidY(box)) < 24;
       if (near && fabs(at.size.height - box.size.height) < box.size.height * 0.2) {
         return YES;
       }

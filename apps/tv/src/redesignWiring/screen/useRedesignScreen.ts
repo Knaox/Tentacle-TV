@@ -34,7 +34,8 @@ export interface RedesignScreenOptions {
    *  "Library_<id>", "Watchlist", "Favorites", "Search", "Settings". */
   railKey: string;
   /** La clé focalisée à l'arrivée — et au retour, faute de mieux. Réactive :
-   *  elle suit l'état de l'écran (chargement, erreur, contenu). */
+   *  elle suit l'état de l'écran (chargement, erreur, contenu). `null` : rien
+   *  à viser pour l'instant ; le cadre pose alors une ancre. */
   entryKey?: string | null;
   /** Choisir l'entrée de la page où l'on est ; défaut : rendre le focus au contenu. */
   onReselect?: () => void;
@@ -64,6 +65,8 @@ export interface RedesignScreenModel {
   focusRail: () => void;
   /** La clé de contenu que viserait `focusContent`. */
   contentKey: () => string | null;
+  /** La page n'a rien à viser (elle se charge, elle est vide) : le cadre tient le focus (`PageHold`). */
+  anchored: boolean;
   /** L'organisation de la navigation : le menu d'appui maintenu. */
   arrange: RailArrange;
   /** Où sont les capsules de la navigation et quelle largeur elle prend
@@ -97,7 +100,7 @@ export function useRedesignScreen({
     const kept = rowsResume ? rowsResume(key) : key;
     return onReturn ? onReturn(kept) : kept;
   }, [rowsResume, onReturn]);
-  const { contentKey, railHeld, resume } = useEntryFocus(focus, entryKey, aim, follow);
+  const { contentKey, railHeld, anchored, resume } = useEntryFocus(focus, entryKey, aim, follow);
   remembered.current = contentKey;
   // Une bibliothèque focalisée dans la navigation : sa grille se prépare.
   useLibraryPrefetch(focus);
@@ -145,5 +148,5 @@ export function useRedesignScreen({
     [entries, accessory, railKey, expanded, heldKey, onSelect, onLongPress, onGeometry],
   );
 
-  return { nav, focus, railKey, railFocused, focusContent, focusRail, contentKey, arrange, railGeometry, rows };
+  return { nav, focus, railKey, railFocused, focusContent, focusRail, contentKey, anchored, arrange, railGeometry, rows };
 }

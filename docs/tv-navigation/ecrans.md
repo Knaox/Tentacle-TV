@@ -43,13 +43,21 @@ sur une page poussée (relevé sur un serveur lent, « Gérer les profils », 20
   `parentalEntryKey` la rendent au lieu de `null`).
 - **SC-3** Elle n'est pas du contenu (`holdsArrival`) : l'arrivée reste ouverte, et la
   première vraie cible se réclame.
-- **SC-4** Une page avec la barre a toujours une cible : la barre, fermée
-  (`railHeld`) — la fiche, une personne, Ma liste, Favoris et « Mes demandes » pendant
-  leur premier chargement.
+- **SC-4** Une page AVEC la barre reçoit son ancre de son cadre : `RedesignScreen` la
+  pose (`PageHold`) dès que l'écran n'a pas d'entrée (`entryKey` à `null`,
+  `entryOrAnchor`) — la fiche, une personne, Ma liste, Favoris, « Mes demandes »,
+  « Pour vous », la silhouette d'un écran qui se monte. Aucune page n'a à y penser.
+  La barre repliée ne compte PAS : tvOS n'y pose aucun focus tant qu'on n'a pas pressé
+  une flèche, et Retour, en premier geste, y fermait l'app.
+- **SC-5** L'ancre du cadre passe la main sans détour : elle reste montée tant qu'elle
+  porte le focus (`keepsAnchor`), l'entrée se réclame dès que le contenu arrive
+  (`anchorHandsOver`), et elle part une fois le focus pris. Si on a ouvert la barre
+  entre-temps, le focus y reste.
 - La migration de la base (`MigrationRedesign`) est la seule page sans cible, par choix :
   Menu y quitte l'app, il n'y a rien où reculer.
 
-Preuve au banc, focus natif : scène `focus/sans-cible` (`--focus=none`).
+Preuve au banc, focus natif (`--focus=none`) : scènes `focus/sans-cible` et
+`focus/pages-a-barre` (chaque page poussée dans une pile native, puis son contenu).
 
 ---
 
@@ -70,7 +78,7 @@ allumée ; plus de croix. Une collection (BoxSet) n'est pas une fiche : FI-14.
   | État | Entrée |
   |---|---|
   | erreur de la fiche | `status:primary` (« Réessayer ») |
-  | chargement (`header` ou `actions` absents) | aucune — la barre garde le focus, fermée (`railHeld`) |
+  | chargement (`header` ou `actions` absents) | l'ancre du cadre (`status:anchor`, SC-4) |
   | une pilule de lecture | `detail:primary` |
   | sinon une bande-annonce | `detail:trailer` |
   | sinon | `detail:list` (Ma liste) |
