@@ -1,126 +1,98 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { FocusTarget } from "../../focus/FocusTarget";
-import { useFocusProgress } from "../../focus/useFocusProgress";
-import { GlassSurface } from "../../glass/GlassSurface";
-import { Icon } from "../../icons/Icon";
-import { colors, fonts, scrim } from "../../theme/tokens";
+import { alpha, FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
+import { useSkin } from "../../skin/SkinProvider";
+import { fitTitle } from "../../text/fitTitle";
+import { colors, fonts } from "../../theme/tokens";
 import { KEYBOARD_WIDTH } from "./searchViewModel";
 
 /**
- * Le champ de la recherche : ce qui est tapé en blanc, la suite du meilleur
- * résultat en gris, un curseur rose. Il dit toujours où l'on en est, même
- * quand le focus est trois rangées plus bas.
+ * La requête, en grandes lettres condensées au-dessus du clavier : elle prend
+ * toute la largeur de la colonne, et rapetisse à mesure qu'on tape. La suite
+ * du meilleur résultat s'écrit derrière, en retrait. Elle dit toujours où l'on
+ * en est, même quand le focus est trois rangées plus bas.
  *
- * tvOS : le champ est un BOUTON (OK ouvre le clavier système, et avec lui la
- * dictée de la Siri Remote — l'app n'a pas le droit au micro) ; une ligne le
- * rappelle dessous. Android TV : un simple affichage, la saisie passe par le
- * clavier à l'écran et sa touche micro.
+ * tvOS : c'est un BOUTON (OK ouvre le clavier système, et avec lui la dictée
+ * de la Siri Remote — l'app n'a pas le droit au micro) ; au focus, une plaque
+ * blanche. Android TV sans clavier système : un simple affichage.
  */
 
-export const FIELD_HEIGHT = 80;
+export const FIELD_HEIGHT = 112;
+/** Le plus grand corps d'une requête courte. */
+const MAX_SIZE = 116;
+/** Le plus petit qui se lise à trois mètres : au-delà, la requête se coupe par le début. */
+const MIN_SIZE = 44;
+/** La plaque du focus déborde de la colonne : le texte ne bouge pas. */
+const PLATE = 20;
 
 export interface SearchFieldProps {
   query: string;
   completion: string | null;
   placeholder: string;
-  /** Le champ est focalisable (tvOS) et dit où est la dictée. */
+  /** Le champ vide, pour un lecteur d'écran. */
+  label: string;
+  /** Le champ est focalisable (tvOS, Android TV) : OK ouvre le clavier système. */
   systemInput: boolean;
-  dictationHint?: string;
   onPress?: () => void;
 }
 
-function Line({ query, completion, placeholder, typed, rest, cursor }: {
-  query: string;
-  completion: string | null;
-  placeholder: string;
-  typed: string;
-  rest: string;
-  cursor: string;
-}) {
-  if (!query) {
-    return (
-      <Text style={[styles.text, { color: rest }]} numberOfLines={1}>
-        {placeholder}
-      </Text>
-    );
-  }
+type Line = Pick<SearchFieldProps, "query" | "completion" | "placeholder">;
+
+function QueryLine({ query, completion, placeholder, typed, rest, cursor }: Line & { typed: string; rest: string; cursor: string }) {
+  const size = Math.max(MIN_SIZE, fitTitle(query.trim() || placeholder, MAX_SIZE, KEYBOARD_WIDTH - 12));
+  const box = Math.round(size * 1.2);
+  // Une hauteur dite, plus haute que le champ : mesuré, le texte s'y serrait et perdait ses jambages.
+  const font = [styles.text, { fontSize: size, lineHeight: box, height: box }];
+  if (!query) return <Text style={[font, { color: rest }]} numberOfLines={1}>{placeholder}</Text>;
   return (
     <View style={styles.line}>
-      <Text style={[styles.text, styles.shrink, { color: typed }]} numberOfLines={1} ellipsizeMode="head">
-        {query}
-      </Text>
-      <View style={[styles.cursor, { backgroundColor: cursor }]} />
-      {completion ? (
-        <Text style={[styles.text, styles.completion, { color: rest }]} numberOfLines={1}>
-          {completion}
-        </Text>
-      ) : null}
+      <Text style={[font, styles.typed, { color: typed }]} numberOfLines={1} ellipsizeMode="head">{query}</Text>
+      <View style={[styles.cursor, { height: Math.round(size * 0.8), backgroundColor: cursor }]} />
+      {completion ? <Text style={[font, styles.completion, { color: rest }]} numberOfLines={1}>{completion}</Text> : null}
     </View>
   );
 }
 
-function Face({ focused, query, completion, placeholder }: Pick<SearchFieldProps, "query" | "completion" | "placeholder"> & { focused: boolean }) {
-  const p = useFocusProgress(focused);
-  const lift = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.03 * p.value }] }));
-  const whiteLayer = useAnimatedStyle(() => ({ opacity: p.value }));
+function Face({ focused, ...line }: Line & { focused: boolean }) {
+  const skin = useSkin();
+  return (
+    <View style={styles.field}>
+      {focused ? <View style={styles.plate} /> : null}
+      <QueryLine
+        {...line}
+        typed={focused ? FOCUS_INK : skin.ink}
+        rest={focused ? alpha(FOCUS_INK, 0.42) : skin.ink3}
+        cursor={focused ? colors.accentDeep : skin.key}
+      />
+    </View>
+  );
+}
+
+export const SearchField = memo(function SearchField({ query, completion, placeholder, label, systemInput, onPress }: SearchFieldProps) {
   const line = { query, completion, placeholder };
+  if (!systemInput) return <Face {...line} focused={false} />;
   return (
-    <Animated.View style={[styles.field, lift]}>
-      <GlassSurface radius={FIELD_HEIGHT / 2} tone="clear" style={StyleSheet.absoluteFill} />
-      <View style={styles.row}>
-        <Icon name="search" size={30} color={query ? colors.text : colors.textTertiary} strokeWidth={2.4} />
-        <Line {...line} typed={colors.text} rest={colors.textTertiary} cursor={colors.accent} />
-      </View>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.white, whiteLayer]}>
-        <View style={styles.row}>
-          <Icon name="search" size={30} color={colors.ctaFg} strokeWidth={2.4} />
-          <Line {...line} typed={colors.ctaFg} rest={scrim(0.42)} cursor={colors.accentDeep} />
-        </View>
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
-export const SearchField = memo(function SearchField({
-  query,
-  completion,
-  placeholder,
-  systemInput,
-  dictationHint,
-  onPress,
-}: SearchFieldProps) {
-  const face = { query, completion, placeholder };
-  return (
-    <View style={styles.column}>
-      {systemInput ? (
-        <FocusTarget focusKey="search:field" form="row" onPress={onPress} accessibilityLabel={query || placeholder}>
-          {(focused) => <Face {...face} focused={focused} />}
-        </FocusTarget>
-      ) : (
-        <Face {...face} focused={false} />
-      )}
-      {systemInput && dictationHint ? (
-        <View style={styles.hint}>
-          <Icon name="mic" size={22} color={colors.textTertiary} />
-          <Text style={styles.hintText} numberOfLines={1}>{dictationHint}</Text>
-        </View>
-      ) : null}
-    </View>
+    <FocusTarget focusKey="search:field" form="row" onPress={onPress} accessibilityLabel={query || label}>
+      {(focused) => <Face {...line} focused={focused} />}
+    </FocusTarget>
   );
 });
 
 const styles = StyleSheet.create({
-  column: { width: KEYBOARD_WIDTH, gap: 12 },
-  field: { width: KEYBOARD_WIDTH, height: FIELD_HEIGHT },
-  row: { flex: 1, flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 26 },
-  white: { borderRadius: FIELD_HEIGHT / 2, backgroundColor: colors.ctaBg },
-  line: { flex: 1, flexDirection: "row", alignItems: "center" },
-  text: { ...fonts.medium, fontSize: 30 },
-  shrink: { flexShrink: 1 },
+  field: { width: KEYBOARD_WIDTH, height: FIELD_HEIGHT, justifyContent: "center" },
+  plate: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: -PLATE,
+    right: -PLATE,
+    borderRadius: 26,
+    backgroundColor: FOCUS_WHITE,
+  },
+  line: { flexDirection: "row", alignItems: "center" },
+  text: { ...fonts.display },
+  typed: { flexShrink: 1 },
   completion: { flexShrink: 1000 },
-  cursor: { width: 3, height: 36, borderRadius: 2, marginHorizontal: 2 },
-  hint: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 26 },
-  hintText: { ...fonts.medium, fontSize: 22, color: colors.textTertiary },
+  cursor: { width: 4, borderRadius: 2, marginHorizontal: 3 },
 });

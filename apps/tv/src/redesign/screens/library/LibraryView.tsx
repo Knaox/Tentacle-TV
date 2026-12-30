@@ -1,28 +1,29 @@
 import { memo, useMemo, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { TV_STAGE } from "@tentacle-tv/theme";
+import { StyleSheet, View } from "react-native";
 import { AmbientBackdrop } from "../../background/AmbientBackdrop";
-import { useAmbientOf, type AmbientSource } from "../../background/ambientSource";
 import type { CardModel } from "../../cards/cardTypes";
-import type { ArtworkPalette } from "../../color/artworkPalette";
+import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenRowsBody } from "../../openRow/OpenRowsBody";
-import { text } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 import { EmptyState } from "./EmptyState";
 import { FilterBar } from "./FilterBar";
 import { FilterSheetLayer } from "./FilterSheetLayer";
 import { GridSkeleton } from "./GridSkeleton";
 import type { ActiveFilterModel, FilterPillModel, FilterSheetHandlers, FilterSheetModel, LibraryFilterKey } from "./libraryTypes";
+import { PageHeading } from "./PageHeading";
 import { PosterGrid, useGridColumns } from "./PosterGrid";
+import { RowsSkeleton } from "./RowsSkeleton";
 
 /**
- * Une bibliothèque : son nom en grand et son nombre de titres, la barre de
- * filtres façon Netflix (une pastille par critère, les filtres actifs dessous,
- * « Tout effacer »), puis la grille de grandes affiches. Chaque pastille ouvre
- * sa grande liste en surimpression (`sheet`). Le fond prend la lumière de
- * l'affiche focalisée.
+ * Une bibliothèque : son nom en très grand et son nombre de titres à côté
+ * (`PageHeading`), la barre de filtres (une pastille par critère, les filtres
+ * actifs dessous, « Tout effacer »), puis ses rangées. Chaque pastille ouvre sa
+ * liste dans le volet de droite (`sheet`). Le fond reste à Tentacle : la
+ * couleur d'un film est celle de sa carte ouverte, pas de la page — un pas du
+ * focus ne la redessine pas.
  *
  * Contrat — tout arrive résolu :
  * - `useLibraries` (nom, type), `useLibraryCatalog(libraryId, lf.params)`
@@ -38,7 +39,7 @@ import { PosterGrid, useGridColumns } from "./PosterGrid";
  *   (`setRatingMin`), `onSheetClear` ;
  * - `useGenres(libraryId)` (options de Genres), `PLATFORMS` +
  *   `usePlatformFilter` (options et filtrage de Plateformes) ;
- * - `useCardMarkers` (marqueurs), `paletteFromBlurHash` (lumière).
+ * - `useCardMarkers` (marqueurs).
  * Retour et focus (entrée sur la grille, retour à la pastille qui a ouvert une
  * liste) restent à l'intégration. Clé de groupe : `library:empty` — le vide
  * des filtres trop serrés, sur toute la largeur : « bas » depuis la barre y
@@ -60,10 +61,6 @@ export interface LibraryViewProps extends FilterSheetHandlers {
   activeFilters: ActiveFilterModel[];
   labels: { activeFilters: string; clearAll: string };
   cards: CardModel[];
-  /** La lumière du fond : l'affiche focalisée, sinon la première. */
-  palette: ArtworkPalette;
-  /** La lumière de l'affiche focalisée (`ambientSource`) : la vue la suit, l'écran câblé ne se redessine pas. */
-  ambient?: AmbientSource;
   /** Colonnes de la grille ; absentes : celles de la taille des cartes réglée (`useCardMetrics`). */
   columns?: number;
   /** Premier chargement : affiches fantômes, barre de filtres en place. */
@@ -93,28 +90,18 @@ export interface LibraryViewProps extends FilterSheetHandlers {
 
 const NO_CARDS: CardModel[] = [];
 
-function PageTitle({ title, count }: { title: string; count?: string }) {
-  return (
-    <View style={styles.titleRow}>
-      <Text style={text.title} numberOfLines={1}>{title}</Text>
-      {count ? <Text style={[text.body, styles.count]} numberOfLines={1}>{count}</Text> : null}
-    </View>
-  );
-}
-
 export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
   const { nav, title, count, pills, activeFilters, labels, cards, loading, loadingMore, noResults, status, sheet } = props;
   const columns = useGridColumns(props.columns);
-  const palette = useAmbientOf(props.ambient, props.palette);
+  const { bg } = useSkin();
   const { onPressPill, onRemoveFilter, onClearAll } = props;
-  // L'en-tête, le vide et le pied ne changent pas avec la lumière : la carte
-  // focalisée la change à chaque pas du focus, et des éléments neufs à chaque
-  // rendu redessinaient toute la grille — en-tête et barre de filtres compris
-  // — à chaque carte traversée.
+  const inRows = props.rows !== undefined;
+  // Des éléments stables : neufs à chaque rendu, ils redessinaient toute la
+  // liste, en-tête et barre de filtres compris.
   const header = useMemo(
     () => (
       <View style={styles.header}>
-        <PageTitle title={title} count={count} />
+        <PageHeading title={title} note={count} />
         <FilterBar
           pills={pills}
           active={activeFilters}
@@ -127,40 +114,31 @@ export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
     ),
     [title, count, pills, activeFilters, labels, onPressPill, onRemoveFilter, onClearAll],
   );
-  // Le vide des filtres trop serrés prend la lumière : lui seul la suit.
-  const emptyPalette = noResults ? palette : null;
   const empty = useMemo(
     () =>
       loading ? (
-        <GridSkeleton columns={columns} rows={2} />
-      ) : noResults && emptyPalette ? (
+        inRows ? <RowsSkeleton /> : <GridSkeleton columns={columns} rows={2} />
+      ) : noResults ? (
         <FocusGroup focusKey="library:empty" style={styles.noResults}>
           <EmptyState
-            icon="sliders"
             title={noResults.title}
             message={noResults.message}
-            palette={emptyPalette}
             primary={{ label: noResults.actionLabel, icon: "refresh", onPress: onClearAll }}
           />
         </FocusGroup>
       ) : null,
-    [loading, columns, noResults, emptyPalette, onClearAll],
+    [loading, inRows, columns, noResults, onClearAll],
   );
   const footer = useMemo(
     () => (loadingMore ? <View style={styles.more}><GridSkeleton columns={columns} rows={1} /></View> : null),
     [loadingMore, columns],
   );
   return (
-    <View style={styles.root}>
-      <AmbientBackdrop palette={palette} />
+    <View style={[styles.root, { backgroundColor: bg }]}>
+      <AmbientBackdrop palette={NEUTRAL_PALETTE} />
       {status ? (
-        <>
-          <View style={styles.statusTitle}>
-            <PageTitle title={title} />
-          </View>
-          <StatusPanel {...status} />
-        </>
-      ) : props.rows !== undefined ? (
+        <StatusPanel {...status} />
+      ) : inRows ? (
         <OpenRowsBody header={header} empty={empty}>{props.rows}</OpenRowsBody>
       ) : (
         <PosterGrid
@@ -191,11 +169,9 @@ export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
-  header: { gap: 30, marginBottom: 44 },
-  titleRow: { flexDirection: "row", alignItems: "baseline", gap: 22 },
-  count: { color: "rgba(255, 255, 255, 0.62)" },
-  statusTitle: { position: "absolute", left: TV_STAGE.contentLeft, top: TV_STAGE.safe.y },
-  noResults: { paddingTop: 40, paddingRight: 0 },
+  root: { flex: 1 },
+  // Le nom commence à 84 du haut : la page en laisse 54 (`TV_STAGE.safe.y`).
+  header: { gap: 34, paddingTop: 30, marginBottom: 32 },
+  noResults: { paddingTop: 20 },
   more: { marginTop: 40 },
 });

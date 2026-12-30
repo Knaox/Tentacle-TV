@@ -37,17 +37,16 @@ function sameRecords<T extends object>(a: readonly T[], b: readonly T[]): boolea
 
 function sameTop(a: SearchTopModel, b: SearchTopModel): boolean {
   if (a.kind === "person" && b.kind === "person") {
-    return a.id === b.id && a.name === b.name && a.imageUri === b.imageUri && a.detail === b.detail && a.action === b.action && a.palette === b.palette;
+    return a.id === b.id && a.name === b.name && a.imageUri === b.imageUri && a.detail === b.detail && a.action === b.action;
   }
   if (a.kind !== "title" || b.kind !== "title") return false;
   return (
     a.id === b.id &&
     a.title === b.title &&
-    a.logoUri === b.logoUri &&
-    a.backdropUri === b.backdropUri &&
+    a.posterUri === b.posterUri &&
+    a.skin === b.skin &&
     a.reason === b.reason &&
     a.progress === b.progress &&
-    a.palette === b.palette &&
     a.meta.length === b.meta.length &&
     a.meta.every((item, i) => JSON.stringify(item) === JSON.stringify(b.meta[i]))
   );

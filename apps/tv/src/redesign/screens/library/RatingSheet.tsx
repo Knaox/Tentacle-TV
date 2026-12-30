@@ -1,27 +1,30 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { FocusTarget } from "../../focus/FocusTarget";
-import { useFocusProgress } from "../../focus/useFocusProgress";
 import { Icon } from "../../icons/Icon";
-import { colors, fonts, white } from "../../theme/tokens";
+import { SIDE_PANEL_INNER } from "../../panel/SidePanel";
+import { FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts, text } from "../../theme/tokens";
 import { FilterSheet } from "./FilterSheet";
 import type { FilterSheetHandlers, RatingSheetModel, RatingStop } from "./libraryTypes";
-import { DropShadow } from "../../render/DropShadow";
 
 /**
  * La note minimum : une échelle de PALIERS (0 à 10, par demi-point), la
  * valeur retenue écrite en grand au-dessus. Ce qui passe le filtre — du
- * palier retenu jusqu'à 10 — reste allumé sur la piste ; le palier retenu
- * porte la touche rose. Au focus, un palier devient une pastille blanche qui
- * dit sa valeur.
+ * palier retenu jusqu'à 10 — reste allumé sur la piste, à la couleur vive.
+ *
+ * Au focus, un palier passe au blanc et sa valeur s'écrit AU-DESSUS de la
+ * piste : les paliers se touchent, et tvOS ne propose plus au focus ce qui est
+ * recouvert — rien de ce qu'un palier dessine ne déborde sur ses voisins.
  *
  * Clés de focus : `sheet:stop:<index>`.
  */
 
-const WIDTH = 1440;
-const INNER = WIDTH - 48 * 2;
 const STOP = 64;
+const BUBBLE = 76;
+/** L'échelle en retrait du volet : la valeur d'un bout n'en déborde pas. */
+const SCALE_WIDTH = SIDE_PANEL_INNER - 24;
 
 function Stop({ stop, index, onSelect }: { stop: RatingStop; index: number; onSelect?: (value: number) => void }) {
   return (
@@ -37,24 +40,19 @@ function Stop({ stop, index, onSelect }: { stop: RatingStop; index: number; onSe
 }
 
 function StopBody({ stop, focused, whole }: { stop: RatingStop; focused: boolean; whole: boolean }) {
-  const p = useFocusProgress(focused, 180);
-  const bubble = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.55 + 0.45 * p.value }] }));
+  const { key, ink, ink3 } = useSkin();
+  const dot = focused || stop.selected ? styles.dotLarge : whole ? styles.dotWhole : styles.dot;
   return (
-    <View style={styles.stopInner}>
+    <View>
       <View style={styles.dotBox}>
-        {stop.selected ? (
-          <View style={styles.selected} />
-        ) : (
-          <View style={[styles.dot, whole && styles.dotWhole, { backgroundColor: stop.kept ? white(0.92) : white(0.3) }]} />
-        )}
-        <Animated.View style={[styles.bubble, bubble]}>
-          <DropShadow of={styles.bubble} />
-          <Text style={styles.bubbleText} numberOfLines={1}>{stop.label}</Text>
-        </Animated.View>
+        <View style={[dot, { backgroundColor: focused ? FOCUS_WHITE : stop.kept ? key : ink3 }]} />
+        {focused ? (
+          <View style={styles.bubble}>
+            <Text style={styles.bubbleText} numberOfLines={1}>{stop.label}</Text>
+          </View>
+        ) : null}
       </View>
-      {whole ? (
-        <Text style={[styles.tick, stop.selected && styles.tickOn]}>{stop.label}</Text>
-      ) : null}
+      {whole ? <Text style={[styles.tick, { color: stop.selected ? ink : ink3 }]}>{stop.label}</Text> : null}
     </View>
   );
 }
@@ -65,14 +63,13 @@ export const RatingSheet = memo(function RatingSheet({
   onSheetApply,
   onRatingSelect,
 }: { sheet: RatingSheetModel } & FilterSheetHandlers) {
+  const { key, soft, fill2, ink, ink2 } = useSkin();
   const selectedIndex = Math.max(0, sheet.stops.findIndex((stop) => stop.selected));
-  const pitch = INNER / sheet.stops.length;
-  const keptLeft = pitch * selectedIndex + pitch / 2;
+  const pitch = SCALE_WIDTH / sheet.stops.length;
   return (
     <FilterSheet
       title={sheet.title}
       subtitle={sheet.subtitle}
-      width={WIDTH}
       applyLabel={sheet.applyLabel}
       clearLabel={sheet.clearLabel}
       onApply={onSheetApply}
@@ -81,17 +78,17 @@ export const RatingSheet = memo(function RatingSheet({
       <View style={styles.readout}>
         {sheet.readoutValue ? (
           <>
-            <Icon name="star" size={56} color={colors.accentLight} />
-            <Text style={styles.readoutValue}>{sheet.readoutValue}</Text>
-            <Text style={styles.readoutText}>{sheet.readoutText}</Text>
+            <Icon name="star" size={64} color={key} filled />
+            <Text style={[text.d1, { color: ink }]}>{sheet.readoutValue}</Text>
+            <Text style={[text.body, styles.readoutText, { color: ink2 }]}>{sheet.readoutText}</Text>
           </>
         ) : (
-          <Text style={styles.readoutAll}>{sheet.readoutText}</Text>
+          <Text style={[text.d1, { color: ink }]}>{sheet.readoutText}</Text>
         )}
       </View>
       <View style={styles.scale}>
-        <View style={[styles.track, { left: pitch / 2, right: pitch / 2 }]} />
-        <View style={[styles.kept, { left: keptLeft, right: pitch / 2 }]} />
+        <View style={[styles.track, { left: pitch / 2, right: pitch / 2, backgroundColor: fill2 }]} />
+        <View style={[styles.track, { left: pitch * selectedIndex + pitch / 2, right: pitch / 2, backgroundColor: soft }]} />
         <View style={styles.stops}>
           {sheet.stops.map((stop, index) => (
             <Stop key={stop.value} stop={stop} index={index} onSelect={onRatingSelect} />
@@ -102,44 +99,30 @@ export const RatingSheet = memo(function RatingSheet({
   );
 });
 
-const TRACK_Y = STOP / 2 - 3;
-
 const styles = StyleSheet.create({
-  readout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 18, height: 120 },
-  readoutValue: { ...fonts.extrabold, fontSize: 96, lineHeight: 110, letterSpacing: -2, color: colors.text },
-  readoutText: { ...fonts.semibold, fontSize: 34, color: colors.textSecondary, marginTop: 24 },
-  readoutAll: { ...fonts.extrabold, fontSize: 72, letterSpacing: -1.2, color: colors.text },
-  scale: { width: INNER, marginBottom: 8 },
-  track: { position: "absolute", top: TRACK_Y, height: 6, borderRadius: 3, backgroundColor: white(0.14) },
-  kept: { position: "absolute", top: TRACK_Y, height: 6, borderRadius: 3, backgroundColor: white(0.62) },
+  readout: { flexDirection: "row", alignItems: "center", gap: 18, height: 150, paddingHorizontal: 20 },
+  readoutText: { marginTop: 44 },
+  scale: { width: SCALE_WIDTH, alignSelf: "center", marginTop: 48, marginBottom: 12 },
+  track: { position: "absolute", top: STOP / 2 - 3, height: 6, borderRadius: 3 },
   stops: { flexDirection: "row" },
   stop: { flex: 1 },
-  stopInner: { alignItems: "center" },
-  dotBox: { width: STOP, height: STOP, alignItems: "center", justifyContent: "center" },
-  dot: { width: 12, height: 12, borderRadius: 6 },
+  dotBox: { height: STOP, alignItems: "center", justifyContent: "center" },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   dotWhole: { width: 16, height: 16, borderRadius: 8 },
-  selected: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.accent,
-    borderWidth: 4,
-    borderColor: colors.text,
-  },
+  dotLarge: { width: 28, height: 28, borderRadius: 14 },
   bubble: {
     position: "absolute",
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+    bottom: STOP - 8,
+    left: "50%",
+    marginLeft: -BUBBLE / 2,
+    width: BUBBLE,
+    height: 52,
+    borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.ctaBg,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.5,
-    shadowRadius: 14,
+    backgroundColor: FOCUS_WHITE,
   },
-  bubbleText: { ...fonts.extrabold, fontSize: 22, color: colors.ctaFg, letterSpacing: -0.4 },
-  tick: { ...fonts.semibold, fontSize: 22, color: colors.textTertiary, marginTop: 8 },
-  tickOn: { ...fonts.extrabold, color: colors.text },
+  bubbleText: { ...fonts.text[700], fontSize: 28, color: FOCUS_INK },
+  // Plus large que son palier : « 10 » tient sur une ligne, centré.
+  tick: { ...fonts.text[600], fontSize: 23, marginTop: 6, marginHorizontal: -10, textAlign: "center" },
 });

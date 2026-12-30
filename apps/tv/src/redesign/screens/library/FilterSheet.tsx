@@ -1,42 +1,34 @@
 import { memo, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { TV_STAGE } from "@tentacle-tv/theme";
+import { StyleSheet, View } from "react-native";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { GlassSurface } from "../../glass/GlassSurface";
 import type { IconName } from "../../icons/Icon";
-import { useNativeGlassBacking } from "../../glass/glassBacking";
-import { colors, scrim, text } from "../../theme/tokens";
-import { useAppear } from "./useAppear";
+import { SidePanel } from "../../panel/SidePanel";
 
 /**
- * La grande liste en surimpression d'un filtre : un voile sur tout l'écran,
- * et au centre un panneau de verre — son titre, une ligne d'aide, le contenu
- * (cases, choix, bornes, paliers), puis « Effacer » et la pilule blanche
- * « Voir N titres » qui referme. Menu (Retour) referme aussi : c'est
- * l'intégration qui l'écoute.
+ * La grande liste d'un filtre : LE volet, à droite (`SidePanel`) — son titre,
+ * une ligne d'aide, le contenu (cases, choix, bornes, paliers), puis son pied :
+ * « Voir N titres » au dégradé, qui referme, et « Effacer ». Menu (Retour)
+ * referme aussi : c'est l'intégration qui l'écoute.
  *
- * Clés de focus : `sheet:clear`, `sheet:apply` (le contenu pose les siennes) ;
- * le groupe `sheet:footer` les réunit, sur toute la largeur du panneau. Sans
- * « Effacer », le pied peut dire autre chose à sa place (`footerNote` : le
- * raccourci de la feuille des saisons) — jamais focalisable.
+ * Le contenu prend la hauteur qui reste et défile s'il déborde ; le pied, lui,
+ * reste en vue. Clés de focus : `sheet:apply`, `sheet:clear` (le contenu pose
+ * les siennes) ; le groupe `sheet:footer` les réunit, sur toute la largeur du
+ * volet. Le pied peut dire autre chose dessous (`footerNote` : le raccourci de
+ * la feuille des saisons) — jamais focalisable.
  */
 
 export interface FilterSheetProps {
   title: string;
   subtitle?: string;
-  /** Largeur du panneau ; la hauteur suit le contenu. */
-  width: number;
+  /** Sans effet : le volet a une seule largeur. Reste accepté pour les appels d'avant. */
+  width?: number;
   applyLabel: string;
-  /** La pilule qui valide : blanche (un filtre), ou au dégradé de la marque
-   *  quand elle FAIT quelque chose (« Demander »). */
+  /** Au dégradé (`brand`), ou un bouton simple quand elle ne fait que fermer (`glass`). */
   applyVariant?: "primary" | "brand" | "glass";
-  /** Le pictogramme de cette pilule (une coche par défaut). */
   applyIcon?: IconName;
   clearLabel?: string;
-  /** À gauche du pied, sans « Effacer » : une indication, pas une cible. */
+  /** Sous les boutons du pied : une indication, pas une cible. */
   footerNote?: ReactNode;
   onApply?: () => void;
   onClear?: () => void;
@@ -46,63 +38,29 @@ export interface FilterSheetProps {
 export const FilterSheet = memo(function FilterSheet({
   title,
   subtitle,
-  width,
   applyLabel,
-  applyVariant = "primary",
-  applyIcon = "check",
+  applyVariant = "brand",
+  applyIcon,
   clearLabel,
   footerNote,
   onApply,
   onClear,
   children,
 }: FilterSheetProps) {
-  const p = useAppear();
-  const veil = useAnimatedStyle(() => ({ opacity: p.value }));
-  const panel = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: 28 * (1 - p.value) }] }));
-  const backing = useNativeGlassBacking("strong");
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <Animated.View style={[StyleSheet.absoluteFill, veil]} pointerEvents="none">
-        <LinearGradient
-          colors={[scrim(0.86), scrim(0.74), scrim(0.86)]}
-          locations={[0, 0.5, 1]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
-      <View style={styles.center} pointerEvents="box-none">
-        <Animated.View style={[{ width }, panel]}>
-          {/* Le verre dessiné laisserait voir la grille à travers la liste (il
-              ne floute rien) : un fond fumé presque opaque le porte. Le verre
-              natif floute : il prend le fond commun. */}
-          <View style={[styles.backing, backing]} />
-          <GlassSurface radius={TV_STAGE.radius.sheet} tone="strong" elevated style={styles.panel}>
-            <View style={styles.header}>
-              <Text style={text.heading} numberOfLines={1}>{title}</Text>
-              {subtitle ? <Text style={[text.meta, styles.subtitle]} numberOfLines={1}>{subtitle}</Text> : null}
-            </View>
-            {children}
-            <FocusGroup focusKey="sheet:footer" style={styles.footer}>
-              {clearLabel ? (
-                <PillButton variant="glass" size="md" icon="close" label={clearLabel} focusKey="sheet:clear" onPress={onClear} />
-              ) : (
-                <View>{footerNote}</View>
-              )}
-              <PillButton variant={applyVariant} size="md" icon={applyIcon} label={applyLabel} focusKey="sheet:apply" onPress={onApply} />
-            </FocusGroup>
-          </GlassSurface>
-        </Animated.View>
-      </View>
-    </View>
+    <SidePanel title={title} note={subtitle}>
+      <View style={styles.content}>{children}</View>
+      <FocusGroup focusKey="sheet:footer" style={styles.footer}>
+        <PillButton variant={applyVariant} icon={applyIcon} label={applyLabel} focusKey="sheet:apply" onPress={onApply} />
+        {clearLabel ? <PillButton variant="glass" label={clearLabel} focusKey="sheet:clear" onPress={onClear} /> : null}
+      </FocusGroup>
+      {footerNote ? <View style={styles.note}>{footerNote}</View> : null}
+    </SidePanel>
   );
 });
 
 const styles = StyleSheet.create({
-  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
-  backing: { ...StyleSheet.absoluteFillObject, borderRadius: TV_STAGE.radius.sheet, backgroundColor: scrim(0.9) },
-  panel: { paddingHorizontal: 48, paddingTop: 42, paddingBottom: 40, gap: 30 },
-  header: { gap: 8 },
-  subtitle: { color: colors.textTertiary },
-  footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 6 },
+  content: { flexShrink: 1 },
+  footer: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 34, paddingHorizontal: 20 },
+  note: { marginTop: 22, paddingHorizontal: 20 },
 });

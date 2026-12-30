@@ -1,21 +1,21 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ArtworkHalo } from "../../background/ArtworkHalo";
+import { BrandMark } from "../../brand/BrandMark";
 import type { ArtworkPalette } from "../../color/artworkPalette";
 import { PillButton } from "../../controls/PillButton";
-import { GlassSurface } from "../../glass/GlassSurface";
-import { Icon, type IconName } from "../../icons/Icon";
-import { colors, text } from "../../theme/tokens";
+import type { IconName } from "../../icons/Icon";
+import { useSkin } from "../../skin/SkinProvider";
+import { DisplayTitle } from "../../text/DisplayTitle";
+import { fonts } from "../../theme/tokens";
 
 /**
- * Un vide qui dit quoi faire, posé DANS la page (sous son en-tête) : un
- * pictogramme dans un disque de verre, sa lumière autour, un titre, une
- * phrase, et au moins une action — sur un téléviseur, un écran sans rien de
- * focalisable est un écran mort.
+ * Un vide qui dit quoi faire, posé DANS la page (sous son en-tête) : ce qui se
+ * passe à gauche, en grand, une phrase, et au moins une action — sur un
+ * téléviseur, un écran sans rien de focalisable est un écran mort ; la mascotte
+ * à droite, comme dans une page d'état (`StatePage`), en plus petit.
  *
- * Sert à « aucun titre pour ces filtres » (bibliothèque) et aux listes vides
- * (Ma liste, Favoris, Parcourir). Clés de focus : `empty:primary`,
- * `empty:secondary`.
+ * Sert à « aucun titre pour ces filtres » (bibliothèque, Ma liste, Favoris) et
+ * à Parcourir. Clés de focus : `empty:primary`, `empty:secondary`.
  */
 
 export interface EmptyAction {
@@ -25,43 +25,44 @@ export interface EmptyAction {
 }
 
 export interface EmptyStateProps {
-  icon: IconName;
+  /** Sans effet : le pictogramme d'avant. Reste accepté pour les appels d'avant. */
+  icon?: IconName;
   title: string;
   message?: string;
   primary?: EmptyAction;
   secondary?: EmptyAction;
-  /** La lumière du disque (celle de la page). */
+  /** Sans effet : la lumière d'avant. Reste acceptée pour les appels d'avant. */
   palette?: ArtworkPalette;
 }
 
-const DISC = 148;
+const TEXT_WIDTH = 900;
+const MARK = 460;
 
-export const EmptyState = memo(function EmptyState({ icon, title, message, primary, secondary, palette }: EmptyStateProps) {
+export const EmptyState = memo(function EmptyState({ title, message, primary, secondary }: EmptyStateProps) {
+  const { ink2 } = useSkin();
   return (
     <View style={styles.root}>
-      <View style={styles.disc}>
-        {palette ? <ArtworkHalo width={DISC} height={DISC} radius={DISC / 2} palette={palette} spread={10} blur={30} opacity={0.4} /> : null}
-        <GlassSurface radius={DISC / 2} tone="clear" style={styles.discGlass} elevated>
-          <Icon name={icon} size={64} color={colors.text} strokeWidth={1.8} />
-        </GlassSurface>
+      <View style={styles.texts}>
+        <DisplayTitle max={92} width={TEXT_WIDTH} lines={2}>{title}</DisplayTitle>
+        {message ? <Text style={[styles.message, { color: ink2 }]}>{message}</Text> : null}
+        {primary || secondary ? (
+          <View style={styles.actions}>
+            {primary ? <PillButton variant="primary" label={primary.label} icon={primary.icon} focusKey="empty:primary" onPress={primary.onPress} /> : null}
+            {secondary ? <PillButton variant="glass" label={secondary.label} icon={secondary.icon} focusKey="empty:secondary" onPress={secondary.onPress} /> : null}
+          </View>
+        ) : null}
       </View>
-      <Text style={[text.heading, styles.center]}>{title}</Text>
-      {message ? <Text style={[text.body, styles.center, styles.message]}>{message}</Text> : null}
-      {primary || secondary ? (
-        <View style={styles.actions}>
-          {primary ? <PillButton variant="primary" label={primary.label} icon={primary.icon} focusKey="empty:primary" onPress={primary.onPress} /> : null}
-          {secondary ? <PillButton variant="glass" label={secondary.label} icon={secondary.icon} focusKey="empty:secondary" onPress={secondary.onPress} /> : null}
-        </View>
-      ) : null}
+      <View style={styles.mark} pointerEvents="none">
+        <BrandMark size={MARK} />
+      </View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  root: { alignItems: "center", gap: 20 },
-  disc: { width: DISC, height: DISC, marginBottom: 14 },
-  discGlass: { width: DISC, height: DISC, alignItems: "center", justifyContent: "center" },
-  center: { textAlign: "center" },
-  message: { maxWidth: 820 },
-  actions: { flexDirection: "row", gap: 18, marginTop: 16 },
+  root: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: MARK },
+  texts: { width: TEXT_WIDTH },
+  message: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginTop: 24, maxWidth: 760 },
+  actions: { flexDirection: "row", gap: 16, marginTop: 40 },
+  mark: { width: MARK, height: MARK, marginRight: 60 },
 });

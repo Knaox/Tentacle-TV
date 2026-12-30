@@ -1,14 +1,13 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { SearchResponse } from "@tentacle-tv/shared";
 import type { CardModel } from "../../../src/redesign/cards/cardTypes";
-import type { ArtworkPalette } from "../../../src/redesign/color/artworkPalette";
 import { SearchView } from "../../../src/redesign/screens/search/SearchView";
 import type { SearchSectionModel } from "../../../src/redesign/screens/search/searchViewModel";
 import type { BenchData } from "../data/benchData";
 import { t } from "../data/absentModels";
 import { navOf } from "../data/screenModels";
-import { inputLabels, noticeOf, paletteOfResponse, sectionsOf, suggestionsOf } from "../data/searchModels";
+import { inputLabels, noticeOf, sectionsOf, suggestionsOf } from "../data/searchModels";
 
 /**
  * Une recherche dont la colonne finit par la rangée « À demander » — le même
@@ -28,8 +27,6 @@ export function SearchRequestScene({ data, query, response, absent }: {
     return [...found, { key: "absent", title: t("requests:searchRow"), count: t("search:countTitles", { count: absent.length }), cards: absent }];
   }, [data, response, absent, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
   const { completion, suggestions } = useMemo(() => suggestionsOf(query, response), [query, response]);
-  const [focused, setFocused] = useState<ArtworkPalette | null>(null);
-  const onFocusCard = useCallback((_section: string, card: CardModel) => card.palette && setFocused(card.palette), []);
   return (
     <SearchView
       nav={navOf(data, "Search")}
@@ -39,8 +36,6 @@ export function SearchRequestScene({ data, query, response, absent }: {
       content={{ kind: "results", notice: noticeOf(response), stale: false, sections }}
       labels={inputLabels()}
       dictation="system"
-      palette={focused ?? paletteOfResponse(data, response)}
-      onFocusCard={onFocusCard}
       onLongPressCard={() => undefined}
     />
   );
