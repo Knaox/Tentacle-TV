@@ -3,7 +3,7 @@ import { Image, StyleSheet, View } from "react-native";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { artMark, flightPose, type FlightBox } from "@tentacle-tv/tv-core";
-import type { SceneDrift } from "../hero/sceneLayout";
+import type { SceneDrift as DriftPace } from "../hero/sceneLayout";
 import { takeOff, type Flight } from "./flight";
 import { useCalm } from "./calm";
 import { MOTION_ENABLED } from "./motion";
@@ -45,6 +45,12 @@ import { RENDER } from "../render/renderProfile";
  * l'image se compensent (deux échelles inverses). Aucun arrondi en vol : une
  * découpe arrondie dont la taille change a fait tomber le rendu de l'Apple TV.
  */
+
+/** La dérive d'une image : son rythme, et d'où elle part — plus grande, décalée d'une part de sa largeur. */
+interface SceneDrift extends DriftPace {
+  scale: number;
+  shift: number;
+}
 
 export interface ArrivalState {
   /** La page vient d'une carte : son image vole, puis se pose. */
