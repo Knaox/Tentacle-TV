@@ -1371,6 +1371,17 @@ Pièges payés :
   api-client (une panne n'est pas un réglage).
 - `useServerReachable` : un échec isolé laissait la série ouverte à vie ; une
   sonde de confirmation la conclut désormais.
+- Un serveur MUET (il accepte la connexion et ne répond jamais) ne fait
+  aucune erreur : « Chargement… » durait sans fin (mesuré à 200 s). Son
+  silence se compte à la source (`lib/serverAnswers`, règle dans tv-core
+  `session/serverSilence`) : 22 s sans aucune réponse, deux sondes, la page
+  de panne à 30 s. Un serveur à 14 s par réponse n'y tombe pas.
+- Ses demandes pendues tiennent les six connexions qu'iOS ouvre par serveur :
+  la sonde faisait la queue derrière elles, et le retour du serveur ne se
+  voyait JAMAIS (aucune demande reçue en 100 s). On les lâche avant de
+  conclure et avant chaque sonde hors ligne ; les écritures, jamais.
+- Metro n'évalue un module qu'à son premier usage : un module qui doit
+  précéder toute requête s'importe depuis `index.js`, sans rien en nommer.
 - Le délai laissé au flux relancé part de son ÉMISSION : par le proxy,
   rouvrir PrismCore prend 5 s.
 - Mon relais devant Jellyfin écoutait `127.0.0.1` : `AVPlayerSurface` prend

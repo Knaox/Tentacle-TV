@@ -6,6 +6,8 @@ import { AppRegistry } from "react-native";
 import "./src/utils/screenMetricsDiag";
 // Les rangées de recommandation à thème (« Films pour vous ») : demandées avant toute requête.
 import "./src/lib/recoThemes";
+// Le compte des réponses du serveur (un serveur muet se reconnaît à son silence) : avant toute requête, lui aussi.
+import "./src/lib/serverAnswers";
 import { App } from "./src/App";
 import { name as appName } from "./app.json";
 

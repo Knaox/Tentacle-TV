@@ -8,6 +8,7 @@ export * from "./tvProfileKeys";
 export * from "./tvProfileSession";
 export * from "./profileLaunch";
 export * from "./profileResume";
+export * from "./serverSilence";
 export * from "./ownPin";
 export * from "./pinSetup";
 export * from "./promptsReset";

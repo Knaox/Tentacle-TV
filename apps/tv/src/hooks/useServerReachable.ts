@@ -5,6 +5,8 @@ import { reportDatabaseState } from "@tentacle-tv/api-client";
 import type { ConnectivityReason } from "@tentacle-tv/shared";
 import { probeDeviceNetwork } from "./deviceNetworkProbe";
 import { publishServerReachability, registerServerProbe } from "./serverReachability";
+import { useServerSilence } from "./useServerSilence";
+import { abandonReads } from "../lib/serverAnswers";
 
 /**
  * Détecte si le serveur Tentacle est joignable, sans alarmer trop vite.
@@ -17,6 +19,12 @@ import { publishServerReachability, registerServerProbe } from "./serverReachabi
  *   Sans cette conclusion, une série ouverte par un échec isolé le restait à
  *   vie : le prochain échec, des heures plus tard, basculait aussitôt
  *   "offline", sans les 12 s de grâce.
+ * - Un serveur MUET (il accepte, ne répond jamais) ne fait aucune erreur : son
+ *   silence, compté (`useServerSilence`), en tient lieu, et la série commence
+ *   avec lui — une sonde muette elle aussi conclut aussitôt. Ses demandes
+ *   pendues tiennent les connexions (six par serveur) : on les lâche avant de
+ *   conclure, et avant chaque sonde hors ligne, sinon la sonde ferait la queue
+ *   derrière elles et le retour du serveur ne se verrait jamais.
  * - Une fois marqué offline, ping toutes les 5 s pour détecter le retour rapide.
  * - Au retour : on invalide les queries actives pour rafraîchir, mais on ne
  *   touche JAMAIS à l'état d'auth (le token reste valide, pas de logout).
@@ -68,19 +76,31 @@ export function useServerReachable(serverUrl: string | null) {
     }
   }, [serverUrl]);
 
+  /** Les lectures pendues, sauf les sondes : elles finissent seules. */
+  const abandonHung = useCallback(() => {
+    if (serverUrl) abandonReads((url) => url.startsWith(serverUrl) && url !== `${serverUrl}/api/health`);
+  }, [serverUrl]);
+
   // La sonde de confirmation rappelle la DERNIÈRE évaluation, pas celle de
   // l'échec qui l'a programmée (closure périmée sur `isReachable`).
   const evaluateRef = useRef<() => Promise<void>>(async () => {});
 
-  const evaluate = useCallback(async () => {
-    const failure = await probeServer();
+  const evaluate = useCallback(async (silentSince?: number) => {
+    if (wasOfflineRef.current) abandonHung();
+    let failure = await probeServer();
+    if (failure !== null && silentSince !== undefined && !wasOfflineRef.current) {
+      abandonHung();
+      failure = await probeServer();
+    }
     setReason(failure);
     if (failure === null) {
       clearConfirm();
       firstKoAtRef.current = null;
       if (!isReachable || wasOfflineRef.current) {
         // Le serveur vient de revenir : rafraîchit les données stale, sans
-        // toucher à l'auth (cache reste, pas de logout).
+        // toucher à l'auth (cache reste, pas de logout). Une demande restée sans
+        // réponse est abandonnée d'abord : sinon elle attend encore, et rien ne se redemande.
+        await queryClient.cancelQueries();
         queryClient.invalidateQueries();
       }
       wasOfflineRef.current = false;
@@ -91,7 +111,7 @@ export function useServerReachable(serverUrl: string | null) {
     // sonde de confirmation conclura la série, qu'une autre erreur survienne
     // ou non d'ici là.
     if (firstKoAtRef.current == null) {
-      firstKoAtRef.current = Date.now();
+      firstKoAtRef.current = silentSince ?? Date.now();
       clearConfirm();
       confirmTimerRef.current = setTimeout(() => {
         confirmTimerRef.current = null;
@@ -103,8 +123,9 @@ export function useServerReachable(serverUrl: string | null) {
       wasOfflineRef.current = true;
       setIsReachable(false);
     }
-  }, [probeServer, queryClient, isReachable, clearConfirm]);
+  }, [probeServer, abandonHung, queryClient, isReachable, clearConfirm]);
   evaluateRef.current = evaluate;
+  useServerSilence(serverUrl, evaluate);
 
   // La promesse dit quand le test a répondu (« Nouvelle tentative… »).
   const retry = useCallback(() => evaluate(), [evaluate]);
