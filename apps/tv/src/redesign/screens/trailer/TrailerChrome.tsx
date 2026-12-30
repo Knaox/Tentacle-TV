@@ -134,7 +134,8 @@ const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, top: STAGE_SIZE.height - BOTTOM_SHADE.height, width: STAGE_SIZE.width, height: BOTTOM_SHADE.height },
   caption: { position: "absolute", left: PLAYER_EDGE, bottom: STAGE_SIZE.height - TRAILER_TITLE_BOTTOM },
   kicker: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink3 },
-  title: { marginTop: 4 },
+  // Un point plus haut que ne le poserait iOS (cf. `OsdTitle`).
+  title: { marginTop: 3, marginBottom: 1 },
   timeline: { position: "absolute", left: PLAYER_EDGE, top: TRAILER_TIMELINE_TOP, width: TIMELINE_WIDTH },
   // Entre la barre et ses boutons : ne chevauche aucune cible.
   bridge: { position: "absolute", left: PLAYER_EDGE, width: TIMELINE_WIDTH, top: TRAILER_TIMELINE_TOP + BAR_ROW + 4, height: 12 },
