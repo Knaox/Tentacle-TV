@@ -5,7 +5,7 @@ import type { RemoteIntent } from "../remote/intents";
 import { scrubInputProfileOf } from "./arrowHold";
 import { applyPlayerRemoteSteps } from "./playerRemote";
 import { RESUME_COUNTDOWN_MS } from "./seekTuning";
-import { TRAILER_CLOSE_KEY, TRAILER_IDLE_MS, type TrailerState } from "./trailerChrome";
+import { TRAILER_BACK_KEY, TRAILER_CLOSE_KEY, TRAILER_IDLE_MS, type TrailerState } from "./trailerChrome";
 import {
   createTrailerControls, trailerControlsReads, trailerRemoteSteps, trailerSelectAction, type TrailerControlsView,
 } from "./trailerControls";
@@ -209,6 +209,7 @@ describe("OK puis OK, sur les deux plateformes", () => {
 
   it("OK sur les boutons : quitter, ouvrir un panneau", () => {
     expect(trailerSelectAction(TRAILER_CLOSE_KEY, true)).toBe("leave");
+    expect(trailerSelectAction(TRAILER_BACK_KEY, true)).toBe("leave");
     expect(trailerSelectAction(TRAILER_SUBTITLES_KEY, true)).toBe("openSubtitles");
     expect(trailerSelectAction(TRAILER_QUALITY_KEY, true)).toBe("openQuality");
     expect(trailerSelectAction("ailleurs", true)).toBe("none");
@@ -225,6 +226,6 @@ describe("ce que les contrôles lisent de l'écran", () => {
     expect(trailerControlsReads({ ...base, focusedKey: TRAILER_CLOSE_KEY })).toEqual({
       panelOpen: false, overlayVisible: true, backgroundHoldsFocus: false,
     });
-    expect(trailerControlsReads({ ...base, state: "loading", focusedKey: TRAILER_CLOSE_KEY }).panelOpen).toBe(true);
+    expect(trailerControlsReads({ ...base, state: "loading", focusedKey: TRAILER_BACK_KEY }).panelOpen).toBe(true);
   });
 });

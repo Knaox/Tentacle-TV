@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   applyPlayerRemoteSteps,
+  rememberTrailerButton,
+  TRAILER_BACK_KEY,
   TRAILER_CLOSE_KEY,
   TRAILER_PANEL_PREFIX,
   TRAILER_PLAYPAUSE_KEY,
@@ -45,9 +47,7 @@ import { applyTrailerNeighbors } from "./trailerNeighbors";
  * - « indisponible » : le retour à la fiche.
  */
 
-const TARGETS = [TRAILER_TIMELINE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY, TRAILER_CLOSE_KEY] as const;
-/** La rangée sous la barre : BAS depuis elle en retrouve le dernier visité. */
-const ROW: readonly string[] = [TRAILER_PLAYPAUSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY, TRAILER_CLOSE_KEY];
+const TARGETS = [TRAILER_BACK_KEY, TRAILER_TIMELINE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY, TRAILER_CLOSE_KEY] as const;
 const PANELS: readonly TrailerPanel[] = ["subtitles", "quality"];
 
 /** Le magasin de focus de l'écran, ses panneaux et son pont liés avant le premier rendu. */
@@ -120,8 +120,9 @@ export function useTrailerFocus(
 
   useEffect(() => store.subscribe((key, focused) => {
     if (!focused) return;
-    if (ROW.includes(key) && lastButton.current !== key) {
-      lastButton.current = key;
+    const last = rememberTrailerButton(lastButton.current, key);
+    if (last !== lastButton.current) {
+      lastButton.current = last;
       bridges.notify();
     }
     aim(key);

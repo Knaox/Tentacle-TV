@@ -2,7 +2,7 @@ import { memo, useRef, type ReactNode } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { TRAILER_CLOSE_KEY } from "@tentacle-tv/tv-core";
+import { TRAILER_BACK_KEY } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { PageBody } from "../../motion/PageBody";
 import { Presented } from "../../motion/Presented";
@@ -147,7 +147,7 @@ function TrailerScreen(props: TrailerViewProps) {
           backdropUri={backdropUri}
           kicker={kicker}
           title={title}
-          actions={<PillButton label={t("back")} focusKey={TRAILER_CLOSE_KEY} onPress={props.onClose} />}
+          actions={<PillButton label={t("back")} focusKey={TRAILER_BACK_KEY} onPress={props.onClose} />}
         >
           {state === "loading"
             ? <OpeningWait text={tPlayer("prismPreparing")} />

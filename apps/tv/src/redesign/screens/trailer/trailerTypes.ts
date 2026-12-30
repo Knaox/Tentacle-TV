@@ -11,8 +11,8 @@ import type { TrackOptionModel } from "../player/playerTypes";
  * la vue n'y ajoute que les libellés.
  *
  * Clés de focus : `trailer:timeline`, `trailer:playpause`,
- * `trailer:subtitles`, `trailer:quality`, `trailer:close` (la sortie) ; les
- * volets, par `PlayerSheet` : `<préfixe>:list:<clé>` (préfixes
+ * `trailer:subtitles`, `trailer:quality`, `trailer:close` (« Voir la fiche »),
+ * `trailer:back` (« Retour », avant la lecture ou sans elle) ; les volets, par `PlayerSheet` : `<préfixe>:list:<clé>` (préfixes
  * `trailerSubtitles`, `trailerQuality` ; groupe `<préfixe>:panel`).
  */
 
