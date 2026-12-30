@@ -77,7 +77,7 @@ export const CollectionView = memo(function CollectionView({ nav, title, note, p
         {status ? (
           <StatusPanel {...status} />
         ) : empty ? (
-          <StatePage title={empty.title} note={empty.message}>
+          <StatePage title={empty.title} note={empty.message} noteTop={24} actionsTop={44}>
             <PillButton label={empty.explore} focusKey="empty:primary" onPress={onExplore} />
             <PillButton icon="search" label={empty.find} focusKey="empty:secondary" onPress={onFind} />
           </StatePage>
