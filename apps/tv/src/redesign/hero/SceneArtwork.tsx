@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { PREVIEW_ZONE_FADE } from "@tentacle-tv/tv-core";
 import { useCalm } from "../motion/calm";
@@ -87,7 +87,13 @@ const SceneImage = memo(function SceneImage({ layer, item, opacity, leaving, pas
     const away = 1 - drift.value;
     return { opacity: shown, transform: [{ translateX: away * SCENE.width * SCENE_DRIFT.shift }, { scale: 1 + away * (SCENE_DRIFT.scale - 1) }] };
   });
-  return <Animated.Image source={{ uri: uri ?? undefined }} style={[styles.image, face]} resizeMode="cover" fadeDuration={0} onLoad={settled} onError={settled} />;
+  // L'opacité est à une vue qui ne compose pas de groupe : portée par l'image, React Native en
+  // ferait une passe hors écran de la taille de la dalle, à chaque fondu.
+  return (
+    <Animated.View needsOffscreenAlphaCompositing={false} style={[styles.image, face]}>
+      <Image source={{ uri: uri ?? undefined }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={settled} onError={settled} />
+    </Animated.View>
+  );
 });
 
 const styles = StyleSheet.create({

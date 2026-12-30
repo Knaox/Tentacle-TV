@@ -1,10 +1,11 @@
 import { memo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ProgressBar } from "../controls/ProgressBar";
 import { useSkin } from "../skin/SkinProvider";
 import { fonts } from "../theme/tokens";
 import { AbsentArtwork } from "./AbsentArtwork";
 import { CardFrame } from "./CardFrame";
+import { CardPicture } from "./CardPicture";
 import { CardShell } from "./CardShell";
 import type { CardModel } from "./cardTypes";
 import { useCardMetrics } from "./cardSizeMode";
@@ -96,15 +97,12 @@ function CardBody({ card, variant, width: forcedWidth, focusKey, hideCaption = f
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={card.title}
       frame={
-        <CardFrame width={width} height={height} radius={frame.radius} focused={focused}>
-          {/* L'image est clée par son adresse : une carte RECYCLÉE (grille)
-              qui change de titre ne garde pas l'affiche précédente le temps
-              que la sienne arrive — une Image d'iOS la garderait. */}
+        <CardFrame width={width} height={height} radius={frame.radius} focused={focused} clip={card.absent !== undefined}>
           {card.absent ? (
             <AbsentArtwork key={uri} absent={card.absent} uri={uri} title={card.title} year={card.subtitle} width={width} height={height} focused={focused} />
           ) : (
             <>
-              {uri ? <Image key={uri} source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : <MissingArt title={card.title} />}
+              {uri ? <CardPicture uri={uri} radius={frame.radius} /> : <MissingArt title={card.title} />}
               {landscape && card.progress !== undefined ? <ProgressBar value={card.progress} style={styles.bar} /> : null}
             </>
           )}

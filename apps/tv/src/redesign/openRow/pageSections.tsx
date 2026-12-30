@@ -1,7 +1,8 @@
 import { createContext, memo, useCallback, useContext, useMemo, useRef, type ReactNode } from "react";
-import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { OPEN_CARD_PAST_OPACITY, OPEN_PASSED } from "@tentacle-tv/tv-core";
+import { useCalm } from "../motion/calm";
 import { MOTION_ENABLED, motionTo, springOf } from "../motion/motion";
 
 /**
@@ -82,7 +83,7 @@ const WITH_PAGE = springOf(TV_MOTION.spring.page);
 /** 0 : la section est à l'écran, ou à venir ; 1 : le focus est passé plus bas. `withPage` : au rythme du défilement, au lieu du fondu. */
 export function useSectionPassed(rank: number | undefined, withPage = false): SharedValue<number> {
   const at = useContext(SectionsContext)?.at ?? null;
-  const reduced = useReducedMotion();
+  const reduced = useCalm();
   const passed = useSharedValue(0);
   useAnimatedReaction(
     () => (at !== null && rank !== undefined && at.value > rank ? 1 : 0),
@@ -100,7 +101,8 @@ export function useSectionPassed(rank: number | undefined, withPage = false): Sh
  * Le contenu d'une section qui s'efface une fois passée. Le fondu fini, elle est
  * poussée hors de l'écran et reprend son opacité : aucune passe hors écran ne
  * reste derrière lui. Jamais à zéro pendant qu'il dure : tvOS ne focaliserait
- * plus ses cartes (HAUT ne les trouverait pas).
+ * plus ses cartes (HAUT ne les trouverait pas). Et jamais un groupe composé à
+ * part, même le temps du fondu : chaque image porte l'opacité.
  */
 export const PassedSection = memo(function PassedSection({ rank, children }: { rank: number | undefined; children: ReactNode }) {
   const passed = useSectionPassed(rank);
@@ -109,5 +111,5 @@ export const PassedSection = memo(function PassedSection({ rank, children }: { r
       ? { opacity: 1, transform: [{ translateY: -OPEN_PASSED.shift }] }
       : { opacity: Math.max(OPEN_CARD_PAST_OPACITY, 1 - passed.value), transform: [{ translateY: 0 }] },
   );
-  return <Animated.View collapsable={false} style={style}>{children}</Animated.View>;
+  return <Animated.View collapsable={false} needsOffscreenAlphaCompositing={false} style={style}>{children}</Animated.View>;
 });

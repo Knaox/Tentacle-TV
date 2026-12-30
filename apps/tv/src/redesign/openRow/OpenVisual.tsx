@@ -73,14 +73,14 @@ export const OpenVisual = memo(function OpenVisual({ card, metrics, open, light,
             <View style={[styles.poster, { width: posterWidth, height }]}>
               <OpenPoster card={card} width={posterWidth} height={height} focused={focused} />
             </View>
-            <Animated.View style={[styles.flap, { left: posterWidth }, flap]}>
+            <Animated.View needsOffscreenAlphaCompositing={false} style={[styles.flap, { left: posterWidth }, flap]}>
               <OpenFlap card={card} width={delta} height={height} />
             </Animated.View>
             {focused ? <FocusSheen width={width} height={height} pass={light} /> : null}
           </Animated.View>
         </Animated.View>
       </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, watched]}>
+      <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, watched]}>
         <TrailerCaption title={card.title} width={width} radius={radius} />
       </Animated.View>
     </SkinProvider>
