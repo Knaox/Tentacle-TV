@@ -1,30 +1,34 @@
 import { memo, useCallback, type ReactNode } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { OPEN_ROW_REVEAL, type OpenCardMetrics } from "@tentacle-tv/tv-core";
+import { openFirstRowReveal, openRowReveal, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../cards/cardTypes";
 import { FocusSection } from "../focus/FocusSection";
+import { Rise } from "../motion/rise";
 import { useRowRewindPort } from "../rows/rowRewindPort";
 import { OpenRow } from "./OpenRow";
+import { useOpenPagePlace } from "./OpenCardPage";
 
 /**
- * Une rangée de la page en rangées (`OpenRowsBody` : une bibliothèque, Ma
- * liste, Mes favoris) — sa SECTION (`section:<rangée>`) qui se pose toujours
- * au même endroit (`OPEN_ROW_REVEAL`) et la carte focalisée au retrait
+ * Une rangée d'une page en rangées (l'Accueil, « Pour vous », une bibliothèque,
+ * Ma liste, Mes favoris) — sa SECTION (`section:<rangée>`) qui se pose toujours
+ * au même endroit (l'ancrage de la page, `useOpenPagePlace` ; la première laisse la page en haut si elle commence sous son nom) et la carte focalisée au retrait
  * (`rowRevealStart`), sa rangée qui s'ouvre (`OpenRow`), et sa place dite au
- * port des rangées (retour au début une fois sortie de l'écran).
+ * port des rangées (retour au début une fois sortie de l'écran). Dans une page qui
+ * arrive morceau par morceau (`RiseGroup`), elle monte à son rang, sans fondu.
  */
 export const OpenRowSection = memo(function OpenRowSection({
-  rowKey, title, count, cards, metrics, pending, accessory, okHint, rank, onLayout, onPressCard, onLongPressCard, onFocusCard, onNearEnd,
+  rowKey, title, count, cards, metrics, pending, accessory, stageRank, rank, onLayout, onPressCard, onLongPressCard, onFocusCard, onNearEnd,
 }: {
   rowKey: string;
   title: string;
-  count?: number;
+  count?: number | string;
   cards: CardModel[];
   metrics: OpenCardMetrics;
   pending?: boolean;
   accessory?: ReactNode;
-  okHint?: string;
+  /** Sa place dans une page échelonnée (`rowStage`), et son rang parmi les sections de la page (`pageSections`). */
+  stageRank?: number;
   rank?: number;
   onLayout?: (event: LayoutChangeEvent) => void;
   onPressCard?: (card: CardModel) => void;
@@ -33,32 +37,37 @@ export const OpenRowSection = memo(function OpenRowSection({
   onNearEnd?: () => void;
 }) {
   const rewind = useRowRewindPort();
+  const { anchorTop, firstTop, onFirstRow } = useOpenPagePlace();
+  const reveal = rank === 0 ? openFirstRowReveal(firstTop, anchorTop) : openRowReveal(anchorTop);
   const layout = useCallback(
     (event: LayoutChangeEvent) => {
       onLayout?.(event);
       const { y, height } = event.nativeEvent.layout;
       rewind?.layout(rowKey, y, height);
+      if (rank === 0) onFirstRow(y);
     },
-    [onLayout, rewind, rowKey],
+    [onLayout, rewind, rowKey, rank, onFirstRow],
   );
   return (
-    <FocusSection focusKey={`section:${rowKey}`} reveal={OPEN_ROW_REVEAL} rowRevealStart onLayout={layout}>
-      <OpenRow
-        rowKey={rowKey}
-        title={title}
-        count={count}
-        cards={cards}
-        metrics={metrics}
-        inset={TV_STAGE.contentLeft}
-        stageRank={rank}
-        pending={pending}
-        accessory={accessory}
-        okHint={okHint}
-        onPressCard={onPressCard}
-        onLongPressCard={onLongPressCard}
-        onFocusCard={onFocusCard}
-        onNearEnd={onNearEnd}
-      />
+    <FocusSection focusKey={`section:${rowKey}`} reveal={reveal} rowRevealStart onLayout={layout}>
+      <Rise index={rank ?? 0} solid>
+        <OpenRow
+          rowKey={rowKey}
+          title={title}
+          count={count}
+          cards={cards}
+          metrics={metrics}
+          inset={TV_STAGE.contentLeft}
+          stageRank={stageRank ?? rank}
+          rank={rank}
+          pending={pending}
+          accessory={accessory}
+          onPressCard={onPressCard}
+          onLongPressCard={onLongPressCard}
+          onFocusCard={onFocusCard}
+          onNearEnd={onNearEnd}
+        />
+      </Rise>
     </FocusSection>
   );
 });

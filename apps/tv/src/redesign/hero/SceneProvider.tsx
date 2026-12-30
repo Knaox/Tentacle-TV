@@ -3,8 +3,8 @@ import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { RENDER } from "../render/renderProfile";
 import { skinOfPalette } from "../skin/artworkSkin";
-import { BRAND_SKIN, skinColors } from "../skin/skin";
-import { SkinProvider } from "../skin/SkinProvider";
+import { BRAND_SKIN } from "../skin/skin";
+import { SkinProvider, useSkinColors } from "../skin/SkinProvider";
 import type { HeroModel } from "./heroTypes";
 import { useSceneLayers, type SceneItem, type SceneLayers } from "./useSceneLayers";
 
@@ -26,7 +26,7 @@ export function useScene(): SceneLayers | null {
 
 export function SceneProvider({ hero, children }: { hero: HeroModel | null; children: ReactNode }) {
   const skin = hero && !FIXED ? skinOfPalette(hero.palette) : BRAND_SKIN;
-  const colors = skinColors(skin);
+  const colors = useSkinColors(skin);
   const uri = hero?.backdropUri ?? null;
   const shown = hero !== null;
   const item = useMemo<SceneItem | null>(() => (shown ? { key: `${uri ?? ""}|${colors.bg}`, uri, colors } : null), [shown, uri, colors]);
@@ -41,7 +41,7 @@ export function SceneProvider({ hero, children }: { hero: HeroModel | null; chil
 /** La couleur de la page, bord à bord : deux aplats, le neuf en fondu par-dessus l'ancien. */
 export const SceneBackground = memo(function SceneBackground() {
   const scene = useScene();
-  const rest = skinColors(BRAND_SKIN).bg;
+  const rest = useSkinColors(BRAND_SKIN).bg;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: rest }]}>
       {scene?.order.map((layer) => {

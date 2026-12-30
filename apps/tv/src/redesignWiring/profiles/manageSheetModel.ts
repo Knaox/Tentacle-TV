@@ -26,7 +26,7 @@ function toggleValue(key: string, on: boolean, pending: PendingRight): boolean {
 function rowsOf(gesture: ManageGesture, name: string, t: TFunction, state: SheetState): SheetRowView[] {
   switch (gesture.kind) {
     case "photo":
-      return [{ key: manageSheetKey("photo"), kind: "action", icon: "user", title: t("familyTv:sheet.photo"), description: t("familyTv:sheet.photoHint"), opens: true }];
+      return [{ key: manageSheetKey("photo"), kind: "action", icon: "image", title: t("familyTv:sheet.photo"), opens: true }];
     case "pin": {
       if (!gesture.hasPin) {
         const key = manageSheetKey("pin", "create");
@@ -39,7 +39,7 @@ function rowsOf(gesture: ManageGesture, name: string, t: TFunction, state: Sheet
         {
           key: remove,
           kind: "action",
-          icon: "close",
+          icon: "lock",
           title: armed ? t("familyTv:sheet.pinRemoveConfirm") : t("familyTv:ownPin.remove"),
           description: armed ? t("familyTv:sheet.pinRemoveHint", { name }) : undefined,
           armed,
@@ -48,19 +48,19 @@ function rowsOf(gesture: ManageGesture, name: string, t: TFunction, state: Sheet
     }
     case "requestTitles": {
       const key = manageSheetKey("requestTitles");
-      return [{ key, kind: "toggle", icon: "inboxIn", title: t("familyTv:manage.canRequestTitles"), description: t("familyTv:sheet.requestHint"), value: toggleValue(key, gesture.on, state.pending) }];
+      return [{ key, kind: "toggle", icon: "hourglass", title: t("familyTv:manage.canRequestTitles"), description: t("familyTv:sheet.requestHint"), value: toggleValue(key, gesture.on, state.pending) }];
     }
     case "parentRole": {
       const key = manageSheetKey("parentRole");
       const description = t(gesture.blocked ? "familyTv:sheet.parentBlocked" : "familyTv:sheet.parentHint");
-      return [{ key, kind: "toggle", icon: "user", title: t("familyTv:sheet.parent"), description, value: toggleValue(key, gesture.on, state.pending) }];
+      return [{ key, kind: "toggle", icon: "users", title: t("familyTv:sheet.parent"), description, value: toggleValue(key, gesture.on, state.pending) }];
     }
     case "createGuests": {
       const key = manageSheetKey("createGuests");
-      return [{ key, kind: "toggle", icon: "plus", title: t("familyTv:manage.canCreateGuests"), description: t("familyTv:sheet.createGuestsHint"), value: toggleValue(key, gesture.on, state.pending) }];
+      return [{ key, kind: "toggle", icon: "userPlus", title: t("familyTv:manage.canCreateGuests"), description: t("familyTv:sheet.createGuestsHint"), value: toggleValue(key, gesture.on, state.pending) }];
     }
     case "parental":
-      return [{ key: manageSheetKey("parental"), kind: "action", icon: "eyeOff", title: t("familyTv:sheet.parental"), description: t("familyTv:sheet.parentalHint"), opens: true }];
+      return [{ key: manageSheetKey("parental"), kind: "action", icon: "shield", title: t("familyTv:sheet.parental"), description: t("familyTv:sheet.parentalHint"), opens: true }];
     case "delete":
     case "remove": {
       const key = manageSheetKey(gesture.kind);
@@ -71,7 +71,7 @@ function rowsOf(gesture: ManageGesture, name: string, t: TFunction, state: Sheet
       return [{
         key,
         kind: "action",
-        icon: gesture.kind === "delete" ? "close" : "logout",
+        icon: gesture.kind === "delete" ? "trash" : "logout",
         title: t(armed ? words.armed : words.title),
         description: t(armed ? words.hint : words.caption, { name }),
         tone: "danger",

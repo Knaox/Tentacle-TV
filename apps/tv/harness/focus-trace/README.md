@@ -22,8 +22,6 @@ node apps/tv/harness/focus-trace/bench.mjs verify   # arbre courant : traces ide
 | `entryGuides` | le guide d'entrée d'un groupe, avec et sans mémoire |
 | `keepWithin` | la garde d'une surface : voisin à 20 ms, à 70 ms, écran d'en dessous, nulle part |
 | `entryFocus` | l'arrivée (préférence, réclamation, clôture à 400 / 550 / 650 / 1 200 ms), le retour |
-| `beyondEdge` | au-delà du bord : le geste qui y amène, 360 ms, les appuis, glisser, maintiens |
-| `heroRotation` | la rotation du héros : gestes, Menu, pas du focus, maintiens, hors champ, inactive |
 | `detailEntries` | les entrées de la fiche : la règle d'origine contre `useFirstVisitEntry` |
 
 Ce qui diffère entre les deux arbres est aiguillé par `bench.mjs` (chemin

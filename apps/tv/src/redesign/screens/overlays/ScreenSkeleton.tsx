@@ -1,54 +1,51 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { useCardMetrics } from "../../cards/cardSizeMode";
+import { useOpenCardMetrics } from "../../openRow/OpenCardPage";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
-import { colors } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
 
 /**
  * Un écran qui se charge (le repli de la frontière de chargement de chaque
  * écran paresseux) : la silhouette d'une page — un titre et son texte au pied
- * de la scène, une rangée de vignettes, une d'affiches — en aplats éteints.
- * Rien ne scintille : aucune animation infinie ; la silhouette entre en fondu,
- * et c'est tout. La navigation reste (`nav`), pour que rien ne saute quand
- * l'écran arrive.
+ * de la scène, la bande des reprises, une rangée d'affiches — en aplats éteints.
+ * Rien ne scintille : aucune animation. La navigation reste (`nav`), pour que
+ * rien ne saute quand l'écran arrive.
  */
 
 export interface ScreenSkeletonProps {
   nav?: NavRailProps;
 }
 
-function Bone({ width, height, radius, top = 0 }: { width: number; height: number; radius: number; top?: number }) {
-  return <View style={[styles.bone, { width, height, borderRadius: radius, marginTop: top }]} />;
-}
+/** Une vignette de la bande des reprises. */
+const STILL = { width: 312, height: 176 };
 
 export const ScreenSkeleton = memo(function ScreenSkeleton({ nav }: ScreenSkeletonProps) {
-  // Les rangées fantômes à la taille des cartes réglée : rien ne saute à l'arrivée.
-  const { landscape, poster } = useCardMetrics();
+  const skin = useSkin();
+  // Les affiches fantômes à la taille des cartes réglée : rien ne saute à l'arrivée.
+  const card = useOpenCardMetrics();
+  const bone = (key: string | number, width: number, height: number, borderRadius: number, marginTop = 0) => (
+    <View key={key} style={[styles.bone, { width, height, borderRadius, borderCurve: "circular", marginTop, backgroundColor: skin.fill }]} />
+  );
   return (
-    <View style={styles.root} accessibilityRole="progressbar">
-      <Animated.View entering={FadeIn.duration(400)} style={styles.page}>
-        <Bone width={700} height={150} radius={20} top={380} />
-        <Bone width={900} height={34} radius={17} top={34} />
-        <Bone width={620} height={34} radius={17} top={14} />
-        <View style={[styles.row, styles.first]}>
-          {[0, 1, 2, 3, 4].map((i) => <Bone key={i} width={landscape.width} height={landscape.height} radius={landscape.radius} />)}
-        </View>
-        <View style={[styles.row, styles.second]}>
-          {[0, 1, 2, 3, 4, 5].map((i) => <Bone key={i} width={poster.width} height={poster.height} radius={poster.radius} />)}
-        </View>
-      </Animated.View>
+    <View style={[styles.root, { backgroundColor: skin.bg }]} accessibilityRole="progressbar">
+      <View style={styles.page}>
+        {bone("title", 700, 150, 20, 380)}
+        {bone("line", 900, 34, 17, 34)}
+        {bone("end", 620, 34, 17, 14)}
+        <View style={[styles.row, styles.stills]}>{[0, 1, 2, 3, 4].map((i) => bone(i, STILL.width, STILL.height, 20))}</View>
+        <View style={[styles.row, styles.posters]}>{[0, 1, 2, 3, 4, 5].map((i) => bone(i, card.posterWidth, card.height, 20))}</View>
+      </View>
       {nav ? <NavRail {...nav} /> : null}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, overflow: "hidden", backgroundColor: colors.bgTop },
+  root: { flex: 1, overflow: "hidden" },
   page: { position: "absolute", left: TV_STAGE.contentLeft, top: 0, right: 0, bottom: 0 },
-  row: { flexDirection: "row", gap: TV_STAGE.row.gap },
-  first: { marginTop: 80 },
-  second: { marginTop: 110 },
-  bone: { flexShrink: 0, backgroundColor: colors.fillSoft },
+  row: { flexDirection: "row", gap: 24 },
+  stills: { marginTop: 80 },
+  posters: { marginTop: 110 },
+  bone: { flexShrink: 0 },
 });

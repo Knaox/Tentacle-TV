@@ -7,8 +7,8 @@ import { PoolLayerView, useLayerPool } from "../motion/LayerStack";
 import { motionTo } from "../motion/motion";
 import { RENDER } from "../render/renderProfile";
 import { skinOfPalette } from "../skin/artworkSkin";
-import { alpha, skinColors } from "../skin/skin";
-import { useSkin } from "../skin/SkinProvider";
+import { alpha } from "../skin/skin";
+import { useSkin, useSkinColors } from "../skin/SkinProvider";
 import { ZoneBackdrop } from "./ZoneBackdrop";
 import { ZoneText } from "./ZoneText";
 import { useZoneHint } from "./useZoneHint";
@@ -71,7 +71,8 @@ export const PreviewZoneView = memo(function PreviewZoneView({ model, heroRoom, 
   // Les voiles sont de la couleur de la page, qui suit la carte focalisée (`AmbientBackdrop`) : le même
   // fondu, au même moment — son fond se prolonge dans l'image, sans arête.
   const page = useSkin().bg;
-  const color = FOLLOWS && model?.palette ? skinColors(skinOfPalette(model.palette)).bg : page;
+  const film = useSkinColors(skinOfPalette(model?.palette)).bg;
+  const color = FOLLOWS && model?.palette ? film : page;
   const veils = useLayerPool(color, color, 3);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -89,7 +90,7 @@ export const PreviewZoneView = memo(function PreviewZoneView({ model, heroRoom, 
   );
 });
 
-/** Profil Lite : la page garde la couleur de la marque, la zone aussi. */
+/** Profil Lite : la page garde la couleur du thème, la zone aussi. */
 const FOLLOWS = RENDER.ambientFollow === "focus";
 
 /** Les voiles de l'image, d'une couleur : ceux qui restent (le raccord à la page), et ceux du repos. */

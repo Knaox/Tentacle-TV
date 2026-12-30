@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_FILTERS } from "../../../src/hooks/libraryCatalogParams";
-import { NEUTRAL_PALETTE } from "../../../src/redesign/color/artworkPalette";
 import { FocusPreviewProvider } from "../../../src/redesign/focus/focusPreview";
 import { HomeView } from "../../../src/redesign/screens/home/HomeView";
 import { LibraryView } from "../../../src/redesign/screens/library/LibraryView";
 import type { BenchData } from "../data/benchData";
 import { filterCatalog, libraryOf } from "../data/libraryModels";
-import { cardOf, yearOf } from "../data/models";
 import { navOf } from "../data/screenModels";
+import { wallOf } from "../data/wallModels";
 import { rowsOf } from "./homeScenes";
 import type { BenchScene } from "./types";
 
@@ -43,18 +42,16 @@ function useCyclingKey(prefix: string, count: number): string {
 function GridMeasure({ data }: { data: BenchData }) {
   const { t } = useTranslation();
   const lib = libraryOf(data, "movies");
-  const cards = useMemo(() => filterCatalog(data, lib?.id, DEFAULT_FILTERS).map((item) => cardOf(data, item, yearOf(item))), [data, lib?.id]);
+  const wall = useMemo(() => wallOf(data, t, filterCatalog(data, lib?.id, DEFAULT_FILTERS), { spectrum: true }), [data, t, lib?.id]);
   const key = useCyclingKey("grid", 6);
   return (
     <FocusPreviewProvider forcedKey={key}>
       <LibraryView
         nav={navOf(data, lib ? `Library_${lib.id}` : "Home")}
         title={lib?.name ?? t("common:movie")}
-        count={t("library:titles", { count: cards.length })}
+        facts={[t("library:titles", { count: wall.cards.length })]}
         pills={[]}
-        activeFilters={[]}
-        labels={{ activeFilters: t("library:activeFilters"), clearAll: t("library:clearAll") }}
-        cards={cards}
+        wall={wall}
       />
     </FocusPreviewProvider>
   );
@@ -64,10 +61,9 @@ function RowMeasure({ data }: { data: BenchData }) {
   const rows = useMemo(() => rowsOf(data), [data]);
   const resume = rows.find((row) => row.key === "resume");
   const key = useCyclingKey("resume", Math.min(5, resume?.cards.length ?? 0));
-  const palette = resume?.cards[Number(key.slice(7))]?.palette ?? NEUTRAL_PALETTE;
   return (
     <FocusPreviewProvider forcedKey={key}>
-      <HomeView nav={navOf(data, "Home")} hero={null} rows={rows} palette={palette} />
+      <HomeView nav={navOf(data, "Home")} hero={null} rows={rows} />
     </FocusPreviewProvider>
   );
 }

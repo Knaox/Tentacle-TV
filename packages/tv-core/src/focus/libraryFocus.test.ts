@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  filterCriterionOf,
   filterFocusAfterClearAll,
-  filterFocusAfterRemove,
   filterPillPress,
   libraryClaimAfterLoad,
+  libraryClaimWall,
   libraryEntryKey,
   libraryFocusMoved,
   libraryPrefetchTarget,
   filterSheetEntryKey,
   filterSheetFocusKeys,
-  type FilterSheetShape,
 } from "./libraryFocus";
 
 const on = { selected: true };
@@ -47,51 +45,45 @@ describe("entrée de la bibliothèque", () => {
   });
 });
 
-describe("barre de filtres", () => {
-  it("Favoris bascule, les autres pastilles ouvrent leur liste", () => {
-    expect(filterPillPress("favorites")).toBe("toggleFavorites");
-    expect(filterPillPress("genres")).toBe("openSheet");
+describe("les quatre pastilles", () => {
+  it("« Au hasard » ouvre une fiche, les autres leur volet", () => {
+    expect(["group", "filters", "sort", "random"].map(filterPillPress)).toEqual(["openSheet", "openSheet", "openSheet", "random"]);
   });
 
-  it("le critère d'un filtre actif", () => {
-    expect(filterCriterionOf("genre:12")).toBe("genres");
-    expect(filterCriterionOf("platform:netflix")).toBe("platforms");
-    expect(filterCriterionOf("status")).toBe("status");
-  });
-
-  it("retirer un filtre : celui qui prend sa place, sinon le précédent, sinon la pastille du critère", () => {
-    expect(filterFocusAfterRemove(["genre:1", "genre:2", "status"], "genre:1")).toBe("active:0");
-    expect(filterFocusAfterRemove(["genre:1", "genre:2", "status"], "status")).toBe("active:1");
-    expect(filterFocusAfterRemove(["genre:1"], "genre:1")).toBe("pill:genres");
-    expect(filterFocusAfterRemove(["platform:x"], "platform:x")).toBe("pill:platforms");
-  });
-
-  it("« Tout effacer » : la pastille de tête, ou la première affiche depuis le vide", () => {
-    expect(filterFocusAfterClearAll("active:clear")).toBe("pill:group");
+  it("« Tout effacer » : la première carte depuis le vide ; dans le volet, le focus ne bouge pas", () => {
     expect(filterFocusAfterClearAll("empty:primary")).toBe("grid:0");
-    expect(filterFocusAfterClearAll(null)).toBe("pill:group");
+    expect(filterFocusAfterClearAll("empty:primary", "group:genre:g:0")).toBe("group:genre:g:0");
+    expect(filterFocusAfterClearAll("sheet:clear")).toBeNull();
   });
 });
 
-describe("grandes listes", () => {
-  it("entrent par ce qui est retenu, sinon le premier", () => {
+describe("rangée par couleur", () => {
+  it("le mur qu'on vient de choisir prend le focus à la pastille, si personne n'a bougé", () => {
+    const chosen = { chosen: true, ready: true, focusedKey: "pill:group" };
+    expect(libraryClaimWall(chosen)).toBe("grid:0");
+    expect(libraryClaimWall({ ...chosen, ready: false })).toBeNull();
+    expect(libraryClaimWall({ ...chosen, chosen: false })).toBeNull();
+    expect(libraryClaimWall({ ...chosen, focusedKey: "pill:sort" })).toBeNull();
+  });
+});
+
+describe("les volets", () => {
+  const menu = { kind: "menu", rows: [{ key: "status" }, { key: "favorites" }, { key: "genres" }] } as const;
+
+  it("une liste s'ouvre sur ce qui est retenu, sinon sur le premier choix", () => {
     expect(filterSheetEntryKey({ kind: "choice", options: [off, on, off] })).toBe("sheet:option:1");
     expect(filterSheetEntryKey({ kind: "choice", options: [off, off] })).toBe("sheet:option:0");
-    expect(filterSheetEntryKey({ kind: "sort", criteria: [off, off, on], orders: [1, 2] })).toBe("sheet:option:2");
-    expect(filterSheetEntryKey({ kind: "rating", stops: [off, on] })).toBe("sheet:stop:1");
   });
 
-  it("les années : la décennie retenue, sinon la flèche « De »", () => {
-    expect(filterSheetEntryKey({ kind: "years", presets: [off, on] })).toBe("sheet:preset:1");
-    expect(filterSheetEntryKey({ kind: "years", presets: [off, off] })).toBe("sheet:from:prev");
+  it("« Filtrer » s'ouvre sur sa première ligne, et se retrouve sur celle dont on referme la liste", () => {
+    expect(filterSheetEntryKey(menu)).toBe("sheet:row:status");
+    expect(filterSheetEntryKey(menu, "genres")).toBe("sheet:row:genres");
+    expect(filterSheetEntryKey(menu, "inconnu")).toBe("sheet:row:status");
   });
 
-  it("toutes les clés focalisables, « Effacer » s'il existe, « Voir N titres » au bout", () => {
-    const sort: FilterSheetShape = { kind: "sort", criteria: [on, off], orders: [1, 2], clearLabel: "Effacer" };
-    expect(filterSheetFocusKeys(sort)).toEqual(["sheet:option:0", "sheet:option:1", "sheet:order:0", "sheet:order:1", "sheet:clear", "sheet:apply"]);
-    expect(filterSheetFocusKeys({ kind: "years", presets: [off] })).toEqual([
-      "sheet:from:prev", "sheet:from:next", "sheet:to:prev", "sheet:to:next", "sheet:preset:0", "sheet:apply",
-    ]);
+  it("toutes les clés focalisables, le pied au bout", () => {
+    expect(filterSheetFocusKeys(menu)).toEqual(["sheet:row:status", "sheet:row:favorites", "sheet:row:genres", "sheet:apply", "sheet:clear"]);
+    expect(filterSheetFocusKeys({ kind: "choice", options: [off, on] })).toEqual(["sheet:option:0", "sheet:option:1"]);
   });
 });
 

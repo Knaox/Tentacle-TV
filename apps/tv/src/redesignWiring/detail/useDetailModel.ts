@@ -18,9 +18,9 @@ import { useTVUserScore } from "../../components/cards/actions/useTVUserScore";
 import { useTrailerPreparation } from "../../screens/trailer/useTrailerPreparation";
 import type { DetailViewProps } from "../../redesign/screens/detail/DetailView";
 import type { DetailActionsModel } from "../../redesign/screens/detail/detailTypes";
-import { detailBackdropUri, detailLogoUri, detailPosterUri, detailSkin } from "./detailImages";
-import { headerModelOf, playModelOf } from "./detailModels";
-import { castOf, crewOf } from "./detailPeople";
+import { detailBackdropUri, detailPosterUri, detailSkin } from "./detailImages";
+import { headerModelOf, playLabelOf } from "./detailModels";
+import { creditsOf } from "./detailPeople";
 import type { VigieGate } from "../vigie/useVigieGate";
 import { useDetailCards, type DetailCards } from "./useDetailCards";
 import { useDetailEpisodes, type DetailEpisodes } from "./useDetailEpisodes";
@@ -36,7 +36,7 @@ import { TV_TRAILER_PLATFORM, useDetailExtras, type DetailExtras } from "./useDe
  * - Ma liste, favori, vu (`useCardToggles`, la logique unique des cartes) ;
  * - la note (`useCardRatingTarget`, portée « item » : un épisode note
  *   l'épisode) — nouvelle sur la fiche, elle n'existait que dans la feuille ;
- * - saisons et épisodes, extras, collection, saga, titres similaires.
+ * - saisons et épisodes, extras, collection du film, titres proches.
  * Les gestes vivent à côté (`useDetailActions`) : ce hook ne navigue pas.
  */
 
@@ -51,17 +51,16 @@ export type DetailModelProps = Pick<
   | "showMetadataHint"
   | "error"
   | "episodes"
-  | "cast"
-  | "crew"
+  | "credits"
   | "extras"
-  | "collection"
   | "saga"
   | "similar"
+  | "complete"
 >;
 
 export interface DetailModel {
   item: MediaItem | undefined;
-  /** La série d'un épisode (sa distribution, ses extras, le lien). */
+  /** La série d'un épisode : ses genres, sa couleur, son image de secours. */
   series: MediaItem | undefined;
   props: DetailModelProps;
   watch: NextEpisodeResult | undefined;
@@ -103,20 +102,13 @@ export function useDetailModel(itemId: string, gate: VigieGate | null, openSeaso
   const score = useTVUserScore(rating.identity) ?? null;
   const episodes = useDetailEpisodes(item, watch, isSeries ? openSeasonId : undefined);
   const extras = useDetailExtras(item, series, lang);
-  const cards = useDetailCards(item, series, gate);
-  // Une collection compte ses titres par son contenu, dès qu'il est là.
-  const collectionCount = cards.collection.length || undefined;
+  const cards = useDetailCards(item, gate);
 
-  const header = useMemo(
-    () =>
-      item
-        ? headerModelOf({ item, logoUri: detailLogoUri(client, item), userScore: score, collectionCount, t, locale: lang })
-        : null,
-    [item, client, score, collectionCount, t, lang],
-  );
-  const people = isEpisode ? series ?? item : item;
-  const cast = useMemo(() => (people ? castOf(client, people) : []), [client, people]);
-  const crew = useMemo(() => (people ? crewOf(people, t) : []), [people, t]);
+  // Une série n'a pas de flux à elle : sa qualité est celle de l'épisode qui se lirait.
+  const streams = watch && watch.type !== "completed" ? watch.episode : undefined;
+  const header = useMemo(() => (item ? headerModelOf({ item, series, streams, t, locale: lang }) : null), [item, series, streams, t, lang]);
+  // Le générique d'un épisode est sur la fiche de sa série.
+  const credits = useMemo(() => (item && !isEpisode ? creditsOf(item, t) : null), [item, isEpisode, t]);
 
   const { watchlist, favorite, watched } = toggles;
   const rateable = rating.identity !== null || rating.pending;
@@ -124,7 +116,7 @@ export function useDetailModel(itemId: string, gate: VigieGate | null, openSeaso
     () =>
       item
         ? {
-            play: playModelOf(item, watch, t),
+            play: playLabelOf(item, watch, t),
             trailer: trailer.visible,
             watchlist,
             favorite,
@@ -154,12 +146,11 @@ export function useDetailModel(itemId: string, gate: VigieGate | null, openSeaso
       showMetadataHint: lacksMetadata(item),
       error,
       episodes: episodes.model,
-      cast,
-      crew,
-      extras: extras.extras,
-      collection: cards.collection,
+      credits,
+      extras: isEpisode ? undefined : extras.extras,
       saga: cards.saga,
       similar: cards.similar,
+      complete: cards.settled,
     },
     watch,
     playSettled: !isSeries || watch !== undefined || watchQuery.isError,

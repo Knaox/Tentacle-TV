@@ -1,7 +1,5 @@
 import { useEffect, useRef } from "react";
 import {
-  DETAIL_BACK_BAR_KEY,
-  DETAIL_BACK_KEY,
   DETAIL_EPISODES_SECTION,
   DETAIL_ROWS,
   DETAIL_ROW_EDGES,
@@ -11,20 +9,18 @@ import {
   detailSeasonEntryKey,
   isDetailEpisodeKey,
 } from "@tentacle-tv/tv-core";
-import { useBackFocus } from "../back/backFocus";
 import type { FocusExtras, FocusStore } from "../focus/focusStore";
 import { useFirstVisitEntry, useSectionEntry } from "../focus/sectionEntry";
-import { useEntryFocus } from "../focus/useEntryFocus";
 
 /**
  * L'applicateur tvOS du focus de la FICHE — les décisions sont celles de
- * tv-core (`focus/detailFocus.ts`, relevé `docs/tv-navigation/ecrans.md`,
- * FI-1 à FI-8) ; ce module ne fait que les poser avec les outils natifs :
- * - l'entrée et le retour sur l'écran (`useEntryFocus`), la croix Retour et
- *   sa bande (`useBackFocus`) ;
- * - les bouts des rangées piégés (`trapFocusLeft` / `trapFocusRight` de leur
- *   section, liés au premier rendu, avant que les sections ne se montent) ;
- * - l'entrée des onglets (la saison affichée) et celle des épisodes (l'ancre,
+ * tv-core (`focus/detailFocus.ts`, relevé `docs/tv-navigation/ecrans.md`) ; ce
+ * module ne fait que les poser avec les outils natifs. L'entrée, le retour sur
+ * l'écran et la barre sont ceux de tout écran à navigation (`useRedesignScreen`) ;
+ * ici :
+ * - le bout droit des rangées piégé (`trapFocusRight` de leur section, lié au
+ *   premier rendu, avant que les sections ne se montent) ;
+ * - l'entrée des pastilles (la saison affichée) et celle des épisodes (l'ancre,
  *   à la première visite : `useFirstVisitEntry`, réarmée par la saison) ;
  * - la pilule de lecture perdue sous le focus : la nouvelle entrée réclamée.
  */
@@ -36,7 +32,7 @@ const ROW_EDGES: FocusExtras = {
 export interface DetailFocusInput {
   /** L'entrée de la fiche (`detailEntryKey`). */
   entryKey: string | null;
-  /** Les saisons de la bande, dans l'ordre (sans les onglets grisés), et l'affichée. */
+  /** Les saisons de la bande, dans l'ordre (sans celles qui manquent), et l'affichée. */
   seasonIds: readonly string[];
   selectedSeasonId: string | null | undefined;
   /** Les épisodes de la saison montrée, et l'index de l'ancre. */
@@ -48,8 +44,6 @@ export interface DetailFocusInput {
 
 export function useDetailFocus(focus: FocusStore, input: DetailFocusInput): void {
   const { entryKey, hasPlay } = input;
-  useEntryFocus(focus, entryKey);
-  useBackFocus(focus, { backKey: DETAIL_BACK_KEY, barKey: DETAIL_BACK_BAR_KEY, entryKey });
   useDetailSections(focus, input);
 
   const hadPlay = useRef(hasPlay);

@@ -29,7 +29,6 @@ describe("le profil de rendu", () => {
       glass: "layered",
       gradients: "smooth",
       pageTransition: "fade",
-      heroDelayFactor: 1,
       heroTextSwap: true,
     });
   });

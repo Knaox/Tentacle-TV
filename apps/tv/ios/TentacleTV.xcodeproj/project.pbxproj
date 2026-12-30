@@ -25,6 +25,8 @@
 		1F0A7E3500C0FFEE0000B305 /* BricolageCondensed-W800.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4500C0FFEE0000F305 /* BricolageCondensed-W800.ttf */; };
 		1F0A7E3600C0FFEE0000B306 /* BricolageCondensedMid-W800.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4600C0FFEE0000F306 /* BricolageCondensedMid-W800.ttf */; };
 		1F0A7E3700C0FFEE0000B307 /* BricolageCondensedText-W700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4700C0FFEE0000F307 /* BricolageCondensedText-W700.ttf */; };
+		1F0A7E3800C0FFEE0000B308 /* BricolageCondensedMid-W700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4800C0FFEE0000F308 /* BricolageCondensedMid-W700.ttf */; };
+		1F0A7E3900C0FFEE0000B309 /* BricolageCondensedText-W300.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F0A7E4900C0FFEE0000F309 /* BricolageCondensedText-W300.ttf */; };
 		57C010109388BEA9DAC690CB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		7699B88040F8A987B510C191 /* libPods-TentacleTV-TentacleTVTests.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 19F6CBCC0A4E27FBF8BF4A61 /* libPods-TentacleTV-TentacleTVTests.a */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
@@ -46,6 +48,7 @@
 		E2A7017C0DE0000000000001 /* TentacleRowScroller.m in Sources */ = {isa = PBXBuildFile; fileRef = E2A7017C0DE0000000000002 /* TentacleRowScroller.m */; };
 		E2A7017C0DE0000000000033 /* TentacleFocusTilt.m in Sources */ = {isa = PBXBuildFile; fileRef = E2A7017C0DE0000000000034 /* TentacleFocusTilt.m */; };
 		E2A7017C0DE0000000000031 /* TentaclePageFlight.m in Sources */ = {isa = PBXBuildFile; fileRef = E2A7017C0DE0000000000032 /* TentaclePageFlight.m */; };
+		E2A7017C0DE0000000000035 /* TentacleRoundImage.m in Sources */ = {isa = PBXBuildFile; fileRef = E2A7017C0DE0000000000036 /* TentacleRoundImage.m */; };
 		E2A7017C0DE0000000000003 /* TentacleOpenRow.m in Sources */ = {isa = PBXBuildFile; fileRef = E2A7017C0DE0000000000004 /* TentacleOpenRow.m */; };
 		B00750D0DE0000000000A001 /* TentacleBootSound.m in Sources */ = {isa = PBXBuildFile; fileRef = B00750D0DE0000000000A002 /* TentacleBootSound.m */; };
 		B00750D0DE0000000000A003 /* boot-tadum.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B00750D0DE0000000000A004 /* boot-tadum.m4a */; };
@@ -89,6 +92,8 @@
 		1F0A7E4500C0FFEE0000F305 /* BricolageCondensed-W800.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensed-W800.ttf"; path = "../assets/fonts/BricolageCondensed-W800.ttf"; sourceTree = "<group>"; };
 		1F0A7E4600C0FFEE0000F306 /* BricolageCondensedMid-W800.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensedMid-W800.ttf"; path = "../assets/fonts/BricolageCondensedMid-W800.ttf"; sourceTree = "<group>"; };
 		1F0A7E4700C0FFEE0000F307 /* BricolageCondensedText-W700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensedText-W700.ttf"; path = "../assets/fonts/BricolageCondensedText-W700.ttf"; sourceTree = "<group>"; };
+		1F0A7E4800C0FFEE0000F308 /* BricolageCondensedMid-W700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensedMid-W700.ttf"; path = "../assets/fonts/BricolageCondensedMid-W700.ttf"; sourceTree = "<group>"; };
+		1F0A7E4900C0FFEE0000F309 /* BricolageCondensedText-W300.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BricolageCondensedText-W300.ttf"; path = "../assets/fonts/BricolageCondensedText-W300.ttf"; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-TentacleTV.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TentacleTV.debug.xcconfig"; path = "Target Support Files/Pods-TentacleTV/Pods-TentacleTV.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-TentacleTV.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TentacleTV.release.xcconfig"; path = "Target Support Files/Pods-TentacleTV/Pods-TentacleTV.release.xcconfig"; sourceTree = "<group>"; };
 		5B7EB9410499542E8C5724F5 /* Pods-TentacleTV-TentacleTVTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TentacleTV-TentacleTVTests.debug.xcconfig"; path = "Target Support Files/Pods-TentacleTV-TentacleTVTests/Pods-TentacleTV-TentacleTVTests.debug.xcconfig"; sourceTree = "<group>"; };
@@ -113,6 +118,7 @@
 		E2A7017C0DE0000000000002 /* TentacleRowScroller.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleRowScroller.m; path = TentacleTV/TentacleRowScroller.m; sourceTree = "<group>"; };
 		E2A7017C0DE0000000000034 /* TentacleFocusTilt.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleFocusTilt.m; path = TentacleTV/TentacleFocusTilt.m; sourceTree = "<group>"; };
 		E2A7017C0DE0000000000032 /* TentaclePageFlight.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentaclePageFlight.m; path = TentacleTV/TentaclePageFlight.m; sourceTree = "<group>"; };
+		E2A7017C0DE0000000000036 /* TentacleRoundImage.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleRoundImage.m; path = TentacleTV/TentacleRoundImage.m; sourceTree = "<group>"; };
 		E2A7017C0DE0000000000004 /* TentacleOpenRow.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleOpenRow.m; path = TentacleTV/TentacleOpenRow.m; sourceTree = "<group>"; };
 		B00750D0DE0000000000A002 /* TentacleBootSound.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleBootSound.m; path = TentacleTV/TentacleBootSound.m; sourceTree = "<group>"; };
 		B00750D0DE0000000000A004 /* boot-tadum.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; name = "boot-tadum.m4a"; path = "../assets/sound/boot-tadum.m4a"; sourceTree = "<group>"; };
@@ -186,6 +192,7 @@
 				E2A7017C0DE0000000000002 /* TentacleRowScroller.m */,
 				E2A7017C0DE0000000000034 /* TentacleFocusTilt.m */,
 				E2A7017C0DE0000000000032 /* TentaclePageFlight.m */,
+				E2A7017C0DE0000000000036 /* TentacleRoundImage.m */,
 				E2A7017C0DE0000000000004 /* TentacleOpenRow.m */,
 				D3F11E5C0DE0000000000005 /* TentacleRevealScroller+Private.h */,
 				AB12CD34EF5601234567A109 /* TentacleNeighborGuides.m */,
@@ -218,6 +225,8 @@
 				1F0A7E4500C0FFEE0000F305 /* BricolageCondensed-W800.ttf */,
 				1F0A7E4600C0FFEE0000F306 /* BricolageCondensedMid-W800.ttf */,
 				1F0A7E4700C0FFEE0000F307 /* BricolageCondensedText-W700.ttf */,
+				1F0A7E4800C0FFEE0000F308 /* BricolageCondensedMid-W700.ttf */,
+				1F0A7E4900C0FFEE0000F309 /* BricolageCondensedText-W300.ttf */,
 			);
 			name = Fonts;
 			sourceTree = "<group>";
@@ -391,6 +400,8 @@
 				1F0A7E3500C0FFEE0000B305 /* BricolageCondensed-W800.ttf in Resources */,
 				1F0A7E3600C0FFEE0000B306 /* BricolageCondensedMid-W800.ttf in Resources */,
 				1F0A7E3700C0FFEE0000B307 /* BricolageCondensedText-W700.ttf in Resources */,
+				1F0A7E3800C0FFEE0000B308 /* BricolageCondensedMid-W700.ttf in Resources */,
+				1F0A7E3900C0FFEE0000B309 /* BricolageCondensedText-W300.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -561,6 +572,7 @@
 				E2A7017C0DE0000000000001 /* TentacleRowScroller.m in Sources */,
 				E2A7017C0DE0000000000033 /* TentacleFocusTilt.m in Sources */,
 				E2A7017C0DE0000000000031 /* TentaclePageFlight.m in Sources */,
+				E2A7017C0DE0000000000035 /* TentacleRoundImage.m in Sources */,
 				E2A7017C0DE0000000000003 /* TentacleOpenRow.m in Sources */,
 				AB12CD34EF5601234567A108 /* TentacleNeighborGuides.m in Sources */,
 				13B07FC11A68108700A75B9A /* main.m in Sources */,

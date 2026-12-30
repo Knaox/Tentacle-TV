@@ -31,10 +31,10 @@ export type SearchCardKind = "episode" | "title" | "librarySeries" | "absentTitl
 
 /** D'où vient la carte tenue. */
 export type HoldSource =
-  /** `absent` : un titre recommandé HORS bibliothèque (rangée reco, garde Vigie ouverte). */
-  | { surface: "homeRow"; row: HomeRowKind; absent?: boolean }
-  /** La bannière (Accueil, Pour vous), UNE cible : le titre affiché, dans la forme de sa source.
-   *  `absent` : hors bibliothèque (garde Vigie ouverte) ; `reco` : la bannière de « Pour vous ». */
+  /** `absent` : un titre recommandé HORS bibliothèque (rangée reco, garde Vigie ouverte) ; `film` : pas un épisode. */
+  | { surface: "homeRow"; row: HomeRowKind; absent?: boolean; film?: boolean }
+  /** Une vignette de la scène (Accueil, Pour vous), dans la forme de sa source.
+   *  `absent` : hors bibliothèque (garde Vigie ouverte) ; `reco` : la scène de « Pour vous ». */
   | { surface: "hero"; fromResume: boolean; absent?: boolean; reco?: boolean }
   /** `absent` : un titre recommandé HORS bibliothèque (garde Vigie ouverte). */
   | { surface: "forYou"; absent?: boolean }

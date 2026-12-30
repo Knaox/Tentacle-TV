@@ -30,6 +30,6 @@ export const RequestsDock = memo(function RequestsDock({ label, count, onSelect 
 }) {
   const { activeKey } = useNavFrame();
   return (
-    <NavItem itemKey={RAIL_REQUESTS_KEY} label={label} badge={count > 0 ? String(count) : null} icon="hourglass" active={activeKey === RAIL_REQUESTS_KEY} rank={RANK} onSelect={onSelect} />
+    <NavItem itemKey={RAIL_REQUESTS_KEY} label={label} badge={count > 0 ? String(count) : null} icon="hourglass" active={activeKey === RAIL_REQUESTS_KEY} outlined rank={RANK} onSelect={onSelect} />
   );
 });

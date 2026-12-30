@@ -17,7 +17,6 @@ import type { BenchScene } from "./types";
  * grisé (sa saison déjà cochée).
  */
 
-const BACK = () => undefined;
 const HOLD = () => undefined;
 
 /** La fiche de Bleach, ouverte sur sa dernière saison : les onglets grisés à la suite, en vue. */
@@ -32,7 +31,7 @@ function ficheProps(data: BenchData): DetailViewProps {
 function FicheScene({ data }: { data: BenchData }) {
   const { i18n: live } = useTranslation();
   const props = useMemo(() => ficheProps(data), [data, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <DetailView {...props} onBack={BACK} onLongPressEpisode={HOLD} />;
+  return <DetailView {...props} onLongPressEpisode={HOLD} />;
 }
 
 function SearchScene({ data, sheet }: { data: BenchData; sheet?: number[] }) {

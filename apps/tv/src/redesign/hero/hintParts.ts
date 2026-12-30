@@ -11,7 +11,9 @@ export interface HintParts {
 
 const HOLD = /^(Hold OK)\s+(.+)$/i;
 
-export function hintParts(text: string): HintParts {
+export function hintParts(said: string): HintParts {
+  // L'apostrophe des livres, comme dans l'artefact.
+  const text = said.replace(/'/g, "’");
   const colon = text.indexOf(":");
   if (colon > 0) return { key: text.slice(0, colon).trim(), label: text.slice(colon + 1).trim() };
   const held = HOLD.exec(text);

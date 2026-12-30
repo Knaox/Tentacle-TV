@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { openPageBottomRoom } from "@tentacle-tv/tv-core";
+import { OPEN_PAGE, openPageBottomRoom } from "@tentacle-tv/tv-core";
 import { FocusSection, type FocusSectionReveal } from "../focus/FocusSection";
 import { useRowRewindPort } from "../rows/rowRewindPort";
 import { RowStageProvider } from "../rows/rowStage";
@@ -30,7 +30,7 @@ export const OpenRowsBody = memo(function OpenRowsBody({ header, empty, children
   const { scrollRef, onViewportLayout } = useForcedFocusReveal();
   const rewind = useRowRewindPort();
   const metrics = useOpenCardMetrics();
-  const content = useMemo(() => [styles.content, { paddingBottom: openPageBottomRoom(metrics) }], [metrics]);
+  const content = useMemo(() => [styles.content, { paddingBottom: openPageBottomRoom(metrics, OPEN_PAGE.listAnchorTop) }], [metrics]);
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, layoutMeasurement } = event.nativeEvent;
@@ -40,7 +40,7 @@ export const OpenRowsBody = memo(function OpenRowsBody({ header, empty, children
   );
   return (
     <RowStageProvider>
-      <OpenCardPage hero={null}>
+      <OpenCardPage anchorTop={OPEN_PAGE.listAnchorTop}>
         <ScrollView
           ref={scrollRef}
           style={styles.fill}
@@ -59,7 +59,8 @@ export const OpenRowsBody = memo(function OpenRowsBody({ header, empty, children
 });
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  // Jamais coupée : quand la page recule sous un volet, ses rangées continuent jusqu'au bord de l'écran.
+  fill: { flex: 1, overflow: "visible" },
   content: { paddingTop: TV_STAGE.safe.y },
   header: { paddingLeft: TV_STAGE.contentLeft, paddingRight: TV_STAGE.safe.x, marginBottom: 12 },
   empty: { paddingLeft: TV_STAGE.contentLeft, paddingRight: TV_STAGE.safe.x },

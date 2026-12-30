@@ -10,9 +10,8 @@ import { MARK_BG, MARKER_INSET, PROGRESS_BAR, SEEN_MARK } from "./cardMarkerGeom
  * Les marques AU REPOS d'une carte, dans son image : la coche « vu » en haut à
  * droite, et ce qui est lu, au dégradé, au pied. Rien d'autre — une page porte
  * des dizaines de cartes, et leur affiche doit rester une affiche. La note,
- * Ma liste, le favori et la qualité paraissent au focus : dans la carte
- * ouverte (`openRow/OpenFlap`), ou dans l'image d'une carte qui ne s'ouvre pas
- * (`CardFocusMarks`).
+ * Ma liste et le favori paraissent au focus, dans la carte ouverte
+ * (`openRow/OpenFlap`).
  */
 export const CardMarkerLayer = memo(function CardMarkerLayer({ markers, progress, compact = false }: {
   markers: CardMarkers;

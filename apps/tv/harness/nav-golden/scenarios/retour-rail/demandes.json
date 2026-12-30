@@ -6,8 +6,8 @@
   },
   "scenarios": [
     {
-      "id": "fenetre-des-demandes",
-      "title": "Aperçu des demandes : OK ouvre la fenêtre (la croix) ; Retour la ferme, rail resté ouvert ; Retour → profil",
+      "id": "page-des-demandes",
+      "title": "« Mes demandes » : OK dans la barre ouvre la page ; GAUCHE y ramène ; Retour, page de la barre",
       "rules": [
         "Q2",
         "Q3",
@@ -50,24 +50,20 @@
           "do": "select",
           "settleMs": 1200,
           "expect": {
-            "panel": "open",
-            "focus": "requests:close",
-            "label": "Retour"
-          }
+            "route": "Requests"
+          },
+          "why": "la page des demandes : sa première demande, sinon « Parcourir les bibliothèques » (relevé)"
         },
         {
-          "do": "menu",
-          "settleMs": 1200,
+          "do": "left",
           "expect": {
-            "panel": "closed",
             "focus": "nav:Requests"
           }
         },
         {
           "do": "menu",
-          "expect": {
-            "focus": "nav:Settings"
-          }
+          "settleMs": 1200,
+          "why": "comme toute page de la barre (relevé)"
         }
       ],
       "why": "départ sur la bibliothèque Films : son entrée est posée dès le chargement (l'accueil n'en a pas tant qu'il charge — tvOS donnerait le focus au rail)"

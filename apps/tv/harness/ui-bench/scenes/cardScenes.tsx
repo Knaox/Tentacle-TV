@@ -12,9 +12,8 @@ import { PreviewStage } from "../../../src/redesign/previewZone/PreviewStage";
 import { zoneModelOfCard } from "../../../src/redesign/previewZone/zoneModel";
 import { MediaRow } from "../../../src/redesign/rows/MediaRow";
 import { colors } from "../../../src/redesign/theme/tokens";
-import { remainingOf } from "../../../src/redesignWiring/detail/detailModels";
 import { episodeLabel, metaOf } from "../../../src/redesignWiring/hero/heroModel";
-import { episodeRowSubtitle } from "../../../src/redesignWiring/home/homeSubtitles";
+import { episodeOfSeries } from "../../../src/redesignWiring/home/homeSubtitles";
 import { absentSearchCards } from "../data/absentModels";
 import type { BenchData } from "../data/benchData";
 import { filterCatalog, libraryOf } from "../data/libraryModels";
@@ -31,7 +30,6 @@ import type { BenchScene } from "./types";
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string;
 const HOLD = () => undefined;
-const PLAYING = { paused: false, muted: false };
 
 type Mode = "details" | "watching";
 
@@ -60,7 +58,7 @@ function StageBody({ data, mode, store, rect }: {
     const meta = item.Type === "Episode" ? [episodeLabel(item), ...metaOf(item, i18n.t, { genres: 0 })] : metaOf(item, i18n.t);
     return zoneModelOfCard(card, { meta, synopsis: item.Overview ?? undefined });
   }, [card, item]);
-  useEffect(() => store.setInfo({ model, watching: live }), [store, model, live]);
+  useEffect(() => store.setInfo({ model, watching: live, sound: "on" }), [store, model, live]);
   const uri = card?.billboard?.backdropUri ?? card?.landscapeUri;
   return (
     <PreviewStage
@@ -68,7 +66,6 @@ function StageBody({ data, mode, store, rect }: {
       subjectKey={card?.id ?? null}
       video={uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
       videoShown={mode === "watching" && focused && uri !== undefined}
-      remote={mode === "watching" ? PLAYING : null}
       onLiveChange={setLive}
     />
   );
@@ -79,7 +76,6 @@ interface Row {
   title: string;
   count?: number;
   cards: CardModel[];
-  okHint?: string;
 }
 
 function OpenRows({ rows }: { rows: Row[] }) {
@@ -88,7 +84,7 @@ function OpenRows({ rows }: { rows: Row[] }) {
     <OpenCardPage>
       <View style={styles.rows}>
         {rows.map((row) => (
-          <OpenRowSection key={row.key} rowKey={row.key} title={row.title} count={row.count} cards={row.cards} metrics={metrics} okHint={row.okHint} onLongPressCard={HOLD} />
+          <OpenRowSection key={row.key} rowKey={row.key} title={row.title} count={row.count} cards={row.cards} metrics={metrics} onLongPressCard={HOLD} />
         ))}
       </View>
     </OpenCardPage>
@@ -107,7 +103,7 @@ function OpenScene({ data, rows, mode = "details", size = "normal" }: { data: Be
   );
 }
 
-const poster = (data: BenchData) => (item: MediaItem): CardModel => ({ ...cardOf(data, item, yearOf(item)), remaining: remainingOf(item, t) });
+const poster = (data: BenchData) => (item: MediaItem): CardModel => cardOf(data, item, yearOf(item));
 const filmsOf = (data: BenchData) => filterCatalog(data, libraryOf(data, "movies")?.id, DEFAULT_FILTERS);
 
 function filmRows(data: BenchData): Row[] {
@@ -120,11 +116,11 @@ function filmRows(data: BenchData): Row[] {
 }
 
 function resumeRows(data: BenchData): Row[] {
-  const resume = data.list("resume").map((item) => ({ ...cardOf(data, item, resumeSubtitle(item), "item"), remaining: remainingOf(item, t) }));
-  const next = data.list("nextUp").map((item) => cardOf(data, item, episodeRowSubtitle(item), "item"));
+  const resume = data.list("resume").map((item) => cardOf(data, item, resumeSubtitle(item), "item"));
+  const next = data.list("nextUp").map((item) => cardOf(data, item, episodeOfSeries(item, i18n.language), "item"));
   return [
-    { key: "resume", title: t("common:resumeWatching"), cards: resume, okHint: t("cards:okPlay") },
-    { key: "nextUp", title: t("common:nextEpisodes"), cards: next, okHint: t("cards:okPlay") },
+    { key: "resume", title: t("common:resumeWatching"), cards: resume },
+    { key: "nextUp", title: t("common:nextEpisodes"), cards: next },
   ];
 }
 
@@ -157,7 +153,7 @@ function stateRows(data: BenchData): Row[] {
 
 function Wides({ data }: { data: BenchData }) {
   const resume = data.list("resume").map((item) => cardOf(data, item, resumeSubtitle(item), "item"));
-  const watched = data.list("watched").map((item) => cardOf(data, item, episodeRowSubtitle(item), "item"));
+  const watched = data.list("watched").map((item) => cardOf(data, item, episodeOfSeries(item, i18n.language), "item"));
   const films = filmsOf(data).slice(0, 12).map(poster(data));
   return (
     <View style={[styles.page, styles.rows]}>

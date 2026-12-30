@@ -8,10 +8,10 @@ import {
   titleStateQueryKey,
   useMyTitles,
   useRequestTitle,
-  useRequestTitleSeasons,
 } from "@tentacle-tv/api-client";
 import { parseTitleKey, withMyTitle, type MyTitle, type TitleKey, type TitleRequestOutcome, type TitleState } from "@tentacle-tv/shared";
 import { MODAL_GAP_MS, TV_TITLE_ORIGIN, absentPressAfterState, absentPressFirst } from "@tentacle-tv/tv-core";
+import type { Skin } from "../../redesign/skin/skin";
 import { showNotice } from "../overlays/transientNotice";
 import { AbsentSheetRedesign } from "./AbsentSheetRedesign";
 import { mineLabel, sayable } from "./absentStates";
@@ -47,15 +47,16 @@ import { useVigieGate, type VigieGate } from "./useVigieGate";
  *
  * Une série de la BIBLIOTHÈQUE à qui il manque des saisons (contrat
  * `titles.gaps`) passe directement à sa feuille des saisons (`openSeasons`) :
- * ses saisons présentes y disent « Dans la bibliothèque ». Le « + » d'un
- * onglet grisé de sa fiche demande CETTE saison, sans feuille
- * (`requestSeasons`) : même avis, mêmes listes patchées.
+ * ses saisons présentes y disent « Dans la bibliothèque », et le « + » de sa
+ * fiche l'ouvre sur la saison choisie, déjà cochée (`focus`).
  */
 
 /** La feuille des saisons d'une série de la bibliothèque : la série, et la saison par laquelle on entre. */
 export interface SeasonsTarget {
   seriesId?: string;
   focus?: number;
+  /** La couleur de la série : celle de sa fiche. */
+  skin?: Skin;
 }
 
 export interface TitleRequests {
@@ -64,8 +65,6 @@ export interface TitleRequests {
   hold: (title: AbsentTitle, options?: HoldOptions) => void;
   /** La feuille des saisons, sans détour — une série de la bibliothèque à compléter. */
   openSeasons: (title: AbsentTitle, target?: SeasonsTarget) => void;
-  /** Ces saisons-là, demandées d'un geste, sans feuille (le « + » d'un onglet grisé). */
-  requestSeasons: (title: AbsentTitle, seasons: number[]) => void;
   overlay: ReactElement | null;
   /** Le titre dont une feuille est ouverte — le panneau ou ses saisons. */
   heldKey: TitleKey | null;
@@ -86,7 +85,6 @@ export function useTitleRequests(): TitleRequests | null {
   const qc = useQueryClient();
   const { titles: mine } = useMyTitles(provider, lang, { enabled: gate !== null });
   const { mutateAsync: requestTitle } = useRequestTitle(provider, lang, gate?.origin ?? null);
-  const { mutateAsync: requestTitleSeasons } = useRequestTitleSeasons(provider, lang, gate?.origin ?? null);
   const arrivals = useArrivals();
   const [seasonsOf, setSeasonsOf] = useState<{ title: AbsentTitle; target?: SeasonsTarget } | null>(null);
   const [held, setHeld] = useState<{ title: AbsentTitle; options?: HoldOptions } | null>(null);
@@ -158,19 +156,6 @@ export function useTitleRequests(): TitleRequests | null {
   }, [qc, requestTitle, answer]);
 
   const openTitle = useCallback((title: AbsentTitle) => void open(title), [open]);
-  const requestSeasons = useCallback(async (title: AbsentTitle, seasons: number[]) => {
-    const once = `${title.key}:${seasons.join(",")}`;
-    if (!latest.current.gate || busy.current.has(once)) return;
-    busy.current.add(once);
-    try {
-      answer(title, await requestTitleSeasons({ key: title.key, seasons }), seasons);
-    } catch {
-      showNotice({ kind: "error", title: latest.current.t("cards:requestFailed") });
-    } finally {
-      busy.current.delete(once);
-    }
-  }, [requestTitleSeasons, answer]);
-  const requestSeasonsNow = useCallback((title: AbsentTitle, seasons: number[]) => void requestSeasons(title, seasons), [requestSeasons]);
   const openSeasons = useCallback((title: AbsentTitle, target?: SeasonsTarget) => {
     if (latest.current.gate?.provider.seasonsPath) setSeasonsOf({ title, target });
   }, []);
@@ -194,6 +179,7 @@ export function useTitleRequests(): TitleRequests | null {
           title={seasonsOf.title}
           seriesId={seasonsOf.target?.seriesId}
           focus={seasonsOf.target?.focus}
+          skin={seasonsOf.target?.skin}
           onAnswer={answer}
           onClose={closeSeasons}
         />
@@ -206,5 +192,5 @@ export function useTitleRequests(): TitleRequests | null {
 
   // Les gestes sont stables : les rangées mémoïsées ne se redessinent pas pour eux.
   const heldKey = held?.title.key ?? seasonsOf?.title.key ?? null;
-  return gate ? { gate, open: openTitle, hold, openSeasons, requestSeasons: requestSeasonsNow, overlay, heldKey } : null;
+  return gate ? { gate, open: openTitle, hold, openSeasons, overlay, heldKey } : null;
 }

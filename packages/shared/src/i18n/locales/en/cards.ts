@@ -104,4 +104,21 @@ export default {
   // The group's episode count, always shown: "New season · 8 episodes".
   episodeCount_one: "{{count}}\u00A0episode",
   episodeCount_other: "{{count}}\u00A0episodes",
+
+  // The Home and For You scene (Apple TV, Android TV): what OK does, written next to the key.
+  sceneResume: "resume",
+  sceneDetails: "see details",
+  sceneRequest: "request",
+  // What is left of a started title, in the scene and at the foot of a card (“2 h 07 left”).
+  timeLeft: "{{time}} left",
+  // An episode in the scene: “Season 1, episode 3 · Llamigos”.
+  episodePlace: "Season {{season}}, episode {{episode}}",
+  // “Watched” row: when a film was watched.
+  seenToday: "Watched today",
+  seenYesterday: "Watched yesterday",
+  seenDay: "Watched on {{day}}",
+  seenDate: "Watched on {{date}}",
+  // A “latest additions” row when the library name is a known kind (“Latest movies”); otherwise `common:latestAdditions`.
+  latestMasculine: "Latest {{name}}",
+  latestFeminine: "Latest {{name}}",
 } as const;

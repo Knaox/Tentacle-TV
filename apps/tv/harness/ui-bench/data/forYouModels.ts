@@ -1,7 +1,6 @@
 import { reasonToText, recoRowTitle, type RecoRowItem } from "@tentacle-tv/api-client";
-import { familyOfProviderId, i18n, titleKey } from "@tentacle-tv/shared";
+import { familyOfProviderId, i18n, titleKey, type MediaItem } from "@tentacle-tv/shared";
 import { tvRecoServedCards, type TvRecoPageLike, type TvRecoShelf } from "@tentacle-tv/tv-core";
-import type { HeroModel } from "../../../src/redesign/hero/heroTypes";
 import type { ForYouFilterModel, ForYouShelfModel } from "../../../src/redesign/screens/forYou/ForYouView";
 import { remoteHint } from "../../../src/platform/input";
 import { absentCard, absentTrailerOf, tmdbPosterUri } from "../../../src/redesignWiring/cards/absentCards";
@@ -10,12 +9,11 @@ import { recoAbsentCardId } from "../../../src/redesignWiring/vigie/useRecoAbsen
 import { t as tAbsent } from "./absentModels";
 import type { BenchData } from "./benchData";
 import { cardOf, yearOf } from "./models";
-import { heroOf } from "./screenModels";
 
 /**
  * Les props de « Pour vous », tirées de la VRAIE page du moteur
  * (`/api/reco/page` du compte, `extras.recoState`) avec les mêmes fonctions
- * que l'app : `tvRecoHero` / `tvRecoShelves` / `tvRecoNotice` (tv-core, dans
+ * que l'app : `tvRecoScene` / `tvRecoShelves` / `tvRecoNotice` (tv-core, dans
  * la scène), `recoRowTitle` et `reasonToText` (api-client), `cardOf` pour
  * les marqueurs. Les états que le compte n'a pas (désactivé, à froid, en
  * préparation, filtre de plateformes) sont des COPIES de cette page.
@@ -69,11 +67,12 @@ export function reasonOf(item: RecoRowItem): string | undefined {
   return undefined;
 }
 
-/** « Notre meilleure suggestion », et pourquoi. */
-export function recoHeroOf(data: BenchData, hero: RecoRowItem): HeroModel | null {
-  const item = hero.jellyfinItemId ? data.item(hero.jellyfinItemId) : undefined;
-  if (!item) return null;
-  return { ...heroOf(data, item, tReco("heroKicker")), reason: reasonOf(hero) };
+/** Les titres de la scène qu'a l'instantané, chacun avec son item. */
+export function recoSceneOf(data: BenchData, recos: readonly RecoRowItem[]): { reco: RecoRowItem; item: MediaItem }[] {
+  return recos.flatMap((reco) => {
+    const item = reco.jellyfinItemId ? data.item(reco.jellyfinItemId) : undefined;
+    return item ? [{ reco, item }] : [];
+  });
 }
 
 export function recoShelvesOf(data: BenchData, shelves: TvRecoShelf<RecoRowItem>[]): ForYouShelfModel[] {

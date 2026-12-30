@@ -1,6 +1,7 @@
 /** Library pages — cf. `fr/library.ts`. */
 export default {
   toolbar: "Search, sort and filters",
+  titles_zero: "{{count}} titles",
   titles_one: "{{count}} title",
   titles_other: "{{count}} titles",
   sortedBy: "Sorted by {{sort}}",
@@ -73,4 +74,16 @@ export default {
   follow: "Follow",
   followed: "Following",
   troubleHint: "Check the connection, then try again.",
+  // « Mue TV » (30 Dec. 2026): the pills of a library, the « Filter » panel, My list.
+  sort: "Sort",
+  status: "Status",
+  years: "Years",
+  group_color: "Colour",
+  sortLongest: "Longest first",
+  eveningHint_one: "{{facts}}. “Start movie night” plays it.",
+  eveningHint_other: "{{facts}}. “Start movie night” plays them back to back.",
+  emptyListTv: "Keep the movies and shows you want to watch here. Hold OK on a card to add them.",
+  emptyFavoritesTv: "Find the movies and shows you love here. Hold OK on a card to add them.",
+  exploreHome: "Explore home",
+  findTitle: "Search for a title",
 } as const;

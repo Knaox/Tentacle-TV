@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  BROWSE_BACK_KEY,
-  browseClaimOnError,
-  browseClaimOnItems,
-  browseEntryKey,
   collectionEntryKey,
   GRID_END_REACHED_SCREENS,
   gridKey,
@@ -38,30 +34,6 @@ describe("Ma liste et Favoris", () => {
     expect(collectionEntryKey({ failed: false, empty: false, cards: 0, noResults: true })).toBe("empty:primary");
     expect(collectionEntryKey({ failed: false, empty: false, cards: 4, noResults: false })).toBe("grid:0");
     expect(collectionEntryKey({ failed: true, empty: false, cards: 0, noResults: true })).toBe("status:primary");
-  });
-});
-
-describe("Parcourir", () => {
-  it("l'erreur, la première affiche, sinon la croix — seule action", () => {
-    expect(browseEntryKey({ failed: true, items: 4 })).toBe("status:primary");
-    expect(browseEntryKey({ failed: false, items: 4 })).toBe("grid:0");
-    expect(browseEntryKey({ failed: false, items: 0 })).toBe(BROWSE_BACK_KEY);
-  });
-
-  it("les affiches arrivées reprennent le focus à la croix, tant qu'aucune affiche ne l'a eu", () => {
-    const base = { items: 6, posterSeen: false, focusedKey: BROWSE_BACK_KEY };
-    expect(browseClaimOnItems(base)).toBe("grid:0");
-    expect(browseClaimOnItems({ ...base, posterSeen: true })).toBeNull();
-    expect(browseClaimOnItems({ ...base, focusedKey: "nav:Search" })).toBeNull();
-    expect(browseClaimOnItems({ ...base, items: 0 })).toBeNull();
-  });
-
-  it("une erreur après le chargement : « Réessayer » reprend le focus à la croix", () => {
-    const base = { failed: true, posterSeen: false, focusedKey: BROWSE_BACK_KEY };
-    expect(browseClaimOnError(base)).toBe("status:primary");
-    expect(browseClaimOnError({ ...base, failed: false })).toBeNull();
-    expect(browseClaimOnError({ ...base, posterSeen: true })).toBeNull();
-    expect(browseClaimOnError({ ...base, focusedKey: "grid:0" })).toBeNull();
   });
 });
 

@@ -2,19 +2,21 @@ import { memo, useCallback, useMemo } from "react";
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { HOME_LOADING_KEY, OPEN_PAGE, heroInView, openPageBottomRoom, type OpenCardMetrics } from "@tentacle-tv/tv-core";
-import type { AmbientSource } from "../../background/ambientSource";
+import { HOME_LOADING_KEY, OPEN_PAGE, openPageBottomRoom, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../cards/cardTypes";
-import type { ArtworkPalette } from "../../color/artworkPalette";
 import { Chip } from "../../controls/Chip";
 import { FocusTarget } from "../../focus/FocusTarget";
-import { HeroBanner } from "../../hero/HeroBanner";
+import { HeroScene, SCENE_RANK } from "../../hero/HeroScene";
 import type { HeroModel } from "../../hero/heroTypes";
 import { SCENE } from "../../hero/sceneLayout";
 import { SceneBackground, SceneProvider } from "../../hero/SceneProvider";
+import { useRowsAfterScene } from "../../hero/useRowsAfterScene";
+import { PageBody } from "../../motion/PageBody";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenCardPage, useOpenCardMetrics } from "../../openRow/OpenCardPage";
 import { OpenRowSection } from "../../openRow/OpenRowSection";
+import { PageRows } from "../../openRow/PageRows";
+import { useWideRowHeight, WideRowSection } from "../../openRow/WideRowSection";
 import { useRowRewindPort } from "../../rows/rowRewindPort";
 import { RowStageProvider } from "../../rows/rowStage";
 import { ScreenReveal } from "../../motion/ScreenReveal";
@@ -23,32 +25,31 @@ import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 import { useForcedFocusReveal } from "../shared/useForcedFocusReveal";
 
 /**
- * L'accueil (Apple TV, Android TV), d'après l'artefact « Mue TV » : la SCÈNE
- * d'abord (`HeroBanner`, une seule cible) — l'image du titre plein cadre, son
- * texte, la bande de la rotation qui la commande —, puis les rangées dans
- * l'ordre de la mise en page du compte. Le titre de la scène donne sa COULEUR
- * à toute la page (`SceneProvider`), en un seul fondu avec son image.
+ * L'accueil (Apple TV, Android TV), d'après l'artefact « Mue TV » (`home`) : la
+ * SCÈNE — l'image du titre visé, son texte, et la bande des cinq reprises qui la
+ * commande, vignette par vignette (`HeroScene`) —, puis les rangées, dans
+ * l'ordre de la mise en page du compte. Le titre de la scène donne sa COULEUR à
+ * toute la page (`SceneProvider`), en un seul fondu avec son image.
  *
- * Dans la rangée focalisée, la carte s'ouvre en 16:9 au bord gauche (tv-core
- * `cards/openCard.ts`) ; la rangée se pose TOUJOURS au même endroit
- * (`OPEN_ROW_REVEAL`), seule la page bouge. La bande-annonce se joue DERRIÈRE
- * la carte ouverte ou la scène (`OpenCardPage`) : rien ne recouvre une cible.
- * La navigation flotte à gauche. Aucun logo (choix du 2026-10-02).
+ * Une rangée d'affiches : la carte focalisée s'ouvre en 16:9 au bord gauche, sa
+ * bande-annonce se joue derrière elle. Une rangée de vignettes (« Déjà vu ») :
+ * elles ne s'ouvrent pas. Toutes se posent au même endroit ; ce qui est au-dessus
+ * de la rangée focalisée s'efface ; ce qui est loin d'elle n'est pas monté
+ * (`PageRows`). La navigation flotte à gauche.
  *
  * `filter` : la pastille du filtre de plateformes du compte, posée sur la
  * rangée `filterRowKey` (`useRecoFilterChipRow`). Un appui la retire.
  *
- * Les rangées reviennent au début une fois sorties de l'écran : la page dit
- * au port des rangées (`rowRewindPort`) où elles sont et qu'elle défile.
- *
- * Clés de focus : `hero:primary` (la bannière), `<rangée>:<index>` pour les
- * cartes, `filter:remove`, `status:primary`, `status:secondary`, et
- * `nav:<entrée>`. Sections : `section:hero`, `section:<rangée>`.
+ * Clés de focus : `hero:primary` (la première vignette) puis `hero:<n>`,
+ * `<rangée>:<index>` pour les cartes, `filter:remove`, `status:primary`,
+ * `status:secondary`, et `nav:<entrée>`. Sections : `section:hero`,
+ * `section:<rangée>`.
  */
 
 export interface HomeRowModel {
   key: string;
   title: string;
+  /** Des affiches qui s'ouvrent, ou des vignettes 16:9. */
   variant: "landscape" | "poster";
   cards: CardModel[];
 }
@@ -57,45 +58,42 @@ export interface HomeViewProps {
   nav: NavRailProps;
   hero: HeroModel | null;
   rows: HomeRowModel[];
-  /** La lumière de repli et celle de la carte focalisée : la page garde la couleur de sa scène. */
-  palette: ArtworkPalette;
-  ambient?: AmbientSource;
   status?: StatusPanelProps | null;
   holdFocus?: boolean;
   filter?: { label: string } | null;
   filterRowKey?: string | null;
   onRemoveFilter?: () => void;
-  /** OK sur la bannière : la fiche du titre, ou sa demande hors bibliothèque. */
-  onHeroPrimary?: () => void;
-  /** OK maintenu sur la bannière : le grand panneau du titre. */
-  onHeroLongPress?: () => void;
-  /** Ce que fait OK sur la bannière (« OK : ouvrir la fiche ») ; défaut : la fiche. */
-  heroOkHint?: string;
+  /** OK sur une vignette de la bande : la reprise, ou la fiche. */
+  onPressHero?: (index: number) => void;
+  /** OK maintenu : le grand panneau du titre. */
+  onLongPressHero?: (index: number) => void;
   onPressCard?: (rowKey: string, card: CardModel) => void;
   onLongPressCard?: (rowKey: string, card: CardModel) => void;
-  onFocusCard?: (rowKey: string, card: CardModel) => void;
-  /** La bannière quitte l'écran (plus de la moitié défilée) ou y revient. */
-  onHeroVisibleChange?: (visible: boolean) => void;
 }
 
+const FIRST_ROW = SCENE_RANK + 1;
+
 export const HomeView = memo(function HomeView({
-  nav, hero, rows, status, holdFocus = false, filter, filterRowKey, onRemoveFilter,
-  onHeroPrimary, onHeroLongPress, heroOkHint, onPressCard, onLongPressCard, onFocusCard, onHeroVisibleChange,
+  nav, hero, rows, status, holdFocus = false, filter, filterRowKey, onRemoveFilter, onPressHero, onLongPressHero, onPressCard, onLongPressCard,
 }: HomeViewProps) {
   const { t } = useTranslation();
   const loadingLabel = t("common:loading");
-  const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal();
+  const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal(undefined, OPEN_PAGE.anchorTop);
   const rewind = useRowRewindPort();
   const metrics = useOpenCardMetrics();
-  const mounted = useRowsUnderOpening(rows.length);
-  const scrollContent = useMemo(() => ({ paddingTop: hero ? 0 : SCENE.targetTop, paddingBottom: openPageBottomRoom(metrics) }), [hero, metrics]);
+  const wideHeight = useWideRowHeight();
+  // La scène d'abord, puis les rangées, une par image.
+  const released = useRowsAfterScene({ shown: !status && !holdFocus, scene: hero !== null, rows: rows.length });
+  // Sous l'ouverture du démarrage, celle qui affleure seulement ; les autres une fois l'ouverture partie.
+  const limit = Math.min(released, useRowsUnderOpening(rows.length));
+  const scrollContent = useMemo(() => ({ paddingTop: hero ? 0 : SCENE.bareTop, paddingBottom: openPageBottomRoom(metrics) }), [hero, metrics]);
+  const heightOf = useCallback((row: HomeRowModel) => (row.variant === "poster" ? metrics.rowHeight : wideHeight), [metrics, wideHeight]);
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, layoutMeasurement } = event.nativeEvent;
       rewind?.scroll(contentOffset.y, layoutMeasurement.height);
-      onHeroVisibleChange?.(heroInView(contentOffset.y, OPEN_PAGE.heroTop, OPEN_PAGE.heroHeight));
     },
-    [rewind, onHeroVisibleChange],
+    [rewind],
   );
   return (
     <SceneProvider hero={hero}>
@@ -106,35 +104,42 @@ export const HomeView = memo(function HomeView({
           {holdFocus ? null : status ? (
             <StatusPanel {...status} />
           ) : (
-            <RowStageProvider>
-              <OpenCardPage hero={hero}>
-                <ScrollView
-                  ref={scrollRef}
-                  style={styles.fill}
-                  contentContainerStyle={scrollContent}
-                  showsVerticalScrollIndicator={false}
-                  onLayout={onViewportLayout}
-                  onScroll={handleScroll}
-                  scrollEventThrottle={32}
-                >
-                  {hero ? <HeroBanner hero={hero} okHint={heroOkHint} onPress={onHeroPrimary} onLongPress={onHeroLongPress} /> : null}
-                  {rows.slice(0, mounted).map((row, index) => (
-                    <HomeRow
-                      key={row.key}
-                      row={row}
-                      rank={index}
-                      metrics={metrics}
-                      filterLabel={filter && row.key === filterRowKey ? filter.label : undefined}
-                      onLayout={sectionLayout(row.key, row.key === filterRowKey ? [row.key, "filter"] : [row.key])}
-                      onRemoveFilter={onRemoveFilter}
-                      onPressCard={onPressCard}
-                      onLongPressCard={onLongPressCard}
-                      onFocusCard={onFocusCard}
+            <PageBody pushed={nav.expanded}>
+              <RowStageProvider>
+                <OpenCardPage>
+                  <ScrollView
+                    ref={scrollRef}
+                    style={styles.fill}
+                    contentContainerStyle={scrollContent}
+                    showsVerticalScrollIndicator={false}
+                    onLayout={onViewportLayout}
+                    onScroll={handleScroll}
+                    scrollEventThrottle={32}
+                  >
+                    {hero ? <HeroScene hero={hero} onPress={onPressHero} onLongPress={onLongPressHero} /> : null}
+                    <PageRows
+                      rows={rows}
+                      firstRank={FIRST_ROW}
+                      limit={limit}
+                      heightOf={heightOf}
+                      render={(row, rank, index) => (
+                        <HomeRow
+                          row={row}
+                          rank={rank}
+                          stageRank={index}
+                          metrics={metrics}
+                          filterLabel={filter && row.key === filterRowKey ? filter.label : undefined}
+                          onLayout={sectionLayout(row.key, row.key === filterRowKey ? [row.key, "filter"] : [row.key])}
+                          onRemoveFilter={onRemoveFilter}
+                          onPressCard={onPressCard}
+                          onLongPressCard={onLongPressCard}
+                        />
+                      )}
                     />
-                  ))}
-                </ScrollView>
-              </OpenCardPage>
-            </RowStageProvider>
+                  </ScrollView>
+                </OpenCardPage>
+              </RowStageProvider>
+            </PageBody>
           )}
           <NavRail {...nav} />
         </ScreenReveal>
@@ -150,39 +155,33 @@ export const HomeView = memo(function HomeView({
 
 type RowHandler = (rowKey: string, card: CardModel) => void;
 
-/** Une rangée, mémoïsée sur son modèle : la lumière du fond qui change ne la redessine pas. */
-const HomeRow = memo(function HomeRow({ row, rank, metrics, filterLabel, onLayout, onRemoveFilter, onPressCard, onLongPressCard, onFocusCard }: {
+/** Une rangée, mémoïsée sur son modèle : la scène qui change de titre ne la redessine pas. */
+const HomeRow = memo(function HomeRow({ row, rank, stageRank, metrics, filterLabel, onLayout, onRemoveFilter, onPressCard, onLongPressCard }: {
   row: HomeRowModel;
   rank: number;
+  stageRank: number;
   metrics: OpenCardMetrics;
   filterLabel?: string;
   onLayout: (event: LayoutChangeEvent) => void;
   onRemoveFilter?: () => void;
   onPressCard?: RowHandler;
   onLongPressCard?: RowHandler;
-  onFocusCard?: RowHandler;
 }) {
-  const { t } = useTranslation("cards");
   const key = row.key;
   const press = useCallback((card: CardModel) => onPressCard?.(key, card), [onPressCard, key]);
   const longPress = useCallback((card: CardModel) => onLongPressCard?.(key, card), [onLongPressCard, key]);
-  const focus = useCallback((card: CardModel) => onFocusCard?.(key, card), [onFocusCard, key]);
-  return (
-    <OpenRowSection
-      rowKey={key}
-      title={row.title}
-      cards={row.cards}
-      metrics={metrics}
-      rank={rank}
-      // Les rangées d'épisodes (Reprendre, Prochains épisodes) : OK lit (tv-core `cardPress`).
-      okHint={row.variant === "landscape" ? t("okPlay") : undefined}
-      accessory={filterLabel ? <Chip label={filterLabel} trailingIcon="close" size="md" selected focusKey="filter:remove" onPress={onRemoveFilter} /> : undefined}
-      onLayout={onLayout}
-      onPressCard={onPressCard ? press : undefined}
-      onLongPressCard={onLongPressCard ? longPress : undefined}
-      onFocusCard={onFocusCard ? focus : undefined}
-    />
-  );
+  const common = {
+    rowKey: key,
+    title: row.title,
+    cards: row.cards,
+    rank,
+    stageRank,
+    accessory: filterLabel ? <Chip label={filterLabel} trailingIcon="close" size="md" selected focusKey="filter:remove" onPress={onRemoveFilter} /> : undefined,
+    onLayout,
+    onPressCard: onPressCard ? press : undefined,
+    onLongPressCard: onLongPressCard ? longPress : undefined,
+  };
+  return row.variant === "landscape" ? <WideRowSection {...common} /> : <OpenRowSection {...common} metrics={metrics} />;
 });
 
 const styles = StyleSheet.create({

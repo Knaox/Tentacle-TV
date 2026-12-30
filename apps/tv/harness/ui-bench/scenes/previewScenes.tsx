@@ -6,8 +6,9 @@ import {
   TrailerPreviewProvider, usePreviewZoneCard, usePreviewZoneState, usePreviewZoneStore, type PreviewZoneRenderer,
 } from "../../../src/redesign/cards/trailerPreviewPort";
 import { PreviewZoneView } from "../../../src/redesign/previewZone/PreviewZoneView";
-import { zoneModelOfCard, zoneModelOfHero } from "../../../src/redesign/previewZone/zoneModel";
-import { LibraryScene } from "./libraryScenes";
+import { zoneModelOfCard } from "../../../src/redesign/previewZone/zoneModel";
+import { PosterGrid } from "../../../src/redesign/screens/library/PosterGrid";
+import { cardOf, yearOf } from "../data/models";
 import type { BenchScene } from "./types";
 
 /**
@@ -32,18 +33,18 @@ const PREVIEW_DELAY_MS = 600;
 const PLAYING = { paused: false, muted: false };
 
 /** La zone du banc : la règle et la vue de l'app, une fausse vidéo à la place du lecteur. */
-export const BenchZone: PreviewZoneRenderer = ({ hero = null, fallback = null }) => {
+export const BenchZone: PreviewZoneRenderer = ({ fallback = null }) => {
   const store = usePreviewZoneStore();
   if (!store) return null;
-  return <BenchZoneBody hero={hero} fallback={fallback} store={store} />;
+  return <BenchZoneBody fallback={fallback} store={store} />;
 };
 
-function BenchZoneBody({ hero, fallback, store }: { hero: Parameters<typeof zoneModelOfHero>[0] | null; fallback: Parameters<typeof zoneModelOfCard>[0] | null; store: NonNullable<ReturnType<typeof usePreviewZoneStore>> }) {
+function BenchZoneBody({ fallback, store }: { fallback: Parameters<typeof zoneModelOfCard>[0] | null; store: NonNullable<ReturnType<typeof usePreviewZoneStore>> }) {
   const state = usePreviewZoneState(store);
   const last = usePreviewZoneCard(store);
-  const shown = previewZoneShown(state, { hasHero: hero !== null, fallbackId: fallback?.id ?? null });
+  const shown = previewZoneShown(state, { hasHero: false, fallbackId: fallback?.id ?? null });
   const card = shown?.kind === "card" ? (last?.id === shown.id ? last : fallback) : null;
-  const model = shown?.kind === "hero" && hero ? zoneModelOfHero(hero) : card ? zoneModelOfCard(card, null) : null;
+  const model = card ? zoneModelOfCard(card, null) : null;
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     setPlaying(false);
@@ -51,7 +52,7 @@ function BenchZoneBody({ hero, fallback, store }: { hero: Parameters<typeof zone
     const timer = setTimeout(() => setPlaying(true), PREVIEW_DELAY_MS);
     return () => clearTimeout(timer);
   }, [state.focused, state.since]);
-  return <PreviewZoneView model={model} heroRoom={shown?.kind === "hero"} video={FAKE_VIDEO} videoShown={playing} remote={playing ? PLAYING : null} />;
+  return <PreviewZoneView model={model} heroRoom={false} video={FAKE_VIDEO} videoShown={playing} remote={playing ? PLAYING : null} />;
 }
 
 const LABELS: Readonly<Record<CardSize, string>> = { small: "Petite", normal: "Normale", large: "Grande" };
@@ -73,6 +74,6 @@ export const PREVIEW_SCENES: BenchScene[] = CARD_SIZES.flatMap((size): BenchScen
     label: `Grille (Films), la zone quelle que soit la colonne · ${LABELS[size]}`,
     focusKeys: gridFocusKeys(CARD_SIZE_GRID_COLUMNS[size]),
     settleMs: 2400,
-    render: (data) => wrap(size, <LibraryScene data={data} setup={{ kind: "movies", trailers: true }} />),
+    render: (data) => wrap(size, <PosterGrid cards={data.list("movies", 48).map((item) => ({ ...cardOf(data, item, yearOf(item)), trailer: { kind: "item" as const, itemId: item.Id } }))} />),
   },
 ]);

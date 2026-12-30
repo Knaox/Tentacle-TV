@@ -21,7 +21,8 @@ export function useZoneDetails(id: string | null, wanted: boolean): PreviewZoneD
   const client = useJellyfinClient();
   const userId = useUserId();
   const queryClient = useQueryClient();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const { data } = useQuery<MediaItem | undefined>({
     queryKey: ["preview-zone-details", id],
     enabled: wanted && id !== null && userId !== null,
@@ -37,7 +38,7 @@ export function useZoneDetails(id: string | null, wanted: boolean): PreviewZoneD
   });
   return useMemo(() => {
     if (!data) return null;
-    const meta = data.Type === "Episode" ? [episodeLabel(data), ...metaOf(data, t, { genres: 0 })] : metaOf(data, t);
+    const meta = data.Type === "Episode" ? [episodeLabel(data, true, language), ...metaOf(data, t, { genres: 0, language })] : metaOf(data, t, { language });
     return { meta, synopsis: data.Overview ?? undefined };
-  }, [data, t]);
+  }, [data, t, language]);
 }

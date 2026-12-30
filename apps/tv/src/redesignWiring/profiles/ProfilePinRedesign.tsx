@@ -142,8 +142,8 @@ export function ProfilePinRedesign({ navigation, route }: Props) {
   const store = useFocusStore();
   useProfilesGroups(store);
   const entryInput = { phase: "pin" as const, tileIndex: 0, pinLocked: entry.phase === "locked", pinRestarts: flow.restarts };
-  // « Les deux codes diffèrent » : la saisie reprend de zéro, le focus au premier chiffre (`profilesEntryRound`).
-  useProfilesFocus(store, { entryKey: profilesEntryKey(entryInput), arrival: `pin:${flow.step}`, round: profilesEntryRound(entryInput) });
+  // « Les deux codes diffèrent » : la saisie reprend de zéro, le focus au milieu du pavé (`profilesEntryRound`).
+  useProfilesFocus(store, { entryKey: profilesEntryKey(entryInput), round: profilesEntryRound(entryInput) });
   const back = () => (saved ? nextWindow() : navigation.goBack());
   useBackLayer("page", true, back);
 

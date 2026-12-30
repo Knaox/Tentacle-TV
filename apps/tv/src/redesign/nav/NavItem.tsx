@@ -34,6 +34,8 @@ export interface NavItemProps {
   /** Ce qui attend derrière l'entrée, barre ouverte (« 2 »). */
   badge?: string | null;
   active: boolean;
+  /** Son pictogramme garde son trait sur la page courante (le sablier des demandes). */
+  outlined?: boolean;
   /** Son rang dans la barre, de haut en bas. */
   rank: number;
   fade?: StyleProp<ViewStyle>;
@@ -64,14 +66,14 @@ export const NavItem = memo(function NavItem(props: NavItemProps) {
   );
 });
 
-function Body({ active, fade, focused, label, badge, icon, rank }: NavItemProps & { focused: boolean }) {
+function Body({ active, outlined = false, fade, focused, label, badge, icon, rank }: NavItemProps & { focused: boolean }) {
   const { expanded, openness, itemWidth, labels } = useNavFrame();
   const p = useFocusProgress(focused, "fill");
   const rest = useAnimatedStyle(() => ({ opacity: REST_OPACITY + (1 - REST_OPACITY) * Math.min(1, openness.value) }));
   // Sous le blanc posé, le dégradé s'en va : il en bordait les coins d'un filet violet.
   const under = useAnimatedStyle(() => ({ opacity: p.value > 0.99 ? 0 : 1 }));
   const [dressed, settle] = useFocusDressing(focused);
-  const face = { icon, label, badge, filled: active, width: itemWidth, rank };
+  const face = { icon, label, badge, filled: active && !outlined, width: itemWidth, rank };
   return (
     <Animated.View needsOffscreenAlphaCompositing={false} style={[{ width: itemWidth, height: ITEM }, fade]}>
       {active ? <Animated.View style={[StyleSheet.absoluteFill, under]}><ActiveFill radius={NAV_RADIUS} width={itemWidth} /></Animated.View> : null}

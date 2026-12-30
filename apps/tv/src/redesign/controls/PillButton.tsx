@@ -8,7 +8,7 @@ import { useFocusProgress } from "../focus/useFocusProgress";
 import { Icon, type IconName } from "../icons/Icon";
 import { pressScale, usePressProgress } from "../motion/pressProgress";
 import { focusScale } from "../render/focusScale";
-import { alpha, FOCUS_INK, FOCUS_WHITE } from "../skin/skin";
+import { alpha, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../skin/skin";
 import { useSkin } from "../skin/SkinProvider";
 import { colors, fonts, white } from "../theme/tokens";
 
@@ -32,6 +32,8 @@ export interface PillButtonProps {
   variant?: "brand" | "primary" | "glass";
   size?: "lg" | "md";
   progress?: number;
+  /** La valeur du bouton, en retrait (« Ranger par  Type »). */
+  detail?: string;
   focusKey?: string;
   onPress?: () => void;
   /** L'appui maintenu (le grand panneau du titre, sur le héros). */
@@ -49,17 +51,20 @@ export interface PillButtonProps {
 }
 
 const SIZES = {
-  lg: { height: 76, padX: 34, text: 28, icon: 33, gap: 14 },
+  lg: { height: 76, padX: 34, text: 28, icon: 33.6, gap: 14 },
   md: { height: 60, padX: 26, text: 25, icon: 30, gap: 12 },
 } as const;
 type Size = (typeof SIZES)[keyof typeof SIZES];
 
 const LIFT = focusScale(TV_STAGE.focus.buttonScale) - 1;
 
-function Content({ label, icon, color, size, progress, track }: {
+function Content({ label, detail, icon, color, soft, size, progress, track }: {
   label: string;
+  detail?: string;
   icon?: IconName;
   color: string;
+  /** La couleur de la valeur. */
+  soft?: string;
   size: Size;
   progress?: number;
   track: string;
@@ -68,6 +73,7 @@ function Content({ label, icon, color, size, progress, track }: {
     <View style={[styles.row, { gap: size.gap, paddingHorizontal: size.padX, height: size.height }]}>
       {icon ? <Icon name={icon} size={size.icon} color={color} /> : null}
       <Text style={[styles.label, { fontSize: size.text, color }]} numberOfLines={1}>{label}</Text>
+      {detail ? <Text style={[styles.detail, { fontSize: size.text, color: soft ?? color }]} numberOfLines={1}>{detail}</Text> : null}
       {progress !== undefined ? (
         <View style={[styles.track, { backgroundColor: track }]}>
           <View style={[styles.fill, { backgroundColor: color, width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }]} />
@@ -83,6 +89,7 @@ export const PillButton = memo(function PillButton({
   variant = "glass",
   size = "lg",
   progress,
+  detail,
   focusKey,
   onPress,
   onLongPress,
@@ -100,18 +107,19 @@ export const PillButton = memo(function PillButton({
             <Content label={label} icon={icon} color={colors.text} size={s} progress={progress} track={white(0.3)} />
           </View>
         ) : (
-          <Body focused={focused} brand={variant === "brand"} s={s} label={label} icon={icon} progress={progress} />
+          <Body focused={focused} brand={variant === "brand"} s={s} label={label} detail={detail} icon={icon} progress={progress} />
         )
       }
     </FocusTarget>
   );
 });
 
-function Body({ focused, brand, s, label, icon, progress }: {
+function Body({ focused, brand, s, label, detail, icon, progress }: {
   focused: boolean;
   brand: boolean;
   s: Size;
   label: string;
+  detail?: string;
   icon?: IconName;
   progress?: number;
 }) {
@@ -120,8 +128,8 @@ function Body({ focused, brand, s, label, icon, progress }: {
   const press = usePressProgress();
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: (1 + LIFT * p.value) * pressScale(press ? press.value : 0) }] }));
   const radius = s.height / 2;
-  const content = (color: string, track: string) => (
-    <Content label={label} icon={icon} color={color} size={s} progress={progress} track={track} />
+  const content = (color: string, track: string, soft?: string) => (
+    <Content label={label} detail={detail} icon={icon} color={color} soft={soft} size={s} progress={progress} track={track} />
   );
   if (brand) {
     return (
@@ -132,7 +140,7 @@ function Body({ focused, brand, s, label, icon, progress }: {
   }
   return (
     <Animated.View style={[{ borderRadius: radius, backgroundColor: focused ? FOCUS_WHITE : skin.fill2 }, lift]}>
-      {focused ? content(FOCUS_INK, alpha(FOCUS_INK, 0.18)) : content(skin.ink, white(0.26))}
+      {focused ? content(FOCUS_INK, alpha(FOCUS_INK, 0.18), FOCUS_INK_SOFT) : content(skin.ink, white(0.26), skin.ink3)}
     </Animated.View>
   );
 }
@@ -140,6 +148,7 @@ function Body({ focused, brand, s, label, icon, progress }: {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
   label: { ...fonts.bold },
+  detail: { ...fonts.medium },
   veiled: { opacity: 0 },
   track: { width: 84, height: 6, borderRadius: 3, overflow: "hidden" },
   fill: { height: 6, borderRadius: 3 },

@@ -19,6 +19,10 @@ export interface CardModel {
    * ligne sinon.
    */
   subtitleLines?: 2;
+  /** « 1958 · 2 h 08 · Thriller » : la ligne d'infos de la carte ouverte. */
+  facts?: string;
+  /** Son résumé, quand la liste le savait ; sinon la carte ouverte l'attend (`useCardDetails`). */
+  synopsis?: string;
   /** Image 16:9 (Thumb, Backdrop, ou l'image d'un épisode). */
   landscapeUri?: string;
   /** Affiche 2:3 (Primary). */
@@ -36,12 +40,14 @@ export interface CardModel {
    *  recommandation (« Parce que vous avez aimé … »). Rendue sous la légende
    *  d'une carte (`CardFocusNote`), ou dans la carte ouverte. */
   focusNote?: string;
-  /** Ce qu'il reste à voir (« 18 min restantes »), quand une lecture est en cours :
+  /** Ce qu'il reste à voir (« Encore 18 min »), quand une lecture est en cours :
    *  la carte ouverte le dit à son pied. */
   remaining?: string;
   /** La lumière de l'œuvre : le fond de la page quand la carte a le focus, et
    *  la couleur de la carte ouverte (`skinOfPalette`). */
   palette?: ArtworkPalette;
+  /** OK ouvre un mur d'affiches (une collection), pas une fiche : son image ne s'envole pas. */
+  opensWall?: true;
   /** Un titre ABSENT de la bibliothèque : son affiche (TMDB) grisée, et son
    *  badge. Ni marqueurs ni progression : rien de lui n'est dans Jellyfin. */
   absent?: AbsentModel;

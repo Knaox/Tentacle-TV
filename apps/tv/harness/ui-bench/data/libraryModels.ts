@@ -1,7 +1,6 @@
 import { PLATFORMS, type MediaItem } from "@tentacle-tv/shared";
 import type { LibraryFilterState } from "../../../src/hooks/libraryCatalogParams";
 import type { GenreOption } from "../../../src/redesignWiring/library/libraryFilterModel";
-import { yearSpanOf } from "../../../src/redesignWiring/library/libraryFilterSheets";
 import type { BenchData } from "./benchData";
 
 /**
@@ -38,6 +37,7 @@ function sortValue(item: MediaItem, sortBy: string): number | string {
   if (sortBy === "DateCreated") return Date.parse(item.DateCreated ?? "") || 0;
   if (sortBy === "ProductionYear") return item.ProductionYear ?? 0;
   if (sortBy === "CommunityRating") return item.CommunityRating ?? 0;
+  if (sortBy === "Runtime") return item.RunTimeTicks ?? 0;
   // `SortName` arrive avec l'élément, mais le type partagé ne le déclare pas.
   const sortName = (item as MediaItem & { SortName?: string }).SortName;
   return (sortName ?? item.Name ?? "").toLowerCase();
@@ -70,10 +70,4 @@ export function filterCatalog(data: BenchData, libraryId: string | undefined, f:
     if (x === y) return 0;
     return (x < y ? -1 : 1) * dir;
   });
-}
-
-/** Les années extrêmes du catalogue (bornes des décennies proposées), lues
- *  comme l'écran les lit (`yearSpanOf`). */
-export function yearSpan(data: BenchData, libraryId: string | undefined): [number, number] {
-  return yearSpanOf(data.items(libraryId ? data.snapshot.catalog?.[libraryId] : undefined));
 }

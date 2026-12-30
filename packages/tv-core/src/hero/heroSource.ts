@@ -1,5 +1,5 @@
 import { isHeroMode, type HeroMode } from "@tentacle-tv/shared";
-import { HERO_MAX_ITEMS } from "./rotation";
+import { HERO_MAX_ITEMS } from "./heroShown";
 
 /**
  * D'OÙ VIENNENT les titres du héros de l'accueil : le mode que le compte a
@@ -59,6 +59,16 @@ function itemsOf<T>(source: HeroSource, inputs: HeroInputs<T>): readonly T[] {
     case "reco":
       return inputs.reco ?? [];
   }
+}
+
+/**
+ * Les reprises que la scène montre : TOUTES, dès que l'une a une image. La bande
+ * a remplacé la rangée « Reprendre » : un titre sans image qu'on en écarterait ne
+ * se trouverait plus nulle part. Aucune n'a d'image : aucune reprise, la scène
+ * prend une autre source, et la rangée revient (`homeRows`).
+ */
+export function heroResumesFrom<T>(resume: readonly T[] | undefined, hasImage: (item: T) => boolean): readonly T[] | undefined {
+  return !resume || resume.some(hasImage) ? resume : [];
 }
 
 /** Le repli de tout mode : la reprise, sinon la sélection du serveur. */

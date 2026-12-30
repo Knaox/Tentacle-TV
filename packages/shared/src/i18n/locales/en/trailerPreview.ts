@@ -16,13 +16,6 @@ export default {
   delay_1200: "1.2 s",
   delay_2000: "2 s",
 
-  // ── Le réglage des téléviseurs (Réglages › Lecture, Apple TV et Android TV) ──
-  tvSettingTitle: "Previews on focus",
-  tvSettingDescription: "Stay on a card for a moment: it grows and its trailer starts. This setting applies to this TV only.",
-  tvSoundTitle: "Preview sound",
-  tvSoundDescription: "When off, trailers play silently.",
-  tvDelayDescription: "How long you stay on a card before its trailer appears. 0.8 s by default.",
-
   // ── La mini-carte ──────────────────────────────────────────────────────
   previewLabel: "Trailer preview for {{title}}",
   previewLabelUntitled: "Trailer preview",

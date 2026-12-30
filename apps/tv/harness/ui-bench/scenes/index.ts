@@ -1,6 +1,5 @@
 import { ABSENT_SCENES } from "./absentScenes";
 import { ARRIVAL_SCENES } from "./arrivalScenes";
-import { BACK_SCENES } from "./backScenes";
 import { BENCH_SCENES } from "./benchScenes";
 import { BRICK_SCENES } from "./brickScenes";
 import { BROWSE_SCENES } from "./browseScenes";
@@ -13,7 +12,6 @@ import { FOR_YOU_SCENES } from "./forYouScenes";
 import { GAP_SCENES } from "./gapScenes";
 import { GLASS_SCENES } from "./glassScenes";
 import { HOME_SCENES } from "./homeScenes";
-import { HOME_TRAILER_SCENE } from "./homeTrailerScene";
 import { INTRO_SCENES } from "./introScenes";
 import { LEGIBILITY_SCENES } from "./legibilityScenes";
 import { LETTRE_SCENES } from "./lettre";
@@ -65,7 +63,6 @@ export const SCENES: BenchScene[] = [
   ...PIN_SETUP_SCENES,
   ...RAIL_SETUP_SCENES,
   ...HOME_SCENES,
-  HOME_TRAILER_SCENE,
   // Les cartes seules : ouverte, sa bande-annonce, absente, ses états, les vignettes.
   ...CARD_SCENES,
   ...NAV_SCENES,
@@ -95,7 +92,6 @@ export const SCENES: BenchScene[] = [
   ...ARRIVAL_SCENES,
   ...TRAILER_SCENES,
   ...OVERLAY_SCENES,
-  ...BACK_SCENES,
   ...PLAYER_WIRED_SCENES,
   // « Vous regardez encore ? » : la question, la pause, et le décompte vivant en focus natif.
   ...STILL_WATCHING_SCENES,

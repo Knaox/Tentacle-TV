@@ -8,6 +8,8 @@
  */
 export default {
   toolbar: "Recherche, tri et filtres",
+  // Hermes (téléviseurs) n'a pas les règles de pluriel : sans cette forme, « 0 titres ».
+  titles_zero: "{{count}} titre",
   titles_one: "{{count}} titre",
   titles_other: "{{count}} titres",
   sortedBy: "Trié par {{sort}}",
@@ -83,4 +85,16 @@ export default {
   follow: "Suivre",
   followed: "Suivi",
   troubleHint: "Vérifiez la connexion, puis réessayez.",
+  // « Mue TV » (30/12/2026) : les pastilles d'une bibliothèque, le volet « Filtrer », Ma liste.
+  sort: "Trier",
+  status: "Statut",
+  years: "Années",
+  group_color: "Couleur",
+  sortLongest: "Les plus longs",
+  eveningHint_one: "{{facts}}. « Lancer la soirée » le lit.",
+  eveningHint_other: "{{facts}}. « Lancer la soirée » les lit à la suite.",
+  emptyListTv: "Gardez ici les films et les séries que vous voulez voir. Maintenir OK sur une carte les y ajoute.",
+  emptyFavoritesTv: "Retrouvez ici les films et les séries que vous aimez. Maintenir OK sur une carte les y ajoute.",
+  exploreHome: "Explorer l’accueil",
+  findTitle: "Chercher un titre",
 } as const;

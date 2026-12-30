@@ -16,9 +16,14 @@ import { CARD_FOCUS_SCALE } from "./cardFocus";
 const FOCUS_SCALE_OFF = effectOff("focusScale");
 
 /**
- * L'image d'une carte et son focus — au REPOS, une seule vue qui rogne et ce
- * qu'elle contient : ni ombre, ni lueur, ni liseré, ni voisines qui reculent.
- * Une page en porte des dizaines.
+ * L'image d'une carte et son focus — au REPOS, une seule vue et ce qu'elle
+ * contient : ni ombre, ni lueur, ni liseré, ni voisines qui reculent. Une page en
+ * porte des dizaines.
+ *
+ * `clip={false}` : le cadre ne rogne pas ce qu'il contient, une image y porte son
+ * arrondi elle-même (`CardPicture`). C'est la règle ; il ne rogne que ce qui ne
+ * sait pas s'arrondir (une affiche grisée et son voile), au prix d'une passe hors
+ * écran par carte.
  *
  * Au FOCUS : le cadre blanc (`FocusFrame`, à 5 points de l'image). Sur Apple
  * TV, l'image grossit aussi un peu, depuis son CENTRE — la légende, 20 points
@@ -48,13 +53,15 @@ export interface CardFrameProps {
   focusLayer?: ReactNode;
   /** Sans fond ni reflet : une image qu'on éteint laisse voir la page. */
   bare?: boolean;
+  /** Rogner le contenu à l'arrondi (défaut) ; `false` : il porte le sien. */
+  clip?: boolean;
   /** La couleur derrière la carte, quand c'est un aplat : au repos, l'image ne se rogne pas, ses coins
    *  se peignent (`CornerCover`), et la carte ne coûte aucune surface au rendu. Au focus, elle se rogne. */
   ground?: string;
   children: ReactNode;
 }
 
-export const CardFrame = memo(function CardFrame({ width, height, radius, focused, press, focusProgress, focusLayer, bare = false, ground, children }: CardFrameProps) {
+export const CardFrame = memo(function CardFrame({ width, height, radius, focused, press, focusProgress, focusLayer, bare = false, clip = true, ground, children }: CardFrameProps) {
   // Partagé, le ressort propre reste au repos (jamais lancé).
   const own = useFocusProgress(focusProgress === undefined && focused);
   const p = focusProgress ?? own;
@@ -67,10 +74,10 @@ export const CardFrame = memo(function CardFrame({ width, height, radius, focuse
   const painted = ground !== undefined && !focused;
   return (
     <Animated.View nativeID={TILT_MARK} style={[shape, lift]}>
-      <View style={[painted ? { width, height } : [shape, styles.clip], bare ? null : { backgroundColor: bg2 }]}>
+      <View style={[painted ? { width, height } : [shape, clip ? styles.clip : null], bare ? null : { backgroundColor: bg2 }]}>
         {children}
         {focused ? focusLayer : null}
-        {focused && !bare ? <FocusSheen width={width} height={height} /> : null}
+        {focused && !bare ? <FocusSheen width={width} height={height} radius={clip ? undefined : radius} /> : null}
         {painted ? <CornerCover radius={radius} color={ground} /> : null}
       </View>
       {focused ? <FocusFrame radius={radius} progress={p} /> : null}

@@ -1,54 +1,57 @@
 import type { TFunction } from "i18next";
 import type { useJellyfinClient } from "@tentacle-tv/api-client";
-import { extractMediaQuality, formatCommunityRating, formatDuration, formatEpisodeCode, trailerPreviewSubjectOfItem, type MediaItem } from "@tentacle-tv/shared";
+import { extractMediaQuality, type MediaItem } from "@tentacle-tv/shared";
+import { tvEpisodeCode, tvRating, tvRuntime, tvTimeLeft } from "@tentacle-tv/tv-core";
 import { isLogoLegibleOnDark } from "../../redesign/color/artworkPalette";
-import type { HeroModel, HeroStripItem } from "../../redesign/hero/heroTypes";
+import type { HeroModel, HeroPress, HeroStripItem } from "../../redesign/hero/heroTypes";
 import type { MetaItem } from "../../redesign/hero/MetaLine";
-import { SCENE_LOGO } from "../../redesign/hero/sceneLayout";
-import { backdropUriOf, blurHashOf, logoUriOf, paletteOfItem, progressOf, SCENE_BACKDROP_WIDTH } from "../cards/cardArtwork";
+import { STRIP } from "../../redesign/hero/sceneLayout";
+import { backdropUriOf, blurHashOf, landscapeOf, logoUriOf, paletteOfItem, progressOf, SCENE_BACKDROP_WIDTH } from "../cards/cardArtwork";
+import { timeLeftOf } from "../cards/cardFacts";
 import { imagePixels } from "../cards/imagePixels";
 
 /**
- * Le titre d'une scène (`HeroBanner`) : son art (celui de la SÉRIE pour un
- * épisode — logo, fond, genres), la ligne de métadonnées, la reprise, et la
- * bande des titres de la rotation.
+ * Le titre d'une scène (`HeroScene`) et sa bande, d'après l'artefact « Mue TV »
+ * (`told`, `scene`) : l'art d'un épisode est celui de sa SÉRIE (fond, genres,
+ * couleur) ; sa vignette, son image à lui.
  */
-
 type ImageClient = ReturnType<typeof useJellyfinClient>;
 
-/** Le logo de la scène, à sa plus grande largeur et à l'échelle de l'écran : jamais étiré. */
-const SCENE_LOGO_WIDTH = imagePixels(SCENE_LOGO.width);
-
-/** « S01E02 · Nom » — le repère d'un épisode. */
-export function episodeLabel(item: MediaItem, withName = true): string {
-  const code = formatEpisodeCode(item.ParentIndexNumber, item.IndexNumber);
+/** « S1 · É2 · Nom » — le repère d'un épisode. */
+export function episodeLabel(item: MediaItem, withName = true, language = "fr"): string {
+  const code = tvEpisodeCode(item.ParentIndexNumber, item.IndexNumber, language);
   return withName && item.Name ? `${code} · ${item.Name}` : code;
 }
 
-/** « 2024 · 16+ · 2 h 12 · Thriller, Drame · ★ 7,4 · 4K HDR Atmos VF » */
-export function metaOf(item: MediaItem, t: TFunction, options: { genres?: number; quality?: boolean } = {}): MetaItem[] {
+/** Au plus tant d'étiquettes de qualité dans une ligne d'infos (`meta`, `js/kit.js`). */
+const TAGS = 3;
+
+/** « 4K », « HDR », « Atmos », « VF · VO » : ce que le fichier a, le plus parlant d'abord. */
+export function qualityTagsOf(item: MediaItem): string[] {
+  const quality = extractMediaQuality(item);
+  const tags = [
+    quality.resolution === "4K" ? "4K" : quality.resolution ? "HD" : null,
+    quality.isDolbyVision ? "Dolby Vision" : quality.isHDR ? "HDR" : null,
+    quality.isDolbyAtmos ? "Atmos" : null,
+    quality.audioLabels.slice(0, 2).map((label) => label.token).join(" · ") || null,
+  ];
+  return tags.filter((tag): tag is string => tag !== null);
+}
+
+/** La ligne d'infos d'un titre (`meta`, `js/kit.js`) : « 2012   2 h 12   Thriller, Drame   4K   HDR   ★ 7,4 ». */
+export function metaOf(item: MediaItem, t: TFunction, options: { genres?: number; quality?: boolean; language?: string } = {}): MetaItem[] {
   const meta: MetaItem[] = [];
   if (item.ProductionYear) meta.push(String(item.ProductionYear));
-  if (item.OfficialRating) meta.push({ badge: item.OfficialRating });
   if (item.Type === "Series") {
-    const seasons = item.ChildCount ?? 0;
-    if (seasons > 0) meta.push(t("common:seasonsCount", { count: seasons }));
+    if (item.ChildCount) meta.push(t("common:seasonsCount", { count: item.ChildCount }));
   } else {
-    const duration = formatDuration(item.RunTimeTicks);
-    if (duration) meta.push(duration);
+    const runtime = tvRuntime(item.RunTimeTicks);
+    if (runtime) meta.push(runtime);
   }
-  const genres = (item.Genres ?? []).slice(0, options.genres ?? 2);
+  const genres = (item.Genres ?? []).slice(0, options.genres ?? 3);
   if (genres.length) meta.push(genres.join(", "));
-  if (item.CommunityRating) meta.push({ rating: formatCommunityRating(item.CommunityRating) });
-  if (options.quality !== false) {
-    const quality = extractMediaQuality(item);
-    if (quality.resolution === "4K") meta.push({ badge: "4K", strong: true });
-    if (quality.isDolbyVision) meta.push({ badge: "Dolby Vision" });
-    else if (quality.isHDR) meta.push({ badge: "HDR" });
-    if (quality.isDolbyAtmos) meta.push({ badge: "Atmos" });
-    else if (quality.surroundLabel) meta.push({ badge: quality.surroundLabel });
-    for (const label of quality.audioLabels.slice(0, 2)) meta.push({ badge: label.token });
-  }
+  if (options.quality !== false) for (const badge of qualityTagsOf(item).slice(0, TAGS)) meta.push({ badge });
+  if (item.CommunityRating) meta.push({ rating: tvRating(item.CommunityRating, options.language ?? "fr") });
   return meta;
 }
 
@@ -58,57 +61,61 @@ export function legibleLogoOf(client: ImageClient, item: MediaItem, width?: numb
   return uri && isLogoLegibleOnDark(blurHashOf(item, "Logo")) ? uri : undefined;
 }
 
-export interface HeroInput {
-  /** Ce qui se lit : le film, la série, ou l'épisode à reprendre. */
+/** Les genres dits dans la scène, au plus. */
+const SCENE_GENRES = 3;
+const TILE_WIDTH = imagePixels(STRIP.width);
+
+/** Une vignette de la bande ; `started` : la bande des reprises, avec la barre et ce qu'il reste. */
+export function stripItemOf(client: ImageClient, item: MediaItem, started: boolean): HeroStripItem {
+  // Un film : son fond, sans titre incrusté — le nom est écrit dessous ; un épisode : son image.
+  const wide = item.Type === "Episode" ? undefined : backdropUriOf(client, item, TILE_WIDTH);
+  return {
+    id: item.Id,
+    title: (item.Type === "Episode" ? item.SeriesName : null) ?? item.Name ?? "",
+    imageUri: wide ?? landscapeOf(client, item, TILE_WIDTH).uri,
+    progress: started ? progressOf(item) : undefined,
+    note: started ? tvTimeLeft(item.RunTimeTicks, item.UserData?.PlayedPercentage) ?? undefined : undefined,
+  };
+}
+
+export interface SceneInput {
+  /** Ce que OK lance : le film, la série, ou l'épisode à reprendre. */
   item: MediaItem;
   /** Son art : la série d'un épisode quand elle est chargée, sinon l'item. */
   art: MediaItem;
-  kicker?: string;
+  /** « 94 % pour vous, … » : une suggestion. */
   reason?: string;
-  page?: HeroModel["page"];
-  /** Les titres de la rotation (`HeroStrip`). */
-  strip?: readonly HeroStripItem[];
-  /** « Reste 42 min » : dit dans la couleur vive, à la place de la durée — sinon juste après le repère de l'épisode. */
-  remaining?: string;
-  /** L'œuvre est dans Ma liste (`useCardToggles(art).watchlist`). */
-  inWatchlist: boolean;
+  press: HeroPress;
+  strip: readonly HeroStripItem[];
+  index: number;
+  language: string;
 }
 
-/** Une reprise dit ce qu'il en RESTE, pas sa durée : la même place, dans la couleur vive. */
-export function sayRemaining(meta: MetaItem[], remaining: string, duration: string | null): void {
-  const at = duration ? meta.indexOf(duration) : -1;
-  if (at >= 0) meta.splice(at, 1, { accent: remaining });
-  else meta.splice(1, 0, { accent: remaining });
-}
-
-export function heroModelOf(client: ImageClient, t: TFunction, { item, art, kicker, reason, page, strip, remaining, inWatchlist }: HeroInput): HeroModel {
-  const isEpisode = item.Type === "Episode";
-  const progress = progressOf(item);
-  // Un épisode garde sa qualité et son repère ; le reste vient de sa série.
-  const meta = isEpisode
-    ? [episodeLabel(item), ...metaOf(art, t, { quality: false }), ...metaOf(item, t).filter((entry) => typeof entry === "object" && "badge" in entry)]
-    : metaOf(art, t);
-  if (remaining) sayRemaining(meta, remaining, isEpisode ? null : formatDuration(art.RunTimeTicks));
+/**
+ * Ce que la scène dit d'un titre. Une reprise : l'année (ou l'épisode), les
+ * genres, la définition, « Encore 5 min » dans la couleur vive. Une suggestion :
+ * la même ligne, la note à la fin.
+ */
+export function sceneModelOf(client: ImageClient, t: TFunction, { item, art, reason, press, strip, index, language }: SceneInput): HeroModel {
+  const episode = item.Type === "Episode";
+  const genres = (art.Genres ?? []).slice(0, SCENE_GENRES).join(", ");
+  const definition = qualityTagsOf(item).find((tag) => tag === "4K" || tag === "HD");
+  const left = press === "play" ? timeLeftOf(item, t) : undefined;
+  const rating = art.CommunityRating ? { rating: tvRating(art.CommunityRating, language) } : null;
+  const place = episode
+    ? [t("cards:episodePlace", { season: item.ParentIndexNumber ?? "?", episode: item.IndexNumber ?? "?" }), item.Name].filter(Boolean).join(" · ")
+    : art.ProductionYear ? String(art.ProductionYear) : null;
+  const meta: (MetaItem | null)[] = [place, genres || null, definition ? { badge: definition } : null, left ? { accent: left } : rating];
   return {
     id: item.Id,
-    kicker,
     reason,
-    title: isEpisode ? item.SeriesName ?? art.Name ?? item.Name ?? "" : art.Name ?? item.Name ?? "",
-    logoUri: legibleLogoOf(client, art, SCENE_LOGO_WIDTH),
+    title: (episode ? item.SeriesName : null) ?? art.Name ?? item.Name ?? "",
     backdropUri: backdropUriOf(client, art, SCENE_BACKDROP_WIDTH) ?? backdropUriOf(client, item, SCENE_BACKDROP_WIDTH),
-    meta,
-    synopsis: (isEpisode ? item.Overview ?? art.Overview : art.Overview ?? item.Overview) ?? undefined,
-    palette: paletteOfItem(art, isEpisode ? null : item),
-    primary: {
-      label: progress !== undefined ? t("common:resume") : t("common:play"),
-      icon: "play",
-      progress,
-      focusKey: "hero:primary",
-    },
-    secondary: { label: t("common:moreInfo"), icon: "info", focusKey: "hero:secondary" },
-    listToggle: { label: t("common:myList"), active: inWatchlist, focusKey: "hero:list" },
-    page,
+    meta: meta.filter((entry): entry is MetaItem => entry !== null),
+    synopsis: (episode ? item.Overview ?? art.Overview : art.Overview ?? item.Overview) ?? undefined,
+    palette: paletteOfItem(art, episode ? null : item),
+    press,
     strip,
-    trailer: trailerPreviewSubjectOfItem(art) ?? undefined,
+    index,
   };
 }

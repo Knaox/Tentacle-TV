@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useFicheExtras, useItemsExtras, useJellyfinClient, type ItemTrailerOptions } from "@tentacle-tv/api-client";
-import { ficheExtraTiles, sortTrailersByLang, type FicheExtraTile, type MediaItem, type TrailerTarget } from "@tentacle-tv/shared";
+import { ficheExtraTiles, sortTrailersByLang, trailerVersionLabelKey, type FicheExtraTile, type MediaItem, type TrailerTarget } from "@tentacle-tv/shared";
 import type { ExtraModel } from "../../redesign/screens/detail/detailTypes";
 import { localExtraUri } from "./detailImages";
 
@@ -11,7 +11,7 @@ import { localExtraUri } from "./detailImages";
  * (`useFicheExtras`, `ficheExtraTiles`) — film ; série et toutes ses saisons ;
  * épisode, sa saison sinon le reste. Avec le catalogue du serveur, toutes ses
  * vidéos (TMDB, AlloCiné), lues par le relais ; sans lui, celles d'avant
- * (Jellyfin, TMDB). Le contexte — la saison — passe dans le sous-titre.
+ * (Jellyfin, TMDB).
  *
  * Une vidéo YouTube retirée renvoie une vignette grise de 120 × 90 : mesurée
  * une fois par adresse, elle grise sa tuile (« Indisponible ») sans la retirer
@@ -33,6 +33,12 @@ export interface DetailExtras {
   extras: ExtraModel[];
   /** Ce que lance une tuile : lecteur (local) ou bande-annonce (YouTube, Dailymotion). */
   targetOf: (id: string) => TrailerTarget | undefined;
+}
+
+/** Sous une vignette : la langue d'une bande-annonce (« VOSTFR »), « Extra » pour le reste. */
+function detailOfTile(t: (key: string) => string, tile: FicheExtraTile, language: string): string {
+  const version = tile.target.kind === "relay" ? trailerVersionLabelKey(tile.target.entry.version, language) : null;
+  return version ? t(`common:trailerVersion_${version}`) : t("tvDetail:extra");
 }
 
 /** Les vignettes YouTube grises (vidéo retirée) parmi ces tuiles. */
@@ -102,11 +108,11 @@ export function useDetailExtras(item: MediaItem | undefined, parentSeries: Media
       tiles.map((tile) => ({
         id: tile.key,
         title: tile.title,
-        subtitle: tile.subtitle || undefined,
+        subtitle: detailOfTile(t, tile, lang),
         imageUri: tile.target.kind === "local" ? localExtraUri(client, tile.target.itemId) : tile.thumbUrl ?? undefined,
         unavailable: dead.has(tile.key),
       })),
-    [tiles, dead, client],
+    [tiles, dead, client, t, lang],
   );
   const targetOf = useCallback((id: string) => tiles.find((tile) => tile.key === id)?.target, [tiles]);
   return { extras, targetOf };

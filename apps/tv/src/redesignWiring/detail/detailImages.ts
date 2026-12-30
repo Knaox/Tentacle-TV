@@ -1,9 +1,7 @@
 import type { JellyfinClient } from "@tentacle-tv/api-client";
 import { resolveBannerImage, type MediaItem } from "@tentacle-tv/shared";
 import { backdropWidthFor } from "@tentacle-tv/tv-core";
-import { TV_STAGE } from "@tentacle-tv/theme";
 import { RENDER_TIER } from "../../platform/renderTier";
-import { isLogoLegibleOnDark } from "../../redesign/color/artworkPalette";
 import { EPISODE_CARD } from "../../redesign/screens/detail/EpisodeCard";
 import { EXTRA_CARD } from "../../redesign/screens/detail/ExtrasRow";
 import { skinOfArtwork } from "../../redesign/skin/artworkSkin";
@@ -22,12 +20,8 @@ import { FOCUS_ZOOM, imagePixels } from "../cards/imagePixels";
 
 /** Lite : 960 (`backdropWidthFor`, tv-core) — un fond sous ses voiles. */
 const BACKDROP_WIDTH = backdropWidthFor(RENDER_TIER, 1920);
-/** Le logo tient dans 680 × 210 points. */
-const LOGO_HEIGHT = imagePixels(210);
 /** La vignette d'épisode, agrandie au focus. */
 const STILL_WIDTH = imagePixels(EPISODE_CARD.width, FOCUS_ZOOM);
-/** Le portrait rond : 176 points, agrandi au focus. */
-const PORTRAIT_WIDTH = imagePixels(TV_STAGE.card.person.size, FOCUS_ZOOM);
 /** La vignette d'un extra, agrandie au focus. */
 const EXTRA_WIDTH = imagePixels(EXTRA_CARD.width, FOCUS_ZOOM);
 /** L'affiche calée à droite, quand le titre n'a pas d'image de fond : la hauteur de la scène. */
@@ -73,31 +67,10 @@ export function detailSkin(item: MediaItem | undefined, series?: MediaItem): Ski
   return skinOfArtwork();
 }
 
-/**
- * Le logo : celui de l'œuvre ; celui de la SÉRIE sur une fiche d'épisode
- * (hérité : `ParentLogoItemId`). Un logo noir de part en part ne se lit pas
- * sur la scène : il cède au titre écrit (`isLogoLegibleOnDark`).
- */
-export function detailLogoUri(client: JellyfinClient, item: MediaItem): string | undefined {
-  const inherited = item as { ParentLogoItemId?: string; ParentLogoImageTag?: string };
-  const own = item.ImageTags?.Logo;
-  const id = own ? item.Id : inherited.ParentLogoItemId;
-  const tag = own ?? inherited.ParentLogoImageTag;
-  if (!id || !tag) return undefined;
-  if (!isLogoLegibleOnDark(blurHashOf(item, "Logo"))) return undefined;
-  return client.getImageUrl(id, "Logo", { height: LOGO_HEIGHT, tag });
-}
-
 /** L'image d'un épisode, seulement s'il en a une : sans elle, la vignette dit son numéro. */
 export function episodeStillUri(client: JellyfinClient, episode: MediaItem): string | undefined {
   const tag = episode.ImageTags?.Primary;
   return tag ? client.getImageUrl(episode.Id, "Primary", { width: STILL_WIDTH, quality: 80, tag }) : undefined;
-}
-
-export function portraitUri(client: JellyfinClient, person: { Id: string; PrimaryImageTag?: string }): string | undefined {
-  return person.PrimaryImageTag
-    ? client.getImageUrl(person.Id, "Primary", { width: PORTRAIT_WIDTH, quality: 85, tag: person.PrimaryImageTag })
-    : undefined;
 }
 
 /** La vignette d'un extra LOCAL (fichier du serveur) ; une vidéo distante porte la sienne. */

@@ -63,6 +63,8 @@ export default {
   rowForYouMovies: "Movies for you",
   rowInLibrary: "Available in your library",
   rowDiscover: "Worth discovering",
+  // TVs: a shelf made only of titles outside the library.
+  rowDiscoverAway: "Discover beyond the library",
   rowBecauseYouLiked: "Because you liked {{title}}",
   rowCommunity: "Tentacle users also watch",
   rowExploration: "Step outside your comfort zone",

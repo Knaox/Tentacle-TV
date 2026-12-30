@@ -1,83 +1,55 @@
 import { memo } from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet } from "react-native";
 import { Chip } from "../../controls/Chip";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
-import { useSkin } from "../../skin/SkinProvider";
-import { fonts } from "../../theme/tokens";
-import { FilterPill } from "./FilterPill";
-import type { ActiveFilterModel, FilterPillModel, LibraryFilterKey } from "./libraryTypes";
+import { useSectionFocus } from "../../openRow/pageSections";
+import type { FilterPillModel, LibraryFilterKey } from "./libraryTypes";
 
 /**
- * La barre de filtres : une rangée de pastilles — une par critère
- * (`FilterPill`) — puis, dès qu'un filtre est posé, la rangée des filtres
- * ACTIFS : chacun se retire d'un geste (sa croix), et
- * « Tout effacer » les retire tous. Le tri n'y figure pas : il ordonne, il
- * ne retire rien.
+ * Les pastilles d'une bibliothèque (artefact « Mue TV », `tools`) : « Ranger
+ * par », « Filtrer », « Trier », « Au hasard », sur une ligne. Tous les filtres
+ * sont dans le volet « Filtrer » ; une page qui en porte le dit sur cette
+ * pastille — son voile et ce qu'elle retient —, pas par une rangée de plus.
  *
- * Clés de focus : `pill:<critère>`, `active:<index>`, `active:clear`. Clé de
- * groupe : `filters` — la barre entière, sur toute la largeur de la page : de
- * n'importe quelle affiche, « haut » y trouve une cible, même sous une colonne
- * qu'aucune pastille ne couvre. Ses deux lignes sont des SECTIONS
- * (`filters:pills`, `filters:active`) : BAS mène à la ligne d'affiches au
- * plus proche, même depuis une pastille qu'aucune affiche ne couvre ; y
- * revenir remonte la page en haut. On entre dans la rangée des filtres actifs
- * par le premier d'entre eux (l'intégration, `useFilterBar`), et « Tout
- * effacer » vient en dernier.
+ * Clés de focus : `pill:<nom>`. Clé de groupe : `filters`, sur toute la largeur
+ * de la page : de n'importe quelle affiche, HAUT y trouve une cible. La ligne
+ * est une SECTION (`filters:pills`) : BAS mène à la rangée au plus proche ; y
+ * revenir remonte la page en haut.
  */
-
 const BAR_REVEAL: FocusSectionReveal = { mode: "start" };
-/** Au-delà, les pastilles se disent en un mot pour tenir sur une rangée (`FilterPill`). */
-const ROOMY = 4;
+/** Au-dessus de la première rangée : rien n'est passé (`openRow/pageSections`). */
+export const HEADER_RANK = -1;
 
 export interface FilterBarProps {
   pills: FilterPillModel[];
-  active: ActiveFilterModel[];
-  labels: { activeFilters: string; clearAll: string };
   onPressPill?: (key: LibraryFilterKey) => void;
-  onRemoveFilter?: (id: string) => void;
-  onClearAll?: () => void;
 }
 
-export const FilterBar = memo(function FilterBar({ pills, active, labels, onPressPill, onRemoveFilter, onClearAll }: FilterBarProps) {
-  const { ink3 } = useSkin();
+export const FilterBar = memo(function FilterBar({ pills, onPressPill }: FilterBarProps) {
+  // Le focus sur une pastille ferme la carte ouverte dessous et rend la page à son début.
+  const onSectionFocus = useSectionFocus(HEADER_RANK);
   return (
-    <FocusGroup focusKey="filters" style={styles.bar}>
+    <FocusGroup focusKey="filters">
       <FocusSection focusKey="filters:pills" reveal={BAR_REVEAL} style={styles.pills}>
         {pills.map((pill) => (
-          <FilterPill
+          <Chip
             key={pill.key}
-            pill={pill}
-            compact={pills.length > ROOMY}
+            icon={pill.icon}
+            label={pill.label}
+            detail={pill.value}
+            selected={pill.active}
             focusKey={`pill:${pill.key}`}
+            accessibilityLabel={pill.value ? `${pill.label}, ${pill.value}` : pill.label}
             onPress={onPressPill ? () => onPressPill(pill.key) : undefined}
+            onFocusChange={(focused) => { if (focused) onSectionFocus(`pill:${pill.key}`); }}
           />
         ))}
       </FocusSection>
-      {active.length > 0 ? (
-        <FocusSection focusKey="filters:active" reveal={BAR_REVEAL} style={styles.active}>
-          <Text style={[styles.activeLabel, { color: ink3 }]}>{labels.activeFilters}</Text>
-          {active.map((filter, index) => (
-            <Chip
-              key={filter.id}
-              label={filter.label}
-              trailingIcon="close"
-              selected
-              size="md"
-              focusKey={`active:${index}`}
-              onPress={onRemoveFilter ? () => onRemoveFilter(filter.id) : undefined}
-            />
-          ))}
-          <Chip label={labels.clearAll} icon="refresh" size="md" focusKey="active:clear" onPress={onClearAll} />
-        </FocusSection>
-      ) : null}
     </FocusGroup>
   );
 });
 
 const styles = StyleSheet.create({
-  bar: { gap: 18 },
-  pills: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  active: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
-  activeLabel: { ...fonts.text[600], fontSize: 23, marginRight: 8 },
+  pills: { flexDirection: "row", gap: 16 },
 });

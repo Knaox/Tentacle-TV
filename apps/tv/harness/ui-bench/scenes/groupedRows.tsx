@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { MediaItem } from "@tentacle-tv/shared";
-import { groupItems, type GroupMode } from "@tentacle-tv/tv-core";
+import { groupItems, type ItemRowMode } from "@tentacle-tv/tv-core";
 import { useOpenCardMetrics } from "../../../src/redesign/openRow/OpenCardPage";
 import { OpenRowSection } from "../../../src/redesign/openRow/OpenRowSection";
 import { groupTitle } from "../../../src/redesignWiring/groups/groupTitle";
@@ -16,10 +16,12 @@ import { cardOf, yearOf } from "../data/models";
  * `group:0:2`, la troisième carte de la première — : une scène les connaît
  * sans savoir quel genre arrive en tête.
  */
-export function GroupedRows({ data, items, mode }: {
+export function GroupedRows({ data, items, mode, image }: {
   data: BenchData;
   items: readonly MediaItem[];
-  mode: GroupMode;
+  mode: ItemRowMode;
+  /** L'affiche d'un titre, quand l'instantané ne la connaît pas sous cet identifiant. */
+  image?: (item: MediaItem) => string | undefined;
 }) {
   const { t } = useTranslation();
   const metrics = useOpenCardMetrics();
@@ -27,9 +29,9 @@ export function GroupedRows({ data, items, mode }: {
     const byId = new Map(items.map((item) => [item.Id, item]));
     return groupItems(items.map(groupableOf), mode).map((group) => ({
       ...group,
-      cards: group.ids.flatMap((id) => byId.get(id) ?? []).map((item) => cardOf(data, item, yearOf(item))),
+      cards: group.ids.flatMap((id) => byId.get(id) ?? []).map((item) => (image ? { ...cardOf(data, item, yearOf(item)), posterUri: image(item) } : cardOf(data, item, yearOf(item)))),
     }));
-  }, [data, items, mode]);
+  }, [data, items, mode, image]);
   return (
     <>
       {groups.map((group, rank) => (
@@ -40,6 +42,7 @@ export function GroupedRows({ data, items, mode }: {
           count={group.cards.length}
           cards={group.cards}
           metrics={metrics}
+          rank={rank}
         />
       ))}
     </>

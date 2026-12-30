@@ -15,6 +15,7 @@ import { initI18n, detectLanguage, i18n } from "@tentacle-tv/shared";
 import type { BootIntroPlan } from "@tentacle-tv/tv-core/boot";
 import { releaseHeldRevocations, resumeUnpair } from "@tentacle-tv/tv-core";
 import { RNUuidGenerator, IS_TVOS, tvStorage } from "./storage/RNStorageAdapter";
+import { installTvTypography } from "./lib/typography";
 import { rehydrateStores } from "./lib/stores";
 import { useCardSizeSetting } from "./lib/cardSize";
 import { useLiquidGlass } from "./lib/liquidGlass";
@@ -47,7 +48,6 @@ import { TVPlaybackOutbox } from "./components/TVPlaybackOutbox";
 import { TVProfilesBridge } from "./components/TVProfilesBridge";
 import { TVColdStartLanding } from "./components/TVColdStartLanding";
 import { TVSessionMessageHost } from "./components/TVSessionMessageHost";
-import { PairingExpiredBanner } from "./components/PairingExpiredBanner";
 import { ForegroundDataRefresher } from "./components/ForegroundDataRefresher";
 import { QualityBadgeHost } from "./redesignWiring/cards/QualityBadgeHost";
 import { TrailerPreviewHost } from "./redesignWiring/trailerPreview/TrailerPreviewHost";
@@ -200,7 +200,6 @@ function AppContent() {
           <OfflineBanner visible={offlineVeil} onRetry={retry} />
           <MigrationRedesign state={migration} />
           <AccountAccessRedesign state={access} />
-          <PairingExpiredBanner />
           <TVSessionMessageHost />
         </NavigationContainer>
       </TrailerPreviewHost>
@@ -251,6 +250,7 @@ export function App() {
       const tentacleUrl = storage.getItem("tentacle_server_url");
       const savedLang = storage.getItem("tentacle_language") ?? detectLanguage();
       initI18n({ lng: savedLang });
+      installTvTypography();
       const jfClient = initializeBackend(tentacleUrl, { storage, uuid, queryClient });
 
       // Fetch authoritative language from backend (bidirectional sync)

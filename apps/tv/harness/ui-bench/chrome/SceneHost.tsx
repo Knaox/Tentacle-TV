@@ -63,7 +63,7 @@ export function SceneHost({ state, data }: { state: BenchState; data: BenchData 
   // l'ouverture d'un écran.
   return (
     <View key={scene.id} style={styles.fill}>
-      <BenchFocus sweep={state.sweep}>{scene.render(data)}</BenchFocus>
+      <BenchFocus sweep={state.sweep} forced={state.focus}>{scene.render(data)}</BenchFocus>
     </View>
   );
 }

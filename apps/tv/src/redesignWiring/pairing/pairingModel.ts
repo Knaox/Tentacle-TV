@@ -1,50 +1,57 @@
-import type { CodeState, PairingStep } from "../../redesign/screens/pairing/pairingTypes";
-import { PAIRING_CODE_TTL } from "../../hooks/usePairingCode";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { isPrivateIpv4 } from "@tentacle-tv/shared";
+import type { CodeOrigin, CodeState, PairingStep } from "../../redesign/screens/pairing/pairingTypes";
+import { serverHost } from "../../redesign/screens/pairing/readable";
+import { greetingKey } from "../../redesign/screens/shared/greeting";
 import type { PairingFlow } from "../../hooks/usePairingFlow";
 import type { ShownCode } from "./shownCode";
 
 /**
- * Ce que la vue du jumelage reçoit, tiré de l'automate partagé
- * (`usePairingFlow`) et des deux codes (`useWelcomeCode`, `useKnownServerCode`).
+ * Ce que la vue du jumelage reçoit, tiré de l'automate (`usePairingFlow`) et
+ * des deux codes (`useWelcomeCode`, `useKnownServerCode`).
  */
 
-/** Un code tel que la carte le montre. Avant la toute première réponse, il
- *  n'y a ni code ni échec : c'est encore un chargement. Affiché, il porte son
- *  QR code, et dit s'il remplace une demande refusée sur le téléphone. */
-export function toCodeState(code: ShownCode): CodeState {
-  const phone = { qrLink: code.qrLink, refused: code.denied };
-  if (code.failed) return { status: "error" };
-  if (!code.code) return { status: "loading" };
-  if (code.expired) return { status: "expired", code: code.code };
-  return { status: "active", code: code.code, remainingSeconds: code.remaining, totalSeconds: PAIRING_CODE_TTL, ...phone };
+/** Un code tel que l'écran le montre. Avant la toute première réponse, il n'y a
+ *  ni code ni échec : c'est encore un chargement. Le décompte n'y est pas, et
+ *  l'objet est le même d'une seconde à l'autre : la vue ne se redessine que si
+ *  ce qu'elle montre change. */
+export function useCodeState({ failed, code, expired, qrLink, denied }: ShownCode): CodeState {
+  return useMemo(() => {
+    if (failed) return { status: "error" };
+    if (code && expired) return { status: "expired", code };
+    if (!code || !qrLink) return { status: "loading" };
+    return { status: "active", code, qrLink, refused: denied };
+  }, [failed, code, expired, qrLink, denied]);
 }
 
-export function toPairingStep(
-  flow: PairingFlow,
-  relay: ShownCode,
-  server: ShownCode,
-  serverUrl: string,
-  avatarUri: string | undefined,
-): PairingStep {
-  switch (flow.step) {
-    case "welcome":
-      return { kind: "welcome" };
-    case "relayCode":
-      return { kind: "relayCode", code: toCodeState(relay) };
-    case "manualServer":
-      return { kind: "manualServer", url: flow.serverUrl, checking: flow.testing, error: flow.serverError };
-    case "manualLogin":
-      return {
-        kind: "manualLogin",
-        serverUrl,
-        username: flow.login.username,
-        password: flow.login.password,
-        signingIn: flow.login.signingIn,
-        error: flow.login.error,
-      };
-    case "manualCode":
-      return { kind: "serverCode", code: toCodeState(server), serverUrl };
-    case "success":
-      return { kind: "success", userName: flow.account?.name ?? "", avatarUri };
-  }
+const RELAY: CodeOrigin = { kind: "relay" };
+
+/** Une adresse privée, ou un nom du réseau local : le serveur est ici. */
+export function originOf(serverUrl: string): CodeOrigin {
+  const name = serverHost(serverUrl);
+  const host = name.split("/", 1)[0].replace(/:\d+$/, "").toLowerCase();
+  const near = isPrivateIpv4(host) || host === "localhost" || host.endsWith(".local") || !host.includes(".");
+  return { kind: near ? "near" : "away", name };
+}
+
+export function usePairingStep(flow: PairingFlow, codes: { relay: CodeState; server: CodeState }, serverUrl: string, avatarUri: string | undefined): PairingStep {
+  const { step, serverUrl: url, testing: checking, serverError, account } = flow;
+  const { username, password, signingIn, error } = flow.login;
+  const { relay, server } = codes;
+  const { t } = useTranslation("settingsMobile");
+  return useMemo(() => {
+    switch (step) {
+      case "relayCode":
+        return { kind: "relayCode", code: relay, origin: RELAY };
+      case "manualCode":
+        return { kind: "serverCode", code: server, origin: originOf(serverUrl) };
+      case "manualServer":
+        return { kind: "manualServer", url, checking, error: serverError };
+      case "manualLogin":
+        return { kind: "manualLogin", serverUrl, username, password, signingIn, error };
+      case "success":
+        return { kind: "success", title: t(greetingKey(new Date()), { name: account?.name ?? "" }), userName: account?.name ?? "", avatarUri };
+    }
+  }, [step, relay, server, serverUrl, url, checking, serverError, username, password, signingIn, error, account, avatarUri, t]);
 }
