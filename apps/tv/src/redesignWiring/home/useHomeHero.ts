@@ -4,17 +4,19 @@ import { useIsFocused } from "@react-navigation/native";
 import { reasonToText, useCardToggles, useJellyfinClient } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
 import { cardPressOf, heroChevrons, heroShown, holdPanelOf, nextHeroIndex } from "@tentacle-tv/tv-core";
-import type { HeroModel } from "../../redesign/hero/heroTypes";
+import type { HeroModel, HeroStripItem } from "../../redesign/hero/heroTypes";
 import type { FocusStore } from "../../platform/tvos/focus/focusStore";
 import { useBeyondEdge } from "../../platform/tvos/focus/useBeyondEdge";
 import { useHeroEdgeTrap } from "../../platform/tvos/screens/homeHero";
-import { backdropUriOf } from "../cards/cardArtwork";
+import { backdropUriOf, landscapeOf, progressOf, SCENE_BACKDROP_WIDTH } from "../cards/cardArtwork";
+import { cardTitleOf } from "../cards/cardModels";
 import { heroModelOf } from "../hero/heroModel";
 import { prefetchImage, useHeroImageReady } from "./heroImageReady";
 import { useHeroArts } from "./useHeroArts";
 import { useHeroSources } from "./useHeroSources";
 import { useHeroFocused } from "./useHeroFocused";
 import { useHeroRotation } from "./useHeroRotation";
+import { remainingLabel, remainingTime } from "./homeSubtitles";
 
 /**
  * La bannière de l'accueil : ses titres selon le mode que le compte a choisi
@@ -81,7 +83,7 @@ export function useHomeHero(
   // Les fonds en cache avant leur tour : le fondu n'attend pas le réseau.
   useEffect(() => {
     for (const item of items) {
-      const uri = backdropUriOf(client, item);
+      const uri = backdropUriOf(client, item, SCENE_BACKDROP_WIDTH);
       if (uri) void prefetchImage(uri);
     }
   }, [items, client]);
@@ -97,6 +99,19 @@ export function useHomeHero(
   const face = current ? arts.artOf(current) ?? current : null;
   const toggles = useCardToggles(face ?? ({ Id: "" } as MediaItem));
 
+  // La bande de la scène : les titres de la rotation, avec ce qu'il en reste.
+  const strip = useMemo(
+    () =>
+      items.map((item): HeroStripItem => ({
+        id: item.Id,
+        title: cardTitleOf(item),
+        imageUri: landscapeOf(client, item).uri,
+        progress: progressOf(item),
+        note: remainingTime(item),
+      })),
+    [items, client],
+  );
+
   const hero = useMemo(() => {
     if (!current || !face) return null;
     const position = items.findIndex((item) => item.Id === current.Id);
@@ -108,9 +123,11 @@ export function useHomeHero(
       kicker: fromResume ? t("common:resumeWatching") : reco ? t("reco:heroKicker") : undefined,
       reason: reco?.reasons.map((reason) => reasonToText(reason, tReco)).find((text): text is string => !!text),
       page: { index: position >= 0 ? position : safeIndex, count: items.length },
+      strip,
+      remaining: remainingLabel(current, t),
       inWatchlist: toggles.watchlist,
     });
-  }, [client, t, tReco, current, face, fromResume, source, recoOf, items, safeIndex, toggles.watchlist]);
+  }, [client, t, tReco, current, face, fromResume, source, recoOf, items, strip, safeIndex, toggles.watchlist]);
 
   // Des gestes STABLES, qui lisent l'état du moment : le héros ne se
   // redessine pas quand seule la lumière du fond change.

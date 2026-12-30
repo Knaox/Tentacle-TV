@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { latestAdditionsCaption, latestAdditionsLine, type MediaItem } from "@tentacle-tv/shared";
+import { formatDuration, latestAdditionsCaption, latestAdditionsLine, type MediaItem } from "@tentacle-tv/shared";
 import type { CardModel } from "../../redesign/cards/cardTypes";
 import { episodeLabel } from "../hero/heroModel";
 
@@ -13,12 +13,23 @@ const TICKS_PER_MINUTE = 60 * 10_000_000;
 
 export const yearOf = (item: MediaItem): string | undefined => (item.ProductionYear ? String(item.ProductionYear) : undefined);
 
-/** « 18 min restantes », ou rien s'il n'y a rien à reprendre. */
-export function remainingLabel(item: MediaItem, t: TFunction): string | undefined {
+/** Ce qu'il reste d'une reprise, en minutes ; rien s'il n'y a rien à reprendre. */
+function remainingMinutes(item: MediaItem): number | undefined {
   const pct = item.UserData?.PlayedPercentage ?? 0;
   if (!item.RunTimeTicks || pct <= 0) return undefined;
-  const minutes = Math.max(1, Math.round((item.RunTimeTicks * (1 - pct / 100)) / TICKS_PER_MINUTE));
-  return t("media:detailRemainingMinutes", { count: minutes });
+  return Math.max(1, Math.round((item.RunTimeTicks * (1 - pct / 100)) / TICKS_PER_MINUTE));
+}
+
+/** « 18 min restantes », ou rien s'il n'y a rien à reprendre. */
+export function remainingLabel(item: MediaItem, t: TFunction): string | undefined {
+  const minutes = remainingMinutes(item);
+  return minutes === undefined ? undefined : t("media:detailRemainingMinutes", { count: minutes });
+}
+
+/** Le même reste, seul (« 1h 42min ») : sous une vignette de la bande, à côté du titre. */
+export function remainingTime(item: MediaItem): string | undefined {
+  const minutes = remainingMinutes(item);
+  return minutes === undefined ? undefined : formatDuration(minutes * TICKS_PER_MINUTE) ?? undefined;
 }
 
 /** Reprendre : « S2 · É3 — 18 min restantes », « 2019 — 42 min restantes ». */

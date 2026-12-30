@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScroll
 import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { HOME_LOADING_KEY, OPEN_PAGE, heroInView, openPageBottomRoom, type OpenCardMetrics } from "@tentacle-tv/tv-core";
-import { LiveAmbientBackdrop } from "../../background/AmbientBackdrop";
 import type { AmbientSource } from "../../background/ambientSource";
 import type { CardModel } from "../../cards/cardTypes";
 import type { ArtworkPalette } from "../../color/artworkPalette";
@@ -11,6 +10,8 @@ import { Chip } from "../../controls/Chip";
 import { FocusTarget } from "../../focus/FocusTarget";
 import { HeroBanner } from "../../hero/HeroBanner";
 import type { HeroModel } from "../../hero/heroTypes";
+import { SCENE } from "../../hero/sceneLayout";
+import { SceneBackground, SceneProvider } from "../../hero/SceneProvider";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenCardPage, useOpenCardMetrics } from "../../openRow/OpenCardPage";
 import { OpenRowSection } from "../../openRow/OpenRowSection";
@@ -21,15 +22,17 @@ import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 import { useForcedFocusReveal } from "../shared/useForcedFocusReveal";
 
 /**
- * L'accueil (Apple TV, Android TV) — la carte qui S'OUVRE (banc validé par
- * Damien le 19/10, tv-core `cards/openCard.ts`) : la BANNIÈRE d'abord, une
- * seule cible (`HeroBanner`), puis les rangées dans l'ordre de la mise en page
- * du compte. Dans la rangée focalisée, la carte s'ouvre en 16:9 au bord
- * gauche, ses détails dessous ; la rangée se pose TOUJOURS au même endroit
+ * L'accueil (Apple TV, Android TV), d'après l'artefact « Mue TV » : la SCÈNE
+ * d'abord (`HeroBanner`, une seule cible) — l'image du titre plein cadre, son
+ * texte, la bande de la rotation qui la commande —, puis les rangées dans
+ * l'ordre de la mise en page du compte. Le titre de la scène donne sa COULEUR
+ * à toute la page (`SceneProvider`), en un seul fondu avec son image.
+ *
+ * Dans la rangée focalisée, la carte s'ouvre en 16:9 au bord gauche (tv-core
+ * `cards/openCard.ts`) ; la rangée se pose TOUJOURS au même endroit
  * (`OPEN_ROW_REVEAL`), seule la page bouge. La bande-annonce se joue DERRIÈRE
- * la carte ouverte ou la bannière (`OpenCardPage`, sa scène) : rien ne
- * recouvre une cible. La navigation flotte à gauche ; le fond prend la lumière
- * de ce qui a le focus. Aucun logo (choix du 2026-10-02).
+ * la carte ouverte ou la scène (`OpenCardPage`) : rien ne recouvre une cible.
+ * La navigation flotte à gauche. Aucun logo (choix du 2026-10-02).
  *
  * `filter` : la pastille du filtre de plateformes du compte, posée sur la
  * rangée `filterRowKey` (`useRecoFilterChipRow`). Un appui la retire.
@@ -53,6 +56,7 @@ export interface HomeViewProps {
   nav: NavRailProps;
   hero: HeroModel | null;
   rows: HomeRowModel[];
+  /** La lumière de repli et celle de la carte focalisée : la page garde la couleur de sa scène. */
   palette: ArtworkPalette;
   ambient?: AmbientSource;
   status?: StatusPanelProps | null;
@@ -73,9 +77,8 @@ export interface HomeViewProps {
   onHeroVisibleChange?: (visible: boolean) => void;
 }
 
-
 export const HomeView = memo(function HomeView({
-  nav, hero, rows, palette, ambient, status, holdFocus = false, filter, filterRowKey, onRemoveFilter,
+  nav, hero, rows, status, holdFocus = false, filter, filterRowKey, onRemoveFilter,
   onHeroPrimary, onHeroLongPress, heroOkHint, onPressCard, onLongPressCard, onFocusCard, onHeroVisibleChange,
 }: HomeViewProps) {
   const { t } = useTranslation();
@@ -88,56 +91,58 @@ export const HomeView = memo(function HomeView({
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, layoutMeasurement } = event.nativeEvent;
       rewind?.scroll(contentOffset.y, layoutMeasurement.height);
-      onHeroVisibleChange?.(heroInView(contentOffset.y, OPEN_PAGE.heroTop, OPEN_PAGE.heroHeight));
+      onHeroVisibleChange?.(heroInView(contentOffset.y, 0, SCENE.height));
     },
     [rewind, onHeroVisibleChange],
   );
   return (
-    <View style={styles.root}>
-      <LiveAmbientBackdrop source={ambient} palette={palette} />
-      {holdFocus && status ? <StatusPanel {...status} /> : null}
-      <ScreenReveal ready={!holdFocus}>
-        {holdFocus ? null : status ? (
-          <StatusPanel {...status} />
-        ) : (
-          <RowStageProvider>
-            <OpenCardPage hero={hero}>
-              <ScrollView
-                ref={scrollRef}
-                style={styles.fill}
-                contentContainerStyle={scrollContent}
-                showsVerticalScrollIndicator={false}
-                onLayout={onViewportLayout}
-                onScroll={handleScroll}
-                scrollEventThrottle={32}
-              >
-                {hero ? <HeroBanner hero={hero} okHint={heroOkHint} onPress={onHeroPrimary} onLongPress={onHeroLongPress} /> : null}
-                {rows.map((row, index) => (
-                  <HomeRow
-                    key={row.key}
-                    row={row}
-                    rank={index}
-                    metrics={metrics}
-                    filterLabel={filter && row.key === filterRowKey ? filter.label : undefined}
-                    onLayout={sectionLayout(row.key, row.key === filterRowKey ? [row.key, "filter"] : [row.key])}
-                    onRemoveFilter={onRemoveFilter}
-                    onPressCard={onPressCard}
-                    onLongPressCard={onLongPressCard}
-                    onFocusCard={onFocusCard}
-                  />
-                ))}
-              </ScrollView>
-            </OpenCardPage>
-          </RowStageProvider>
-        )}
-        <NavRail {...nav} />
-      </ScreenReveal>
-      {holdFocus ? (
-        <FocusTarget focusKey={HOME_LOADING_KEY} style={styles.anchor} accessibilityLabel={loadingLabel}>
-          {() => null}
-        </FocusTarget>
-      ) : null}
-    </View>
+    <SceneProvider hero={hero}>
+      <View style={styles.root}>
+        <SceneBackground />
+        {holdFocus && status ? <StatusPanel {...status} /> : null}
+        <ScreenReveal ready={!holdFocus}>
+          {holdFocus ? null : status ? (
+            <StatusPanel {...status} />
+          ) : (
+            <RowStageProvider>
+              <OpenCardPage hero={hero}>
+                <ScrollView
+                  ref={scrollRef}
+                  style={styles.fill}
+                  contentContainerStyle={scrollContent}
+                  showsVerticalScrollIndicator={false}
+                  onLayout={onViewportLayout}
+                  onScroll={handleScroll}
+                  scrollEventThrottle={32}
+                >
+                  {hero ? <HeroBanner hero={hero} okHint={heroOkHint} onPress={onHeroPrimary} onLongPress={onHeroLongPress} /> : null}
+                  {rows.map((row, index) => (
+                    <HomeRow
+                      key={row.key}
+                      row={row}
+                      rank={index}
+                      metrics={metrics}
+                      filterLabel={filter && row.key === filterRowKey ? filter.label : undefined}
+                      onLayout={sectionLayout(row.key, row.key === filterRowKey ? [row.key, "filter"] : [row.key])}
+                      onRemoveFilter={onRemoveFilter}
+                      onPressCard={onPressCard}
+                      onLongPressCard={onLongPressCard}
+                      onFocusCard={onFocusCard}
+                    />
+                  ))}
+                </ScrollView>
+              </OpenCardPage>
+            </RowStageProvider>
+          )}
+          <NavRail {...nav} />
+        </ScreenReveal>
+        {holdFocus ? (
+          <FocusTarget focusKey={HOME_LOADING_KEY} style={styles.anchor} accessibilityLabel={loadingLabel}>
+            {() => null}
+          </FocusTarget>
+        ) : null}
+      </View>
+    </SceneProvider>
   );
 });
 
@@ -180,6 +185,6 @@ const HomeRow = memo(function HomeRow({ row, rank, metrics, filterLabel, onLayou
 
 const styles = StyleSheet.create({
   anchor: { position: "absolute", left: TV_STAGE.contentLeft, top: TV_STAGE.hero.top, width: 24, height: 24 },
-  root: { flex: 1, backgroundColor: "#000" },
+  root: { flex: 1 },
   fill: { flex: 1 },
 });

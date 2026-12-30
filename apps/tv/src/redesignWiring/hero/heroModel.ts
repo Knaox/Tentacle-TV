@@ -2,14 +2,14 @@ import type { TFunction } from "i18next";
 import type { useJellyfinClient } from "@tentacle-tv/api-client";
 import { extractMediaQuality, formatCommunityRating, formatDuration, formatEpisodeCode, trailerPreviewSubjectOfItem, type MediaItem } from "@tentacle-tv/shared";
 import { isLogoLegibleOnDark } from "../../redesign/color/artworkPalette";
-import type { HeroModel } from "../../redesign/hero/heroTypes";
+import type { HeroModel, HeroStripItem } from "../../redesign/hero/heroTypes";
 import type { MetaItem } from "../../redesign/hero/MetaLine";
-import { backdropUriOf, blurHashOf, logoUriOf, paletteOfItem, progressOf } from "../cards/cardArtwork";
+import { backdropUriOf, blurHashOf, logoUriOf, paletteOfItem, progressOf, SCENE_BACKDROP_WIDTH } from "../cards/cardArtwork";
 
 /**
- * Le héros d'une œuvre, tel que la zone d'aperçu l'attend (`HeroZone`) : son art (celui de la
- * SÉRIE pour un épisode — logo, fond, genres), la ligne de métadonnées, la
- * reprise, et les trois gestes (Lecture ou Reprendre, Plus d'infos, Ma liste).
+ * Le titre d'une scène (`HeroBanner`) : son art (celui de la SÉRIE pour un
+ * épisode — logo, fond, genres), la ligne de métadonnées, la reprise, et la
+ * bande des titres de la rotation.
  */
 
 type ImageClient = ReturnType<typeof useJellyfinClient>;
@@ -61,24 +61,29 @@ export interface HeroInput {
   kicker?: string;
   reason?: string;
   page?: HeroModel["page"];
+  /** Les titres de la rotation (`HeroStrip`). */
+  strip?: readonly HeroStripItem[];
+  /** « Reste 42 min » : dit dans la couleur vive, tout de suite après le repère du titre. */
+  remaining?: string;
   /** L'œuvre est dans Ma liste (`useCardToggles(art).watchlist`). */
   inWatchlist: boolean;
 }
 
-export function heroModelOf(client: ImageClient, t: TFunction, { item, art, kicker, reason, page, inWatchlist }: HeroInput): HeroModel {
+export function heroModelOf(client: ImageClient, t: TFunction, { item, art, kicker, reason, page, strip, remaining, inWatchlist }: HeroInput): HeroModel {
   const isEpisode = item.Type === "Episode";
   const progress = progressOf(item);
   // Un épisode garde sa qualité et son repère ; le reste vient de sa série.
   const meta = isEpisode
     ? [episodeLabel(item), ...metaOf(art, t, { quality: false }), ...metaOf(item, t).filter((entry) => typeof entry === "object" && "badge" in entry)]
     : metaOf(art, t);
+  if (remaining) meta.splice(1, 0, { accent: remaining });
   return {
     id: item.Id,
     kicker,
     reason,
     title: isEpisode ? item.SeriesName ?? art.Name ?? item.Name ?? "" : art.Name ?? item.Name ?? "",
     logoUri: legibleLogoOf(client, art),
-    backdropUri: backdropUriOf(client, art) ?? backdropUriOf(client, item),
+    backdropUri: backdropUriOf(client, art, SCENE_BACKDROP_WIDTH) ?? backdropUriOf(client, item, SCENE_BACKDROP_WIDTH),
     meta,
     synopsis: (isEpisode ? item.Overview ?? art.Overview : art.Overview ?? item.Overview) ?? undefined,
     palette: paletteOfItem(art, isEpisode ? null : item),
@@ -91,6 +96,7 @@ export function heroModelOf(client: ImageClient, t: TFunction, { item, art, kick
     secondary: { label: t("common:moreInfo"), icon: "info", focusKey: "hero:secondary" },
     listToggle: { label: t("common:myList"), active: inWatchlist, focusKey: "hero:list" },
     page,
+    strip,
     trailer: trailerPreviewSubjectOfItem(art) ?? undefined,
   };
 }
