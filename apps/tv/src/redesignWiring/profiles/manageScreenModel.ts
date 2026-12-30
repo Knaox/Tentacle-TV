@@ -5,7 +5,7 @@ import type { InviteCandidateView, ManageViewModel } from "../../redesign/screen
 import { refusalOfError } from "../../auth/profileOpening";
 import type { manageListModel } from "./manageModel";
 import { guestPinPad, manageSheetView } from "./manageSheetModel";
-import { pinMessageOf, refusalMessage } from "./profilesModel";
+import { pinMessageOf, profileAvatarUri, refusalMessage } from "./profilesModel";
 import type { ManageActions } from "./useManageActions";
 import type { ManageSheet } from "./useManageSheet";
 import type { useManageUnlock } from "./useManageUnlock";
@@ -20,7 +20,7 @@ export function buildManageModel(input: {
   sheetRow: ManageRowModel | null;
   sheet: ManageSheet;
   serverUrl: string | null;
-  owner: { userId: string; name: string; color: FamilyProfileColor };
+  owner: { userId: string; name: string; color: FamilyProfileColor; imageTag: string | null };
   candidates: InviteCandidateView[] | null;
   more: boolean;
   language: string;
@@ -35,7 +35,7 @@ export function buildManageModel(input: {
     return {
       kind: "pin",
       pad: {
-        profile: { id: owner.userId, name: owner.name, color: owner.color, hasPin: true, guest: false, lockedLabel: null },
+        profile: { id: owner.userId, name: owner.name, color: owner.color, avatarUri: profileAvatarUri(input.serverUrl, owner.userId, owner.imageTag), hasPin: true, guest: false, lockedLabel: null },
         title: t("familyTv:pin.manageTitle", { name: owner.name }),
         hint: t("familyTv:pin.manageHint"),
         typed: unlock.entry.digits.length,

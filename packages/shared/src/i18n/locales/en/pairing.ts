@@ -161,4 +161,23 @@ export default {
   directKnownServer: "Used before",
   directOnNetwork: "On this network",
   directNewCode: "New code",
+
+  // TV pairing by QR code (Mue TV, 1.30.0): what to do on the phone, one gesture per line.
+  tvScanTitle: "Point your phone at this code",
+  tvScanCamera: "Open the camera",
+  tvScanCameraHint: "The one on your phone, as if to take a picture.",
+  tvScanAim: "Point it at the QR code",
+  tvScanAimHint: "Tap the link that appears: the Tentacle TV app opens by itself.",
+  tvScanAllow: "Tap “Authorize”",
+  tvScanAllowHint: "The TV opens right away, on your account.",
+  tvScanQr: "Pairing QR code",
+  tvScanWithout: "Without a camera, in the mobile app:",
+  tvScanMe: "Me",
+  tvScanDevices: "TV and devices",
+  tvUsePassword: "Use a password",
+  tvRefused: "Request denied: nobody got in.",
+  tvRefusedTitle: "Here is a new code to try again",
+  tvJellyfinQuickHint: "In a Jellyfin app already signed in: your profile, then Quick Connect.",
+  tvYourServer: "Your server",
+  tvPairedBody: "This TV is yours. It will recognize you next time.",
 } as const;

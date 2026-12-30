@@ -164,4 +164,23 @@ export default {
   directKnownServer: "Déjà utilisé",
   directOnNetwork: "Sur ce réseau",
   directNewCode: "Nouveau code",
+
+  // Le jumelage par QR code de la TV (Mue TV, 1.30.0) : ce que l'on fait sur le téléphone, un geste par ligne.
+  tvScanTitle: "Visez ce code avec votre téléphone",
+  tvScanCamera: "Ouvrez l'appareil photo",
+  tvScanCameraHint: "Celui de votre téléphone, comme pour prendre une photo.",
+  tvScanAim: "Visez le QR code",
+  tvScanAimHint: "Touchez le lien qui s'affiche : l'app Tentacle TV s'ouvre toute seule.",
+  tvScanAllow: "Touchez « Autoriser »",
+  tvScanAllowHint: "La TV s'ouvre aussitôt, sur votre compte.",
+  tvScanQr: "QR code de jumelage",
+  tvScanWithout: "Sans appareil photo, dans l'app mobile :",
+  tvScanMe: "Moi",
+  tvScanDevices: "TV et appareils",
+  tvUsePassword: "Utiliser un mot de passe",
+  tvRefused: "Demande refusée : personne n'est entré.",
+  tvRefusedTitle: "Voici un nouveau code pour recommencer",
+  tvJellyfinQuickHint: "Dans une app Jellyfin déjà connectée : votre profil, puis Quick Connect.",
+  tvYourServer: "Votre serveur",
+  tvPairedBody: "Cette TV est à vous. Elle vous reconnaîtra la prochaine fois.",
 } as const;
