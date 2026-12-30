@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OPEN_CARD_HEIGHT, OPEN_PAGE, OPEN_ROW, openCardIsPast, openCardLeft, openCardMetricsOf, openPageBottomRoom, openRowEntry, openRowHead, openRowMounted, openRowShift, openRowReveal, openStageRect, OPEN_CARD_LIFT, OPEN_CARD_MOTION, OPEN_PASSED } from "./openCard";
+import { OPEN_CARD_HEIGHT, OPEN_PAGE, OPEN_ROW, openCardIsPast, openCardLeft, openCardMetricsOf, openFirstRowReveal, openPageBottomRoom, openRowEntry, openRowHead, openRowMounted, openRowShift, openRowReveal, openStageRect, OPEN_CARD_LIFT, OPEN_CARD_MOTION, OPEN_PASSED } from "./openCard";
 import { CARD_SIZES, DEFAULT_CARD_SIZE } from "./cardSize";
 
 describe("la carte qui s'ouvre", () => {
@@ -94,5 +94,15 @@ describe("la carte qui s'ouvre", () => {
     expect(openRowMounted(14, 6, 0, 24)).toBe(14);
     // La tête : ce qui tient à l'écran depuis le retrait (Normale : 280 + 24), et la suivante.
     expect(openRowHead(openCardMetricsOf("normal"), 168)).toBe(7);
+  });
+});
+
+describe("la première rangée d'une page", () => {
+  it("laisse la page en haut quand elle commence sous son nom, sinon se pose comme les autres", () => {
+    // « Films » (366) et « Mes favoris » (342) ; sous les boutons de Ma liste (448), elle défile.
+    for (const top of [366, 342]) expect(openFirstRowReveal(top, OPEN_PAGE.listAnchorTop)).toEqual({ mode: "start" });
+    expect(openFirstRowReveal(448, OPEN_PAGE.listAnchorTop)).toEqual({ mode: "anchor", top: 84 });
+    // Pas encore posée : l'ancrage de la page.
+    expect(openFirstRowReveal(null, OPEN_PAGE.listAnchorTop)).toEqual({ mode: "anchor", top: 84 });
   });
 });
