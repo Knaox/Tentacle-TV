@@ -61,7 +61,6 @@ export function searchInputLabels(t: TFunction): SearchInputLabels {
     placeholder: t("search:tvFieldHint"),
     field: t("search:launcher"),
     dictationHint: t("search:tvDictationHint"),
-    suggestions: t("search:suggestions"),
     space: t("common:space"),
     delete: t("search:tvBackspace"),
     clear: t("search:clear"),

@@ -107,7 +107,6 @@ export interface SearchInputLabels {
   field: string;
   /** tvOS : où est la dictée (le clavier système, pas un micro de l'app). */
   dictationHint: string;
-  suggestions: string;
   space: string;
   delete: string;
   clear: string;
