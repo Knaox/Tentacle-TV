@@ -33,7 +33,7 @@ export interface ListRowProps {
   valueActive?: boolean;
   /** Une case à droite, cochée ou vide (plusieurs choix à la fois) ; absent : aucune. */
   checked?: boolean;
-  /** Un signe nu à droite, à la couleur vive : la coche du choix UNIQUE qui est retenu. */
+  /** Un signe nu à droite : à la couleur vive sur la ligne RETENUE (la coche d'un choix unique), en retrait sur une autre (un épisode vu). */
   trailingIcon?: IconName;
   chevron?: boolean;
   /** Ce qui est retenu, ou ouvert à côté : un fond léger. */
@@ -90,7 +90,7 @@ function Body({
         {note ? <Text style={[styles.note, { color: soft }]}>{note}</Text> : null}
       </View>
       {value ? <Text style={[styles.value, { color: side }]} numberOfLines={1}>{value}</Text> : null}
-      {trailingIcon ? <Icon name={trailingIcon} size={30} color={focused ? FOCUS_INK_SOFT : skin.key} /> : null}
+      {trailingIcon ? <Icon name={trailingIcon} size={30} color={focused ? FOCUS_INK_SOFT : selected ? skin.key : skin.ink2} /> : null}
       {checked !== undefined ? <CheckMark checked={checked} /> : null}
       {chevron ? <Icon name="chevronRight" size={30} color={focused ? FOCUS_INK_SOFT : skin.ink2} /> : null}
     </Animated.View>
