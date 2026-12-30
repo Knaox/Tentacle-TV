@@ -5,6 +5,31 @@
  * côtés, jamais deux copies.
  */
 
+/** Ce que l'on sait d'une ouverture : le flux, sa première image, son erreur. */
+export interface PlayerOpeningState {
+  /** L'adresse du flux est connue. */
+  hasStream: boolean;
+  /** La première image est arrivée. */
+  hasStarted: boolean;
+  /** Une erreur de lecture est à dire. */
+  hasError: boolean;
+  /** L'ouverture a échoué : plus rien ne viendra. */
+  failed: boolean;
+}
+
+/**
+ * L'écran d'ouverture s'est RETIRÉ, l'habillage peut se montrer : la première
+ * image est là, ou une erreur se dit par-dessus lui. Jamais sur une ouverture
+ * ÉCHOUÉE : l'écran d'ouverture la dit, avec « Réessayer », et garde le focus.
+ *
+ * La vue et la restauration du focus lisent cette règle, la même : à l'échec,
+ * l'erreur seule suffisait à la seconde, et le focus partait sur Lecture/Pause,
+ * caché sous l'écran — rien de blanc, OK sans effet.
+ */
+export function playerOpened(s: PlayerOpeningState): boolean {
+  return s.hasStream && (s.hasStarted || (s.hasError && !s.failed));
+}
+
 /** Ce que l'habillage lit de l'état du lecteur. */
 export interface PlayerChromeState {
   /** La lecture a commencé (ni ouverture, ni échec avant la première image). */

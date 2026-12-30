@@ -91,11 +91,13 @@ export function useTVErrorHandler(args: {
       return;
     }
     plog("err", `erreur SURFACÉE à l'écran : ${error}`);
-    setVideoError(error);
     // Avant la première image, rien ne viendra plus : l'ouverture a échoué. Le
     // bandeau s'efface seul, et l'écran d'ouverture tournait ensuite pour toujours.
+    // L'échec AVANT l'erreur : hors d'un évènement natif, chaque écriture rend
+    // l'écran, et l'erreur seule y montrerait l'habillage (tv-core `playerOpened`).
     const state = recoveryRef.current?.s;
     if (state && !state.hasStarted) state.setOpenFailed(true);
+    setVideoError(error);
   }, [forceTranscode, captureReloadTicks, tryDirectAuthRecovery, onMasterRejected, onSourceLost, onSlowSegment, onAudioError]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { handleError };

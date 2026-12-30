@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ElementRef } from "react";
 import type { TouchableOpacity } from "react-native";
 import { useItemAncestors } from "@tentacle-tv/api-client";
+import { playerOpened } from "@tentacle-tv/tv-core";
 import { useQueryClient } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/types";
@@ -186,9 +187,10 @@ export function PlayerScreen({ route, navigation }: Props) {
   routeBackRef.current = back.routeBack;
 
   // L'habillage reprend le focus à sa réapparition et à l'entrée dans la vidéo. Réapparaître, c'est
-  // SE MONTRER : une carte « suivant » ou l'écran d'ouverture (avant la 1re image) le taisent — restaurer
+  // SE MONTRER : une carte « suivant » ou l'écran d'ouverture (1re image, échec) le taisent — restaurer
   // son focus l'enverrait sur un bouton infocalisable, et l'app restait SANS focus (HAUT à l'ouverture).
-  useTVOsdEntryFocus({ overlayVisible: controls.overlayVisible && autoPlay.source === null && !stillWatching.shown && !!streamUrl && (hasStarted || !!videoError), hasStarted, bumpOsdFocus });
+  useTVOsdEntryFocus({ overlayVisible: controls.overlayVisible && autoPlay.source === null && !stillWatching.shown
+    && playerOpened({ hasStream: !!streamUrl, hasStarted, hasError: !!videoError, failed: p.failed || s.openFailed }), hasStarted, bumpOsdFocus });
 
   // Vignettes de prévisualisation (Jellyfin Trickplay) pour le mode scrub
   const trickplay = useTVTrickplay(item, p.mediaSource?.Id);
