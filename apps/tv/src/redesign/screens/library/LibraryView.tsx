@@ -1,6 +1,5 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { PageBody } from "../../motion/PageBody";
 import { Rise, RiseGroup } from "../../motion/rise";
@@ -73,7 +72,7 @@ export const LibraryView = memo(function LibraryView({ nav, title, facts, pills,
   );
   return (
     <View style={styles.root}>
-      <Ground palette={NEUTRAL_PALETTE} />
+      <Ground />
       {status ? (
         <StatusPanel {...status} />
       ) : wall ? (

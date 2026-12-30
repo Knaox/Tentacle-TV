@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../color/artworkPalette";
+import type { ArtworkPalette } from "../../color/artworkPalette";
 import { Chip } from "../../controls/Chip";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
@@ -50,7 +50,7 @@ export const GenreView = memo(function GenreView({ nav, here, sort, palette, wal
   return (
     <View style={styles.root}>
       <SkinProvider skin={skinOfPalette(palette)}>
-        <Ground palette={palette ?? NEUTRAL_PALETTE} />
+        <Ground />
         {status ? <StatusPanel {...status} /> : <PosterWall {...wall} tools={tools} />}
       </SkinProvider>
       <NavRail {...nav} />
