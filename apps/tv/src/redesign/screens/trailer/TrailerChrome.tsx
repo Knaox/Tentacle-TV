@@ -10,8 +10,9 @@ import { usePresence } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
-import { scrim, text } from "../../theme/tokens";
+import { text } from "../../theme/tokens";
 import { OsdTimeline, TIMELINE_ROW, TIMELINE_WIDTH } from "../player/OsdTimeline";
+import { BOTTOM_SHADE } from "../player/surfaces";
 import { TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY } from "@tentacle-tv/tv-core";
 import type { TrailerTimeline, TrailerTools } from "./trailerTypes";
 
@@ -51,10 +52,6 @@ export interface TrailerChromeLabels {
 const SAFE = TV_STAGE.safe;
 /** Ce que les deux pilules laissent au titre. */
 const TITLE_WIDTH = 1140;
-const SCRIM_HEIGHT = 540;
-/** Le voile du lecteur : le noir du graphite, du bas jusqu'à la mi-hauteur. */
-const VEIL = [scrim(0), scrim(0.62), scrim(0.94)];
-const VEIL_STOPS = [0, 0.55, 1];
 /** Le haut de la rangée de la barre, tout en bas de la scène. */
 const TIMELINE_TOP = STAGE_SIZE.height - SAFE.y - TIMELINE_ROW - 10;
 /** L'écart entre la rangée du titre et des pilules et la barre. */
@@ -98,7 +95,7 @@ export const TrailerChrome = memo(function TrailerChrome({
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Animated.View pointerEvents="none" style={[styles.scrim, veil]}>
-        <SoftGradient width={STAGE_SIZE.width} height={SCRIM_HEIGHT} colors={VEIL} locations={VEIL_STOPS} />
+        <SoftGradient width={STAGE_SIZE.width} height={BOTTOM_SHADE.height} colors={BOTTOM_SHADE.colors} locations={BOTTOM_SHADE.locations} />
       </Animated.View>
       <View style={styles.row} pointerEvents="box-none">
         <Animated.View pointerEvents="none" style={[styles.caption, faded]}>
@@ -146,7 +143,7 @@ function Tools({ tools, labels, shown, onOpenSubtitles, onOpenQuality }: {
 }
 
 const styles = StyleSheet.create({
-  scrim: { position: "absolute", left: 0, right: 0, top: STAGE_SIZE.height - SCRIM_HEIGHT, height: SCRIM_HEIGHT },
+  scrim: { position: "absolute", left: 0, right: 0, bottom: 0, height: BOTTOM_SHADE.height },
   // Le titre et les pilules, alignés sur leur bas, juste au-dessus de la barre.
   row: {
     position: "absolute",
