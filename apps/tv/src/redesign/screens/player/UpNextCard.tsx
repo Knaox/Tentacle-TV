@@ -29,7 +29,7 @@ export const UpNextCard = memo(function UpNextCard({ model, labels, onPlayNext, 
     <CornerBox>
       <View style={styles.head}>
         <View style={styles.image}>
-          {model.imageUri ? <Image source={{ uri: model.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+          {model.imageUri ? <Image source={{ uri: model.imageUri }} style={styles.picture} resizeMode="cover" fadeDuration={0} /> : null}
         </View>
         <View accessible accessibilityLiveRegion="polite">
           <Text style={styles.kicker} numberOfLines={1}>{model.kicker}</Text>
@@ -46,6 +46,7 @@ export const UpNextCard = memo(function UpNextCard({ model, labels, onPlayNext, 
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: GAP, marginBottom: 26 },
-  image: { ...IMAGE, borderRadius: 16, borderCurve: "circular", overflow: "hidden", backgroundColor: PLAYER.bg3 },
+  image: { ...IMAGE, borderRadius: 16, borderCurve: "circular", backgroundColor: PLAYER.bg3 },
+  picture: { ...IMAGE, borderRadius: 16, borderCurve: "circular" },
   kicker: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink3 },
 });

@@ -69,7 +69,7 @@ const Shade = memo(function Shade({ shown }: { shown: boolean }) {
   const p = useMotion(shown, "chrome");
   const fade = useAnimatedStyle(() => ({ opacity: p.value }));
   return (
-    <Animated.View pointerEvents="none" style={[styles.shade, fade]}>
+    <Animated.View needsOffscreenAlphaCompositing={false} pointerEvents="none" style={[styles.shade, fade]}>
       <SoftGradient width={STAGE_SIZE.width} height={BOTTOM_SHADE.height} colors={BOTTOM_SHADE.colors} locations={BOTTOM_SHADE.locations} />
     </Animated.View>
   );

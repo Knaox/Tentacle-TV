@@ -27,7 +27,7 @@ export const EpisodeRow = memo(function EpisodeRow({ episode, focusKey, onPress 
       minHeight={EPISODE_ROW_HEIGHT}
       leading={(
         <View style={styles.thumb}>
-          {episode.imageUri ? <Image source={{ uri: episode.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+          {episode.imageUri ? <Image source={{ uri: episode.imageUri }} style={styles.image} resizeMode="cover" fadeDuration={0} /> : null}
         </View>
       )}
       title={episode.title}
@@ -40,5 +40,7 @@ export const EpisodeRow = memo(function EpisodeRow({ episode, focusKey, onPress 
 });
 
 const styles = StyleSheet.create({
-  thumb: { ...THUMB, borderRadius: 13, borderCurve: "circular", overflow: "hidden", backgroundColor: PLAYER.bg3 },
+  // L'image porte son arrondi elle-même : rogner une vue qui a un enfant coûterait une surface par ligne.
+  thumb: { ...THUMB, borderRadius: 13, borderCurve: "circular", backgroundColor: PLAYER.bg3 },
+  image: { ...THUMB, borderRadius: 13, borderCurve: "circular" },
 });

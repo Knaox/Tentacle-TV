@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, type ReactNode } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from "react-native-reanimated";
+import { useCalm } from "../../motion/calm";
 import { Presented } from "../../motion/Presented";
 import { MOTION_ENABLED, springOf } from "../../motion/motion";
 import { RENDER } from "../../render/renderProfile";
@@ -23,7 +24,7 @@ const NEAR = 1.07;
 const SETTLE = springOf({ response: 1.05, dampingFraction: 0.94 });
 
 const Art = memo(function Art({ uri }: { uri?: string }) {
-  const still = useReducedMotion() || !MOTION_ENABLED || !RENDER.travel;
+  const still = useCalm() || !MOTION_ENABLED || !RENDER.travel;
   const scale = useSharedValue(still ? 1 : NEAR);
   useLayoutEffect(() => {
     if (!still) scale.value = withSpring(1, SETTLE);

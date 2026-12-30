@@ -47,7 +47,7 @@ export const LiveOsd = memo(function LiveOsd({ media, timeline, shown, relayed, 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, present]} pointerEvents={shown ? "box-none" : "none"}>
       <FocusGroup focusKey="player:osd" style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        <Animated.View style={[OSD_PLACES.title, title]} pointerEvents="none">
+        <Animated.View needsOffscreenAlphaCompositing={false} style={[OSD_PLACES.title, title]} pointerEvents="none">
           <OsdTitle media={media} remaining={remainingFrom(timeline.position, timeline.duration)} shown={shown} />
         </Animated.View>
         <Animated.View style={[OSD_PLACES.bar, bar]} pointerEvents="box-none">
@@ -55,7 +55,7 @@ export const LiveOsd = memo(function LiveOsd({ media, timeline, shown, relayed, 
             {(focused) => <OsdTimeline {...timeline} focused={focused} />}
           </FocusTarget>
         </Animated.View>
-        <Animated.View style={[OSD_PLACES.clocks, clocks]} pointerEvents="none">
+        <Animated.View needsOffscreenAlphaCompositing={false} style={[OSD_PLACES.clocks, clocks]} pointerEvents="none">
           <OsdClocks position={timeline.position} duration={timeline.duration} />
         </Animated.View>
         <FocusGroup focusKey="player:bar-bridge" style={styles.bridge} pointerEvents="none" />

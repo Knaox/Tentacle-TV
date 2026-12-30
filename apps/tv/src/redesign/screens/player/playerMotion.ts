@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "react";
-import { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
+import { useCalm } from "../../motion/calm";
 import { MOTION_ENABLED, motionTo } from "../../motion/motion";
 import { springAt, springMs } from "../../motion/spring";
 import { SWAP_FLOOR } from "../../motion/useSwap";
@@ -16,7 +17,8 @@ import { RENDER } from "../../render/renderProfile";
  * À la différence d'une page, l'habillage REVIENT sans se remonter : c'est
  * pourquoi il a son horloge. L'opacité se pose sur chaque MORCEAU, jamais sur
  * l'habillage entier : un groupe plein cadre à demi transparent se compose
- * hors écran, à la taille de la dalle.
+ * hors écran, à la taille de la dalle. Là où un morceau ne se recouvre pas
+ * lui-même, `needsOffscreenAlphaCompositing={false}` lui épargne la sienne.
  */
 
 const RISES = RENDER.travel && MOTION_ENABLED;
@@ -47,7 +49,7 @@ export interface ChromeMotion {
  * plein.
  */
 export function useChromeMotion(shown: boolean, relayed: boolean): ChromeMotion {
-  const reduced = useReducedMotion();
+  const reduced = useCalm();
   const fade = useSharedValue(shown ? 1 : 0);
   const clock = useSharedValue(END_MS);
   const sinks = useSharedValue(1);
@@ -85,7 +87,7 @@ export function useChromeRow({ fade, clock, sinks }: ChromeMotion, rank: number)
 
 /** L'arrivée d'un encart du coin, à son montage : il monte (Apple TV), ou fond. */
 export function useCornerArrival() {
-  const reduced = useReducedMotion();
+  const reduced = useCalm();
   const still = reduced || !MOTION_ENABLED;
   // Apple TV : l'horloge de la montée ; ailleurs, un fondu de 0 à 1.
   const p = useSharedValue(still ? (RISES ? END_MS : 1) : 0);
