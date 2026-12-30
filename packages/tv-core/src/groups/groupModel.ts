@@ -11,14 +11,20 @@
  * en mémoire) et `libraryGroups.ts` (une bibliothèque, groupe par groupe).
  */
 
-export type GroupMode = "genre" | "year" | "alpha" | "rating" | "type";
+export type GroupMode = "genre" | "color" | "year" | "alpha" | "rating" | "type";
 
-/** Une bibliothèque : le catalogue est sur le serveur, chaque rangée est une requête. */
-export const LIBRARY_GROUP_MODES = ["genre", "year", "alpha", "rating"] as const satisfies readonly GroupMode[];
+/** Une bibliothèque : le catalogue est sur le serveur, chaque rangée est une requête. Par COULEUR, ce ne sont plus des rangées
+ *  mais un seul mur, en arc-en-ciel (`library/colorTone.ts`). */
+export const LIBRARY_GROUP_MODES = ["genre", "color", "year", "alpha", "rating"] as const satisfies readonly GroupMode[];
 /** Ma liste, Mes favoris : toute la liste est en mémoire. */
 export const LIST_GROUP_MODES = ["type", "genre", "alpha"] as const satisfies readonly GroupMode[];
 
 export type LibraryGroupMode = (typeof LIBRARY_GROUP_MODES)[number];
+/** Les rangements qui font des RANGÉES. */
+export const LIBRARY_ROW_MODES = ["genre", "year", "alpha", "rating"] as const satisfies readonly LibraryGroupMode[];
+export type LibraryRowMode = (typeof LIBRARY_ROW_MODES)[number];
+/** Ceux d'une liste, tout en mémoire. */
+export type ItemRowMode = Exclude<GroupMode, "color">;
 export type ListGroupMode = (typeof LIST_GROUP_MODES)[number];
 
 export const DEFAULT_LIBRARY_GROUP: LibraryGroupMode = "genre";

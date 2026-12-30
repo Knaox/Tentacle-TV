@@ -1,4 +1,5 @@
-import type { ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { i18n, type MediaItem, type MyTitle } from "@tentacle-tv/shared";
 import { oldestFirst, requestRowKey } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../../../src/redesign/cards/cardTypes";
@@ -6,6 +7,7 @@ import { TrailerPreviewProvider } from "../../../../src/redesign/cards/trailerPr
 import { PersonView } from "../../../../src/redesign/screens/browse/PersonView";
 import { DetailView, type DetailViewProps } from "../../../../src/redesign/screens/detail/DetailView";
 import type { EpisodesModel } from "../../../../src/redesign/screens/detail/detailTypes";
+import { GenreView } from "../../../../src/redesign/screens/library/GenreView";
 import { RequestsView } from "../../../../src/redesign/screens/requests/RequestsView";
 import { SeasonsSheet, type SeasonsSheetModel } from "../../../../src/redesign/screens/requests/SeasonsSheet";
 import { headerModelOf, playLabelOf } from "../../../../src/redesignWiring/detail/detailModels";
@@ -13,10 +15,11 @@ import { creditsOf } from "../../../../src/redesignWiring/detail/detailPeople";
 import { episodeModelOf } from "../../../../src/redesignWiring/detail/episodeModels";
 import { STILL_READING } from "../../../../src/redesignWiring/vigie/arrivalModels";
 import { requestItemModel } from "../../../../src/redesignWiring/vigie/requestModels";
-import { DEMO, DEMO_EPISODES, DEMO_HERE, demoImage, demoItem, demoPoster, demoSkin, demoTitle } from "../../data/demo/demoData";
+import { DEMO, DEMO_EPISODES, DEMO_HERE, demoImage, demoItem, demoPalette, demoPoster, demoSkin, demoTitle } from "../../data/demo/demoData";
 import { demoNav } from "../../data/demo/demoNav";
 import { benchZone } from "../../data/demo/demoZone";
 import { cardOf, yearOf } from "../../data/models";
+import { wallOf } from "../../data/wallModels";
 import type { BenchScene } from "../types";
 import { lettre } from "./lettreScene";
 
@@ -100,6 +103,14 @@ function episode(): DetailViewProps {
   };
 }
 
+/** « Films ouverts Blender · 8 films, 2 vus », puis « Trier Année ». */
+function Collection() {
+  const { t: tr } = useTranslation();
+  const wall = useMemo(() => wallOf(DEMO, tr, OPEN_FILMS.map(demoItem), { spectrum: false }), [tr]);
+  const count = `${tr("media:sagaFilms", { count: 8 })}, ${tr("media:sagaWatched", { count: 2 })}`;
+  return <GenreView nav={demoNav("")} here={{ label: "Films ouverts Blender", count }} sort={{ label: tr("library:sort"), value: tr("tvDetail:sortYear") }} palette={demoPalette("cosmos")} wall={wall} />;
+}
+
 function Person() {
   const ids = oldestFirst(DEMO_HERE.filter((title) => title.cary).map((title) => ({ id: title.id, ProductionYear: title.year }))).map((title) => title.id);
   const cards = cardsOf(ids, (card, id) => ({ ...card, focusNote: t("tvDetail:inTheRole", { role: demoTitle(id).cary }) }));
@@ -173,6 +184,7 @@ export const FICHES: BenchScene[] = [
   lettre("fiche-serie", "Une série", { focus: ["detail:primary", "season:0", "season:1", "similar:0"], titles: ["cam"], render: () => <WithZone><DetailView {...series()} /></WithZone> }),
   lettre("fiche-serie-episodes", "Une série, ses épisodes", { focus: "episode:2", titles: ["cam", "bbb", "sprite", "coffee", "spring", "sintel", "cosmos"], images: ["cam1", "cam2", "cam3"].map(demoImage), render: () => <WithZone><DetailView {...series()} /></WithZone> }),
   lettre("fiche-episode", "Un épisode", { focus: ["detail:primary", "detail:series", "episode:0"], titles: ["cam"], images: ["cam1", "cam2", "cam3"].map(demoImage), render: () => <WithZone><DetailView {...episode()} /></WithZone> }),
+  lettre("collection", "Une collection", { focus: ["grid:0", "pill:here", "pill:sort"], titles: OPEN_FILMS, render: () => <Collection /> }),
   lettre("personne", "Une personne", { focus: ["person:0", "person:2"], titles: ["friday", "nbnw", "charade"], render: () => <WithZone><Person /></WithZone> }),
   lettre("saisons", "Demander des saisons", { focus: ["sheet:season:2", "sheet:season:all"], titles: ["cam"], render: () => <><DetailView {...series()} /><SeasonsSheet sheet={seasonsSheet()} /></> }),
 ];

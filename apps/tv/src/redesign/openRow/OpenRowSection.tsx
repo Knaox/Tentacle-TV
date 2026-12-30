@@ -3,7 +3,7 @@ import type { LayoutChangeEvent } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { OPEN_ROW_REVEAL, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../cards/cardTypes";
-import { FocusSection } from "../focus/FocusSection";
+import { FocusSection, type FocusSectionReveal } from "../focus/FocusSection";
 import { useRowRewindPort } from "../rows/rowRewindPort";
 import { OpenRow } from "./OpenRow";
 
@@ -15,7 +15,7 @@ import { OpenRow } from "./OpenRow";
  * port des rangées (retour au début une fois sortie de l'écran).
  */
 export const OpenRowSection = memo(function OpenRowSection({
-  rowKey, title, count, cards, metrics, pending, accessory, okHint, rank, onLayout, onPressCard, onLongPressCard, onFocusCard, onNearEnd,
+  rowKey, title, count, cards, metrics, pending, accessory, okHint, rank, reveal = OPEN_ROW_REVEAL, onLayout, onPressCard, onLongPressCard, onFocusCard, onNearEnd,
 }: {
   rowKey: string;
   title: string;
@@ -26,6 +26,8 @@ export const OpenRowSection = memo(function OpenRowSection({
   accessory?: ReactNode;
   okHint?: string;
   rank?: number;
+  /** Où la page se pose quand la rangée prend le focus ; la première d'une page garde souvent le grand titre (`start`). */
+  reveal?: FocusSectionReveal;
   onLayout?: (event: LayoutChangeEvent) => void;
   onPressCard?: (card: CardModel) => void;
   onLongPressCard?: (card: CardModel) => void;
@@ -42,7 +44,7 @@ export const OpenRowSection = memo(function OpenRowSection({
     [onLayout, rewind, rowKey],
   );
   return (
-    <FocusSection focusKey={`section:${rowKey}`} reveal={OPEN_ROW_REVEAL} rowRevealStart onLayout={layout}>
+    <FocusSection focusKey={`section:${rowKey}`} reveal={reveal} rowRevealStart onLayout={layout}>
       <OpenRow
         rowKey={rowKey}
         title={title}

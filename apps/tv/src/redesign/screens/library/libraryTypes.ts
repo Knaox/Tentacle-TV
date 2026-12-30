@@ -1,133 +1,80 @@
+import type { FilterCriterion } from "@tentacle-tv/tv-core";
 import type { IconName } from "../../icons/Icon";
 
 /**
- * Ce que la bibliothèque et ses listes en surimpression reçoivent — DÉJÀ
- * résolu par l'intégration : libellés traduits, valeurs courantes mises en
- * mots, options cochées. La vue ne connaît ni l'état des filtres ni les
- * paramètres du catalogue (`useLibraryFilters`, `catalogParams`) : elle
- * montre, et rend la main par ses callbacks.
+ * Ce que la bibliothèque et ses volets reçoivent — DÉJÀ résolu par
+ * l'intégration : libellés traduits, valeurs courantes mises en mots, choix
+ * retenus. La vue ne connaît ni l'état des filtres ni les paramètres du
+ * catalogue (`useLibraryFilters`, `catalogParams`) : elle montre, et rend la
+ * main par ses callbacks.
  */
 
-/** Les critères de la barre, dans l'ordre de l'écran. `group` (« Ranger
- *  par ») vient en tête ; `type` (Tous, Films, Séries) n'existe que sur Ma
- *  liste et les Favoris (`CollectionView`). */
-export type LibraryFilterKey = "group" | "status" | "favorites" | "genres" | "sort" | "years" | "rating" | "platforms" | "type";
+/** Les quatre pastilles (`group`, `filters`, `sort`, `random`), et les critères du volet « Filtrer ». */
+export type LibraryFilterKey = "group" | "filters" | "sort" | "random" | FilterCriterion;
 
-/** Une pastille de la barre : le nom du critère et sa valeur courante. */
+/** Une pastille : son pictogramme, son nom, et la valeur courante en retrait. */
 export interface FilterPillModel {
   key: LibraryFilterKey;
-  /** « Genres », « Trier par »… */
-  label: string;
-  /** Le nom écrit quand la place manque (« Note » pour « Note minimum »). */
-  short?: string;
-  /** La valeur courante, défaut compris (« Tous », « Titre A→Z ») ; absente
-   *  pour une bascule. */
-  value?: string;
-  /** Réglée autrement que par défaut : la pastille le montre. */
-  active: boolean;
-  /** Bascule directe (Favoris) : OK change l'état, aucune liste ne s'ouvre. */
-  toggle?: boolean;
-  /** Pictogramme d'une bascule (Favoris : le cœur). */
   icon?: IconName;
-  /** Pictogramme quand la bascule est posée (cœur plein). */
-  activeIcon?: IconName;
-}
-
-/** Un filtre actif, visible sous la barre et retiré d'un geste. */
-export interface ActiveFilterModel {
-  id: string;
-  /** « Action », « 2010 – 2020 », « ★ 7+ », « Netflix », « Non vus »… */
   label: string;
+  value?: string;
+  /** La page porte des filtres (« Filtrer ») : le voile de la couleur vive. */
+  active?: boolean;
 }
 
-/** Une option d'une liste en surimpression. */
+/** Un choix d'une liste. */
 export interface SheetOption {
   id: string;
   label: string;
   selected: boolean;
-  /** À droite de la ligne (un compte, une précision). */
-  detail?: string;
+  /** Un intertitre au-dessus de lui (« Trier », dans « Ranger par » d'une liste). */
+  heading?: string;
 }
 
-interface SheetBase {
+/** Une liste de choix : un titre, une ligne par choix, une coche sur ce qui est retenu. */
+export interface ChoiceSheetModel {
+  kind: "choice";
   /** Le critère que la liste règle — rendu tel quel aux callbacks. */
   filter: LibraryFilterKey;
   title: string;
-  /** « 3 sélectionnés », « Plusieurs choix possibles »… */
-  subtitle?: string;
-  /** Le bouton au dégradé, qui referme la liste : « Voir 12 titres ». */
-  applyLabel: string;
-  /** « Effacer » — absent quand il n'y a rien à effacer. */
-  clearLabel?: string;
-}
-
-/** Cases (Genres, Plateformes) ou choix unique (Visionnage). */
-export interface ChoiceSheetModel extends SheetBase {
-  kind: "choice";
-  multiple: boolean;
   options: SheetOption[];
 }
 
-/** Le tri : un critère, puis l'ordre. */
-export interface SortSheetModel extends SheetBase {
-  kind: "sort";
-  criteriaTitle: string;
-  criteria: SheetOption[];
-  orderTitle: string;
-  orders: SheetOption[];
-}
-
-/** Une borne de l'intervalle d'années : « De » / « 2010 » (ou « — »). */
-export interface YearBoundModel {
+/** Une ligne du volet « Filtrer » : le critère et sa valeur. */
+export interface FilterRowModel {
+  key: FilterCriterion;
+  icon: IconName;
   label: string;
   value: string;
-  /** Posée : la valeur s'écrit en blanc plein. */
-  set: boolean;
+  /** Une bascule posée (Favoris) : sa valeur passe à la couleur vive. */
+  on?: boolean;
 }
 
-/** Les années : deux bornes réglables, et des décennies toutes faites. */
-export interface YearSheetModel extends SheetBase {
-  kind: "years";
-  from: YearBoundModel;
-  to: YearBoundModel;
-  presetsTitle: string;
-  presets: SheetOption[];
-  /** Libellés des flèches (« Précédent », « Suivant »), dits au focus. */
-  stepLabels: { previous: string; next: string };
+/** Le volet « Filtrer » : tous les critères, puis « Voir N titres » et « Tout effacer ». */
+export interface FilterMenuModel {
+  kind: "menu";
+  title: string;
+  /** « Films, 19 titres ». */
+  note: string;
+  rows: FilterRowModel[];
+  applyLabel: string;
+  clearLabel: string;
 }
 
-/** Un palier de la note : 0, 0,5, 1… 10. */
-export interface RatingStop {
-  value: number;
-  /** Écrit sous l'échelle (les entiers) — et dans la pastille au focus. */
-  label: string;
-  /** Le palier retenu. */
-  selected: boolean;
-  /** Au-dessus du palier retenu : dans l'intervalle gardé. */
-  kept: boolean;
+/** Ce que la surimpression montre : le volet « Filtrer », et la liste d'un critère par-dessus — ou une liste seule. */
+export interface FilterSheetStack {
+  menu: FilterMenuModel | null;
+  choice: ChoiceSheetModel | null;
 }
 
-/** La note minimum : une échelle de paliers, et la valeur retenue en grand. */
-export interface RatingSheetModel extends SheetBase {
-  kind: "rating";
-  /** « 7.5 » — absente quand aucune note n'est exigée. */
-  readoutValue?: string;
-  /** « et plus », ou « Toutes » quand rien n'est exigé. */
-  readoutText: string;
-  stops: RatingStop[];
-}
-
-export type FilterSheetModel = ChoiceSheetModel | SortSheetModel | YearSheetModel | RatingSheetModel;
-
-/** Les callbacks d'une liste en surimpression. */
+/** Les callbacks des volets. */
 export interface FilterSheetHandlers {
-  /** Une option cochée, décochée ou choisie (critère, ordre, décennie). */
+  /** Un choix d'une liste. */
   onSheetOption?: (filter: LibraryFilterKey, optionId: string) => void;
-  onSheetClear?: (filter: LibraryFilterKey) => void;
-  /** « Voir N titres » : refermer la liste. */
+  /** Une ligne du volet « Filtrer » : sa liste, ou sa bascule. */
+  onSheetRow?: (criterion: FilterCriterion) => void;
+  /** « Tout effacer ». */
+  onSheetClear?: () => void;
+  /** « Voir N titres » : refermer. */
   onSheetApply?: () => void;
-  /** Une flèche d'une borne d'années. */
-  onYearStep?: (bound: "from" | "to", delta: -1 | 1) => void;
-  /** Un palier de note choisi. */
-  onRatingSelect?: (value: number) => void;
 }

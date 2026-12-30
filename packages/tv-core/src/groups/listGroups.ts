@@ -9,7 +9,7 @@ import {
   ratingLabel,
   ratingStepOf,
   type GroupLabel,
-  type GroupMode,
+  type ItemRowMode,
 } from "./groupModel";
 
 /**
@@ -56,7 +56,7 @@ interface Bucket {
 
 const TYPE_ORDER = ["movies", "series", "anime"] as const;
 
-function bucketOf(item: GroupableItem, mode: GroupMode): Omit<Bucket, "ids"> {
+function bucketOf(item: GroupableItem, mode: ItemRowMode): Omit<Bucket, "ids"> {
   switch (mode) {
     case "type": {
       const type = item.kind === "series" ? (item.animated ? "anime" : "series") : "movies";
@@ -82,7 +82,7 @@ function bucketOf(item: GroupableItem, mode: GroupMode): Omit<Bucket, "ids"> {
   }
 }
 
-export function groupItems(items: readonly GroupableItem[], mode: GroupMode): ItemGroup[] {
+export function groupItems(items: readonly GroupableItem[], mode: ItemRowMode): ItemGroup[] {
   const buckets = new Map<string, Bucket>();
   for (const item of items) {
     const at = bucketOf(item, mode);

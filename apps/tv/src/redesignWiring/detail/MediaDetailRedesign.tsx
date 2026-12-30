@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useMediaItem } from "@tentacle-tv/api-client";
 import { DETAIL_RAIL_KEY, detailEntryKey, rateTargetVariant } from "@tentacle-tv/tv-core";
 import type { RootStackParamList } from "../../navigation/types";
 import type { CardSheetTarget } from "../../components/cards/actions/cardSheetTarget";
@@ -11,6 +12,7 @@ import { useRedesignScreen } from "../screen/useRedesignScreen";
 import { ActionSheetRedesign } from "../sheet/ActionSheetRedesign";
 import { useTitleRequests } from "../vigie/useTitleRequests";
 import { useSeriesGapTabs } from "../vigie/useSeriesGapTabs";
+import { CollectionWallRedesign } from "./CollectionWallRedesign";
 import { useDetailActions } from "./useDetailActions";
 import { usePerfReady } from "../../platform/perf";
 import { useDetailModel, type DetailModel } from "./useDetailModel";
@@ -44,7 +46,13 @@ function entryKeyOf({ props }: DetailModel): string | null {
   });
 }
 
-export function MediaDetailRedesign({ route }: Props) {
+/** La route d'un titre : sa fiche ; une collection, son mur d'affiches. */
+export function MediaDetailRedesign(props: Props) {
+  const { data: item } = useMediaItem(props.route.params.itemId);
+  return item?.Type === "BoxSet" ? <CollectionWallRedesign item={item} /> : <Fiche {...props} />;
+}
+
+function Fiche({ route }: Props) {
   // Demander un volet absent de la collection, une saison manquante — rien tant que la garde est fermée.
   const requests = useTitleRequests();
   const model = useDetailModel(route.params.itemId, requests?.gate ?? null, route.params.seasonId);

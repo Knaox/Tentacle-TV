@@ -2,17 +2,20 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useFavoritesAll, useWatchlistAll } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
-import { DEFAULT_LIST_GROUP, GRID_FIRST_KEY, collectionEntryKey, groupItems } from "@tentacle-tv/tv-core";
+import { DEFAULT_LIST_GROUP, EVENING_KEY, GRID_FIRST_KEY, collectionEntryKey, groupItems, moviesMinutes, tvDuration } from "@tentacle-tv/tv-core";
 import { railNavigate } from "../../navigation/railNavigate";
 import { RENDER } from "../../redesign/render/renderProfile";
-import { CollectionView, type CollectionEmptyModel } from "../../redesign/screens/collection/CollectionView";
+import { CollectionView } from "../../redesign/screens/collection/CollectionView";
 import type { StatusPanelProps } from "../../redesign/screens/shared/StatusPanel";
+import { paletteOfItem } from "../cards/cardArtwork";
 import { ListGroupRows, groupableOf, listRowKey } from "../groups/ListGroupRows";
 import { useRowCardActions } from "../groups/useRowCardActions";
 import { RedesignScreen } from "../screen/RedesignScreen";
 import { useHeldWhile } from "../screen/useHeldWhile";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
-import { useCollectionFilterBar, useCollectionSort, type CollectionKind as Kind } from "./useCollectionFilters";
+import { collectionGroupLabel } from "./collectionFilterModel";
+import { useCollectionSheets, useCollectionSort, type CollectionKind as Kind } from "./useCollectionFilters";
+import { eveningItems, useEveningStart } from "./useEveningStart";
 
 interface CollectionQuery {
   data: MediaItem[] | undefined;
@@ -22,38 +25,36 @@ interface CollectionQuery {
 }
 
 const goHome = () => railNavigate("Home");
-const NO_CARDS: never[] = [];
+const goSearch = () => railNavigate("Search");
+const TICKS_PER_MINUTE = 600_000_000;
 
-/** Android TV : la grille sous une liste ouverte ne suit pas chaque choix
+/** Android TV : les rangées sous un volet ouvert ne suivent pas chaque choix
  *  (profil `holdUnderPanels`, comme la bibliothèque). */
 const HOLD_UNDER_SHEET = RENDER.holdUnderPanels;
 
 /**
- * Ma liste et Favoris, refondus (Apple TV, Android TV) : toute la collection
- * EN RANGÉES depuis la carte qui s'ouvre (banc validé par Damien le 19/10) —
- * « Ranger par » type, genre ou lettres, chaque titre dans une seule rangée
- * (`ListGroupRows`, tv-core `groups/listGroups.ts`), la même taille de carte
- * que l'Accueil —, sur les mêmes requêtes que l'écran d'Android
- * TV (`useWatchlistAll`, `Filters=Likes` ; `useFavoritesAll`,
- * `Filters=IsFavorite`). Ce que l'ancien écran n'avait pas : l'erreur, qui
- * s'y lisait comme une collection vide. Vide, la page offre une sortie
- * (« Parcourir les bibliothèques ») — un écran sans focalisable serait muet.
+ * Ma liste et Mes favoris (artefact « Mue TV », `ma-liste` et `favoris`) : toute
+ * la liste EN RANGÉES, chaque titre dans une seule (`ListGroupRows`, tv-core
+ * `groups/listGroups.ts`), sur les requêtes de toujours (`useWatchlistAll`,
+ * `Filters=Likes` ; `useFavoritesAll`, `Filters=IsFavorite`).
  *
- * Sous le titre, la barre de la bibliothèque réduite au type et au tri
- * (CO-3, CO-4 : `useCollectionFilters`) ; la liste rangée en mémoire par la
- * règle commune `filterCollection`.
+ * Ma liste s'ouvre sur « Lancer la soirée » : ses titres pas encore vus se lisent
+ * à la suite. « Ranger par » règle ses rangées et leur tri. Elle porte les
+ * couleurs du titre qui se lirait d'abord. Vide, une page dit comment la remplir
+ * et offre deux sorties ; une erreur se dit, au lieu d'une liste vide.
  */
 function CollectionRedesign({ kind, query }: { kind: Kind; query: CollectionQuery }) {
   const { t } = useTranslation();
   const watchlist = kind === "watchlist";
   const { data, isLoading, isError, refetch } = query;
-  const items = useMemo(() => data ?? [], [data]);
   const sort = useCollectionSort(kind, data);
+  const { state, visible } = sort;
   const actions = useRowCardActions();
-  const mode = sort.state.groupBy ?? DEFAULT_LIST_GROUP;
-  const groups = useMemo(() => groupItems(sort.visible.map(groupableOf), mode), [sort.visible, mode]);
+  const mode = state.groupBy ?? DEFAULT_LIST_GROUP;
+  const groups = useMemo(() => groupItems(visible.map(groupableOf), mode), [visible, mode]);
   const { register } = actions;
-  useEffect(() => register(sort.visible), [register, sort.visible]);
+  useEffect(() => register(visible), [register, visible]);
+  const startEvening = useEveningStart(visible);
 
   const loading = isLoading && !data;
   const retry = useCallback(() => void refetch(), [refetch]);
@@ -66,63 +67,66 @@ function CollectionRedesign({ kind, query }: { kind: Kind; query: CollectionQuer
         secondary: { label: t("common:backHome"), icon: "home", onPress: goHome },
       }
     : null;
-  const empty: CollectionEmptyModel | null = !loading && !status && items.length === 0
-    ? {
-        title: t(watchlist ? "common:emptyWatchlist" : "common:emptyFavorites"),
-        message: t(watchlist ? "common:emptyWatchlistHint" : "common:emptyFavoritesHint"),
-        actionLabel: t("common:browseLibraries"),
-      }
-    : null;
-  const noResults = !loading && !status && !empty && sort.visible.length === 0
-    ? { title: t("library:emptyFilteredTitle"), message: t("library:emptyFilteredHint"), actionLabel: t("library:clearAll") }
-    : null;
+  const nothing = !loading && !status && visible.length === 0;
+  const empty = useMemo(
+    () => (nothing
+      ? { title: t(watchlist ? "common:emptyWatchlist" : "common:emptyFavorites"), message: t(watchlist ? "library:emptyListTv" : "library:emptyFavoritesTv"), explore: t("library:exploreHome"), find: t("library:findTitle") }
+      : null),
+    [nothing, watchlist, t],
+  );
 
-  const first = groups[0] ? `${listRowKey(groups[0])}:0` : GRID_FIRST_KEY;
-  // « Tout effacer » depuis le vide : la première carte de la liste effacée.
-  const clearedGroups = useMemo(() => (sort.cleared === sort.visible ? groups : groupItems(sort.cleared.map(groupableOf), mode)), [sort.cleared, sort.visible, groups, mode]);
-  const clearedFirst = clearedGroups[0] ? `${listRowKey(clearedGroups[0])}:0` : GRID_FIRST_KEY;
+  // « 7 titres, 7 h 26. « Lancer la soirée » les lit à la suite. »
+  const note = useMemo(() => {
+    if (loading) return " ";
+    const titles = t("library:titles", { count: visible.length });
+    if (!watchlist) return titles;
+    const minutes = moviesMinutes(visible.map((item) => ({ movie: item.Type === "Movie", minutes: (item.RunTimeTicks ?? 0) / TICKS_PER_MINUTE })));
+    return t("library:eveningHint", { count: visible.length, facts: minutes ? `${titles}, ${tvDuration(minutes)}` : titles });
+  }, [loading, visible, watchlist, t]);
+  const groupValue = collectionGroupLabel(t, state);
+  const tools = useMemo(
+    () => (watchlist && !loading ? { evening: t("mue:library.evening"), group: t("library:groupBy"), groupValue } : null),
+    [watchlist, loading, groupValue, t],
+  );
+  const palette = useMemo(() => {
+    if (!watchlist || visible.length === 0) return null;
+    return paletteOfItem(eveningItems(visible)[0] ?? visible[0]);
+  }, [watchlist, visible]);
+
+  const first = watchlist ? EVENING_KEY : groups[0] ? `${listRowKey(groups[0])}:0` : GRID_FIRST_KEY;
   const screen = useRedesignScreen({
     railKey: watchlist ? "Watchlist" : "Favorites",
-    entryKey: collectionEntryKey({ failed: status !== null, empty: empty !== null, cards: sort.visible.length, noResults: noResults !== null }, first),
+    entryKey: collectionEntryKey({ failed: status !== null, empty: empty !== null, cards: visible.length }, first),
     rewindRows: true,
   });
-  const filters = useCollectionFilterBar(t, sort, screen.focus, clearedFirst);
-  const { sheets, bar } = filters;
-  // Ce que la liste ouverte COUVRE reste tel quel jusqu'à la fin de son fondu
-  // (cf. `LibraryRedesign`) : une coche ne redessine que la liste.
-  const under = useHeldWhile(
-    { count: t("library:titles", { count: sort.visible.length }), groups, visible: sort.visible, pills: filters.pills, active: filters.active, noResults },
-    HOLD_UNDER_SHEET && sheets.covering,
-  );
+  const sheets = useCollectionSheets(t, sort, screen.focus);
+  const { openSheet } = sheets;
+  const openGroup = useCallback(() => openSheet("group"), [openSheet]);
+  // Ce que le volet COUVRE reste tel quel jusqu'à la fin de son fondu (cf. `LibraryRedesign`).
+  const under = useHeldWhile({ groups, visible, tools }, HOLD_UNDER_SHEET && sheets.covering);
   const rows = useMemo(
-    () => <ListGroupRows groups={under.groups} items={under.visible} actions={actions} />,
-    [under.groups, under.visible, actions],
+    () => <ListGroupRows groups={under.groups} items={under.visible} actions={actions} titleStays={!watchlist} />,
+    [under.groups, under.visible, actions, watchlist],
   );
 
   return (
     <RedesignScreen screen={screen}>
       <CollectionView
         nav={screen.nav}
-        kicker={t(watchlist ? "watchlist:kicker" : "favorites:kicker")}
         title={t(watchlist ? "common:myList" : "common:myFavorites")}
-        count={under.count}
-        cards={NO_CARDS}
+        note={note}
+        palette={palette}
+        tools={under.tools}
         rows={rows}
         loading={loading}
         empty={empty}
         status={status}
-        onEmptyAction={goHome}
-        pills={under.pills}
-        activeFilters={under.active}
-        filterLabels={filters.labels}
-        noResults={under.noResults}
+        onStartEvening={startEvening}
+        onOpenGroup={openGroup}
+        onExplore={goHome}
+        onFind={goSearch}
         sheet={sheets.sheet}
-        onPressPill={bar.onPressPill}
-        onRemoveFilter={bar.onRemoveFilter}
-        onClearAll={bar.onClearAll}
         onSheetOption={sheets.onSheetOption}
-        onSheetClear={sheets.onSheetClear}
-        onSheetApply={sheets.onSheetApply}
         onSheetClose={sheets.closeSheet}
         onSheetExited={sheets.onSheetExited}
       />

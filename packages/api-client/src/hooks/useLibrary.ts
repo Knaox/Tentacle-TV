@@ -212,7 +212,7 @@ export function useCollectionItems(boxSetId: string | undefined) {
       client
         .fetch<{ Items: MediaItem[] }>(
           `/Users/${userId}/Items?ParentId=${boxSetId}&SortBy=PremiereDate,SortName&SortOrder=Ascending` +
-            `&Fields=Overview,PrimaryImageAspectRatio,MediaSources` +
+            `&Fields=Overview,Genres,PrimaryImageAspectRatio,MediaSources` +
             `&EnableImageTypes=Primary,Backdrop&ImageTypeLimit=1&EnableUserData=true`
         )
         .then((r) => r.Items),

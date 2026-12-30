@@ -7,6 +7,7 @@ import { useCardMetrics } from "../../cards/cardSizeMode";
 import type { CardModel } from "../../cards/cardTypes";
 import { GridLine, type GridLineModel } from "./GridLine";
 import { GRID_GAP, lineHeight, lineStride, posterWidth } from "./gridGeometry";
+import { useGridLines } from "./gridLines";
 import { createGridMotion } from "./gridMotion";
 import { useGridPreviewWarm } from "./gridPreviewWarm";
 import { useGridSettleSignals } from "./gridSettlePort";
@@ -79,23 +80,6 @@ const Separator = () => <View style={styles.separator} />;
 
 type Line = GridLineModel;
 
-/** Les cartes par lignes de `columns`. Une ligne inchangée garde son tableau
- *  (une page de plus ne redessine que la dernière ligne). */
-function useLines(cards: CardModel[], columns: number): Line[] {
-  const previous = useRef<Line[]>([]);
-  return useMemo(() => {
-    const lines: Line[] = [];
-    for (let start = 0; start < cards.length; start += columns) {
-      const slice = cards.slice(start, start + columns);
-      const old = previous.current[lines.length];
-      const same = old && old.start === start && old.cards.length === slice.length && old.cards.every((card, i) => card === slice[i]);
-      lines.push(same ? old : { start, cards: slice });
-    }
-    previous.current = lines;
-    return lines;
-  }, [cards, columns]);
-}
-
 export const PosterGrid = memo(function PosterGrid({
   cards,
   columns: forcedColumns,
@@ -110,7 +94,7 @@ export const PosterGrid = memo(function PosterGrid({
 }: PosterGridProps) {
   const columns = useGridColumns(forcedColumns);
   const width = posterWidth(columns);
-  const lines = useLines(cards, columns);
+  const lines = useGridLines(cards, columns);
   const list = useRef<FlashList<Line>>(null);
   const focusCard = useGridAhead(list, cards, columns, onFocusCard);
   // Le mouvement de la grille — son focus, son défilement : la préparation attend qu'elle se pose (`gridMotion`).

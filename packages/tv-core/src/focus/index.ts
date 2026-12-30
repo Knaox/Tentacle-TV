@@ -44,6 +44,7 @@ export * from "./beyondEdge";
 export * from "./rowRewind";
 export * from "./focusReveal";
 export * from "./detailFocus";
+export * from "./genreFocus";
 export * from "./gridFocus";
 export * from "./gridColumnHold";
 export * from "./previewZoneLayout";
