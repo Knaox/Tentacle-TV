@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { OFFLINE_VEIL, OFFLINE_VEIL_FOCUS, OFFLINE_VEIL_KEYS } from "@tentacle-tv/tv-core";
 import { connectivityCaseOf } from "@tentacle-tv/shared";
 import { useServerReachability } from "../../hooks/serverReachability";
@@ -37,7 +36,6 @@ export function OfflineRedesign({ visible, onRetry }: {
 }
 
 function OfflineSurface({ onRetry }: { onRetry: () => void | Promise<unknown> }) {
-  const { storage } = useTentacleConfig();
   const unpairDevice = useUnpairDevice();
   const unpair = useCallback(() => unpairDevice("offline"), [unpairDevice]);
   // Le cas dit par la sonde : pas de réseau, ou le serveur (shared `connectivityCase.ts`).
@@ -59,7 +57,6 @@ function OfflineSurface({ onRetry }: { onRetry: () => void | Promise<unknown> })
     <View pointerEvents="box-none" style={styles.cover}>
       <FocusBindingProvider bind={store.binder}>
         <OfflineOverlay
-          serverUrl={storage.getItem("tentacle_server_url") ?? undefined}
           cause={connectivityCaseOf(reason) ?? "server"}
           retrying={retrying}
           onRetry={retry}

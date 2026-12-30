@@ -46,7 +46,6 @@ import { TVPlaybackOutbox } from "./components/TVPlaybackOutbox";
 import { TVProfilesBridge } from "./components/TVProfilesBridge";
 import { TVColdStartLanding } from "./components/TVColdStartLanding";
 import { TVSessionMessageHost } from "./components/TVSessionMessageHost";
-import { PairingExpiredBanner } from "./components/PairingExpiredBanner";
 import { ForegroundDataRefresher } from "./components/ForegroundDataRefresher";
 import { QualityBadgeHost } from "./redesignWiring/cards/QualityBadgeHost";
 import { TrailerPreviewHost } from "./redesignWiring/trailerPreview/TrailerPreviewHost";
@@ -198,7 +197,6 @@ function AppContent() {
           <OfflineBanner visible={offlineVeil} onRetry={retry} />
           <MigrationRedesign state={migration} />
           <AccountAccessRedesign state={access} />
-          <PairingExpiredBanner />
           <TVSessionMessageHost />
         </NavigationContainer>
       </TrailerPreviewHost>
