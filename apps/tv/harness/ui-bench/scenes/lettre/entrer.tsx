@@ -170,7 +170,7 @@ export const ENTRER: BenchScene[] = [
     titles: DEMO_LISTS.resume,
     render: () => (
       <OverHome>
-        <NoteStack messages={[{ id: 1, header: "Message de l'administrateur", text: "Le serveur redémarre à 23 h, cinq minutes." }]} pairingExpired />
+        <NoteStack messages={[{ id: 1, header: "Message de l’administrateur", text: "Le serveur redémarre à 23 h, cinq minutes." }]} pairingExpired />
       </OverHome>
     ),
   }),
