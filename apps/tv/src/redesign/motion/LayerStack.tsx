@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { useCalm } from "./calm";
 import { motionTo, type MotionPreset } from "./motion";
 
 /**
@@ -63,7 +64,7 @@ export const PoolLayerView = memo(function PoolLayerView({
   motion: MotionPreset;
   children: ReactNode;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = useCalm();
   const progress = useSharedValue(0);
   useLayoutEffect(() => {
     progress.value = motionTo(present ? 1 : 0, motion, reduced);
