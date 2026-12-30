@@ -13,6 +13,7 @@ import { FOR_YOU_SCENES } from "./forYouScenes";
 import { GAP_SCENES } from "./gapScenes";
 import { GLASS_SCENES } from "./glassScenes";
 import { HOME_SCENES } from "./homeScenes";
+import { STRIP_SCENES } from "./stripScenes";
 import { INTRO_SCENES } from "./introScenes";
 import { LEGIBILITY_SCENES } from "./legibilityScenes";
 import { LETTRE_SCENES } from "./lettre";
@@ -65,6 +66,7 @@ export const SCENES: BenchScene[] = [
   ...PIN_SETUP_SCENES,
   ...RAIL_SETUP_SCENES,
   ...HOME_SCENES,
+  ...STRIP_SCENES,
   // Les cartes seules : ouverte, sa bande-annonce, absente, ses états, les vignettes.
   ...CARD_SCENES,
   ...NAV_SCENES,
