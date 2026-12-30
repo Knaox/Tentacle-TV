@@ -10,7 +10,9 @@ import { FocusGroup } from "../../focus/FocusGroup";
 import type { IconName } from "../../icons/Icon";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenRowsBody } from "../../openRow/OpenRowsBody";
+import { useSkin } from "../../skin/SkinProvider";
 import { text } from "../../theme/tokens";
+import { GiantTitle } from "../detail/GiantTitle";
 import { EmptyState } from "../library/EmptyState";
 import { FilterBar } from "../library/FilterBar";
 import { FilterSheetLayer, type FilterSheetLayerProps } from "../library/FilterSheetLayer";
@@ -20,8 +22,9 @@ import { PosterGrid, useGridColumns } from "../library/PosterGrid";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 
 /**
- * Ma liste, Favoris : une page de collection — le surtitre, le titre en
- * grand et le compte, puis TOUTE la collection en grandes affiches. Vide, elle
+ * Ma liste, Favoris : une page de collection — le titre en géant, une phrase
+ * dessous (ce que c'est, combien de titres), puis TOUTE la collection en
+ * grandes affiches. Vide, elle
  * dit comment la remplir et offre une sortie (« Parcourir les
  * bibliothèques ») : sans rien de focalisable, la télécommande serait muette.
  *
@@ -86,14 +89,16 @@ export interface CollectionViewProps extends FilterSheetLayerProps {
   rows?: ReactNode;
 }
 
+const TITLE_MAX = 168;
+const TITLE_WIDTH = 1920 - TV_STAGE.contentLeft - TV_STAGE.safe.x;
+
 function Header({ kicker, title, count }: { kicker?: string; title: string; count?: string }) {
+  const { ink2 } = useSkin();
+  const line = [kicker, count].filter(Boolean).join(" · ");
   return (
     <View style={styles.titleBlock}>
-      {kicker ? <Text style={text.kicker} numberOfLines={1}>{kicker}</Text> : null}
-      <View style={styles.titleRow}>
-        <Text style={text.title} numberOfLines={1}>{title}</Text>
-        {count ? <Text style={[text.body, styles.count]} numberOfLines={1}>{count}</Text> : null}
-      </View>
+      <GiantTitle title={title} max={TITLE_MAX} width={TITLE_WIDTH} />
+      {line ? <Text style={[text.body, { color: ink2 }]} numberOfLines={1}>{line}</Text> : null}
     </View>
   );
 }
@@ -190,14 +195,12 @@ export const CollectionView = memo(function CollectionView(props: CollectionView
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
-  titleBlock: { gap: 10 },
+  titleBlock: { gap: 20 },
   header: { marginBottom: 44 },
   // Avec la barre : le titre, puis les pastilles (l'écart de la bibliothèque).
   headerWithBar: { gap: 30, marginBottom: 44 },
-  titleRow: { flexDirection: "row", alignItems: "baseline", gap: 22 },
-  count: { color: "rgba(255, 255, 255, 0.62)" },
   // Le vide occupe la hauteur restante de la fenêtre sous la zone de l'aperçu, centré dedans.
-  empty: { height: BELOW_ZONE_VIEWPORT - TV_STAGE.safe.y * 2 - 190, justifyContent: "center" },
+  empty: { height: BELOW_ZONE_VIEWPORT - TV_STAGE.safe.y * 2 - 255, justifyContent: "center" },
   noResults: { paddingTop: 40 },
   statusHeader: { position: "absolute", left: TV_STAGE.contentLeft, top: TV_STAGE.safe.y },
 });

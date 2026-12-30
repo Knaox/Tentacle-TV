@@ -16,8 +16,8 @@ import { BrowseHeader, type BrowseKind } from "./BrowseHeader";
 
 /**
  * Parcourir : la filmographie d'une personne, un genre ou un studio, DANS la
- * bibliothèque — une étagère, pas un catalogue. En tête, la croix Retour, le portrait
- * (ou le pictogramme du genre, du studio), le nom en grand et « N titres ·
+ * bibliothèque — une étagère, pas un catalogue. En tête, la croix Retour, le
+ * nom en géant (avec son portrait, pour une personne) et « N titres ·
  * ordre » ; puis la grille d'affiches. Le fond prend la lumière de l'affiche
  * focalisée ; la navigation garde « Rechercher » allumé (on vient de là).
  *
@@ -74,7 +74,6 @@ export const BrowseView = memo(function BrowseView(props: BrowseViewProps) {
       meta={loading || empty ? undefined : props.meta}
       portraitUri={props.portraitUri}
       initials={props.initials}
-      palette={palette}
       onBack={props.onBack}
     />
   );
