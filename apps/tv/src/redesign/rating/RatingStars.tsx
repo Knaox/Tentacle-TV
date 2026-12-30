@@ -2,14 +2,15 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { ClipPath, Defs, Path, Rect } from "react-native-svg";
 import { STAR_PATH, STAR_VIEWBOX } from "@tentacle-tv/shared";
-import { colors, white } from "../theme/tokens";
+import { colors } from "../theme/tokens";
 
 /**
  * Une note en cinq étoiles, DEMI-étoiles comprises — les valeurs du bureau
  * (1 à 10, une étoile = 2). Brique d'affichage, jamais focalisable : le grand
  * panneau de l'appui maintenu et tout ce qui montre une note la dessinent
- * ici. Le plein est rogné DANS le SVG (une vue `overflow: hidden`
- * autour d'un SVG ne le rogne pas partout), au rose de la marque.
+ * ici. La part notée est rognée DANS le SVG (une vue `overflow: hidden`
+ * autour d'un SVG ne le rogne pas partout), à la couleur vive ; une étoile
+ * vide est pleine, à peine plus claire que le fond : jamais un trait.
  */
 
 const STARS = [1, 2, 3, 4, 5] as const;
@@ -24,13 +25,14 @@ export const RatingStars = memo(function RatingStars({
   size,
   gap = 2,
   fill = colors.accent,
-  outline = white(0.55),
+  outline = colors.ghostStrong,
   dim = false,
 }: {
   /** La note, sur 10 ; 0 : cinq étoiles vides. */
   score: number;
   size: number;
   gap?: number;
+  /** La part notée ; ce qui reste, plein lui aussi, en retrait. */
   fill?: string;
   outline?: string;
   /** Une note qu'on s'apprête à retirer : les étoiles pâlissent. */
@@ -48,7 +50,7 @@ export const RatingStars = memo(function RatingStars({
                 <Rect x={0} y={0} width={20 * fraction} height={20} />
               </ClipPath>
             </Defs>
-            <Path d={STAR_PATH} fill="none" stroke={outline} strokeWidth={1.2} strokeLinejoin="round" />
+            <Path d={STAR_PATH} fill={outline} />
             {fraction > 0 ? <Path d={STAR_PATH} fill={fill} clipPath={`url(#${clipId})`} /> : null}
           </Svg>
         );
