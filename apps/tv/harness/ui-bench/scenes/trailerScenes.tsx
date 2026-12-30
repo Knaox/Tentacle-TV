@@ -77,7 +77,7 @@ export const TRAILER_SCENES: BenchScene[] = [
   scene("qualite", "Panneau de la qualité", ["trailerQuality:list:1080"], { state: "playing", timeline: TIMELINE, tools: TOOLS, panel: QUALITY_PANEL }),
   // Le flux ne suit plus : la roue sur la dernière image.
   scene("attente", "Lecture qui attend le réseau", ["trailer:timeline"], { state: "playing", timeline: TIMELINE, tools: TOOLS, chromeShown: false, waiting: true }),
-  scene("chargement", "Chargement", ["trailer:close"], { state: "loading" }),
-  scene("indisponible", "YouTube ne la fournit pas", ["trailer:close"], { state: "unavailable" }),
-  scene("illisible", "Vidéo hors YouTube, illisible sur ce téléviseur", ["trailer:close"], { state: "unavailable", unavailableReason: "unsupported" }),
+  scene("chargement", "Chargement", ["trailer:back"], { state: "loading" }),
+  scene("indisponible", "YouTube ne la fournit pas", ["trailer:back"], { state: "unavailable" }),
+  scene("illisible", "Vidéo hors YouTube, illisible sur ce téléviseur", ["trailer:back"], { state: "unavailable", unavailableReason: "unsupported" }),
 ];

@@ -47,7 +47,7 @@
           "settleMs": 300,
           "expect": {
             "route": "Trailer",
-            "focus": "trailer:close"
+            "focus": "trailer:back"
           },
           "why": "relevé aussitôt : l'écran indisponible rend la fiche au bout de 4 s"
         },
@@ -102,7 +102,7 @@
           "settleMs": 300,
           "expect": {
             "route": "Trailer",
-            "focus": "trailer:close"
+            "focus": "trailer:back"
           }
         },
         {
@@ -119,7 +119,7 @@
           "settleMs": 300,
           "expect": {
             "route": "Trailer",
-            "focus": "trailer:close"
+            "focus": "trailer:back"
           }
         },
         {

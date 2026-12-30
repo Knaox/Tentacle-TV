@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { TRAILER_CLOSE_KEY } from "./trailerChrome";
+import { TRAILER_BACK_KEY, TRAILER_CLOSE_KEY } from "./trailerChrome";
 import {
   TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY,
-  trailerEntryKey, trailerFocusable, trailerFocusClaim, trailerNeighbor, trailerPanelReturnKey, trailerStartClaim, trailerTargets,
+  rememberTrailerButton, trailerEntryKey, trailerFocusable, trailerFocusClaim, trailerNeighbor, trailerPanelReturnKey, trailerRowKeys, trailerStartClaim, trailerTargets,
   type TrailerFocusView,
 } from "./trailerFocus";
 
@@ -27,13 +27,13 @@ describe("les cibles et l'entrée", () => {
   });
 
   it("hors lecture, la sortie seule", () => {
-    expect(trailerTargets(view({ state: "loading" }))).toEqual([TRAILER_CLOSE_KEY]);
-    expect(trailerTargets(view({ state: "unavailable" }))).toEqual([TRAILER_CLOSE_KEY]);
+    expect(trailerTargets(view({ state: "loading" }))).toEqual([TRAILER_BACK_KEY]);
+    expect(trailerTargets(view({ state: "unavailable" }))).toEqual([TRAILER_BACK_KEY]);
   });
 
   it("le premier focus : la sortie au chargement ou sans rien d'autre ; en lecture, Lecture/Pause ; estompé, la barre", () => {
-    expect(trailerEntryKey(view({ state: "loading" }))).toBe(TRAILER_CLOSE_KEY);
-    expect(trailerEntryKey(view({ state: "unavailable" }))).toBe(TRAILER_CLOSE_KEY);
+    expect(trailerEntryKey(view({ state: "loading" }))).toBe(TRAILER_BACK_KEY);
+    expect(trailerEntryKey(view({ state: "unavailable" }))).toBe(TRAILER_BACK_KEY);
     expect(trailerEntryKey(view())).toBe(TRAILER_PLAYPAUSE_KEY);
     expect(trailerEntryKey(view({ tools: NONE }))).toBe(TRAILER_PLAYPAUSE_KEY);
     expect(trailerEntryKey(view({ chromeShown: false }))).toBe(TRAILER_TIMELINE_KEY);
@@ -78,7 +78,7 @@ describe("les réclamations", () => {
 
   it("un focus perdu ou sur une cible disparue : l'entrée ; un focus valable reste", () => {
     expect(trailerFocusClaim(view(), null)).toBe(TRAILER_PLAYPAUSE_KEY);
-    expect(trailerFocusClaim(view({ state: "unavailable" }), TRAILER_TIMELINE_KEY)).toBe(TRAILER_CLOSE_KEY);
+    expect(trailerFocusClaim(view({ state: "unavailable" }), TRAILER_TIMELINE_KEY)).toBe(TRAILER_BACK_KEY);
     expect(trailerFocusClaim(view({ tools: NONE }), TRAILER_QUALITY_KEY)).toBe(TRAILER_PLAYPAUSE_KEY);
     expect(trailerFocusClaim(view(), TRAILER_QUALITY_KEY)).toBeNull();
   });
@@ -123,7 +123,25 @@ describe("les voisins", () => {
   });
 
   it("hors lecture, ou une clé inconnue : on reste", () => {
-    expect(trailerNeighbor(TRAILER_CLOSE_KEY, "haut", view({ state: "unavailable" }))).toBe("stay");
+    expect(trailerNeighbor(TRAILER_BACK_KEY, "haut", view({ state: "unavailable" }))).toBe("stay");
     expect(trailerNeighbor("ailleurs", "bas", view())).toBe("stay");
+  });
+});
+
+describe("de l'attente à la lecture", () => {
+  it("BAS depuis la barre mène à Lecture/Pause : le bouton de l'attente n'est pas un bouton visité de la rangée", () => {
+    for (const state of ["loading", "unavailable"] as const) {
+      const waited = trailerEntryKey(view({ state }));
+      expect(trailerRowKeys(view().tools)).not.toContain(waited);
+      expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "bas", view(), waited)).toBe(TRAILER_PLAYPAUSE_KEY);
+    }
+  });
+
+  it("le parcours entier : l'attente ne laisse pas de trace, une vraie visite de « Voir la fiche » si", () => {
+    const visit = (keys: string[]) => keys.reduce<string | null>(rememberTrailerButton, null);
+    const start = visit([trailerEntryKey(view({ state: "loading" })), trailerEntryKey(view({ chromeShown: false }))]);
+    expect(start).toBeNull();
+    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "bas", view(), start)).toBe(TRAILER_PLAYPAUSE_KEY);
+    expect(visit([TRAILER_BACK_KEY, TRAILER_CLOSE_KEY, TRAILER_TIMELINE_KEY])).toBe(TRAILER_CLOSE_KEY);
   });
 });

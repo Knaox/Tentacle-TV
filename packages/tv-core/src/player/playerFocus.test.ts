@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  barBridgeTarget, episodesEntryKey, exitLocked, PLAYER_BAR_KEY, PLAYER_OSD_KEYS, panelOpener, panelReturnTarget, playerFocusClaims,
+  barBridgeTarget, episodesEntryKey, exitLocked, PLAYER_BAR_KEY, PLAYER_OSD_KEYS, PLAYER_SCREEN_ENTRIES, panelOpener, panelReturnTarget, playerFocusClaims,
   preferredFocusOf, rememberRowKey, sheetEntryKey, skipIslandGuides, skipPillFocus,
 } from "./playerFocus";
 import { playerBackgroundFocus, playerChromeVisibility, playerOpened, type PlayerChromeState } from "./playerStage";
@@ -81,6 +81,12 @@ describe("la barre et sa rangée", () => {
     expect(barBridgeTarget(null, null)).toBeNull();
     // Ce qui n'est pas de la rangée ne s'y retient pas.
     expect(rememberRowKey("player:tracks", "player:skip")).toBe("player:tracks");
+  });
+
+  it("l'ouverture ne laisse pas de trace : « Retour » pendant « Préparation… » n'est pas une commande visitée", () => {
+    const row = Object.values(PLAYER_SCREEN_ENTRIES).flat().reduce<string | null>(rememberRowKey, null);
+    expect(row).toBeNull();
+    expect(barBridgeTarget(PLAYER_BAR_KEY, row)).toBe("player:playpause");
   });
 });
 

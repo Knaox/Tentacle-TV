@@ -714,23 +714,23 @@ EST `createPlayerControls`, le Retour passe par `createPlayerBack`, les
 panneaux par la feuille `PlayerSheet` et `sheetEntryKey`.
 
 ```
- [×]                                         trailer:close
-                    [Sous-titres] [Qualité]   trailer:subtitles, trailer:quality
- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   trailer:timeline
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   trailer:timeline
+ (❚❚) [Sous-titres] [Qualité]        [Voir la fiche]
+ trailer:playpause, :subtitles, :quality   trailer:close
 ```
 
-- **BA-1** Cibles (`trailerTargets`) : en lecture, la croix, les boutons
-  présents, la barre ; hors lecture (chargement, indisponible), la croix
-  seule. Le PREMIER focus (`trailerEntryKey`, réclamé à chaque changement,
-  et au lancement de la lecture, `trailerStartClaim`) : la croix pendant le
-  chargement, ou quand rien d'autre n'est à cibler (indisponible) ; sinon le
-  premier élément hors croix — le premier bouton, sinon la barre ; la barre
-  quand le chrome est estompé (choix de Damien, 2026-10-11). La croix reste
-  atteignable. Les boutons n'existent que si le serveur
+- **BA-1** Cibles (`trailerTargets`) : en lecture, la barre, puis UNE rangée —
+  Lecture/Pause, les boutons présents, « Voir la fiche » ; hors lecture
+  (chargement, indisponible), « Retour » seul. Ce sont deux boutons, donc deux
+  clés (`trailer:back`, `trailer:close`) : sous la même, l'attente comptait
+  pour une visite de la rangée. Le PREMIER focus (`trailerEntryKey`, réclamé à
+  chaque changement, et au lancement de la lecture, `trailerStartClaim`) :
+  « Retour » hors lecture ; Lecture/Pause en lecture ; la barre quand le chrome
+  est estompé. Les boutons n'existent que si le serveur
   déclare `trailers.player` ET qu'il y a à choisir — une langue de
   sous-titres au moins, deux hauteurs au moins (`trailerTools`). Sans la
-  capacité : la croix et la barre, avancer et reculer marchent.
-- **BA-2** Le chrome (croix, titre, boutons, barre) s'estompe 3 s
+  capacité : la barre, Lecture/Pause et « Voir la fiche ».
+- **BA-2** Le chrome (titre, barre, boutons) s'estompe 3 s
   (`TRAILER_IDLE_MS`) après le dernier geste, en LECTURE seulement : jamais en
   chargement ni indisponible (`trailerChromeShown`), jamais en pause ni
   panneau ouvert. Le rallument : ↑ / ↓, OK sur la barre, Lecture/Pause, un
@@ -738,8 +738,8 @@ panneaux par la feuille `PlayerSheet` et `sheetEntryKey`.
   la BARRE seule est focalisable (`trailerFocusable`) et le focus y revient
   (`trailerFocusClaim`) ; pendant un défilement, la barre reste seule.
 - **BA-3** Indisponible : la fiche est rendue d'elle-même au bout de 4 s
-  (écran devant) ; la fin de la vidéo aussi (`onEnded`). OK sur la croix :
-  `goBack`.
+  (écran devant) ; la fin de la vidéo aussi (`onEnded`). OK sur
+  « Retour » ou « Voir la fiche » : `goBack`.
 - **BA-4** Revenue, la fiche rend le focus à `detail:trailer` (FI-2 : dernière
   clé de contenu).
 - **BA-5** Avancer / reculer — barre focalisée, chrome affiché OU estompé :
@@ -766,16 +766,14 @@ panneaux par la feuille `PlayerSheet` et `sheetEntryKey`.
   s'ouvrent sur l'option retenue (`trailerPanelEntryKey`) ; un choix FERME le
   panneau (`trailerChoose` : il ne s'applique que s'il change quelque chose)
   et le focus revient à son bouton (`trailerPanelReturnKey`). Clés de
-  `PlayerSheet` : `trailerSubtitles:close`, `trailerSubtitles:list:<clé>`,
+  `PlayerSheet` : `trailerSubtitles:list:<clé>`,
   de même `trailerQuality:*`.
-- **BA-9** Voisins (`trailerNeighbor`, des ponts) : ↑ depuis la barre → le
-  dernier bouton visité, sinon le premier, sinon la croix ; ← / → sur la
-  barre restent (la vidéo) ; entre les boutons, à l'horizontale ; ↑ depuis
-  un bouton → la croix, ↓ → la barre ; ↓ depuis la croix → le premier
-  bouton, sinon la barre. Une cible infocalisable n'est jamais un voisin.
-  Apple TV : `nextFocus*` n'est pas honoré sur cet écran (mesuré) — deux
-  ponts armés selon le focus (`trailer:bridge-close` sous la croix,
-  `trailer:bridge-timeline` entre les boutons et la barre,
+- **BA-9** Voisins (`trailerNeighbor`) : ↓ depuis la barre → le dernier bouton
+  visité de la rangée (`rememberTrailerButton`), sinon Lecture/Pause ; ← / →
+  sur la barre restent (la vidéo) ; entre les boutons, à l'horizontale ; ↑
+  depuis un bouton → la barre. Une cible infocalisable n'est jamais un voisin.
+  Apple TV : `nextFocus*` n'est pas honoré sur cet écran (mesuré) — un pont
+  sous la barre, armé selon le focus (`trailer:bar-bridge`,
   `platform/tvos/screens/trailerBridges.tsx`) ; Android : `nextFocus*`.
 
 ---

@@ -98,7 +98,7 @@ export const PLAYER_HARD_SCENES: BenchScene[] = [
     render: () => <TrailerView state="playing" title={LONG_FILM} kicker={LONG_EPISODE} timeline={{ position: 10, duration: 148, buffered: 40 }} />,
   },
   {
-    id: "lecteur-dur/bande-annonce-indisponible", group: "Lecteur, au pire", label: "Bande-annonce indisponible", focusKeys: ["trailer:close"], settleMs: 1200,
+    id: "lecteur-dur/bande-annonce-indisponible", group: "Lecteur, au pire", label: "Bande-annonce indisponible", focusKeys: ["trailer:back"], settleMs: 1200,
     render: () => <TrailerView state="unavailable" title="Tears of Steel" backdropUri={DEMO.image("tos", "Backdrop")} />,
   },
 ];

@@ -6,7 +6,7 @@ import { createPlayerControls, type PlayerControls, type PlayerControlsHost } fr
 import { playerRemoteSteps, type PlayerRemoteStep } from "./playerRemote";
 import type { PlayerTimers } from "./playerTimers";
 import type { ScrubCountdownPolicy } from "./scrubCountdown";
-import { TRAILER_CLOSE_KEY, TRAILER_IDLE_MS, type TrailerState } from "./trailerChrome";
+import { TRAILER_BACK_KEY, TRAILER_CLOSE_KEY, TRAILER_IDLE_MS, type TrailerState } from "./trailerChrome";
 import { TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY } from "./trailerFocus";
 import type { TrailerPanel } from "./trailerPanels";
 
@@ -135,6 +135,7 @@ export function trailerSelectAction(key: string, chromeShown: boolean): TrailerS
   switch (key) {
     case TRAILER_TIMELINE_KEY: return chromeShown ? "playPause" : "reveal";
     case TRAILER_PLAYPAUSE_KEY: return "playPause";
+    case TRAILER_BACK_KEY:
     case TRAILER_CLOSE_KEY: return "leave";
     case TRAILER_SUBTITLES_KEY: return "openSubtitles";
     case TRAILER_QUALITY_KEY: return "openQuality";

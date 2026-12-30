@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  TRAILER_BACK_KEY,
   TRAILER_CLOSE_KEY,
   TRAILER_IDLE_MS,
   TRAILER_UNAVAILABLE_RETURN_MS,
@@ -10,7 +11,8 @@ import {
 } from "./trailerChrome";
 
 describe("l'écran de bande-annonce", () => {
-  it("la sortie est la seule cible, donc l'entrée", () => {
+  it("deux sorties, deux boutons, deux clés : « Retour » pendant l'attente, « Voir la fiche » en lecture", () => {
+    expect(TRAILER_BACK_KEY).toBe("trailer:back");
     expect(TRAILER_CLOSE_KEY).toBe("trailer:close");
   });
 

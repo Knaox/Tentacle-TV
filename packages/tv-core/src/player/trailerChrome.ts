@@ -17,8 +17,11 @@
  *   `TRAILER_UNAVAILABLE_RETURN_MS`, le temps de lire la phrase (BA-3).
  */
 
-/** La SORTIE : « Voir la fiche » en lecture, « Retour » au chargement — l'entrée hors lecture (`trailerFocus.ts`). */
+/** La SORTIE en lecture : « Voir la fiche », au bout de la rangée. */
 export const TRAILER_CLOSE_KEY = "trailer:close";
+
+/** La sortie pendant l'ATTENTE (chargement, « indisponible ») : « Retour », seule cible, donc l'entrée (`trailerFocus.ts`). */
+export const TRAILER_BACK_KEY = "trailer:back";
 
 /** Le délai sans geste au bout duquel le chrome s'estompe, en lecture (`createTrailerControls`). */
 export const TRAILER_IDLE_MS = 3000;

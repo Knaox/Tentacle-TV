@@ -1,6 +1,6 @@
 import type { Direction } from "../remote/intents";
 import { panelReturnTarget } from "./playerFocus";
-import { TRAILER_CLOSE_KEY, type TrailerState } from "./trailerChrome";
+import { TRAILER_BACK_KEY, TRAILER_CLOSE_KEY, type TrailerState } from "./trailerChrome";
 import type { TrailerPanel, TrailerTools } from "./trailerPanels";
 
 /**
@@ -14,8 +14,10 @@ import type { TrailerPanel, TrailerTools } from "./trailerPanels";
  * ```
  *
  * - Le PREMIER focus : la sortie pendant le chargement, ou quand rien d'autre
- *   n'est à cibler (« indisponible ») — « Retour » y est écrit sous le titre ;
- *   en lecture, Lecture/Pause ; la barre quand le chrome est estompé. La
+ *   n'est à cibler (« indisponible ») — « Retour », sous le titre, un AUTRE
+ *   bouton que « Voir la fiche », donc une autre clé (`trailer:back`) : sous la
+ *   même, l'attente comptait pour une visite de la rangée, et le premier BAS
+ *   depuis la barre menait à la sortie ; en lecture, Lecture/Pause ; la barre quand le chrome est estompé. La
  *   lecture qui commence RÉCLAME cette entrée (`trailerStartClaim`) : la
  *   sortie du chargement garderait sinon un focus valable. Sur la barre, ←/→
  *   avancent et reculent (`trailerControls.ts`), OK met en pause.
@@ -39,6 +41,7 @@ export const TRAILER_SUBTITLES_KEY = "trailer:subtitles";
 export const TRAILER_QUALITY_KEY = "trailer:quality";
 
 export type TrailerTargetKey =
+  | typeof TRAILER_BACK_KEY
   | typeof TRAILER_CLOSE_KEY
   | typeof TRAILER_PLAYPAUSE_KEY
   | typeof TRAILER_SUBTITLES_KEY
@@ -70,9 +73,17 @@ export function trailerRowKeys(tools: TrailerTools): TrailerTargetKey[] {
   return keys;
 }
 
+/** Les boutons qui peuvent composer la rangée ; « Retour », pendant l'attente, n'en est pas. */
+const ROW_KEYS: ReadonlySet<string> = new Set(trailerRowKeys({ subtitles: true, quality: true }));
+
+/** Le bouton que BAS retrouvera sous la barre : le dernier visité de la rangée (la règle du grand lecteur, `rememberRowKey`). */
+export function rememberTrailerButton(previous: string | null, focusedKey: string): string | null {
+  return ROW_KEYS.has(focusedKey) ? focusedKey : previous;
+}
+
 /** Les cibles montées, dans l'ordre de lecture : la barre, puis sa rangée. */
 export function trailerTargets(view: Pick<TrailerFocusView, "state" | "tools">): TrailerTargetKey[] {
-  if (view.state !== "playing") return [TRAILER_CLOSE_KEY];
+  if (view.state !== "playing") return [TRAILER_BACK_KEY];
   return [TRAILER_TIMELINE_KEY, ...trailerRowKeys(view.tools)];
 }
 
@@ -81,7 +92,7 @@ export function trailerTargets(view: Pick<TrailerFocusView, "state" | "tools">):
  * Lecture/Pause ; la barre quand le chrome est estompé.
  */
 export function trailerEntryKey(view: Pick<TrailerFocusView, "state" | "tools" | "chromeShown">): TrailerTargetKey {
-  if (view.state !== "playing") return TRAILER_CLOSE_KEY;
+  if (view.state !== "playing") return TRAILER_BACK_KEY;
   return view.chromeShown ? TRAILER_PLAYPAUSE_KEY : TRAILER_TIMELINE_KEY;
 }
 
