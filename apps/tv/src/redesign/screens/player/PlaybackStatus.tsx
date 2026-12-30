@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { STAGE_SIZE } from "../../background/SoftGradient";
 import { Presented } from "../../motion/Presented";
 import { colors, fonts } from "../../theme/tokens";
 import { PlayerNotice } from "./PlayerNotice";
@@ -53,7 +54,9 @@ export const ErrorBanner = memo(function ErrorBanner({ title, message }: { title
 });
 
 const styles = StyleSheet.create({
-  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  // Au centre de l'écran, à sa seule taille : plein écran, il recouvrait les commandes, et tvOS ne les atteignait plus
+  // tant que la lecture attendait le réseau.
+  center: { position: "absolute", top: (STAGE_SIZE.height - BADGE) / 2, alignSelf: "center" },
   badge: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, alignItems: "center", justifyContent: "center", backgroundColor: FLOATING },
   // Plus large que l'indicateur : centrée sous lui, sur toute la largeur utile.
   hintAnchor: { position: "absolute", top: BADGE + 26, left: -600, right: -600, alignItems: "center" },

@@ -327,6 +327,13 @@ dans le compte des réglages (T7, `AccountPanel`) :
   migration est dite. Décision : tv-core `decideMigrationScreen`.
 - **Avis brefs** (`showNotice`), bandeau du jumelage expiré, messages de
   l'administrateur : jamais focalisables.
+- **Un calque n'est jamais plus grand que ce qu'il dessine.** tvOS ne propose pas au
+  focus ce qu'une vue recouvre, même vide, même `pointerEvents="none"` : le voile hors
+  ligne, sous un calque plein écran posé après ses boutons, ne menait plus à
+  « Déjumeler cet appareil » (pc-16, 2026-12-30). Ce qui se pose après des boutons
+  (`NoticeToast`, `SheetToast`, `SeekFlash`, `BufferingBadge`) se centre donc par
+  `alignSelf`, à sa seule taille ; un fond plein écran se rend AVANT eux. Preuve au
+  banc : scène `focus/calques`.
 - **`StatusPanel`** : chargement / erreur / vide ; `status:primary`,
   `status:secondary` ; l'entrée sur `status:primary` est décidée par l'écran.
   Sans bouton, une ancre invisible tient le focus (`status:anchor`, SC-1 de
