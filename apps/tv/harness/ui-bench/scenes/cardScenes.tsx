@@ -11,7 +11,7 @@ import { OpenRowSection } from "../../../src/redesign/openRow/OpenRowSection";
 import { PreviewStage } from "../../../src/redesign/previewZone/PreviewStage";
 import { zoneModelOfCard } from "../../../src/redesign/previewZone/zoneModel";
 import { MediaRow } from "../../../src/redesign/rows/MediaRow";
-import { colors } from "../../../src/redesign/theme/tokens";
+
 import { episodeLabel, metaOf } from "../../../src/redesignWiring/hero/heroModel";
 import { episodeOfSeries } from "../../../src/redesignWiring/home/homeSubtitles";
 import { absentSearchCards } from "../data/absentModels";
@@ -20,6 +20,7 @@ import { filterCatalog, libraryOf } from "../data/libraryModels";
 import { cardOf, resumeSubtitle, yearOf } from "../data/models";
 import { DEFAULT_FILTERS } from "../../../src/hooks/libraryCatalogParams";
 import type { BenchScene } from "./types";
+import { ENCRE } from "../data/encre";
 
 /**
  * Les CARTES seules, hors de tout écran (« Mue TV ») : la carte qui s'ouvre et
@@ -182,6 +183,6 @@ export const CARD_SCENES: BenchScene[] = [
 ];
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bgTop },
+  page: { flex: 1, backgroundColor: ENCRE.bg },
   rows: { paddingTop: OPEN_PAGE.anchorTop },
 });

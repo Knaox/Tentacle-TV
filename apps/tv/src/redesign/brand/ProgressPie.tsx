@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { MY_TITLE_PERCENT_KEY } from "@tentacle-tv/shared";
+import { BRAND_SKIN } from "../skin/skin";
+import { useSkinColors } from "../skin/SkinProvider";
 import { brandGradient, colors, fonts, scrim, white } from "../theme/tokens";
 
 /**
@@ -40,6 +42,8 @@ function wedge(center: number, radius: number, fraction: number): string {
 
 export const ProgressPie = memo(function ProgressPie({ percent, size = 34, showValue = true, dark = false }: ProgressPieProps) {
   const { t } = useTranslation();
+  // Un état posé sur une image : à l'encre du thème, pas à celle du film de la page.
+  const { ink } = useSkinColors(BRAND_SKIN);
   const fraction = percent === null ? 0 : Math.min(1, Math.max(0, percent / 100));
   const stroke = Math.max(1.5, size * RING);
   const center = size / 2;
@@ -61,7 +65,7 @@ export const ProgressPie = memo(function ProgressPie({ percent, size = 34, showV
         {fraction > 0.001 && fraction < 0.999 ? <Path d={wedge(center, pieRadius, fraction)} fill="url(#pieFill)" /> : null}
       </Svg>
       {showValue && value !== null ? (
-        <Text style={[styles.value, { fontSize: Math.round(size * 0.66), color: dark ? colors.ctaFg : colors.text }]}>{value}</Text>
+        <Text style={[styles.value, { fontSize: Math.round(size * 0.66), color: dark ? colors.ctaFg : ink }]}>{value}</Text>
       ) : null}
     </View>
   );

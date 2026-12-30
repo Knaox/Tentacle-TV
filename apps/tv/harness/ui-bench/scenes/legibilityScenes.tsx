@@ -7,6 +7,7 @@ import { colors, fonts } from "../../../src/redesign/theme/tokens";
 import type { BenchData } from "../data/benchData";
 import { byName, videoFrameOf } from "../data/playerModels";
 import type { BenchScene } from "./types";
+import { ENCRE } from "../data/encre";
 
 /**
  * Le texte blanc sous le verre, au pire : sur du blanc pur (à gauche) et sur
@@ -87,6 +88,6 @@ const styles = StyleSheet.create({
   title: { ...fonts.bold, position: "absolute", left: TILE.left, top: 80, fontSize: 40, color: "#000" },
   titleOnImage: { color: colors.ctaFg },
   probe: { position: "absolute", width: TILE.width, height: TILE.height, justifyContent: "flex-end", paddingHorizontal: 18, paddingBottom: 14 },
-  primary: { ...fonts.bold, fontSize: 24, color: colors.text },
-  secondary: { ...fonts.medium, fontSize: 20, color: colors.textSecondary },
+  primary: { ...fonts.bold, fontSize: 24, color: ENCRE.ink },
+  secondary: { ...fonts.medium, fontSize: 20, color: ENCRE.ink2 },
 });

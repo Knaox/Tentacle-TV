@@ -3,13 +3,13 @@ import { StyleSheet, Text, View } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { READY_THEMES, readyThemeOf, TV_STAGE, type ReadyTheme, type Skin } from "@tentacle-tv/theme";
+import { READY_THEMES, readyThemeOf, skinColors, TV_STAGE, type ReadyTheme, type Skin } from "@tentacle-tv/theme";
 import { settingsThemeKey } from "@tentacle-tv/tv-core";
 import { FocusTarget } from "../../focus/FocusTarget";
 import { useFocusProgress } from "../../focus/useFocusProgress";
 import { pressScale, usePressProgress } from "../../motion/pressProgress";
 import { focusScale } from "../../render/focusScale";
-import { FOCUS_INK, FOCUS_WHITE, skinColors } from "../../skin/skin";
+import { FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin, useThemeChoice } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
 

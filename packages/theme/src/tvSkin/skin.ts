@@ -31,6 +31,8 @@ export interface SkinColors {
   pane: string;
   bg2: string;
   bg3: string;
+  /** La page sous le voile d'un volet : l'aplat qui tient lieu de verre pendant qu'il glisse. */
+  shaded: string;
   /** Un trait, un remplissage léger, un remplissage appuyé (boutons au repos). */
   line: string;
   fill: string;
@@ -97,6 +99,7 @@ function compute({ hue, chroma, keyHue, keyChroma, keyLight }: Skin, lead: Skin)
     pane: oklch(0.24, chroma * 0.95, hue),
     bg2: oklch(0.276, chroma * 1.05, hue),
     bg3: oklch(0.33, chroma * 1.1, hue),
+    shaded: oklch(0.1425, chroma * 0.425, hue),
     line: alpha(veil, 0.13),
     fill: alpha(veil, 0.08),
     fill2: alpha(veil, 0.16),

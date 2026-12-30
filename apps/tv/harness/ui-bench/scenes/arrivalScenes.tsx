@@ -6,7 +6,7 @@ import type { ArrivalState } from "../../../src/redesign/requests/arrivalTypes";
 import { REQUESTS_DOCK_KEY } from "../../../src/redesign/requests/RequestsDock";
 import { SeasonsSheet } from "../../../src/redesign/screens/requests/SeasonsSheet";
 import { ActionSheetView } from "../../../src/redesign/screens/sheet/ActionSheetView";
-import { colors, fonts } from "../../../src/redesign/theme/tokens";
+import { fonts } from "../../../src/redesign/theme/tokens";
 import { absentOf } from "../../../src/redesignWiring/vigie/absentStates";
 import { STILL_READING } from "../../../src/redesignWiring/vigie/arrivalModels";
 import { seasonsSheetModel } from "../../../src/redesignWiring/vigie/seasonsSheetModel";
@@ -16,6 +16,7 @@ import type { BenchData } from "../data/benchData";
 import { LiveCards, LiveHome, LivePanel, LiveRail } from "./arrivalLive";
 import { RequestsPage } from "./requestScenes";
 import type { BenchScene } from "./types";
+import { ENCRE } from "../data/encre";
 
 /**
  * Les demandes EN DIRECT (Apple TV) : l'affiche d'un titre demandé, grise,
@@ -108,8 +109,8 @@ export const ARRIVAL_SCENES: BenchScene[] = [
 ];
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bgTop, alignItems: "center", justifyContent: "center" },
+  page: { flex: 1, backgroundColor: ENCRE.bg, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", gap: 48 },
   cell: { alignItems: "center", gap: 12 },
-  caption: { ...fonts.semibold, fontSize: 24, color: colors.textTertiary, marginTop: 64 },
+  caption: { ...fonts.semibold, fontSize: 24, color: ENCRE.ink3, marginTop: 64 },
 });

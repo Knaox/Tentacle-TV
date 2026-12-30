@@ -13,14 +13,16 @@ import { ListRow } from "../../../src/redesign/list/ListRow";
 import { SidePanel } from "../../../src/redesign/panel/SidePanel";
 import { SceneArt } from "../../../src/redesign/scene/SceneArt";
 import { skinOfPalette } from "../../../src/redesign/skin/artworkSkin";
-import { BRAND_SKIN, GRAPHITE_SKIN, NEUTRAL_SKIN, skinColors, type Skin } from "../../../src/redesign/skin/skin";
+import { BRAND_SKIN, GRAPHITE_SKIN, NEUTRAL_SKIN, type Skin } from "../../../src/redesign/skin/skin";
+import { skinColors } from "@tentacle-tv/theme";
 import { SkinProvider, useSkin } from "../../../src/redesign/skin/SkinProvider";
 import { StatePage } from "../../../src/redesign/state/StatePage";
 import { DisplayTitle } from "../../../src/redesign/text/DisplayTitle";
-import { colors, text } from "../../../src/redesign/theme/tokens";
+import { text } from "../../../src/redesign/theme/tokens";
 import type { BenchData } from "../data/benchData";
 import { cardOf } from "../data/models";
 import type { BenchScene } from "./types";
+import { ENCRE } from "../data/encre";
 
 /**
  * Le SOCLE de la « Mue » : la peau, les lignes, le volet, la scène, les états
@@ -42,7 +44,7 @@ function Scene({ data, at, poster = false }: { data: BenchData; at: number; post
         <SceneArt uri={poster ? undefined : data.image(movie.Id, "Backdrop")} posterUri={data.image(movie.Id, "Primary")} skin={skin} />
         <View style={styles.scene}>
           <DisplayTitle width={1100}>{movie.Name}</DisplayTitle>
-          <Text style={[text.body, styles.synopsis]} numberOfLines={2}>{movie.Overview ?? ""}</Text>
+          <Text style={[text.body, { color: ENCRE.ink2 }, styles.synopsis]} numberOfLines={2}>{movie.Overview ?? ""}</Text>
           <View style={styles.line}>
             <PillButton variant="brand" icon="play" label="Reprendre" focusKey="scene:play" />
             <PillButton icon="trailer" label="Bande-annonce" focusKey="scene:trailer" />
@@ -61,7 +63,7 @@ function Rows() {
     <View style={[styles.fill, styles.ground]}>
       <View style={styles.columns}>
         <View style={styles.column}>
-          <Text style={[text.d1, styles.headline]}>Lecture</Text>
+          <Text style={[text.d1, { color: ENCRE.ink }, styles.headline]}>Lecture</Text>
           <ListRow title="Sauts et enchaînement" note="Génériques, résumés, épisode suivant." value="Par défaut" focusKey="ligne:valeur" />
           <ListRow title="Aperçus au focus" note="Restez un instant sur une carte : sa bande-annonce se lance." value="Activé" valueActive focusKey="ligne:active" />
           <ListRow title="Changer de profil" icon="users" chevron focusKey="ligne:chevron" />
@@ -72,7 +74,7 @@ function Rows() {
           <ListRow title="Désactivée" icon="lock" disabled focusKey="ligne:non" />
         </View>
         <View style={styles.column}>
-          <Text style={[text.d2, styles.headline]}>Réglages</Text>
+          <Text style={[text.d2, { color: ENCRE.ink }, styles.headline]}>Réglages</Text>
           <ListRow title="Compte" icon="user" focusKey="onglet:compte" />
           <ListRow title="Lecture" icon="play" selected focusKey="onglet:lecture" />
           <View style={styles.line}>
@@ -147,8 +149,8 @@ function Icons() {
       {names.map((name) => (
         <View key={name} style={styles.icon}>
           <View style={styles.pair}>
-            <Icon name={name} size={44} color={colors.text} />
-            <Icon name={name} size={44} color={colors.accent} filled />
+            <Icon name={name} size={44} color={ENCRE.ink} />
+            <Icon name={name} size={44} color={ENCRE.key} filled />
           </View>
           <Text style={styles.iconName} numberOfLines={1}>{name}</Text>
         </View>
@@ -194,7 +196,7 @@ const styles = StyleSheet.create({
   headline: { marginLeft: 26, marginBottom: 26 },
   bars: { gap: 24, marginTop: 40, width: 500 },
   framed: { width: 312, height: 176, marginTop: 50, marginLeft: 10 },
-  image: { flex: 1, borderRadius: 16, backgroundColor: colors.surface3 },
+  image: { flex: 1, borderRadius: 16, backgroundColor: ENCRE.bg3 },
   skins: { flexDirection: "row", flexWrap: "wrap" },
   swatch: { width: 384, height: 360, padding: 26, gap: 8, alignItems: "flex-start" },
   dots: { flexDirection: "row", gap: 8, marginVertical: 8 },
@@ -202,5 +204,5 @@ const styles = StyleSheet.create({
   icons: { flexDirection: "row", flexWrap: "wrap", padding: 54 },
   icon: { width: 150, height: 122, alignItems: "center", gap: 8 },
   pair: { flexDirection: "row", gap: 10 },
-  iconName: { ...text.small, fontSize: 18, lineHeight: 24 },
+  iconName: { ...text.small, color: ENCRE.ink3, fontSize: 18, lineHeight: 24 },
 });
