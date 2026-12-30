@@ -61,7 +61,7 @@ export const ScrubOverlay = memo(function ScrubOverlay({ scrub, appear, ...osd }
 });
 
 const styles = StyleSheet.create({
-  peek: { position: "absolute", left: 0, bottom: 1080 - TITLE_BOTTOM, width: PEEK.width, alignItems: "center" },
+  peek: { position: "absolute", left: 0, bottom: 1079 - TITLE_BOTTOM, width: PEEK.width, alignItems: "center" },
   // Le cerne blanc tient AUTOUR de l'image : sa largeur ne lui prend rien, et ne pousse rien.
   frame: {
     width: PEEK.width + 2 * PEEK.line,
@@ -72,6 +72,6 @@ const styles = StyleSheet.create({
     borderColor: FOCUS_WHITE,
     overflow: "hidden",
   },
-  time: { marginTop: 16 + (text.d2.marginVertical as number), fontVariant: ["tabular-nums"] },
-  say: { ...fonts.text[500], width: SAY_WIDTH, marginTop: -1, fontSize: 24, lineHeight: 40, color: PLAYER.ink2, textAlign: "center", fontVariant: ["tabular-nums"] },
+  time: { marginTop: 15 + (text.d2.marginVertical as number), fontVariant: ["tabular-nums"] },
+  say: { ...fonts.text[500], width: SAY_WIDTH, marginTop: 2, fontSize: 24, lineHeight: 40, color: PLAYER.ink2, textAlign: "center", fontVariant: ["tabular-nums"] },
 });
