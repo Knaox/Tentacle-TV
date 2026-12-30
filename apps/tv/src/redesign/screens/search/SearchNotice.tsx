@@ -1,37 +1,39 @@
 import { memo } from "react";
-import { StyleSheet, Text } from "react-native";
-import { GlassSurface } from "../../glass/GlassSurface";
+import { StyleSheet, Text, View } from "react-native";
 import { Icon } from "../../icons/Icon";
-import { colors, fonts } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts } from "../../theme/tokens";
 import type { SearchNoticeModel } from "./searchViewModel";
 
 /**
  * Une seule phrase au-dessus des résultats (`tvSearchNotice`) : la
- * correction (« Résultats pour « orgueil » », le terme retenu en blanc),
- * la réponse partielle, ou l'index encore en préparation. Non focalisable.
+ * correction (« Résultats pour « orgueil » », le terme retenu en clair),
+ * la réponse partielle, ou l'index encore en préparation. Non focalisable :
+ * du texte, sans fond — rien n'y ressemble à un bouton.
  */
 export const SearchNotice = memo(function SearchNotice({ notice }: { notice: SearchNoticeModel }) {
+  const { ink, ink2, ink3, key } = useSkin();
   const correction = notice.kind === "correction";
   return (
-    <GlassSurface radius={30} tone="regular" style={styles.pill}>
-      <Icon name={correction ? "sparkles" : notice.kind === "indexing" ? "refresh" : "info"} size={26} color={correction ? colors.accentLight : colors.textSecondary} />
-      <Text style={styles.text} numberOfLines={2}>
+    <View style={styles.line}>
+      <Icon name={correction ? "sparkles" : notice.kind === "indexing" ? "refresh" : "info"} size={28} color={correction ? key : ink3} />
+      <Text style={[styles.text, { color: ink2 }]} numberOfLines={2}>
         {correction ? (
           <>
             {`${notice.lead} « `}
-            <Text style={styles.term}>{notice.correction}</Text>
+            <Text style={[styles.term, { color: ink }]}>{notice.correction}</Text>
             {" »"}
           </>
         ) : (
           notice.text
         )}
       </Text>
-    </GlassSurface>
+    </View>
   );
 });
 
 const styles = StyleSheet.create({
-  pill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingHorizontal: 26, paddingVertical: 12, maxWidth: 1100 },
-  text: { ...fonts.medium, fontSize: 26, lineHeight: 34, color: colors.textSecondary, flexShrink: 1 },
-  term: { ...fonts.bold, color: colors.text },
+  line: { flexDirection: "row", alignItems: "center", gap: 14, maxWidth: 1000 },
+  text: { ...fonts.text[500], fontSize: 26, lineHeight: 36, flexShrink: 1 },
+  term: { ...fonts.text[650] },
 });

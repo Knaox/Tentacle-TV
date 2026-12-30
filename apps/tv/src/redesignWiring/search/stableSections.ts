@@ -43,8 +43,8 @@ function sameTop(a: SearchTopModel, b: SearchTopModel): boolean {
   return (
     a.id === b.id &&
     a.title === b.title &&
-    a.logoUri === b.logoUri &&
-    a.backdropUri === b.backdropUri &&
+    a.posterUri === b.posterUri &&
+    a.skin === b.skin &&
     a.reason === b.reason &&
     a.progress === b.progress &&
     a.palette === b.palette &&

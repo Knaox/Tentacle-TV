@@ -12,6 +12,8 @@ import {
   type SearchModelSources,
 } from "../../../src/redesignWiring/search/searchModels";
 import type { BenchData } from "./benchData";
+import { skinOfArtwork } from "../../../src/redesign/skin/artworkSkin";
+import { blurHashOf } from "../../../src/redesignWiring/cards/cardArtwork";
 import { cardOf, paletteOf } from "./models";
 import { metaOf } from "./screenModels";
 
@@ -30,10 +32,10 @@ function sources(data: BenchData): SearchModelSources {
     full: (item: SearchMediaItem) => data.item(item.Id) ?? (item as unknown as MediaItem),
     card: (item, subtitle) => cardOf(data, item, subtitle),
     palette: (item) => paletteOf(data, item),
-    // Un seul genre : la ligne tient sur une ligne, à côté du logo.
+    // Un seul genre : la ligne tient sur une ligne, à côté de l'affiche.
     meta: (item) => metaOf(item, { quality: false, genres: 1 }),
-    backdrop: (item) => data.image(item.Id, "Backdrop"),
-    logo: (item) => data.image(item.Id, "Logo"),
+    poster: (item) => data.image(item.Id, "Primary"),
+    skin: (item) => skinOfArtwork(blurHashOf(item, "Primary")),
     portrait: (person) => data.image(person.id, "Primary"),
     creditOf: (personId) => data.items(data.snapshot.credits[personId])[0],
   };

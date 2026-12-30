@@ -1,123 +1,109 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { ArtworkHalo } from "../../background/ArtworkHalo";
-import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
+import { FOCUS_INK_SOFT } from "@tentacle-tv/theme";
+import { ProgressBar } from "../../controls/ProgressBar";
 import { FocusTarget } from "../../focus/FocusTarget";
 import { useFocusProgress } from "../../focus/useFocusProgress";
-import { MetaLine } from "../../hero/MetaLine";
-import { TitleArt } from "../../hero/TitleArt";
+import type { MetaItem } from "../../hero/MetaLine";
 import { Icon } from "../../icons/Icon";
-import { BrandGradient } from "../../brand/BrandGradient";
-import { colors, fonts, scrim, text, white } from "../../theme/tokens";
+import { BRAND_SKIN } from "../../skin/skin";
+import { SkinProvider, useSkin } from "../../skin/SkinProvider";
+import { fitTitle } from "../../text/fitTitle";
+import { colors, fonts, text } from "../../theme/tokens";
 import { PersonPortrait } from "./PersonPortrait";
-import type { SearchTopModel, SearchTopPersonModel, SearchTopTitleModel } from "./searchViewModel";
-import { DropShadow } from "../../render/DropShadow";
+import type { SearchTopModel } from "./searchViewModel";
 
 /**
- * Le meilleur résultat, en tête des résultats : une bannière qu'un seul appui
- * ouvre. Un titre y montre son fond, son logo, sa ligne d'identité et
- * POURQUOI il répond (« Avec Keira Knightley ») ; une personne, son portrait
- * et ce qu'elle représente ici — l'appui mène à sa filmographie. Seul
- * résultat (`tall`), elle prend la place d'un héros.
+ * Le meilleur résultat, en tête des résultats : une grande ligne (« Mue TV »,
+ * `.ln.top`) dans la couleur du titre, qu'un seul appui ouvre. Un titre y
+ * montre son affiche, son nom, sa ligne d'identité et POURQUOI il répond
+ * (« Avec Keira Knightley ») ; une personne, son portrait et ce qu'elle
+ * représente ici — l'appui mène à sa filmographie.
  *
- * Au focus : la bannière se soulève à peine (elle est large), sa lumière
- * s'allume — un halo serré, qui tient dans la marge de la colonne. Clé : `top`.
+ * Au focus : la ligne devient blanche, encre noire ; l'image ne bouge pas.
+ * Clé : `top`.
  */
 
-export const TOP_HIT_HEIGHT = 320;
-const TALL_HEIGHT = 500;
-const RADIUS = 32;
+const POSTER = { width: 200, height: 300 } as const;
+const PORTRAIT = 220;
+const PAD = 26;
+const GAP = 34;
+/** La hauteur de la ligne : le chargement en garde la place. */
+export const TOP_HIT_HEIGHT = POSTER.height + PAD * 2;
+const TITLE_MAX = 62;
 
-function Reason({ label }: { label: string }) {
+interface Ink {
+  title: string;
+  body: string;
+  soft: string;
+  accent: string;
+}
+
+/** « Film · 2008 · 2 h 32 · ★ 8,5 » : une phrase, sans les pastilles. */
+function metaText(items: MetaItem[]): string {
+  return items
+    .map((item) => (typeof item === "string" ? item : "rating" in item ? `★ ${item.rating}` : null))
+    .filter((part): part is string => part !== null)
+    .join(" · ");
+}
+
+function Words({ top, label, width, ink }: { top: SearchTopModel; label: string; width: number; ink: Ink }) {
+  const title = top.kind === "title" ? top.title : top.name;
+  const size = Math.max(38, fitTitle(title, TITLE_MAX, width));
   return (
-    <View style={styles.reason}>
-      <Icon name="sparkles" size={24} color={colors.accentLight} />
-      <Text style={styles.reasonText} numberOfLines={1}>{label}</Text>
+    <View style={styles.words}>
+      <Text style={[text.small, { color: ink.soft }]} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.title, { fontSize: size, lineHeight: Math.round(size * 1.1), color: ink.title }]} numberOfLines={2}>{title}</Text>
+      <Text style={[text.body, { color: ink.body }]} numberOfLines={1}>{top.kind === "title" ? metaText(top.meta) : top.detail}</Text>
+      {top.kind === "title" ? (
+        top.reason ? <Text style={[styles.reason, { color: ink.accent }]} numberOfLines={1}>{top.reason}</Text> : null
+      ) : (
+        <View style={styles.action}>
+          <Text style={[styles.reason, { color: ink.accent }]} numberOfLines={1}>{top.action}</Text>
+          <Icon name="chevronRight" size={26} color={ink.accent} />
+        </View>
+      )}
     </View>
   );
 }
 
-function TitleFace({ top, label, tall }: { top: SearchTopTitleModel; label: string; tall: boolean }) {
+function Picture({ top }: { top: SearchTopModel }) {
+  const { bg3 } = useSkin();
+  if (top.kind === "person") return <PersonPortrait uri={top.imageUri} initials={top.initials} size={PORTRAIT} />;
   return (
-    <>
-      {top.backdropUri ? <Image source={{ uri: top.backdropUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
-      <LinearGradient
-        colors={[scrim(0.92), scrim(0.72), scrim(0.12), scrim(0)]}
-        locations={[0, 0.38, 0.72, 1]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={StyleSheet.absoluteFill}
-      />
-      {tall ? <LinearGradient colors={[scrim(0), scrim(0.55)]} locations={[0.55, 1]} style={StyleSheet.absoluteFill} /> : null}
-      <View style={[styles.titleContent, tall && styles.titleContentTall]}>
-        <Text style={text.kicker} numberOfLines={1}>{label}</Text>
-        <TitleArt title={top.title} logoUri={top.logoUri} maxWidth={tall ? 640 : 520} maxHeight={tall ? 170 : 112} fontSize={tall ? 80 : 60} />
-        <MetaLine items={top.meta} />
-        {top.reason ? <Reason label={top.reason} /> : null}
-      </View>
+    <View style={[styles.poster, { backgroundColor: bg3 }]}>
+      {top.posterUri ? <Image source={{ uri: top.posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
       {top.progress !== undefined && top.progress > 0.01 ? (
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${Math.round(Math.min(1, top.progress) * 100)}%` }]}>
-            <BrandGradient />
-          </View>
+        <View style={styles.progress}>
+          <ProgressBar value={top.progress} />
         </View>
       ) : null}
-    </>
+    </View>
   );
 }
 
-function PersonFace({ top, label, tall }: { top: SearchTopPersonModel; label: string; tall: boolean }) {
-  return (
-    <>
-      <LinearGradient colors={[white(0.1), white(0.03)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={styles.personContent}>
-        <PersonPortrait uri={top.imageUri} initials={top.initials} size={tall ? 300 : 216} />
-        <View style={styles.personText}>
-          <Text style={text.kicker} numberOfLines={1}>{label}</Text>
-          <Text style={text.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{top.name}</Text>
-          <Text style={[text.meta, styles.personDetail]} numberOfLines={1}>{top.detail}</Text>
-          <View style={styles.action}>
-            <Text style={styles.actionText} numberOfLines={1}>{top.action}</Text>
-            <Icon name="chevronRight" size={26} color={colors.text} strokeWidth={2.4} />
-          </View>
-        </View>
-      </View>
-    </>
-  );
-}
+const ON_WHITE: Ink = { title: colors.ctaFg, body: FOCUS_INK_SOFT, soft: FOCUS_INK_SOFT, accent: colors.accentDeep };
 
-function Body({ top, label, width, tall, focused }: { top: SearchTopModel; label: string; width: number; tall: boolean; focused: boolean }) {
+function Body({ top, label, width, focused }: { top: SearchTopModel; label: string; width: number; focused: boolean }) {
+  const skin = useSkin();
   const p = useFocusProgress(focused);
-  const lift = useAnimatedStyle(() => ({ transform: [{ translateY: -4 * p.value }, { scale: 1 + 0.02 * p.value }] }));
-  const halo = useAnimatedStyle(() => ({ opacity: 0.45 + 0.55 * p.value }));
-  const raised = useAnimatedStyle(() => ({ opacity: p.value }));
-  const sheen = useAnimatedStyle(() => ({ opacity: 0.8 * p.value }));
-  const palette = top.palette ?? NEUTRAL_PALETTE;
-  const height = tall ? TALL_HEIGHT : TOP_HIT_HEIGHT;
+  const rest = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
+  const lit = useAnimatedStyle(() => ({ opacity: p.value }));
+  const left = PAD + (top.kind === "person" ? PORTRAIT : POSTER.width) + GAP;
+  const words = { top, label, width: width - left - PAD };
+  const frame = [styles.wordsFrame, { left }];
   return (
-    <Animated.View style={[{ width, height }, lift]}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, halo]}>
-        <ArtworkHalo width={width} height={height} radius={RADIUS} palette={palette} spread={8} blur={22} opacity={0.4} />
+    <View style={[styles.line, { width, backgroundColor: skin.bg2 }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.white, lit]} />
+      <Picture top={top} />
+      <Animated.View style={[frame, rest]}>
+        <Words {...words} ink={{ title: skin.ink, body: skin.ink2, soft: skin.ink3, accent: skin.key }} />
       </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.shadow, raised]}>
-        <DropShadow of={styles.shadow} />
+      <Animated.View style={[frame, lit]}>
+        <Words {...words} ink={ON_WHITE} />
       </Animated.View>
-      <View style={[styles.frame, { width, height }]}>
-        {top.kind === "title" ? <TitleFace top={top} label={label} tall={tall} /> : <PersonFace top={top} label={label} tall={tall} />}
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, sheen]}>
-          <LinearGradient
-            colors={[white(0.14), white(0.03), white(0)]}
-            locations={[0, 0.3, 0.55]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0.7, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.ring]} />
-      </View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -125,7 +111,6 @@ export const SearchTopHit = memo(function SearchTopHit({
   top,
   label,
   width,
-  tall = false,
   onPress,
   onFocusChange,
 }: {
@@ -133,12 +118,10 @@ export const SearchTopHit = memo(function SearchTopHit({
   /** « Meilleur résultat ». */
   label: string;
   width: number;
-  /** Le seul résultat : la bannière prend la place d'un héros. */
-  tall?: boolean;
   onPress?: () => void;
   onFocusChange?: (focused: boolean) => void;
 }) {
-  return (
+  const target = (
     <FocusTarget
       focusKey="top"
       form="row"
@@ -146,31 +129,26 @@ export const SearchTopHit = memo(function SearchTopHit({
       onFocusChange={onFocusChange}
       accessibilityLabel={top.kind === "title" ? top.title : top.name}
     >
-      {(focused) => <Body top={top} label={label} width={width} tall={tall} focused={focused} />}
+      {(focused) => <Body top={top} label={label} width={width} focused={focused} />}
     </FocusTarget>
   );
+  return <SearchTopSkin top={top}>{target}</SearchTopSkin>;
 });
 
+/** La peau du titre quand on la connaît ; sinon celle de la page. Toujours le même arbre : le focus ne tombe pas
+ *  quand un titre sans empreinte prend la place d'un titre qui en a une. */
+function SearchTopSkin({ top, children }: { top: SearchTopModel; children: ReactNode }) {
+  return <SkinProvider skin={(top.kind === "title" ? top.skin : undefined) ?? BRAND_SKIN}>{children}</SkinProvider>;
+}
+
 const styles = StyleSheet.create({
-  frame: { borderRadius: RADIUS, overflow: "hidden", backgroundColor: colors.surface2 },
-  ring: { borderRadius: RADIUS, borderWidth: 1, borderColor: white(0.14) },
-  shadow: {
-    borderRadius: RADIUS,
-    backgroundColor: "#000",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 26 },
-    shadowOpacity: 0.6,
-    shadowRadius: 30,
-  },
-  titleContent: { position: "absolute", left: 52, top: 36, bottom: 36, width: 720, gap: 14, justifyContent: "center" },
-  titleContentTall: { top: undefined, bottom: 56, justifyContent: "flex-end", gap: 18 },
-  reason: { flexDirection: "row", alignItems: "center", gap: 10 },
-  reasonText: { ...fonts.semibold, fontSize: 26, color: colors.accentLight, flexShrink: 1 },
-  track: { position: "absolute", left: 0, right: 0, bottom: 0, height: 6, backgroundColor: white(0.22) },
-  fill: { height: 6, overflow: "hidden" },
-  personContent: { flex: 1, flexDirection: "row", alignItems: "center", gap: 44, paddingHorizontal: 52 },
-  personText: { flex: 1, gap: 10 },
-  personDetail: { color: white(0.8) },
-  action: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
-  actionText: { ...fonts.bold, fontSize: 26, color: colors.text },
+  line: { minHeight: TOP_HIT_HEIGHT, flexDirection: "row", alignItems: "center", paddingLeft: PAD, borderRadius: 26, overflow: "hidden" },
+  white: { backgroundColor: colors.ctaBg },
+  poster: { ...POSTER, borderRadius: 16, overflow: "hidden" },
+  progress: { position: "absolute", left: 14, right: 14, bottom: 14 },
+  wordsFrame: { position: "absolute", top: PAD, bottom: PAD, right: PAD, justifyContent: "center" },
+  words: { gap: 12 },
+  title: { ...fonts.displayMid },
+  reason: { ...fonts.text[650], fontSize: 26, flexShrink: 1 },
+  action: { flexDirection: "row", alignItems: "center", gap: 6 },
 });

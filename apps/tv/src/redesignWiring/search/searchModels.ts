@@ -18,6 +18,7 @@ import type { TFunction } from "i18next";
 import { EMPTY_MARKERS, type CardModel } from "../../redesign/cards/cardTypes";
 import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../redesign/color/artworkPalette";
 import type { MetaItem } from "../../redesign/hero/MetaLine";
+import type { Skin } from "../../redesign/skin/skin";
 import type {
   SearchDiscoverModel,
   SearchInputLabels,
@@ -50,8 +51,10 @@ export interface SearchModelSources {
   palette: (item: MediaItem) => ArtworkPalette;
   /** La ligne d'identité du meilleur résultat : année, durée, genre, note. */
   meta: (item: MediaItem) => MetaItem[];
-  backdrop: (item: MediaItem) => string | undefined;
-  logo: (item: MediaItem) => string | undefined;
+  /** L'affiche du meilleur résultat. */
+  poster: (item: MediaItem) => string | undefined;
+  /** Sa couleur, quand la réponse porte l'empreinte de son affiche. */
+  skin: (item: MediaItem) => Skin | undefined;
   portrait: (person: { id: string; imageTag: string | null }) => string | undefined;
   /** Un titre de la personne, quand la réponse n'en porte aucun (la lumière de son portrait). */
   creditOf?: (personId: string) => MediaItem | undefined;
@@ -65,6 +68,7 @@ export function searchInputLabels(t: TFunction): SearchInputLabels {
     space: t("common:space"),
     delete: t("search:tvBackspace"),
     clear: t("search:clear"),
+    clearKey: t("search:tvClearKey"),
     mic: t("common:voiceOrType"),
   };
 }
@@ -123,8 +127,8 @@ function topOf(src: SearchModelSources, top: SearchTopHit, response: SearchRespo
     kind: "title",
     id: item.Id,
     title: item.Name ?? "",
-    logoUri: src.logo(item),
-    backdropUri: src.backdrop(item),
+    posterUri: src.poster(item),
+    skin: src.skin(item),
     meta: [t(`search:type_${top.hit.item.Type}`), ...src.meta(item)],
     reason: matchReason(t, top.hit.match) ?? undefined,
     progress: progressOf(item),

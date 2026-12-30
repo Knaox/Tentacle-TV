@@ -9,7 +9,8 @@ import { RENDER } from "../../render/renderProfile";
 import { MediaRow } from "../../rows/MediaRow";
 import { RowStageProvider, useRenewedRow } from "../../rows/rowStage";
 import { renewalHead } from "@tentacle-tv/tv-core";
-import { text } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts, text } from "../../theme/tokens";
 import { useForcedFocusReveal } from "../shared/useForcedFocusReveal";
 import { PeopleRow } from "./PeopleRow";
 import { SearchNotice } from "./SearchNotice";
@@ -18,6 +19,7 @@ import {
   RESULTS_CLIP,
   RESULTS_LEFT,
   RESULTS_WIDTH,
+  SEARCH_TOP,
   type SearchFacetModel,
   type SearchNoticeModel,
   type SearchPersonModel,
@@ -25,8 +27,8 @@ import {
 } from "./searchViewModel";
 
 /**
- * Les résultats, en rangées, dans l'ordre de `tvSearchSections` : la
- * bannière du meilleur résultat, puis la catégorie de ce résultat, puis les
+ * Les résultats, en rangées, dans l'ordre de `tvSearchSections` : la grande
+ * ligne du meilleur résultat, puis la catégorie de ce résultat, puis les
  * autres (films, séries, collections en affiches ; personnes en portraits ;
  * épisodes en 16:9 ; genres et studios en pastilles). Une réponse périmée —
  * celle d'une frappe précédente — reste lisible, atténuée.
@@ -105,7 +107,6 @@ export const SearchResults = memo(function SearchResults({
                     top={section.top}
                     label={section.label}
                     width={RESULTS_WIDTH}
-                    tall={sections.length === 1}
                     onPress={onOpenTop}
                     onFocusChange={onFocusTop}
                   />
@@ -200,7 +201,8 @@ const ResultRow = memo(function ResultRow({
     demand();
     onFocusCard?.(sectionKey, card);
   }, [demand, onFocusCard, sectionKey]);
-  const accessory = useMemo(() => (count ? <Text style={styles.count}>{count}</Text> : undefined), [count]);
+  const { ink3 } = useSkin();
+  const accessory = useMemo(() => (count ? <Text style={[styles.count, { color: ink3 }]}>{count}</Text> : undefined), [count, ink3]);
   return (
     <FocusSection focusKey={`section:${sectionKey}`} reveal={ROW_REVEAL} style={stale ? styles.stale : null} onLayout={onLayout}>
       <MediaRow
@@ -222,11 +224,11 @@ const ResultRow = memo(function ResultRow({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { paddingTop: TV_STAGE.safe.y, paddingBottom: 200 },
+  content: { paddingTop: SEARCH_TOP, paddingBottom: 200 },
   stale: { opacity: STALE_OPACITY },
-  notice: { paddingLeft: RESULTS_CLIP, marginBottom: 28 },
-  top: { paddingLeft: RESULTS_CLIP, marginBottom: 56 },
+  notice: { paddingLeft: RESULTS_CLIP, marginBottom: 26 },
+  top: { paddingLeft: RESULTS_CLIP, marginBottom: 44 },
   facets: { paddingLeft: RESULTS_CLIP, paddingRight: TV_STAGE.safe.x, marginBottom: TV_STAGE.row.spacing },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: TV_STAGE.row.titleGap },
-  count: { ...text.caption, fontSize: 24 },
+  count: { ...fonts.text[500], fontSize: 25 },
 });

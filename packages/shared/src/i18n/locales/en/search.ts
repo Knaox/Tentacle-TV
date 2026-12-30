@@ -81,4 +81,6 @@ export default {
   // dictation (the app may not use the microphone).
   tvDictationHint: "Select the field to dictate",
   tvBackspace: "Delete a letter",
+  // The on-screen key that clears the whole entry: one short word.
+  tvClearKey: "Clear",
 } as const;
