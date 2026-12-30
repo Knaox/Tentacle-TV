@@ -31,8 +31,8 @@ import type { BenchScene } from "./types";
 
 const CARD = { width: 280, height: 420, radius: 20 } as const;
 const IDS = DEMO_LISTS.latestShorts;
-/** La carte qui s'ouvre : la troisième, pour voir l'image traverser l'écran. */
-const AT = 3;
+/** La carte qui s'ouvre : la première, à la place où l'artefact ouvre la sienne. */
+const AT = 0;
 const STEP_MS = 2_400;
 
 type Routes = { List: undefined; Page: undefined };
@@ -59,6 +59,12 @@ function List() {
   return (
     <View style={[styles.fill, { backgroundColor: bg }]}>
       <Text style={[text.d3, styles.heading]}>Derniers courts métrages</Text>
+      <Text style={[text.d3, styles.heading, { top: 643 }]}>Ma liste</Text>
+      <View style={[styles.row, { top: 715 }]}>
+        {DEMO_LISTS.homeList.map((id) => (
+          <View key={id} style={CARD}><CardFrame {...CARD} focused={false}><Poster id={id} /></CardFrame></View>
+        ))}
+      </View>
       <View style={styles.row}>
         {IDS.slice(0, 6).map((id, index) => (
           <View key={id} ref={index === AT ? card : undefined} style={CARD}>
@@ -174,15 +180,15 @@ function Ground() {
 
 const group = "Passages";
 export const FLIGHT_SCENES: BenchScene[] = [
-  { id: "passage/envol", group, label: "Une affiche devient la fiche, et y retourne (en boucle)", settleMs: 600, images: () => [...IDS.slice(0, 6).map(demoPoster), demoImage(demoTitle(IDS[AT]).backdrops[0])], render: () => <Flight /> },
+  { id: "passage/envol", group, label: "Une affiche devient la fiche, et y retourne (en boucle)", settleMs: 600, images: () => [...IDS.slice(0, 6).map(demoPoster), ...DEMO_LISTS.homeList.map(demoPoster), demoImage(demoTitle(IDS[AT]).backdrops[0])], render: () => <Flight /> },
   { id: "passage/barre", group, label: "La barre s'ouvre et pousse la page (en boucle)", settleMs: 600, images: () => [demoImage("spring")], render: () => <Toggling kind="rail" /> },
   { id: "passage/volet", group, label: "Un volet arrive, la page recule (en boucle)", settleMs: 600, images: () => [demoImage("spring")], render: () => <Toggling kind="panel" /> },
 ];
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  heading: { position: "absolute", left: 168, top: 480 },
-  row: { position: "absolute", left: 168, top: 552, flexDirection: "row", gap: 24 },
+  heading: { position: "absolute", left: 168, top: 93 },
+  row: { position: "absolute", left: 168, top: 165, flexDirection: "row", gap: 24 },
   anchor: { position: "absolute", left: 168, top: 60, width: 10, height: 10 },
   words: { position: "absolute", left: 168, bottom: 150, gap: 14 },
   meta: { marginVertical: 12 },
