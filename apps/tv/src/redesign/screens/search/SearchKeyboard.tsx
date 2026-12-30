@@ -108,7 +108,7 @@ export const SearchKeyboard = memo(function SearchKeyboard({
 const styles = StyleSheet.create({
   keyboard: { width: KEYBOARD_WIDTH, gap: KEY_GAP },
   row: { flexDirection: "row", gap: KEY_GAP },
-  key: { height: KEY_SIZE, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  key: { height: KEY_SIZE, borderRadius: 18, borderCurve: "circular", alignItems: "center", justifyContent: "center" },
   char: { ...fonts.text[650], fontSize: 28 },
   word: { ...fonts.text[650], fontSize: WORD },
 });

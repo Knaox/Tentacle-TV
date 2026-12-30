@@ -7,7 +7,7 @@ import {
   sheetEntryNow,
   sheetEntryOf,
   sheetLockKeys,
-  sheetNeedsClose,
+  sheetNeedsAnchor,
   sheetRatingOf,
   sheetScaleTarget,
 } from "./sheetEntry";
@@ -33,7 +33,7 @@ describe("les clés du volet", () => {
     expect(scaleAimOf(null)).toBeNull();
   });
 
-  it("gardent l'échelle, les gestes et « Fermer » contre le clic fantôme, pas les groupes", () => {
+  it("gardent l'échelle, les gestes et l'ancre contre le clic fantôme, pas les groupes", () => {
     expect(isSheetGuardedKey("sheet:scale:5")).toBe(true);
     expect(isSheetGuardedKey("sheet:scale:remove")).toBe(true);
     expect(isSheetGuardedKey("sheet:action:play")).toBe(true);
@@ -58,7 +58,7 @@ describe("l'entrée du volet", () => {
     expect(sheetEntryOf({ current: 4, pending: true }, GESTURES)).toBeNull();
   });
 
-  it("sans note possible, sur le premier geste, sinon « Fermer »", () => {
+  it("sans note possible, sur le premier geste, sinon l'ancre", () => {
     expect(sheetEntryOf(null, GESTURES)).toBe("sheet:action:play");
     expect(sheetEntryOf(undefined, [])).toBe("sheet:close");
     expect(firstGestureOf([])).toBe("sheet:close");
@@ -70,24 +70,24 @@ describe("l'entrée du volet", () => {
     expect(sheetEntryNow({ current: 8 }, GESTURES, true)).toBe("sheet:scale:8");
   });
 
-  it("d'un titre absent : attend son état ou le filet, puis « Demander », sinon « Fermer »", () => {
+  it("d'un titre absent : attend son état ou le filet, puis « Demander », sinon l'ancre", () => {
     expect(absentSheetEntry([{ kind: "request" }], false, false)).toBeNull();
     expect(absentSheetEntry([{ kind: "request" }], true, false)).toBe("sheet:action:request");
     expect(absentSheetEntry([], false, true)).toBe("sheet:close");
   });
 
-  it("« Fermer » n'est là que lorsqu'on y entre : un volet qui a une note ou un geste n'en a pas", () => {
-    expect(sheetNeedsClose(sheetEntryOf(null, []))).toBe(true);
-    expect(sheetNeedsClose(sheetEntryOf(null, GESTURES))).toBe(false);
-    expect(sheetNeedsClose(sheetEntryOf({ current: null }, []))).toBe(false);
-    expect(sheetNeedsClose(null)).toBe(false);
+  it("l'ancre n'est là que lorsqu'on y entre : un volet qui a une note ou un geste n'en a pas", () => {
+    expect(sheetNeedsAnchor(sheetEntryOf(null, []))).toBe(true);
+    expect(sheetNeedsAnchor(sheetEntryOf(null, GESTURES))).toBe(false);
+    expect(sheetNeedsAnchor(sheetEntryOf({ current: null }, []))).toBe(false);
+    expect(sheetNeedsAnchor(null)).toBe(false);
   });
 
-  it("la note seule qui tarde : le volet se présente quand même, et « Fermer » y est", () => {
-    expect(sheetNeedsClose(sheetEntryNow({ current: null, pending: true }, [], true))).toBe(true);
+  it("la note seule qui tarde : le volet se présente quand même, et l'ancre y est", () => {
+    expect(sheetNeedsAnchor(sheetEntryNow({ current: null, pending: true }, [], true))).toBe(true);
   });
 
-  it("verrouille toutes les cibles du volet, « Fermer » comprise", () => {
+  it("verrouille toutes les cibles du volet, ancre comprise", () => {
     const keys = sheetLockKeys(GESTURES);
     expect(keys).toHaveLength(11 + 3 + 1);
     expect(keys.slice(11)).toEqual(["sheet:action:play", "sheet:action:watchlist", "sheet:action:favorite", "sheet:close"]);

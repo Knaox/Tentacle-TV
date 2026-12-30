@@ -106,7 +106,7 @@ export const ABSENT_SCENES: BenchScene[] = [
   searchScene("panneau-deja", "Volet — déjà demandé (rien à demander)", ["sheet:close"], (data) => (
     <ActionSheetView
       header={absentSheetHeader(data, "Spider-Man: Brand New Day", t("requests:statePending"))}
-      closeRow
+      anchored
       actions={[]}
       rating={null}
     />

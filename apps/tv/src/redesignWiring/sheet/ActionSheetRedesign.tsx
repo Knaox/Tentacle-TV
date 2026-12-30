@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "react-native";
 import { useRecoSettings } from "@tentacle-tv/api-client";
-import { SHEET_ENTRY_WAIT_MS, panelBackLayers, panelPresented, sheetEntryNow, sheetNeedsClose } from "@tentacle-tv/tv-core";
+import { SHEET_ENTRY_WAIT_MS, panelBackLayers, panelPresented, sheetEntryNow, sheetNeedsAnchor } from "@tentacle-tv/tv-core";
 import type { CardSheetTarget } from "../../components/cards/actions/cardSheetTarget";
 import { withMenuIntent } from "../../platform/input";
 import { useSheetFocus } from "../../platform/tvos/panels/sheetFocus";
@@ -84,7 +84,7 @@ function SheetBody({ target, providerFilterActive, onClose }: Props & { provider
   return (
     <Modal visible={panelPresented(entry.current)} transparent animationType="none" onRequestClose={onMenu}>
       <FocusBindingProvider bind={bind}>
-        <ActionSheetView {...model} closeRow={sheetNeedsClose(entry.current)} closing={closing} onClosed={onClose} />
+        <ActionSheetView {...model} anchored={sheetNeedsAnchor(entry.current)} closing={closing} onClosed={onClose} />
       </FocusBindingProvider>
     </Modal>
   );

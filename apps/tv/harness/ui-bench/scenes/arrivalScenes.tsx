@@ -100,7 +100,7 @@ function OwnSheet({ data }: { data: BenchData }) {
   const mine = benchMine(data, 31, "arriving", 64);
   const status = absentOf(tf, mine, null, STILL_READING);
   const header = { shape: "poster" as const, title: mine.title, subtitle: [mine.year ? String(mine.year) : null, status.label].filter(Boolean).join(" · "), imageUri: mine.imageUrl ?? undefined, arrival: status.arrival };
-  return <ActionSheetView header={header} actions={[]} rating={null} closeRow />;
+  return <ActionSheetView header={header} actions={[]} rating={null} anchored />;
 }
 
 const SETTLE = 1800;

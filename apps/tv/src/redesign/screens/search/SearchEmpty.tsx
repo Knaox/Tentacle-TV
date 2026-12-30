@@ -18,5 +18,5 @@ export const SearchEmpty = memo(function SearchEmpty({ title, hint }: { title: s
 
 const styles = StyleSheet.create({
   page: { paddingTop: SEARCH_TOP, paddingLeft: RESULTS_CLIP },
-  hint: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginTop: 14, maxWidth: RESULTS_WIDTH },
+  hint: { ...fonts.text[500], fontSize: 28, lineHeight: 39, marginTop: 14, maxWidth: RESULTS_WIDTH },
 });

@@ -16,7 +16,7 @@ export const RATING_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
  *  bout de l'échelle, qu'un OK réflexe validerait. */
 export const RATING_ENTRY = 5;
 
-/** La ligne « Fermer » : dans un volet qui n'a ni note ni geste seulement (Retour ferme tous les autres). */
+/** L'ANCRE invisible qui tient le focus d'un volet sans note ni geste : tvOS veut une cible, Retour ferme. */
 export const SHEET_CLOSE_KEY = "sheet:close";
 
 /** Le groupe de l'échelle, celui des gestes. */
@@ -54,7 +54,7 @@ const GUARDED = /^sheet:(action|scale):|^sheet:close$/;
 
 /**
  * Les cibles du volet sous la garde anti-clic fantôme (`pressGuard`) :
- * l'échelle, les gestes et « Fermer ». Le volet s'ouvre sous un OK encore
+ * l'échelle, les gestes et l'ancre. Le volet s'ouvre sous un OK encore
  * enfoncé (l'appui maintenu), dont le relâchement ne doit rien valider —
  * surtout pas une note.
  */

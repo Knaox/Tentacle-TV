@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Modal } from "react-native";
 import type { MediaItem } from "@tentacle-tv/shared";
-import { sheetEntryOf, sheetNeedsClose } from "@tentacle-tv/tv-core";
+import { sheetEntryOf, sheetNeedsAnchor } from "@tentacle-tv/tv-core";
 import { useSheetFocus } from "../../../src/platform/tvos/panels/sheetFocus";
 import { FocusBindingProvider } from "../../../src/redesign/focus/focusBinding";
 import { ActionSheetView } from "../../../src/redesign/screens/sheet/ActionSheetView";
@@ -17,8 +17,8 @@ import type { BenchScene } from "./types";
  * groupes, garde anti-clic fantôme). Ce que la `Modal` fait du focus ne se
  * voit pas au focus figé du banc : ces scènes s'éprouvent en focus NATIF, au
  * pavé de l'agent XCUITest (`harness/atv-remote`), qui lit l'élément
- * focalisé. Noter pose la note sous les yeux ; Menu (ou « Fermer », sans note
- * ni geste) ferme — Menu de nouveau rend le catalogue.
+ * focalisé. Noter pose la note sous les yeux ; Menu
+ * ferme — Menu de nouveau rend le catalogue.
  *
  * D'une scène câblée à l'autre, passer par le catalogue (`menu`) : la `Modal`
  * de la suivante, présentée dans le même rendu que le retrait de la
@@ -58,9 +58,8 @@ function WiredSheet({ model }: { model: SheetSceneModel }) {
           header={model.header}
           actions={actions}
           rating={rating}
-          closeRow={sheetNeedsClose(entry)}
+          anchored={sheetNeedsAnchor(entry)}
           onRate={setCurrent}
-          onClose={close}
           closing={closing}
           onClosed={closed}
         />
@@ -78,7 +77,7 @@ const sheetOf = (data: BenchData, rating?: number) => {
   }
 };
 
-/** Ni note ni geste : la ligne « Fermer » porte le focus. */
+/** Ni note ni geste : une ancre invisible porte le focus. */
 const emptyOf = (data: BenchData) => {
   const sheet = sheetOf(data);
   return sheet ? { ...sheet, rating: null, actions: [] } : null;
@@ -120,7 +119,7 @@ export const SHEET_WIRED_SCENES: BenchScene[] = [
   {
     id: "feuille/cablee-vide",
     group: "Feuille d'actions",
-    label: "Câblée (Modal, focus natif) — ni note ni geste : « Fermer »",
+    label: "Câblée (Modal, focus natif) — ni note ni geste : une ancre invisible",
     focusKeys: ["sheet:close"],
     settleMs: SETTLE,
     render: (data) => <WiredScene data={data} model={emptyOf(data)} />,

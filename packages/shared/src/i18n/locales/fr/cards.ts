@@ -98,7 +98,6 @@ export default {
     favorite: "Favori",
     watched: "Vu",
     details: "Plus d’infos",
-    close: "Fermer",
     resumeAt: "à {{time}}",
     episode: "S{{season}} · É{{episode}}",
     series: "Série",

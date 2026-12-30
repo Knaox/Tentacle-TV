@@ -51,5 +51,5 @@ export function useSheetModel({ target, providerFilterActive, onClose }: SheetMo
     say(score === null ? t("cards:sheet.ratingRemoved") : t("cards:sheet.rated", { score }));
   }, [rate, say, t]);
 
-  return { header, actions, rating, toast, onAction, onRate, onClose };
+  return { header, actions, rating, toast, onAction, onRate };
 }

@@ -4,7 +4,6 @@ import {
   SEARCH_KEYBOARD_CLOSED_KEY,
   searchFirstResultKey,
   searchRemembers,
-  searchTopPress,
 } from "./searchFocus";
 
 describe("entrée et clavier", () => {
@@ -39,14 +38,6 @@ describe("premier résultat", () => {
 
   it("aucune rangée : rien", () => {
     expect(searchFirstResultKey([])).toBeNull();
-  });
-});
-
-describe("OK sur un résultat", () => {
-  it("le meilleur résultat : une personne, sa filmographie ; un titre, sa fiche", () => {
-    expect(searchTopPress("person")).toBe("browse");
-    expect(searchTopPress("item")).toBe("detail");
-    expect(searchTopPress("title")).toBe("detail");
   });
 });
 

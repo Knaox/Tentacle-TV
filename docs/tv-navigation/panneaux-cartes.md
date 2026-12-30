@@ -155,9 +155,9 @@ figée (`useRef`) — noter ne déplace pas le focus :
   jamais un bout de l'échelle, qu'un OK réflexe validerait) —
   `sheet:scale:<n>` ;
 - pas de note possible → le premier geste (`sheet:action:<kind>`) ; aucun
-  geste → la ligne « Fermer » (`sheet:close`), qui n'existe que là
-  (`sheetNeedsClose`) ;
-- le filet écoulé sans décision → le premier geste (ou « Fermer »).
+  geste → une ancre invisible (`sheet:close`, `FocusAnchor`), qui n'existe
+  que là (`sheetNeedsAnchor`) ;
+- le filet écoulé sans décision → le premier geste (ou l'ancre).
 
 « Note possible » (`useCardActions`) : la cible de note est connue, en
 résolution, OU la fiche complète est encore en route (« pas encore su » n'est
@@ -180,7 +180,7 @@ saisons, aux listes de choix des réglages et aux listes de filtres (T7) :
 - une nouvelle entrée, liste ouverte (l'élément focalisé a disparu) :
   verrouille de nouveau — tvOS, qui cherche un focus, n'en trouve qu'un.
 
-Volet : clés = 10 crans + retrait + gestes + « Fermer ».
+Volet : clés = 10 crans + retrait + gestes + ancre.
 
 ### 3.5 Les guides des deux groupes
 
@@ -220,7 +220,6 @@ Géométrie native + guides (rien n'est intercepté en JS) :
 | Ne plus me proposer | refus envoyé (tout titre connu de TMDB) | d'une recommandation : se ferme ; d'un titre de la bibliothèque : reste ouvert |
 | Toutes les plateformes (reco) | filtre vidé | se ferme |
 | Demander, garder hors ligne (carte) | rien sur un téléviseur | — |
-| Fermer | — | se ferme |
 
 ### 3.8 La garde anti-clic fantôme
 
@@ -266,7 +265,7 @@ arrive en direct). Gestes : « Demander » quand l'extension l'offre et que le
 compte ne l'a pas déjà fait ; sinon aucun.
 
 - Présenté une fois l'état du titre SU, ou au filet de 900 ms ; entrée = le
-  premier geste (Demander), sinon la ligne « Fermer » ; verrous, guides et garde de
+  premier geste (Demander), sinon l'ancre ; verrous, guides et garde de
   `useSheetFocus` (sans échelle).
 - Couche « menu » du Retour active TOUJOURS (même pendant sa sortie).
 - « Demander » : referme (sortie jouée), PUIS — après `onClose` — le geste

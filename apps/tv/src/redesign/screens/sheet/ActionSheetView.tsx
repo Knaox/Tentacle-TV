@@ -1,10 +1,11 @@
 import { memo, useCallback, useRef } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { SHEET_CLOSE_KEY } from "@tentacle-tv/tv-core";
+import { FocusAnchor } from "../../focus/FocusAnchor";
 import { useExit } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
 import { SIDE_PANEL, SIDE_PANEL_INNER, SidePanel } from "../../panel/SidePanel";
-import { focusScale } from "../../render/focusScale";
 import { skinOfPalette } from "../../skin/artworkSkin";
 import { RatingPanel } from "./RatingPanel";
 import { SheetGestures } from "./SheetGestures";
@@ -30,17 +31,17 @@ export type { SheetActionKind, SheetActionModel, SheetHeaderModel, SheetRatingMo
  *   le bouton « Noter » de la fiche ;
  * - `rating` : quand le titre se note ; `pending` tant que la note ou sa cible
  *   se résolvent ;
- * - `closeRow` : ni note ni geste où poser le focus, la ligne « Fermer » ;
+ * - `anchored` : ni note ni geste où poser le focus, une ancre invisible ;
  * - `toast` : ce que le dernier geste a fait, le temps de le lire ;
- * - `onAction`, `onRate(note | null)`, `onClose` (« Fermer »).
+ * - `onAction`, `onRate(note | null)`.
  *
- * Le contenu défile d'un bloc, en-tête compris, quand il dépasse le volet. De
- * retour sur l'échelle, il revient en haut : rien d'autre n'y ramènerait
- * l'affiche, que le focus ne peut pas viser.
+ * Sous l'en-tête, le contenu défile quand il dépasse le volet. De retour sur
+ * l'échelle, il revient en haut : rien d'autre n'y ramènerait « Votre note »,
+ * que le focus ne peut pas viser.
  *
- * Mouvement : `SidePanel` ; `closing` joue la sortie, plus brève, puis
- * `onClosed` : c'est alors seulement que le câblage retire la `Modal`,
- * présentée sans animation système.
+ * Mouvement : `SidePanel` ; `closing` joue la sortie, un fondu bref (celui de
+ * tous les menus, `FadingModal`), puis `onClosed` : c'est alors seulement que
+ * le câblage retire la `Modal`, présentée sans animation système.
  *
  * Focus (câblage, règles de tv-core `cards/`) : ENTRÉE sur l'échelle, à la
  * note posée, sinon à 5/10 ; sans échelle, sur le premier geste. Le volet
@@ -53,55 +54,50 @@ export interface ActionSheetViewProps {
   header: SheetHeaderModel;
   actions: readonly SheetActionModel[];
   rating?: SheetRatingModel | null;
-  closeRow?: boolean;
+  anchored?: boolean;
   toast?: string | null;
   onAction?: (kind: SheetActionKind) => void;
   /** 1 à 10, ou `null` : retirer la note. */
   onRate?: (score: number | null) => void;
-  onClose?: () => void;
   /** Le volet se retire : sa sortie se joue, puis `onClosed`. */
   closing?: boolean;
   onClosed?: () => void;
 }
 
-/** Ce que le volet parcourt en se retirant : à peine sur Android TV. */
-const SLIDE_OUT = focusScale(2) > 1 ? 160 : 40;
-
 export const ActionSheetView = memo(function ActionSheetView({
   header,
   actions,
   rating,
-  closeRow = false,
+  anchored = false,
   toast = null,
   onAction,
   onRate,
-  onClose,
   closing = false,
   onClosed,
 }: ActionSheetViewProps) {
-  const { progress } = useExit(!closing, "panel", onClosed);
+  const { progress } = useExit(!closing, "veil", onClosed);
   // Jamais tout à fait 0 : tvOS tiendrait pour cachés ses focalisables (`SWAP_FLOOR`).
-  const leave = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, progress.value), transform: [{ translateX: SLIDE_OUT * (1 - progress.value) }] }));
+  const leave = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, progress.value) }));
   const scroll = useRef<ScrollView>(null);
   const toTop = useCallback(() => scroll.current?.scrollTo({ y: 0, animated: true }), []);
   return (
     // `box-none`, jamais `none` : sur tvOS, un parent qui refuse les
     // interactions rend ses enfants infocalisables.
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, leave]}>
-      <SidePanel skin={header.palette ? skinOfPalette(header.palette) : undefined}>
+      <SidePanel skin={header.palette ? skinOfPalette(header.palette) : undefined} header={<SheetHeader header={header} />}>
         <ScrollView ref={scroll} style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <SheetHeader header={header} />
           {rating ? <RatingPanel rating={rating} width={SIDE_PANEL_INNER} onRate={onRate} onReached={toTop} /> : null}
-          {actions.length > 0 || closeRow ? <SheetGestures actions={actions} closeRow={closeRow} onAction={onAction} onClose={onClose} /> : null}
+          {actions.length > 0 ? <SheetGestures actions={actions} onAction={onAction} /> : null}
         </ScrollView>
       </SidePanel>
+      {anchored ? <FocusAnchor focusKey={SHEET_CLOSE_KEY} label={header.title} /> : null}
       <SheetToast text={toast} />
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
-  // Du bord haut au bord bas du volet : ce qui dépasse glisse sous ses marges, comme dans l'artefact.
-  scroll: { marginTop: -SIDE_PANEL.padTop, marginBottom: -SIDE_PANEL.padBottom },
-  content: { paddingTop: SIDE_PANEL.padTop, paddingBottom: SIDE_PANEL.padBottom },
+  // Jusqu'au bord bas du volet : la dernière ligne glisse sous sa marge, comme dans l'artefact.
+  scroll: { marginBottom: -SIDE_PANEL.padBottom },
+  content: { paddingBottom: SIDE_PANEL.padBottom },
 });

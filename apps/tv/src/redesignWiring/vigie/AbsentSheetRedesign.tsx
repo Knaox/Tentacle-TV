@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { loadTitleState, tentacleApiFetch, titleStateQueryKey, useMyTitles } from "@tentacle-tv/api-client";
 import type { TitleState } from "@tentacle-tv/shared";
-import { ABSENT_SHEET_ENTRY_WAIT_MS, absentSheetEntry, isAdvancing, panelBackLayers, panelPresented, sheetNeedsClose } from "@tentacle-tv/tv-core";
+import { ABSENT_SHEET_ENTRY_WAIT_MS, absentSheetEntry, isAdvancing, panelBackLayers, panelPresented, sheetNeedsAnchor } from "@tentacle-tv/tv-core";
 import { withMenuIntent } from "../../platform/input";
 import { useSheetFocus } from "../../platform/tvos/panels/sheetFocus";
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
@@ -29,7 +29,7 @@ import type { VigieGate } from "./useVigieGate";
  * Il ne se présente qu'une fois l'état du titre SU (le plus souvent déjà là :
  * la carte l'a lu pour son badge) — dans une `Modal`, rien ne déplace plus le
  * focus après coup ; un filet le présente quand même (tv-core
- * `absentSheetEntry`). Menu ferme ; sans rien à demander, une ligne « Fermer » porte le focus ; « Demander » referme et
+ * `absentSheetEntry`). Menu ferme ; sans rien à demander, une ancre invisible porte le focus ; « Demander » referme et
  * fait le geste d'OK (`onRequest`).
  *
  * Un titre RECOMMANDÉ (`onDismiss`) garde « Ne plus me proposer » après la
@@ -120,7 +120,7 @@ export function AbsentSheetRedesign({ gate, title, onRequest, onDismiss, onClose
   return (
     <Modal visible={panelPresented(entry.current)} transparent animationType="none" onRequestClose={onMenu}>
       <FocusBindingProvider bind={bind}>
-        <ActionSheetView header={header} actions={actions} rating={null} closeRow={sheetNeedsClose(entry.current)} onAction={onAction} onClose={requestClose} closing={closing} onClosed={closed} />
+        <ActionSheetView header={header} actions={actions} rating={null} anchored={sheetNeedsAnchor(entry.current)} onAction={onAction} closing={closing} onClosed={closed} />
       </FocusBindingProvider>
     </Modal>
   );

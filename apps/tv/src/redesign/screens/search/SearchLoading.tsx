@@ -25,7 +25,7 @@ export const SearchLoading = memo(function SearchLoading({ label }: { label: str
 
 const styles = StyleSheet.create({
   page: { paddingTop: SEARCH_TOP, paddingLeft: RESULTS_CLIP },
-  top: { width: RESULTS_WIDTH, height: TOP_HIT_HEIGHT, borderRadius: 26 },
+  top: { width: RESULTS_WIDTH, height: TOP_HIT_HEIGHT, borderRadius: 26, borderCurve: "circular" },
   row: { flexDirection: "row", gap: TILE.gap, marginTop: 106 },
-  tile: { width: TILE.width, height: TILE.height, borderRadius: TILE.radius },
+  tile: { width: TILE.width, height: TILE.height, borderRadius: TILE.radius, borderCurve: "circular" },
 });

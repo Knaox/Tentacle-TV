@@ -4,7 +4,7 @@ import { FocusTarget } from "../../focus/FocusTarget";
 import { alpha, FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
-import { querySize } from "./querySize";
+import { querySize, queryTracking } from "./querySize";
 import { KEYBOARD_WIDTH } from "./searchViewModel";
 
 /**
@@ -43,7 +43,7 @@ function Face({ query, placeholder, focused }: Pick<SearchFieldProps, "query" | 
     <View style={styles.field}>
       {focused ? <View style={styles.plate} /> : null}
       <Text
-        style={[faceOf(size), { fontSize: size, lineHeight: box, height: box, marginTop: (LINE - box) / 2, color: query ? color : alpha(color, 0.35) }]}
+        style={[faceOf(size), { fontSize: size, letterSpacing: queryTracking(size), lineHeight: box, height: box, marginTop: (LINE - box) / 2, color: query ? color : alpha(color, 0.35) }]}
         numberOfLines={1}
         ellipsizeMode="head"
       >
@@ -63,5 +63,5 @@ export const SearchField = memo(function SearchField({ query, placeholder, label
 
 const styles = StyleSheet.create({
   field: { width: KEYBOARD_WIDTH, height: FIELD_HEIGHT },
-  plate: { position: "absolute", top: 0, bottom: 0, left: -PLATE, right: -PLATE, borderRadius: 26, backgroundColor: FOCUS_WHITE },
+  plate: { position: "absolute", top: 0, bottom: 0, left: -PLATE, right: -PLATE, borderRadius: 26, borderCurve: "circular", backgroundColor: FOCUS_WHITE },
 });

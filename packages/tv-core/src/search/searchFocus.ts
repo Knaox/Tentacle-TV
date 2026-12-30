@@ -1,7 +1,7 @@
 /**
  * Le focus de la recherche d'un téléviseur — ses clés, son entrée, où mènent
- * la validation et la fermeture du clavier, ce que fait OK sur le meilleur
- * résultat (OK sur une carte : `cards/cardPress`).
+ * la validation et la fermeture du clavier (OK sur un résultat :
+ * `cards/cardPress`).
  * Module pur : la plateforme pose le focus, ouvre le clavier, navigue.
  *
  * La page, façon Netflix : à gauche la SAISIE (le champ, qui ouvre le clavier
@@ -53,11 +53,6 @@ export function searchFirstResultKey(sectionKeys: readonly string[]): string | n
   const first = sectionKeys[0];
   if (first === undefined) return null;
   return isSearchLine(first) ? first : `${first}:0`;
-}
-
-/** OK sur une grande ligne : une personne → sa filmographie, un titre → sa fiche. */
-export function searchTopPress(kind: string): "browse" | "detail" {
-  return kind === "person" ? "browse" : "detail";
 }
 
 /** Le geste qui choisit quelque chose dans la recherche. */

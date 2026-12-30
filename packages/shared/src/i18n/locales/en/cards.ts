@@ -90,7 +90,6 @@ export default {
     favorite: "Favorite",
     watched: "Watched",
     details: "More info",
-    close: "Close",
     resumeAt: "at {{time}}",
     episode: "S{{season}} · E{{episode}}",
     series: "Series",

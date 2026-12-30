@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Chip } from "../../controls/Chip";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
 import { ListRow } from "../../list/ListRow";
+import { Rise } from "../../motion/rise";
 import { useSkin } from "../../skin/SkinProvider";
 import { text } from "../../theme/tokens";
 import { useForcedFocusReveal } from "../shared/useForcedFocusReveal";
@@ -18,6 +19,8 @@ import { RESULTS_CLIP, RESULTS_WIDTH, SEARCH_TOP, type SearchRestModel } from ".
  */
 
 const NEAREST: FocusSectionReveal = { mode: "nearest" };
+/** La colonne de droite monte après celle du clavier. Ses deux groupes partent ensemble, chacun sur sa petite surface. */
+const PART = 1;
 const PER_LINE = 4;
 const LINES = 2;
 
@@ -43,22 +46,26 @@ export const SearchRest = memo(function SearchRest({ rest, onPickRecent, onPickG
     <ScrollView ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} onLayout={onViewportLayout}>
       {rest.recents.length > 0 ? (
         <FocusSection focusKey="section:recent" reveal={NEAREST} style={styles.recents} onLayout={sectionLayout("recent", ["recent"])}>
-          <Text style={[text.d3, styles.recentsTitle, { color: ink }]}>{rest.recentsTitle}</Text>
-          {rest.recents.map((query, index) => (
-            <Recent key={query} query={query} index={index} onPick={onPickRecent} />
-          ))}
+          <Rise index={PART}>
+            <Text style={[text.d3, styles.recentsTitle, { color: ink }]}>{rest.recentsTitle}</Text>
+            {rest.recents.map((query, index) => (
+              <Recent key={query} query={query} index={index} onPick={onPickRecent} />
+            ))}
+          </Rise>
         </FocusSection>
       ) : null}
       {lines.length > 0 ? (
         <FocusSection focusKey="section:genre" reveal={NEAREST} onLayout={sectionLayout("genre", ["genre"])}>
-          <Text style={[text.d3, styles.genresTitle, { color: ink }]}>{rest.genresTitle}</Text>
-          {lines.map((line, row) => (
-            <View key={row} style={styles.line}>
-              {line.map((name, at) => (
-                <Genre key={name} name={name} index={row * PER_LINE + at} onPick={onPickGenre} />
-              ))}
-            </View>
-          ))}
+          <Rise index={PART}>
+            <Text style={[text.d3, styles.genresTitle, { color: ink }]}>{rest.genresTitle}</Text>
+            {lines.map((line, row) => (
+              <View key={row} style={styles.line}>
+                {line.map((name, at) => (
+                  <Genre key={name} name={name} index={row * PER_LINE + at} onPick={onPickGenre} />
+                ))}
+              </View>
+            ))}
+          </Rise>
         </FocusSection>
       ) : null}
     </ScrollView>

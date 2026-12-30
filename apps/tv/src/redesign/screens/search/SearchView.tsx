@@ -5,6 +5,8 @@ import type { CardModel } from "../../cards/cardTypes";
 import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Icon } from "../../icons/Icon";
+import { PageBody } from "../../motion/PageBody";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
@@ -29,8 +31,9 @@ import {
 /**
  * La recherche (artefact « Mue TV », pages 25 et 26, `searchp`) : à gauche la
  * requête en grandes lettres, le clavier et la phrase de la dictée, rien
- * d'autre ; à droite ce qu'elle trouve. La barre flotte à gauche. Le fond reste
- * à Tentacle : la couleur d'un film est celle de sa ligne.
+ * d'autre ; à droite ce qu'elle trouve. Les deux colonnes montent à l'arrivée ;
+ * un résultat, lui, paraît d'un coup. Le fond reste à Tentacle : la couleur d'un
+ * film est celle de sa ligne.
  *
  * Contrat, tout arrive résolu, la vue ne fait que dessiner et rappeler :
  * - `content` : `idle` (rien de tapé), `results` (`searchPageSections`),
@@ -110,25 +113,31 @@ export const SearchView = memo(function SearchView(props: SearchViewProps) {
   return (
     <View style={[styles.root, { backgroundColor: bg }]}>
       <AmbientBackdrop palette={NEUTRAL_PALETTE} />
-      <FocusGroup focusKey="search:input" style={styles.input}>
-        <SearchField query={query} placeholder={labels.placeholder} label={labels.field} onPress={props.onPressField} />
-        <View style={styles.keyboard}>
-          <SearchKeyboard
-            labels={labels}
-            withMic={dictation === "key"}
-            listening={listening}
-            onKey={props.onKey}
-            onSpace={props.onSpace}
-            onDelete={props.onDelete}
-            onClear={props.onClear}
-            onMic={props.onMic}
-          />
-        </View>
-        <Dictation label={labels.dictation} />
-      </FocusGroup>
-      <FocusGroup focusKey="search:results" style={styles.results}>
-        <Content {...props} />
-      </FocusGroup>
+      <PageBody pushed={nav.expanded}>
+        <RiseGroup>
+          <Rise index={0} style={styles.input}>
+            <FocusGroup focusKey="search:input">
+              <SearchField query={query} placeholder={labels.placeholder} label={labels.field} onPress={props.onPressField} />
+              <View style={styles.keyboard}>
+                <SearchKeyboard
+                  labels={labels}
+                  withMic={dictation === "key"}
+                  listening={listening}
+                  onKey={props.onKey}
+                  onSpace={props.onSpace}
+                  onDelete={props.onDelete}
+                  onClear={props.onClear}
+                  onMic={props.onMic}
+                />
+              </View>
+              <Dictation label={labels.dictation} />
+            </FocusGroup>
+          </Rise>
+          <FocusGroup focusKey="search:results" style={styles.results}>
+            <Content {...props} />
+          </FocusGroup>
+        </RiseGroup>
+      </PageBody>
       <NavRail {...nav} />
     </View>
   );
@@ -139,6 +148,6 @@ const styles = StyleSheet.create({
   input: { position: "absolute", left: INPUT_LEFT, top: SEARCH_TOP },
   keyboard: { marginTop: 26, marginBottom: 28 },
   dictation: { flexDirection: "row", alignItems: "center", gap: 12 },
-  dictationText: { ...fonts.text[500], fontSize: 23, lineHeight: 33 },
+  dictationText: { ...fonts.text[500], fontSize: 23, lineHeight: 32 },
   results: { position: "absolute", left: RESULTS_LEFT - RESULTS_CLIP, right: RESULTS_RIGHT, top: 0, bottom: 0, overflow: "hidden" },
 });

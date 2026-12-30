@@ -5,8 +5,8 @@ import { RATING_ENTRY, SCALE_FOCUS_KEYS, SHEET_CLOSE_KEY, scaleFocusKey, sheetAc
  * branchement d'une plateforme applique, sans rien décider lui-même.
  *
  * - L'entrée : l'échelle de la note, sur la note posée, sinon sur 5/10
- *   (`RATING_ENTRY`) ; sans note à poser, le premier geste ; sans geste, la
- *   ligne « Fermer », qui n'existe que là : le focus a toujours où se poser.
+ *   (`RATING_ENTRY`) ; sans note à poser, le premier geste ; sans geste, une
+ *   ancre invisible, qui n'existe que là : le focus a toujours où se poser.
  *   Tant que la note se résout (`pending`), on attend : dans une
  *   `Modal` présentée, plus rien ne déplace le focus — le panneau ne se
  *   présente qu'une fois son entrée décidée, et elle ne bouge plus ensuite
@@ -65,7 +65,7 @@ export const SHEET_ENTRY_WAIT_MS = 1200;
 /** Le filet du panneau d'un titre absent : son état se lit le plus souvent déjà sur sa carte. */
 export const ABSENT_SHEET_ENTRY_WAIT_MS = 900;
 
-/** Le premier geste, sinon « Fermer ». */
+/** Le premier geste, sinon l'ancre. */
 export function firstGestureOf(actions: readonly SheetGesture[]): string {
   return actions[0] ? sheetActionKey(actions[0].kind) : SHEET_CLOSE_KEY;
 }
@@ -85,7 +85,7 @@ export function sheetEntryNow(rating: SheetRating | null | undefined, actions: r
 
 /** Le panneau d'un titre absent : présenté une fois l'état du titre su (le plus souvent déjà
  *  là : la carte l'a lu pour son badge), ou au filet. Sans note, il entre par « Demander »,
- *  sinon par « Fermer ». */
+ *  sinon par l'ancre. */
 export function absentSheetEntry(actions: readonly SheetGesture[], known: boolean, waited: boolean): string | null {
   return known || waited ? sheetEntryOf(null, actions) : null;
 }
@@ -95,8 +95,8 @@ export function sheetLockKeys(actions: readonly SheetGesture[]): string[] {
   return [...SCALE_FOCUS_KEYS, ...actions.map((action) => sheetActionKey(action.kind)), SHEET_CLOSE_KEY];
 }
 
-/** La ligne « Fermer » est dans le volet quand on y entre par elle : ni note ni geste où se poser. */
-export function sheetNeedsClose(entry: string | null): boolean {
+/** Le volet pose l'ancre quand on y entre par elle : ni note ni geste où se poser. */
+export function sheetNeedsAnchor(entry: string | null): boolean {
   return entry === SHEET_CLOSE_KEY;
 }
 

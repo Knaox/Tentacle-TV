@@ -22,6 +22,6 @@ export const SheetToast = memo(function SheetToast({ text }: { text: string | nu
 
 const styles = StyleSheet.create({
   place: { position: "absolute", left: 0, right: 0, bottom: 70, alignItems: "center" },
-  pill: { paddingVertical: 20, paddingHorizontal: 36, borderRadius: 40, backgroundColor: FOCUS_WHITE },
+  pill: { paddingVertical: 20, paddingHorizontal: 36, borderRadius: 40, borderCurve: "circular", backgroundColor: FOCUS_WHITE },
   text: { ...fonts.text[650], fontSize: 28, lineHeight: 34, color: FOCUS_INK },
 });

@@ -59,9 +59,10 @@ export const SearchTopHit = memo(function SearchTopHit({ top, onPress, onLongPre
 });
 
 const styles = StyleSheet.create({
-  line: { width: RESULTS_WIDTH, minHeight: TOP_HIT_HEIGHT, flexDirection: "row", alignItems: "center", gap: GAP, padding: PAD, borderRadius: 26 },
-  poster: { width: TOP_POSTER.width, height: TOP_POSTER.height, borderRadius: TOP_POSTER.radius },
+  line: { width: RESULTS_WIDTH, minHeight: TOP_HIT_HEIGHT, flexDirection: "row", alignItems: "center", gap: GAP, padding: PAD, borderRadius: 26, borderCurve: "circular" },
+  poster: { width: TOP_POSTER.width, height: TOP_POSTER.height, borderRadius: TOP_POSTER.radius, borderCurve: "circular" },
   words: { flex: 1 },
-  meta: { ...fonts.text[600], fontSize: 28, lineHeight: 40, marginVertical: 14 },
+  // 28 × 1,42 et 26 × 1,42 : interligne entier, le reste à la marge (un texte s'arrondit au point du dessus).
+  meta: { ...fonts.text[600], fontSize: 28, lineHeight: 39, marginTop: 14, marginBottom: 14.8 },
   overview: { ...fonts.text[500], fontSize: 26, lineHeight: 37 },
 });

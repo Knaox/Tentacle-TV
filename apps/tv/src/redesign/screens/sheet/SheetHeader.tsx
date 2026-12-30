@@ -73,9 +73,8 @@ function Arriving({ header, arrival }: { header: SheetHeaderModel; arrival: Arri
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: GAP, paddingHorizontal: PAD, marginBottom: 26 },
-  art: { width: SHEET_POSTER.width, height: SHEET_POSTER.height, borderRadius: SHEET_POSTER.radius },
+  art: { width: SHEET_POSTER.width, height: SHEET_POSTER.height, borderRadius: SHEET_POSTER.radius, borderCurve: "circular" },
   clip: { overflow: "hidden" },
-  // La boîte d'un titre condensé tombe un point plus bas que dans l'artefact.
-  text: { flex: 1, top: -1 },
+  text: { flex: 1 },
   subtitle: { ...fonts.text[500], fontSize: 24, lineHeight: 34, marginTop: 8 },
 });
