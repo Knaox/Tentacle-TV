@@ -35,7 +35,7 @@ export const BACK_SCENES: BenchScene[] = [
   from("feuille/affiche", "panneau", "Grand panneau", ["sheet:scale:5", "sheet:close"]),
   from("lecteur/resolution", "lecteur-ouverture", "Lecteur — ouverture : seule action", ["loading:back"]),
   from("lecteur/echec", "lecteur-echec", "Lecteur — échec de l'ouverture", ["loading:retry", "loading:back"]),
-  from("lecteur/osd-film", "lecteur-habillage", "Lecteur — habillage", ["player:playpause", "player:back"]),
+  from("lecteur/osd-film", "lecteur-habillage", "Lecteur — habillage", ["player:playpause", "player:scrub"]),
   from("lecteur/pistes", "lecteur-pistes", "Lecteur — pistes", ["tracks:audio:2", "tracks:close"]),
   from("lecteur/episodes", "lecteur-episodes", "Lecteur — épisodes", ["episodes:episode:2", "episodes:close"]),
   from("lecteur/fin", "lecteur-fin", "Lecteur — affiche de fin", ["end:play", "end:leave"]),
@@ -44,6 +44,6 @@ export const BACK_SCENES: BenchScene[] = [
   from("jumelage/identifiants", "jumelage-identifiants", "Jumelage — identifiants", ["pairing:username", "pairing:back"]),
   from("jumelage/code-serveur-croix", "jumelage-code-serveur", "Jumelage — code du serveur", ["pairing:changeServer", "pairing:back"]),
   from("jumelage/code-actif", "jumelage-relais", "Jumelage — code du relais : seule action", ["pairing:back"]),
-  from("bande-annonce/lecture", "bande-annonce", "Bande-annonce — seule action", ["trailer:close"]),
+  from("bande-annonce/lecture", "bande-annonce", "Bande-annonce — la sortie", ["trailer:close"]),
   from("bande-annonce/indisponible", "bande-annonce-indisponible", "Bande-annonce indisponible — seule action", ["trailer:close"]),
 ];

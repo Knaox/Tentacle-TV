@@ -53,9 +53,8 @@ export function usePlaybackTrouble(args: {
   qualityKey: string;
   qualityPresets: readonly QualityPreset[];
   onSelectQuality?: (key: string) => void;
-  onBack?: () => void;
 }): { model: PlaybackTroubleModel | null; covers: boolean; onAction: (key: TroubleActionKey) => void } {
-  const { t, store, osdVisible, qualityKey, qualityPresets, onSelectQuality, onBack } = args;
+  const { t, store, osdVisible, qualityKey, qualityPresets, onSelectQuality } = args;
   const trouble = usePlaybackTroubleState();
   const { phase } = trouble;
   const panelPhase = PANEL_KINDS.has(phase.kind);
@@ -155,8 +154,7 @@ export function usePlaybackTrouble(args: {
   const onAction = useCallback((key: TroubleActionKey) => {
     if (key === "retry") retryPlaybackNow();
     else if (key === "quality" && lower) onSelectQuality?.(lower);
-    else if (key === "back") onBack?.();
-  }, [lower, onSelectQuality, onBack]);
+  }, [lower, onSelectQuality]);
 
   return { model, covers: panelPhase && active, onAction };
 }

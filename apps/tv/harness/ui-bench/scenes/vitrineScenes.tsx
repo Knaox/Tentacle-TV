@@ -154,7 +154,7 @@ export const VITRINE_SCENES: BenchScene[] = [
   detailScene("fiche-reprise", "Fiche, reprise en cours (Sprite Fright)", "Sprite Fright", filmDetail("Sprite Fright"), ["detail:primary"]),
   detailScene("serie", "Série, saison et épisodes (Caminandes)", "Caminandes", seriesDetail("Caminandes"), ["episode:1", "detail:primary", "season:1"]),
   playerScene("lecteur", "Lecteur, habillage (Tears of Steel)", "Tears of Steel", 0.42, false, ["player:playpause", "player:tracks"]),
-  playerScene("lecteur-pistes", "Lecteur, pistes et sous-titres (Tears of Steel)", "Tears of Steel", 0.42, true, ["tracks:close"]),
+  playerScene("lecteur-pistes", "Lecteur, pistes et sous-titres (Tears of Steel)", "Tears of Steel", 0.42, true, ["tracks:audio:1"]),
   {
     id: "vitrine/recherche",
     group: "Vitrine",

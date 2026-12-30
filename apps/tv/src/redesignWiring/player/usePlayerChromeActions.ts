@@ -15,7 +15,6 @@ export interface PlayerActionSources {
   };
   overlay: PlayerOverlay;
   autoPlay: AutoPlayCtx;
-  showEpisodes?: boolean;
   onBack: () => void;
   onRetry: () => void;
   onPlayPause: () => void;
@@ -23,8 +22,6 @@ export interface PlayerActionSources {
   onNextEpisode: () => void;
   onToggleEpisodes?: () => void;
   onToggleSettings: () => void;
-  onCloseEpisodes?: () => void;
-  onCloseSettings: () => void;
   onSkipSegment: () => void;
   onDismissSegment: () => void;
   onPlayNextNow: () => void;
@@ -43,7 +40,7 @@ type Actions = Pick<
   PlayerChromeViewProps,
   | "onBack" | "onRetry" | "onPlayPause" | "onSeekBack" | "onSeekForward" | "onScrub" | "onPrevious" | "onNext"
   | "onOpenEpisodes" | "onOpenTracks" | "onOpenSettings" | "onSkip" | "onDismissSkip" | "onPlayNext" | "onDismissNext" | "onLeaveEnd"
-  | "onSelectSeason" | "onSelectEpisode" | "onSelectAudio" | "onSelectSubtitle" | "onSelectQuality" | "onClosePanel"
+  | "onSelectSeason" | "onSelectEpisode" | "onSelectAudio" | "onSelectSubtitle" | "onSelectQuality"
 >;
 
 /**
@@ -69,7 +66,7 @@ export function usePlayerChromeActions(sources: PlayerActionSources): Actions {
       onPlayPause: guarded(() => { now().onPlayPause(); interacted(); }),
       onSeekBack: guarded(() => { now().controls.handleSkipBack(); interacted(); }),
       onSeekForward: guarded(() => { now().controls.handleSkipForward(); interacted(); }),
-      // Appui simple → mode défilement ; déjà en défilement, le garde en fait
+      // OK sur la barre → l'avance s'ouvre ; déjà ouverte, le garde en fait
       // une CONFIRMATION.
       onScrub: guarded(() => now().controls.enterScrub()),
       onPrevious: guarded(() => now().onPrevEpisode()),
@@ -92,7 +89,6 @@ export function usePlayerChromeActions(sources: PlayerActionSources): Actions {
       onSelectAudio: (key) => { now().onSelectAudio(Number(key)); interacted(); },
       onSelectSubtitle: (key) => { now().onSelectSubtitle(Number(key)); interacted(); },
       onSelectQuality: (key) => { now().onSelectQuality(key as QualityKey); interacted(); },
-      onClosePanel: () => (now().showEpisodes ? now().onCloseEpisodes?.() : now().onCloseSettings()),
     };
   }, []);
 }

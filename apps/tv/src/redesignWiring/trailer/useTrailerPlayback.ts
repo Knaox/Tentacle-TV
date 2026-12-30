@@ -155,7 +155,7 @@ export function useTrailerPlayback(args: TrailerPlaybackArgs) {
   }, []);
 
   const seekFlash = useMemo(
-    () => (skipFlash ? { forward: skipFlash.delta >= 0, label: seekFlashLabel(t, skipFlash.delta) } : null),
+    () => (skipFlash ? { label: seekFlashLabel(t, skipFlash.delta) } : null),
     [skipFlash, t],
   );
 

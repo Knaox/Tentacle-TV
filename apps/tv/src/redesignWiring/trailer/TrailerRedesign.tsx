@@ -4,7 +4,9 @@ import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useJellyfinClient, useMediaItem, useTentacleConfig } from "@tentacle-tv/api-client";
 import { relayedPlaybackOfUrl } from "@tentacle-tv/shared";
-import { TRAILER_CLOSE_KEY, TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY, trailerState } from "@tentacle-tv/tv-core";
+import {
+  TRAILER_CLOSE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY, trailerState,
+} from "@tentacle-tv/tv-core";
 import type { RootStackParamList } from "../../navigation/types";
 import { TrailerFocusScope, useTrailerFocus, useTrailerFocusStore, useTrailerReturn } from "../../platform/tvos/screens/trailer";
 import { TrailerView } from "../../redesign/screens/trailer/TrailerView";
@@ -12,6 +14,7 @@ import { TrailerWebView, TRAILER_WEBVIEW_SUPPORTED } from "../../screens/trailer
 import type { TrailerPlayerHandle } from "../../screens/trailer/types";
 import type { SubtitleCue } from "../../redesign/screens/trailer/trailerTypes";
 import { detailBackdropUri } from "../detail/detailImages";
+import { trailerKicker } from "./trailerKicker";
 import { useTrailerPlayback } from "./useTrailerPlayback";
 import { useTrailerTracks } from "./useTrailerTracks";
 
@@ -34,7 +37,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "Trailer">;
 
 export function TrailerRedesign({ route, navigation }: Props) {
   const { url, name, itemId } = route.params;
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { storage } = useTentacleConfig();
   const client = useJellyfinClient();
   // L'œuvre, déjà en cache (la fiche l'a lue) : son image pendant le chargement.
@@ -81,10 +84,13 @@ export function TrailerRedesign({ route, navigation }: Props) {
   const presses = useMemo(() => ({
     close: () => press(TRAILER_CLOSE_KEY),
     timeline: () => press(TRAILER_TIMELINE_KEY),
+    playPause: () => press(TRAILER_PLAYPAUSE_KEY),
     subtitles: () => press(TRAILER_SUBTITLES_KEY),
     quality: () => press(TRAILER_QUALITY_KEY),
   }), [press]);
 
+  // Le titre est celui de l'œuvre ; sans elle (un lien reçu seul), le nom de la vidéo.
+  const title = item?.Name || name || "";
   const player = canPlay && video && !failed ? (
     <TrailerWebView
       ref={engine}
@@ -107,7 +113,8 @@ export function TrailerRedesign({ route, navigation }: Props) {
     <TrailerFocusScope bridges={bridges}>
       <TrailerView
         state={state}
-        title={name || item?.Name || ""}
+        title={title}
+        kicker={trailerKicker(name, title ? [title] : [], i18n.language ?? "en", t)}
         backdropUri={item ? detailBackdropUri(client, item) : undefined}
         video={player}
         chromeShown={playback.chromeShown}
@@ -123,11 +130,11 @@ export function TrailerRedesign({ route, navigation }: Props) {
         panel={tracks.panel}
         onClose={presses.close}
         onPressTimeline={presses.timeline}
+        onPlayPause={presses.playPause}
         onOpenSubtitles={presses.subtitles}
         onOpenQuality={presses.quality}
         onSelectSubtitle={tracks.choose}
         onSelectQuality={tracks.choose}
-        onClosePanel={tracks.close}
         onPanelExited={onPanelExited}
       />
     </TrailerFocusScope>

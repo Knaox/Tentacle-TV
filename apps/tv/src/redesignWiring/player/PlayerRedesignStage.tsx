@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { playerBackgroundFocus } from "@tentacle-tv/tv-core";
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
@@ -7,6 +8,7 @@ import type { TransportKey } from "../../components/player/focus/useOverlayFocus
 import { useTvFocusClaim } from "../../hooks/useTvFocusClaim";
 import { PlayerBackground, PlayerFocusStateProvider } from "../../platform/player";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
+import { ActionSheetRedesign } from "../sheet/ActionSheetRedesign";
 import type { PlayerRedesignStageProps } from "./playerStageTypes";
 import { usePlayerBackLayers, useOsdPin } from "./usePlayerBackLayers";
 import { usePlayerChrome } from "./usePlayerChrome";
@@ -67,6 +69,14 @@ export function PlayerRedesignStage(props: PlayerRedesignStageProps) {
     stillWatchingEntry: chrome.stillWatchingEntry,
   });
 
+  // Noter l'épisode qu'on vient de voir : le panneau de la note, celui de la
+  // fiche. S'y engager arrête le décompte de la suite, comme sur le web : elle
+  // reste proposée, elle ne part plus toute seule.
+  const [rating, setRating] = useState(false);
+  const { item, onRatingEngage } = props;
+  const openRating = useCallback(() => { onRatingEngage(); setRating(true); }, [onRatingEngage]);
+  const closeRating = useCallback(() => setRating(false), []);
+
   return (
     <View style={styles.root}>
       {props.streamUrl ? <TVPlayerEngine {...props} streamUrl={props.streamUrl} /> : null}
@@ -78,9 +88,10 @@ export function PlayerRedesignStage(props: PlayerRedesignStageProps) {
       />
       <FocusBindingProvider bind={focus.binder}>
         <PlayerFocusStateProvider value={focus.state}>
-          <PlayerChromeView {...chrome.view} onPanelExited={focus.onPanelExited} />
+          <PlayerChromeView {...chrome.view} onPanelExited={focus.onPanelExited} onRateEpisode={openRating} />
         </PlayerFocusStateProvider>
       </FocusBindingProvider>
+      {rating && item ? <ActionSheetRedesign target={{ kind: "media", item, variant: "landscape" }} mode="rate" onClose={closeRating} /> : null}
     </View>
   );
 }

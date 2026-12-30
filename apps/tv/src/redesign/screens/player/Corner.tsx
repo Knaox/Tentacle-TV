@@ -1,12 +1,11 @@
 import { memo, useRef, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { TV_MOTION } from "@tentacle-tv/theme";
 import { useFocusProgress } from "../../focus/useFocusProgress";
-import { useOverlayArrival } from "../../motion/useOverlayArrival";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
-import { CORNER } from "./playerLayout";
+import { ACTIONS_GAP, CORNER } from "./playerLayout";
+import { useCornerArrival } from "./playerMotion";
 import { PLAYER } from "./surfaces";
 
 /**
@@ -23,63 +22,43 @@ export const Corner = memo(function Corner({ lift = 0, children }: { lift?: numb
   const height = last.current;
   const raised = useFocusProgress(lift > 0, 200);
   const rise = useAnimatedStyle(() => ({ transform: [{ translateY: -height * raised.value }] }), [height]);
+  const arrival = useCornerArrival();
   return (
     <Animated.View style={[styles.corner, rise]} pointerEvents="box-none">
-      {children}
+      <Animated.View style={arrival} pointerEvents="box-none">{children}</Animated.View>
     </Animated.View>
   );
 });
 
-const CORNER_BOX_WIDTH = 800;
 const PAD = 36;
-const HEAD_GAP = 24;
-/** La largeur de ce qui précède le titre (`lead`). */
-export const LEAD_WIDTH = 240;
+export const CORNER_BOX_INNER = 800 - 2 * PAD;
 
-/**
- * L'encart du coin : un titre en condensé, ce qui se passe, une précision, et
- * les gestes. Il entre en glissant depuis le bord droit (Apple TV). `lead` :
- * ce qui se voit avant le titre — l'image de l'épisode suivant.
- */
-export const CornerBox = memo(function CornerBox({ title, over, body, status, lead, lift, children }: {
-  title: string;
-  /** La ligne au-dessus du titre (« À suivre · S1 · E4 »). */
-  over?: string;
-  body?: string;
-  status?: string;
-  lead?: ReactNode;
-  lift?: number;
-  /** Les gestes, et ce qui les mesure (la barre d'un décompte). */
-  children: ReactNode;
-}) {
-  const { body: arrival } = useOverlayArrival("x", TV_MOTION.player.panelSlide);
+/** L'encart du coin : un aplat de graphite, 800 points de large. */
+export const CornerBox = memo(function CornerBox({ lift, children }: { lift?: number; children: ReactNode }) {
   return (
     <Corner lift={lift}>
-      <Animated.View style={[styles.box, arrival]} pointerEvents="box-none">
-        <View style={styles.head}>
-          {lead}
-          <View style={styles.texts} accessible accessibilityLiveRegion="polite">
-            {over ? <Text style={styles.over} numberOfLines={1}>{over}</Text> : null}
-            <DisplayTitle max={62} lines={2} width={CORNER_BOX_WIDTH - 2 * PAD - (lead ? LEAD_WIDTH + HEAD_GAP : 0)}>{title}</DisplayTitle>
-            {body ? <Text style={styles.body} numberOfLines={3}>{body}</Text> : null}
-            {status ? <Text style={styles.status} numberOfLines={1}>{status}</Text> : null}
-          </View>
-        </View>
-        {children}
-      </Animated.View>
+      <View style={styles.box} pointerEvents="box-none">{children}</View>
     </Corner>
   );
 });
 
-/** Les gestes d'un encart : l'écart laisse passer le cadre blanc et l'agrandissement de celui qui a le focus. */
-export const CORNER_ACTIONS = { flexDirection: "row", gap: 26 } as const;
+/** Ce que dit un encart : un titre en condensé, ce qui se passe, une précision. */
+export const CornerWords = memo(function CornerWords({ title, body, status }: { title: string; body: string; status?: string }) {
+  return (
+    <View accessible accessibilityLiveRegion="polite">
+      <DisplayTitle max={62} lines={2} width={CORNER_BOX_INNER}>{title}</DisplayTitle>
+      <Text style={styles.body} numberOfLines={4}>{body}</Text>
+      {status ? <Text style={styles.status} numberOfLines={1}>{status}</Text> : null}
+    </View>
+  );
+});
+
+/** Les gestes d'un encart. */
+export const CORNER_ACTIONS = { flexDirection: "row", gap: ACTIONS_GAP } as const;
 
 const styles = StyleSheet.create({
   corner: { position: "absolute", ...CORNER },
-  box: { width: CORNER_BOX_WIDTH, padding: PAD, borderRadius: 40, gap: 28, backgroundColor: PLAYER.bg1 },
-  head: { flexDirection: "row", alignItems: "center", gap: HEAD_GAP },
-  texts: { flex: 1 },
-  over: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink3 },
-  body: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginTop: 8, color: PLAYER.ink2 },
-  status: { ...fonts.text[500], fontSize: 25, lineHeight: 36, marginTop: 6, color: PLAYER.ink3, fontVariant: ["tabular-nums"] },
+  box: { width: CORNER_BOX_INNER + 2 * PAD, padding: PAD, borderRadius: 40, backgroundColor: PLAYER.bg1 },
+  body: { ...fonts.text[500], fontSize: 28, lineHeight: 40, marginTop: 12, color: PLAYER.ink2, fontVariant: ["tabular-nums"] },
+  status: { ...fonts.text[500], fontSize: 25, lineHeight: 36, marginTop: 8, color: PLAYER.ink3, fontVariant: ["tabular-nums"] },
 });

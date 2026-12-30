@@ -28,8 +28,8 @@ const sourceOf = (id: string) => SOURCES.find((scene) => scene.id === id);
 
 function WiredPlayer({ data, sourceId, entry }: { data: BenchData; sourceId: string; entry: string }) {
   const store = useFocusStore();
-  const state = useMemo<PlayerFocusState>(() => ({ store, islandTrap: false, islandExit: false, activeSeasonIndex: 0 }), [store]);
-  // Le verrou de la croix de fin, celui du lecteur (`usePlayerFocus`).
+  const state = useMemo<PlayerFocusState>(() => ({ store, islandTrap: false, islandExit: false, activeSeasonIndex: 0, readRowKey: () => null }), [store]);
+  // Le verrou de « Retour à la fiche », celui du lecteur (`usePlayerFocus`).
   const endExitLocked = useEndExitLocked(store, entry === "end:play");
   const bind = useCallback<FocusBinder>(
     (key) => {
@@ -64,11 +64,13 @@ function wired(id: string, label: string, sourceId: string, entry: string): Benc
 }
 
 export const PLAYER_WIRED_SCENES: BenchScene[] = [
-  wired("fin-cablee", "Câblée (focus natif) — affiche de fin : entrée « Lire maintenant », HAUT → croix", "lecteur/fin", "end:play"),
-  wired("ouverture-cablee", "Câblée (focus natif) — ouverture : la croix seule, piégée", "lecteur/resolution", "loading:back"),
-  wired("habillage-cable", "Câblée (focus natif) — habillage : lecture/pause, HAUT → croix, DROITE jusqu'à « Qualité »", "lecteur/osd-episode", "player:playpause"),
-  wired("pistes-cablee", "Câblée (focus natif) — volet des pistes : la piste retenue ; GAUCHE et HAUT → croix", "lecteur/pistes", "tracks:audio:2"),
-  wired("qualite-cablee", "Câblée (focus natif) — volet de la qualité : « Original » ; GAUCHE et HAUT → croix", "lecteur/reglages", "settings:quality:original"),
-  wired("episodes-cablee", "Câblée (focus natif) — volet des épisodes : celui qui se lit ; HAUT → saisons, puis croix", "lecteur/episodes", "episodes:episode:2"),
-  wired("panne-cablee", "Câblée (focus natif) — panne : « Réessayer maintenant », HAUT → croix", "lecteur/panne-active", "trouble:retry"),
+  wired("fin-cablee", "Câblée (focus natif) — fin d'un épisode : « Lire maintenant », DROITE → la fiche, BAS → la note", "lecteur/fin", "end:play"),
+  wired("ouverture-cablee", "Câblée (focus natif) — ouverture : « Retour » seul, piégé", "lecteur/resolution", "loading:back"),
+  wired("echec-cable", "Câblée (focus natif) — ouverture ratée : « Réessayer », DROITE → « Retour »", "lecteur/echec", "loading:retry"),
+  wired("habillage-cable", "Câblée (focus natif) — habillage : lecture/pause, HAUT → la barre, DROITE jusqu'à « Qualité »", "lecteur/osd-episode", "player:playpause"),
+  wired("barre-cablee", "Câblée (focus natif) — la barre : BAS → lecture/pause", "lecteur/osd-episode", "player:scrub"),
+  wired("pistes-cablee", "Câblée (focus natif) — volet des pistes : la piste retenue", "lecteur/pistes", "tracks:audio:2"),
+  wired("qualite-cablee", "Câblée (focus natif) — volet de la qualité : « Original »", "lecteur/reglages", "settings:quality:original"),
+  wired("episodes-cablee", "Câblée (focus natif) — volet des épisodes : celui qui se lit ; HAUT → saisons", "lecteur/episodes", "episodes:episode:2"),
+  wired("panne-cablee", "Câblée (focus natif) — panne : « Réessayer maintenant »", "lecteur/panne-active", "trouble:retry"),
 ];

@@ -1,6 +1,7 @@
 import type { ElementRef } from "react";
 import type { TouchableOpacity, ViewStyle } from "react-native";
 import type { DeviceNotice, MediaItem, PlayerOverlay, QualityKey, SourceQuality, SubtitleCue } from "@tentacle-tv/shared";
+import type { TrackOption } from "../../hooks/useTVTrackLists";
 import type { UseTVTrickplayResult } from "../../hooks/useTVTrickplay";
 import type { TransportKey } from "./focus/overlayFocusCore";
 import type { ExoTextTrack } from "./ExoPlayer";
@@ -89,8 +90,8 @@ export interface PlayerStageBaseProps {
   playerStyle: ViewStyle;
 
   // Tracks / qualité
-  audioTracksList: { index: number; label: string }[];
-  subtitleTracksList: { index: number; label: string }[];
+  audioTracksList: TrackOption[];
+  subtitleTracksList: TrackOption[];
   audioIndex: number;
   subtitleIndex: number;
   qualityKey: QualityKey;

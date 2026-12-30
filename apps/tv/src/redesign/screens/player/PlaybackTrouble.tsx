@@ -1,13 +1,11 @@
 import { memo } from "react";
 import { StyleSheet } from "react-native";
-import { BACK_BUTTON_SIZE, BACK_TOP } from "../../controls/BackButton";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { Presented } from "../../motion/Presented";
 import { colors } from "../../theme/tokens";
-import { CORNER_ACTIONS, CornerBox } from "./Corner";
-import type { PlaybackTroubleModel, TroubleActionKey, TroublePanelModel, TroublePillKey } from "./playbackTroubleTypes";
-import { PlayerBack } from "./PlayerBack";
+import { CORNER_ACTIONS, CornerBox, CornerWords } from "./Corner";
+import type { PlaybackTroubleModel, TroubleActionKey, TroublePanelModel } from "./playbackTroubleTypes";
 import { PlayerNotice } from "./PlayerNotice";
 
 /**
@@ -20,18 +18,15 @@ import { PlayerNotice } from "./PlayerNotice";
  *   rien.
  * - Le PANNEAU (`panel`), dans le coin : la lecture est arrêtée. Il paraît sans
  *   prendre le focus ; c'est le premier geste de l'utilisateur qui l'active
- *   (l'intégration). Activé, l'habillage recule et la croix Retour paraît en
- *   haut à gauche, comme partout : elle referme le lecteur. Clés :
- *   `trouble:retry`, `trouble:quality`, `trouble:back` (la croix) ; groupes
- *   `trouble:actions`, `trouble:bridge` (le pont entre la croix et le panneau)
- *   et `trouble:screen` — l'écran entier, croix comprise, où l'intégration
- *   retient le focus.
+ *   (l'intégration), et l'habillage recule alors. Retour quitte la lecture.
+ *   Clés : `trouble:retry`, `trouble:quality` ; groupes `trouble:actions` et
+ *   `trouble:screen` — l'écran entier, où l'intégration retient le focus.
  *
  * Aucun des deux ne coupe la lecture ; tous deux se retirent seuls quand elle
  * reprend.
  */
 
-const FOCUS_KEYS: Record<TroublePillKey, string> = {
+const FOCUS_KEYS: Record<TroubleActionKey, string> = {
   retry: "trouble:retry",
   quality: "trouble:quality",
 };
@@ -43,7 +38,8 @@ const Panel = memo(function Panel({ model, lift, onAction }: {
 }) {
   return (
     <FocusGroup focusKey="trouble:screen" style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <CornerBox title={model.title} body={model.detail} status={model.status} lift={lift}>
+      <CornerBox lift={lift}>
+        <CornerWords title={model.title} body={model.detail} status={model.status} />
         <FocusGroup focusKey="trouble:actions" style={styles.actions}>
           {/* Un signe pour le geste principal seulement : les deux tiennent sur la ligne. */}
           {model.actions.map((action, index) => (
@@ -57,14 +53,6 @@ const Panel = memo(function Panel({ model, lift, onAction }: {
           ))}
         </FocusGroup>
       </CornerBox>
-      {/* À la place de celle de l'habillage, qui vient de reculer ; le pont la
-          relie au panneau, rien n'étant aligné entre eux. */}
-      {model.active ? (
-        <>
-          <PlayerBack focusKey="trouble:back" onPress={() => onAction?.("back")} />
-          <FocusGroup focusKey="trouble:bridge" style={styles.bridge} />
-        </>
-      ) : null}
     </FocusGroup>
   );
 });
@@ -97,7 +85,5 @@ export const PlaybackTrouble = memo(function PlaybackTrouble({ model, lift = 0, 
 });
 
 const styles = StyleSheet.create({
-  // Toute la largeur, sous la croix et au-dessus du panneau.
-  bridge: { position: "absolute", left: 0, right: 0, top: BACK_TOP + BACK_BUTTON_SIZE + 24, height: 130 },
-  actions: CORNER_ACTIONS,
+  actions: { ...CORNER_ACTIONS, marginTop: 28 },
 });

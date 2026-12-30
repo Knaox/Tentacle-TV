@@ -21,21 +21,12 @@ const loaded = (ahead: number): Patch => (_data, stage) => {
 
 const transcoded = patch(guardians, loaded(30));
 
-/** Un défilement de `offset` secondes, à la vitesse d'un maintien. */
-const scrubbing = (offset: number, factor: number): Patch => (_data, stage) => ({
-  scrub: {
-    target: stage.props.timeline.position + offset,
-    speed: { factor, backward: offset < 0 },
-    frame: stage.frame ? { uri: stage.frame } : null,
-  },
-});
-
 export const PLAYHEAD_SCENES: BenchScene[] = [
   scene("tete-directe", "Tête de lecture · lecture directe, 1 min 30 chargée", patch(guardians, loaded(90))),
   scene("tete-transcodage", "Tête de lecture · transcodage, 30 s chargées", transcoded),
   scene("tete-prismcore", "Tête de lecture · PrismCore, 10 s chargées", patch(guardians, loaded(10))),
   scene("tete-pause", "Tête de lecture · en pause", patch(transcoded, () => ({ paused: true }))),
-  scene("tete-avance", "Tête de lecture · avance rapide ×4", patch(transcoded, scrubbing(750, 4))),
-  scene("tete-recul", "Tête de lecture · recul ×2, le chargé à droite", patch(transcoded, scrubbing(-240, 2))),
+  scene("tete-avance", "Tête de lecture · avance tenue", patch(transcoded, aimedWith(null, 750))),
+  scene("tete-recul", "Tête de lecture · recul tenu, le chargé à droite", patch(transcoded, aimedWith(null, -240))),
   scene("tete-decompte", "Tête de lecture · décompte, lecture dans 5 s", patch(transcoded, aimedWith(5, 212))),
 ];

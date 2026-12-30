@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useJellyfinClient, useMediaItem, usePlaybackSegments, usePlaybackSettings } from "@tentacle-tv/api-client";
+import { useEndCardRating, useJellyfinClient, useMediaItem, usePlaybackSegments, usePlaybackSettings } from "@tentacle-tv/api-client";
 import type { PlayerChromeViewProps } from "../../redesign/screens/player/PlayerChromeView";
 import { playerChromeLabels, seekFlashLabel, type Translate } from "../../redesign/screens/player/playerLabels";
 import type { PlayerMedia, PlayerPanel, ScrubModel } from "../../redesign/screens/player/playerTypes";
@@ -10,17 +10,17 @@ import { useDeviceNotice } from "../../hooks/useDeviceNotice";
 import { usePlaybackTroubleState } from "../../hooks/playbackTroubleStore";
 import { playerChromeVisibility, SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, stillWatchingFocusEntry } from "@tentacle-tv/tv-core";
 import type { FocusStore } from "../../platform/tvos/focus/focusStore";
-import { backdropUriOf, logoUriOf, paletteOf, type ImageUrl } from "./playerArt";
+import { skinOfPalette } from "../../redesign/skin/artworkSkin";
+import { backdropUriOf, paletteOf, type ImageUrl } from "./playerArt";
 import {
-  buildEndScreen, buildPhase, buildPlayerMedia, buildScrubCountdown, buildSkipPill, buildStillWatching, buildUpNext, parseSpeedLabel,
-  timelineSegments, trickplayFrame,
+  buildEndScreen, buildPhase, buildPlayerMedia, buildScrubSay, buildSkipPill, buildStillWatching, buildUpNext, timelineSegments,
+  trickplayFrame,
 } from "./playerChromeModels";
 import type { PlayerRedesignStageProps } from "./playerStageTypes";
 import { usePlayerChromeActions } from "./usePlayerChromeActions";
 import { usePlayerEpisodesPanel } from "./usePlayerEpisodesPanel";
 import { usePlaybackTrouble } from "./usePlaybackTrouble";
 import { usePlayerSheet } from "./usePlayerSheet";
-import { REMOTE_BINDINGS } from "../../platform/input";
 
 const EMPTY_MEDIA: PlayerMedia = { title: "" };
 
@@ -61,23 +61,20 @@ export function usePlayerChrome(p: PlayerRedesignStageProps, store: FocusStore, 
   const image = useCallback<ImageUrl>((id, type, options) => client.getImageUrl(id, type, options), [client]);
   const item = p.item ?? undefined;
   const isEpisode = item?.Type === "Episode";
-  // La série d'un épisode : son logo et sa lumière (en cache le plus souvent).
+  // La série d'un épisode : ses couleurs (en cache le plus souvent).
   const { data: series } = useMediaItem(isEpisode ? item?.SeriesId : undefined);
   // Lecture LOCALE du réglage : l'arbitre resynchronise déjà.
   const autoPlayOn = usePlaybackSettings({ resync: false }).next.nextAutoPlay;
   const labels = useMemo(
-    () => playerChromeLabels(translate, { back: SKIP_BACK_SECONDS, forward: SKIP_FORWARD_SECONDS }, REMOTE_BINDINGS.hints),
+    () => playerChromeLabels(translate, { back: SKIP_BACK_SECONDS, forward: SKIP_FORWARD_SECONDS }),
     [translate],
   );
   const { controls, overlay, autoPlay } = p;
 
-  // Les pastilles de la source ne se montrent que si c'est ELLE qui joue.
-  const sourcePlaying = !!p.streamUrl && p.isDirectPlay;
-  const media = useMemo(() => (item ? buildPlayerMedia(
-    item,
-    { logoUri: logoUriOf(image, isEpisode ? series : item), backdropUri: backdropUriOf(image, item) },
-    sourcePlaying,
-  ) : EMPTY_MEDIA), [item, isEpisode, series, image, sourcePlaying]);
+  const media = useMemo(
+    () => (item ? buildPlayerMedia(item, backdropUriOf(image, item), translate) : EMPTY_MEDIA),
+    [item, image, translate],
+  );
 
   const step = p.prismStep;
   // L'ouverture ratée pendant une panne dit qui manque (cf. usePlaybackRecovery) ;
@@ -99,7 +96,7 @@ export function usePlayerChrome(p: PlayerRedesignStageProps, store: FocusStore, 
   }), [p.streamUrl, p.failed, p.hasStarted, p.videoError, step, translate, failedMessage, startHint, refused]);
   const playing = phase.kind === "playing";
 
-  // Les passages de la frise : le contrat que l'arbitre a déjà demandé (même cache).
+  // Les passages de la barre : le contrat que l'arbitre a déjà demandé (même cache).
   const resolved = usePlaybackSegments(item?.Id).segments;
   const segments = useMemo(() => timelineSegments(resolved), [resolved]);
   const timeline = useMemo(
@@ -114,7 +111,7 @@ export function usePlayerChrome(p: PlayerRedesignStageProps, store: FocusStore, 
     seekForwardSeconds: SKIP_FORWARD_SECONDS,
   }), [p.hasPreviousEpisode, autoPlay.nextEpisode, isEpisode, item?.SeriesId]);
 
-  // Le défilement : l'image visée en haute définition quand le serveur en a.
+  // L'avance : l'image visée en haute définition quand le serveur en a.
   const tp = p.trickplay?.hiRes ?? p.trickplay;
   const scrubbing = controls.scrubbing;
   const aim = scrubbing && tp ? tp.getFrameAt(controls.scrubPosition * 1000) : null;
@@ -124,8 +121,8 @@ export function usePlayerChrome(p: PlayerRedesignStageProps, store: FocusStore, 
   }, [aimTile, tp]);
   const scrub: ScrubModel | null = scrubbing
     ? {
-      target: controls.scrubPosition, speed: parseSpeedLabel(controls.speedLabel), frame: trickplayFrame(tp?.info, aim),
-      countdown: buildScrubCountdown(controls.scrubCountdown, translate, p.displayTime),
+      target: controls.scrubPosition, frame: trickplayFrame(tp?.info, aim),
+      say: buildScrubSay(controls.scrubCountdown, translate, p.displayTime),
     }
     : null;
   // Rechargement doux (piste, qualité) : la dernière image, figée.
@@ -140,25 +137,25 @@ export function usePlayerChrome(p: PlayerRedesignStageProps, store: FocusStore, 
   );
   const next = autoPlay.nextEpisode;
   const card = overlay.kind === "nextCard" && next ? overlay : null;
+  const seconds = card?.countdownSeconds ?? null;
   const upNext = useMemo(() => (card && next && !card.final ? buildUpNext({
-    next, imageUri: image(next.Id, "Primary", { width: 640, quality: 85 }), countdownSeconds: card.countdownSeconds,
-    autoPlay: autoPlayOn, nextTotalMs: p.countdownTotals.nextMs, t: translate,
-  }) : null), [card, next, image, autoPlayOn, p.countdownTotals.nextMs, translate]);
-  const endScreen = useMemo(() => (card && next && card.final ? buildEndScreen(buildUpNext({
-    next, imageUri: image(next.Id, "Primary", { width: 1440, quality: 90 }), countdownSeconds: card.countdownSeconds,
-    autoPlay: autoPlayOn, nextTotalMs: p.countdownTotals.nextMs, t: translate,
-  }), {
-    title: next.SeriesName ?? item?.SeriesName ?? "",
-    logoUri: logoUriOf(image, series),
-    backdropUri: backdropUriOf(image, next),
-    palette: paletteOf(series, next),
-  }) : null), [card, next, image, autoPlayOn, p.countdownTotals.nextMs, translate, item?.SeriesName, series]);
+    next, imageUri: image(next.Id, "Primary", { width: 480, quality: 85 }), countdownSeconds: seconds, autoPlay: autoPlayOn, t: translate,
+  }) : null), [card, next, image, seconds, autoPlayOn, translate]);
+  // La fin d'un épisode : la suite, et la note de celui qu'on quitte (le contrat de la carte de fin du web).
+  const ended = card?.final === true;
+  const rating = useEndCardRating(p.item, { enabled: ended });
+  const rated = rating ? rating.value : undefined;
+  const endScreen = useMemo(() => (next && ended ? buildEndScreen(buildUpNext({
+    next, imageUri: image(next.Id, "Primary", { width: 1920, quality: 85 }) ?? backdropUriOf(image, next), countdownSeconds: seconds,
+    autoPlay: autoPlayOn, t: translate,
+  }), next, translate, { skin: skinOfPalette(paletteOf(series, next)), rating: rated }) : null),
+  [ended, next, image, seconds, autoPlayOn, translate, series, rated]);
 
   const episodes = usePlayerEpisodesPanel({
-    item, open: !!p.showEpisodes, store, image, t: translate, locale: i18n.language,
+    item, open: !!p.showEpisodes, store, image, t: translate,
   });
-  // La feuille : « Pistes » ou « Réglages », selon la pilule pressée.
-  const sheet = usePlayerSheet(p, translate);
+  // La feuille : « Pistes » ou « Qualité », selon le bouton pressé.
+  const sheet = usePlayerSheet(p, translate, i18n.language);
   const panel = useMemo<PlayerPanel | null>(() => {
     if (p.showEpisodes && episodes.model) return { kind: "episodes", episodes: episodes.model };
     return sheet.panel;
@@ -166,7 +163,7 @@ export function usePlayerChrome(p: PlayerRedesignStageProps, store: FocusStore, 
 
   const flash = controls.skipFlash;
   const seekFlash = useMemo(
-    () => (flash ? { forward: flash.delta > 0, label: seekFlashLabel(translate, flash.delta) } : null),
+    () => (flash ? { label: seekFlashLabel(translate, flash.delta) } : null),
     [flash, translate],
   );
   // « Qualité réduite » d'abord ; sinon ce que l'appareil fait convertir (Android TV).
@@ -210,7 +207,7 @@ export function usePlayerChrome(p: PlayerRedesignStageProps, store: FocusStore, 
   // Le message-outil quand un serveur ne répond plus (cf. usePlaybackTrouble).
   const trouble = usePlaybackTrouble({
     t: translate, store, position: p.displayTime, osdVisible, qualityKey: p.qualityKey,
-    qualityPresets: p.qualityPresets, onSelectQuality: actions.onSelectQuality, onBack: actions.onBack,
+    qualityPresets: p.qualityPresets, onSelectQuality: actions.onSelectQuality,
   });
   const shown = playerChromeVisibility({
     playing, overlayVisible: controls.overlayVisible, pinned: osdPinned, scrubbing, autoPlayActive: p.autoPlayActive,

@@ -4,7 +4,7 @@ import { FocusGroup } from "../../focus/FocusGroup";
 import type { IconName } from "../../icons/Icon";
 import { Corner } from "./Corner";
 import { PlayerButton } from "./PlayerButton";
-import { CORNER_RAISE } from "./playerLayout";
+import { ACTIONS_GAP, CORNER_RAISE } from "./playerLayout";
 import type { SkipPillModel } from "./playerTypes";
 
 /**
@@ -61,5 +61,5 @@ export const SkipPill = memo(function SkipPill({
 });
 
 const styles = StyleSheet.create({
-  island: { flexDirection: "row", alignItems: "center", gap: 22 },
+  island: { flexDirection: "row", alignItems: "center", gap: ACTIONS_GAP },
 });

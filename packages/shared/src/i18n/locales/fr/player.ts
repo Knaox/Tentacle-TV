@@ -1,5 +1,6 @@
 import playerChrome from "./playerChrome";
 import mobile from "./playerMobile";
+import tv from "./playerTv";
 
 export default {
   pressToPlay: "Appuyez pour lire",
@@ -293,4 +294,6 @@ export default {
   ...playerChrome,
   // Le lecteur du téléphone et de la tablette.
   mobile,
+  // Celui de l'app Apple TV et Android TV.
+  tv,
 } as const;

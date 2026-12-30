@@ -12,6 +12,7 @@ import type {
 // Les MÊMES projections que le lecteur Apple TV (`redesignWiring/player`) :
 // le banc montre ce que l'app montrera, pas une copie qui divergerait.
 import { buildEndScreen, buildPlayerMedia, buildUpNext } from "../../../src/redesignWiring/player/playerChromeModels";
+import { skinOfPalette } from "../../../src/redesign/skin/artworkSkin";
 import type { BenchData } from "./benchData";
 import { paletteOf, seriesOf } from "./models";
 
@@ -60,11 +61,7 @@ export function videoFrameOf(data: BenchData, item: MediaItem): string | undefin
 
 export function mediaOf(data: BenchData, item: MediaItem): PlayerMedia {
   const art = seriesOf(data, item) ?? item;
-  return buildPlayerMedia(
-    item,
-    { logoUri: data.image(art.Id, "Logo"), backdropUri: data.image(art.Id, "Backdrop") ?? data.image(item.Id, "Backdrop") },
-    true,
-  );
+  return buildPlayerMedia(item, data.image(art.Id, "Backdrop") ?? data.image(item.Id, "Backdrop"), t);
 }
 
 export function timelineOf(item: MediaItem, fraction: number): PlayerTimeline {
@@ -84,19 +81,15 @@ export function transportOf(data: BenchData, item: MediaItem): PlayerTransport {
   };
 }
 
-/** La carte « À suivre » d'un épisode ; `remaining` : le décompte (sur 10 s, la durée livrée). */
+/** La carte « À suivre » d'un épisode ; `remaining` : le décompte. */
 export function upNextOf(data: BenchData, next: MediaItem, remaining: number | null): UpNextModel {
-  return buildUpNext({ next, imageUri: data.image(next.Id, "Primary"), countdownSeconds: remaining, autoPlay: true, nextTotalMs: 10_000, t });
+  return buildUpNext({ next, imageUri: data.image(next.Id, "Primary"), countdownSeconds: remaining, autoPlay: true, t });
 }
 
-export function endScreenOf(data: BenchData, next: MediaItem, remaining: number | null): EndScreenModel {
-  const series = seriesOf(data, next);
-  return buildEndScreen(upNextOf(data, next, remaining), {
-    title: series?.Name ?? next.SeriesName ?? "",
-    logoUri: series ? data.image(series.Id, "Logo") : undefined,
-    backdropUri: series ? data.image(series.Id, "Backdrop") : undefined,
-    palette: paletteOf(data, series ?? next),
-  });
+/** La fin d'un épisode ; `rating` : la note de celui qu'on quitte (`null` : pas encore ; absente : rien à noter). */
+export function endScreenOf(data: BenchData, next: MediaItem, remaining: number | null, rating: number | null | undefined = null): EndScreenModel {
+  const skin = skinOfPalette(paletteOf(data, seriesOf(data, next) ?? next));
+  return buildEndScreen(upNextOf(data, next, remaining), next, t, { skin, rating });
 }
 
 /** Deux lignes de sous-titres, dont une en italique — le rendu, pas le texte. */

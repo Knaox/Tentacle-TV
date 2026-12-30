@@ -1,11 +1,11 @@
 import {
-  formatBitrateMbps,
-  formatDuration,
+  ticksToSeconds,
   type MediaItem,
   type QualityKey,
   type QualityPreset,
   type SourceQuality,
 } from "@tentacle-tv/shared";
+import { formatClock } from "../../redesign/screens/player/formatClock";
 import type { Translate } from "../../redesign/screens/player/playerLabels";
 import type {
   EpisodeRowModel,
@@ -14,105 +14,99 @@ import type {
   TrackOptionModel,
   TracksPanelModel,
 } from "../../redesign/screens/player/playerTypes";
-import { splitTrackLabel } from "../../redesign/screens/player/trackLabel";
-import { plainText, type ImageUrl } from "./playerArt";
+import type { ImageUrl } from "./playerArt";
+import { trackNames, type TrackSource } from "./trackNames";
 
 /**
  * Les panneaux du lecteur, projetés dans le contrat de la vue : les pistes
- * (celles que `useTVTrackLists` propose), les réglages (les paliers de
+ * (celles que `useTVTrackLists` propose), la qualité (les paliers de
  * `buildQualityLadder`) et les épisodes d'une saison (`useSeasonBrowser`).
  */
-
-interface Track {
-  index: number;
-  label: string;
-}
 
 /** Les sous-titres éteints : une option comme les autres, clé « -1 ». */
 export const SUBTITLES_OFF_KEY = "-1";
 
 export function buildTracksPanel(args: {
-  audio: readonly Track[];
-  subtitles: readonly Track[];
+  audio: readonly TrackSource[];
+  subtitles: readonly TrackSource[];
   audioIndex: number;
   subtitleIndex: number;
   t: Translate;
+  locale: string;
 }): TracksPanelModel {
-  const { t } = args;
-  const option = (track: Track, selected: boolean): TrackOptionModel => ({
-    key: String(track.index),
-    ...splitTrackLabel(track.label),
-    selected,
-  });
+  const { t, locale } = args;
+  const options = (tracks: readonly TrackSource[], chosen: number): TrackOptionModel[] => {
+    const names = trackNames(tracks, t, locale);
+    return tracks.map((track, i) => ({ key: String(track.index), ...names[i], selected: track.index === chosen }));
+  };
   return {
-    audio: args.audio.map((track) => option(track, track.index === args.audioIndex)),
+    audio: options(args.audio, args.audioIndex),
     subtitles: [
       { key: SUBTITLES_OFF_KEY, label: t("player:subtitlesDisabled"), selected: args.subtitleIndex === -1 },
-      ...args.subtitles.map((track) => option(track, track.index === args.subtitleIndex)),
+      ...options(args.subtitles, args.subtitleIndex),
     ],
   };
 }
 
-/** « Réglages » : les paliers de qualité — l'original et ses pastilles, le débit des autres. */
+/** « 42 Mb/s », « 8 Mb/s » : un ordre de grandeur, une décimale sous un mégabit seulement. */
+function rateLabel(t: Translate, bps: number | null | undefined, locale: string): string | undefined {
+  if (!bps || bps <= 0) return undefined;
+  const value = bps / 1e6;
+  const shown = value >= 1 ? Math.round(value) : Math.max(0.1, Math.round(value * 10) / 10);
+  return t("player:tv.mbps", { value: shown.toLocaleString(locale) });
+}
+
+/** Le volet de la qualité : l'original — sa définition, son HDR, son débit — et le débit des paliers. */
 export function buildSettingsPanel(args: {
   qualityKey: QualityKey;
   qualityPresets: readonly QualityPreset[];
   source: SourceQuality | undefined;
+  /** Le débit du fichier. */
+  sourceBitrate: number | undefined;
   /** Le palier retenu vient du plafond automatique de débit : « Auto ». */
   autoCap: boolean;
   t: Translate;
+  locale: string;
 }): SettingsPanelModel {
-  const { source, t } = args;
-  const quality = args.qualityPresets.map((preset): TrackOptionModel => {
-    const original = preset.key === "original";
-    const selected = preset.key === args.qualityKey;
-    const badges = original && source
-      ? [source.isDolbyVision ? "DV" : null, source.isHDR ? "HDR" : null, source.isDolbyAtmos ? "Atmos" : null]
-        .filter((badge): badge is string => badge !== null)
-      : [];
-    return {
-      key: preset.key,
-      label: t(`player:${preset.key}`),
-      detail: original ? (source?.resolution ?? undefined) : formatBitrateMbps(preset.bitrate) || undefined,
-      badges,
-      selected,
-      auto: selected && args.autoCap,
-    };
-  });
-  return { quality };
+  const { source, t, locale } = args;
+  const range = source?.isDolbyVision ? "Dolby Vision" : source?.isHDR ? "HDR" : null;
+  const original = [source?.resolution, range, rateLabel(t, args.sourceBitrate, locale)].filter(Boolean).join(" · ") || undefined;
+  return {
+    quality: args.qualityPresets.map((preset): TrackOptionModel => {
+      const selected = preset.key === args.qualityKey;
+      return {
+        key: preset.key,
+        label: t(`player:${preset.key}`),
+        detail: preset.key === "original" ? original : rateLabel(t, preset.bitrate, locale),
+        selected,
+        auto: selected && args.autoCap,
+      };
+    }),
+  };
 }
 
-function premiereOf(item: MediaItem, locale: string): string | null {
-  if (!item.PremiereDate) return null;
-  const date = new Date(item.PremiereDate);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
+/** « Vu · 24:10 », « Encore 12 min · 24:10 », la durée seule ; celui qui se lit le dit. */
+function episodeNote(episode: MediaItem, current: boolean, t: Translate): string | undefined {
+  if (current) return t("player:nowPlaying");
+  if (!episode.RunTimeTicks) return undefined;
+  const seconds = ticksToSeconds(episode.RunTimeTicks);
+  const time = formatClock(seconds);
+  if (episode.UserData?.Played) return t("player:tv.episodeSeen", { time });
+  const percent = episode.UserData?.PlayedPercentage ?? 0;
+  if (percent <= 0) return time;
+  return t("player:tv.episodeLeft", { count: Math.max(1, Math.round((seconds * (1 - percent / 100)) / 60)), time });
 }
 
-/** 0 à 1, ou rien s'il n'y a rien à reprendre. */
-function progressOf(item: MediaItem): number | undefined {
-  const percent = item.UserData?.PlayedPercentage ?? 0;
-  return item.UserData?.Played || percent <= 0 ? undefined : percent / 100;
-}
-
-/** « Épisode 3 · 58min · 23 nov. 1999 » — l'épisode en cours laisse sa date à sa pastille. */
-export function buildEpisodeRow(
-  episode: MediaItem,
-  context: { current: boolean; image: ImageUrl; t: Translate; locale: string },
-): EpisodeRowModel {
+export function buildEpisodeRow(episode: MediaItem, context: { current: boolean; image: ImageUrl; t: Translate }): EpisodeRowModel {
   const { current, t } = context;
-  const parts = [t("player:episodeNumber", { number: episode.IndexNumber ?? "?" }), formatDuration(episode.RunTimeTicks)];
-  if (!current) parts.push(premiereOf(episode, context.locale));
-  const watched = episode.UserData?.Played === true;
+  const name = episode.Name ?? "";
   return {
     id: episode.Id,
-    kicker: parts.filter((part): part is string => !!part).join(" · "),
-    title: episode.Name ?? "",
-    overview: plainText(episode.Overview),
+    title: episode.IndexNumber != null ? t("player:tv.episodeTitle", { number: episode.IndexNumber, title: name }) : name,
+    note: episodeNote(episode, current, t),
     // La vignette à deux fois sa largeur en points : l'Apple TV 4K rend à ×2.
-    imageUri: context.image(episode.Id, "Primary", { width: 512, quality: 80 }),
-    progress: watched ? undefined : progressOf(episode),
-    watched,
+    imageUri: context.image(episode.Id, "Primary", { width: 356, quality: 80 }),
+    watched: episode.UserData?.Played === true,
     current,
   };
 }
@@ -121,14 +115,11 @@ export function buildEpisodesPanel(args: {
   seriesTitle: string;
   seasons: readonly MediaItem[] | undefined;
   activeSeasonId: string | undefined;
-  /** La saison de l'épisode en cours de lecture. */
-  currentSeasonId: string | undefined;
   episodes: readonly MediaItem[] | undefined;
   currentEpisodeId: string | undefined;
   loading: boolean;
   image: ImageUrl;
   t: Translate;
-  locale: string;
 }): EpisodesPanelModel {
   const { t } = args;
   return {
@@ -140,11 +131,9 @@ export function buildEpisodesPanel(args: {
       label: season.Name ?? "",
       // Le nombre d'épisodes : `RecursiveItemCount`, que `useSeasons` demande.
       count: season.RecursiveItemCount ?? season.ChildCount ?? undefined,
-      current: season.Id === args.currentSeasonId,
-      watched: season.UserData?.Played === true,
     })),
     episodes: (args.episodes ?? []).map((episode) =>
-      buildEpisodeRow(episode, { current: episode.Id === args.currentEpisodeId, image: args.image, t, locale: args.locale }),
+      buildEpisodeRow(episode, { current: episode.Id === args.currentEpisodeId, image: args.image, t }),
     ),
   };
 }

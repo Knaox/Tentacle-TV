@@ -2,67 +2,59 @@ import { memo, useRef, type ReactNode } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { TV_STAGE } from "@tentacle-tv/theme";
-import { BACK_BUTTON_SIZE, BACK_TOP, BackButton } from "../../controls/BackButton";
-import { FocusGroup } from "../../focus/FocusGroup";
-import { useFocusProgress } from "../../focus/useFocusProgress";
+import { TRAILER_CLOSE_KEY } from "@tentacle-tv/tv-core";
+import { PillButton } from "../../controls/PillButton";
 import { Presented } from "../../motion/Presented";
-import { useExit, useMotion } from "../../motion/useMotion";
+import { useExit } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
 import { GRAPHITE_SKIN } from "../../skin/skin";
-import { SkinProvider, useSkin } from "../../skin/SkinProvider";
-import { DisplayTitle } from "../../text/DisplayTitle";
-import { colors, scrim, text } from "../../theme/tokens";
-import { ActivitySpinner } from "../../controls/ActivitySpinner";
+import { SkinProvider } from "../../skin/SkinProvider";
+import { OPENING_TEXT, OpeningScreen, OpeningWait } from "../player/OpeningScreen";
+import { BufferingBadge } from "../player/PlaybackStatus";
 import { SeekFlash } from "../player/SeekFlash";
 import { SubtitleLayer } from "../player/SubtitleLayer";
-import { TrailerChrome } from "./TrailerChrome";
+import { TrailerChrome, type TrailerChromeLabels } from "./TrailerChrome";
 import { TrailerPanelSheet } from "./TrailerPanelSheet";
-import { TRAILER_CLOSE_KEY } from "@tentacle-tv/tv-core";
 import type { SubtitleCue, TrailerPanelModel, TrailerTimeline, TrailerTools } from "./trailerTypes";
 
 /**
  * La bande-annonce, plein écran : un lecteur ULTRA simplifié. La vidéo occupe
- * tout ; par-dessus, la croix Retour en haut à gauche (`BackButton`, la même
- * partout), et en bas (`TrailerChrome`) le titre, [Sous-titres] [Qualité] et
- * la barre de temps, focalisable, où ←/→ avancent et reculent. Ni épisodes,
- * ni vitesse, ni réglages.
+ * tout ; par-dessus, au pied (`TrailerChrome`), le titre de l'œuvre, la barre,
+ * et une rangée : Lecture/Pause, [Sous-titres] [Qualité], « Voir la fiche ».
  *
  * Vue pure. Contrat :
  * - `video` : le lecteur, rendu par le câblage ; absent, l'image de l'œuvre
- *   en tient lieu. Monté DÈS le chargement, sous un voile opaque qui ne se
- *   lève qu'en lecture ;
+ *   en tient lieu. Monté DÈS le chargement, sous l'écran d'ouverture (le même
+ *   que celui d'un film) qui ne se lève qu'en lecture ;
  * - `state` : `loading`, `playing`, `unavailable` ; `unavailableReason` :
  *   `youtube` (le défaut) ou `unsupported` ;
- * - `chromeShown` / `timelineShown` : estompé en lecture sans geste, le
- *   chrome laisse la croix à peine visible (infocalisable, tv-core) et la
- *   barre à l'opacité plancher — elle garde le focus ; les pilules de verre
- *   se démontent après leur fondu. Pendant un défilement, la barre seule ;
+ * - `chromeShown` / `timelineShown` : estompé en lecture sans geste, tout
+ *   disparaît ; la barre reste à l'opacité plancher — elle garde le focus.
+ *   Pendant un défilement, l'habillage se voit, sans se focaliser ;
  * - `timeline` : la barre (absente tant que la durée n'est pas connue) ;
- *   `scrubTarget` : la cible d'un défilement ; `seekFlash` : le badge d'un
- *   saut (« +30 s ») ; `paused` : un voile léger ;
+ *   `scrubTarget` : la cible d'un défilement ; `seekFlash` : un saut
+ *   (« +30 s ») ;
  * - `tools` : les boutons à montrer — le câblage n'en donne que si le serveur
- *   déclare `trailers.player` ET qu'il y a de quoi choisir. Sans, la barre
- *   seule : avancer / reculer ;
- * - `panel` : le panneau ouvert (une colonne de choix, `TrailerPanelSheet`) ;
+ *   déclare `trailers.player` ET qu'il y a de quoi choisir ;
+ * - `panel` : le volet ouvert (une colonne de choix, `TrailerPanelSheet`) ;
  *   refermé, il s'efface d'un bloc (`handoff`), puis `onPanelExited` — le
  *   moment de rendre le focus au bouton qui l'avait ouvert ;
  * - `subtitle` : la réplique à l'écran (`SubtitleLayer` du grand lecteur).
- * Clés : `trailerTypes.ts`. Groupe `trailer:bridge-close` : une bande vide
- * sous la croix, le pont que l'intégration arme quand la croix a le focus
- * (BAS → le premier bouton) ; rien ne s'y voit.
+ * Clés : `trailerTypes.ts`.
  */
 
 export interface TrailerViewProps {
   state: "loading" | "playing" | "unavailable";
-  /** Le nom de la bande-annonce, sinon le titre de l'œuvre. */
+  /** Le titre de l'œuvre. */
   title: string;
+  /** Au-dessus du titre : « Bande-annonce, VOSTFR » ; absent : « Bande-annonce ». */
+  kicker?: string;
   /** L'image de l'œuvre : le fond du chargement et de l'indisponible. */
   backdropUri?: string;
   video?: ReactNode;
-  /** Le chrome à l'écran (`trailerChromeShown(…).chrome`) : la croix, le titre, les pilules. */
+  /** L'habillage à l'écran (`trailerChromeShown(…).chrome`). */
   chromeShown?: boolean;
-  /** La barre à l'écran (`trailerChromeShown(…).timeline`) — seule pendant un défilement. */
+  /** La barre à l'écran (`trailerChromeShown(…).timeline`) — pendant un défilement aussi. */
   timelineShown?: boolean;
   /** La lecture lancée attend le réseau (le temps n'avance plus). */
   waiting?: boolean;
@@ -71,22 +63,20 @@ export interface TrailerViewProps {
   timeline?: TrailerTimeline | null;
   paused?: boolean;
   scrubTarget?: number | null;
-  seekFlash?: { forward: boolean; label: string } | null;
+  seekFlash?: { label: string } | null;
   subtitle?: SubtitleCue | null;
   tools?: TrailerTools;
   panel?: TrailerPanelModel | null;
   onClose?: () => void;
+  onPlayPause?: () => void;
   onOpenSubtitles?: () => void;
   onOpenQuality?: () => void;
   onPressTimeline?: () => void;
   onSelectSubtitle?: (key: string) => void;
   onSelectQuality?: (key: string) => void;
-  onClosePanel?: () => void;
   onPanelExited?: () => void;
 }
 
-/** La colonne des titres d'un écran sans image à lire : deux lignes équilibrées. */
-const TITLE_WIDTH = 1240;
 const NO_TOOLS: TrailerTools = { subtitles: false, quality: false };
 
 /** Tout s'y lit sur le graphite du lecteur : la couleur du titre reste à sa fiche. */
@@ -99,28 +89,28 @@ export const TrailerView = memo(function TrailerView(props: TrailerViewProps) {
 });
 
 function TrailerScreen(props: TrailerViewProps) {
-  const { bg, ink2 } = useSkin();
-  const { state, title, backdropUri, video, chromeShown = true, waiting = false, unavailableReason = "youtube", panel } = props;
+  const { state, title, backdropUri, video, chromeShown = true, waiting = false, unavailableReason = "youtube", panel, scrubTarget } = props;
   const { t } = useTranslation("common");
+  const { t: tPlayer } = useTranslation("player");
+  const kicker = props.kicker ?? t("trailer");
   const playing = state === "playing";
-  // Le chrome du bas recule devant un panneau, comme l'habillage du grand lecteur.
-  const chromeOn = !playing || (chromeShown && !panel);
-  const lit = useFocusProgress(chromeOn, 420);
-  const timelineLit = useFocusProgress(playing && (props.timelineShown ?? chromeShown) && !panel, 420);
-  // Chrome éteint, la croix s'éteint avec lui, comme l'habillage d'un film —
-  // plus de reste à 15 % par-dessus la vidéo (lot 1017). `SWAP_FLOOR` : tvOS
-  // ne tient jamais pour caché ce qu'il vient de quitter.
-  const croix = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, lit.value) }));
-  const dim = useMotion(playing && !!props.paused && !panel, "veil");
-  const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value }));
-
-  // Le panneau, gardé le temps de sa sortie : il s'efface d'un bloc, focus compris.
+  // Le volet, gardé le temps de sa sortie : il s'efface d'un bloc, focus compris.
   const exit = useExit(!!panel, "handoff", props.onPanelExited);
-  const live = !exit.leaving;
   const lastPanel = useRef<TrailerPanelModel | null>(null);
   if (panel) lastPanel.current = panel;
   const shownPanel = exit.mounted ? lastPanel.current : null;
   const exitStyle = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, exit.progress.value) }));
+  // Sous un volet, l'habillage reste : c'est la page qu'il recouvre.
+  const shown = playing && (chromeShown || (props.timelineShown ?? chromeShown) || !!panel);
+  const labels: TrailerChromeLabels = {
+    kicker,
+    timeline: t("trailerTimeline"),
+    play: tPlayer("play"),
+    pause: tPlayer("pause"),
+    subtitles: t("trailerSubtitles"),
+    quality: t("trailerQuality"),
+    leave: tPlayer("tv.openPage"),
+  };
 
   return (
     <View style={styles.root}>
@@ -128,65 +118,42 @@ function TrailerScreen(props: TrailerViewProps) {
       {playing && !video && backdropUri ? (
         <Image source={{ uri: backdropUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
       ) : null}
-      {/* Le voile du chargement : opaque, il cache le lecteur qui se prépare dessous. */}
-      {!playing ? (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: bg }]}>
-          {backdropUri ? (
-            <Image source={{ uri: backdropUri }} style={[StyleSheet.absoluteFill, styles.dimArt]} resizeMode="cover" blurRadius={state === "unavailable" ? 18 : 0} fadeDuration={0} />
-          ) : null}
-        </View>
-      ) : null}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pauseDim, dimStyle]} />
-
-      {playing && props.subtitle && !shownPanel ? <SubtitleLayer cue={props.subtitle} raised={chromeOn} /> : null}
+      {playing && props.subtitle && !shownPanel ? <SubtitleLayer cue={props.subtitle} raised={shown} /> : null}
 
       {playing && props.timeline ? (
         <TrailerChrome
           title={title}
-          labels={{ kicker: t("trailer"), timeline: t("trailerTimeline"), subtitles: t("trailerSubtitles"), quality: t("trailerQuality") }}
+          labels={labels}
           timeline={props.timeline}
           tools={props.tools ?? NO_TOOLS}
-          lit={lit}
-          timelineLit={timelineLit}
-          controlsShown={chromeOn}
-          scrubTarget={props.scrubTarget}
+          paused={props.paused === true}
+          shown={shown}
+          covered={!!panel}
+          scrubTarget={scrubTarget}
+          onPlayPause={props.onPlayPause}
           onOpenSubtitles={props.onOpenSubtitles}
           onOpenQuality={props.onOpenQuality}
+          onLeave={props.onClose}
           onPressTimeline={props.onPressTimeline}
         />
       ) : null}
+      {playing && waiting ? <BufferingBadge /> : null}
 
-      {playing && waiting ? (
-        <View pointerEvents="none" style={styles.center}>
-          <View style={styles.waitBadge}>
-            <ActivitySpinner size="large" color={colors.text} style={styles.waitSpinner} />
-          </View>
-        </View>
+      {!playing ? (
+        <OpeningScreen
+          backdropUri={backdropUri}
+          kicker={kicker}
+          title={title}
+          actions={<PillButton label={t("back")} focusKey={TRAILER_CLOSE_KEY} onPress={props.onClose} />}
+        >
+          {state === "loading"
+            ? <OpeningWait text={tPlayer("prismPreparing")} />
+            : <Text style={[OPENING_TEXT.say, styles.reason]}>{t(unavailableReason === "unsupported" ? "trailerUnavailableTv" : "trailerUnavailableYoutube")}</Text>}
+        </OpeningScreen>
       ) : null}
 
-      {state === "loading" ? (
-        <View pointerEvents="none" style={styles.center}>
-          <ActivitySpinner size="large" color={colors.text} style={styles.spinner} />
-          <Text style={[text.small, { color: ink2 }]}>{t("trailer")}</Text>
-          <DisplayTitle width={TITLE_WIDTH} max={62} center style={styles.titleGap}>{title}</DisplayTitle>
-        </View>
-      ) : null}
-
-      {state === "unavailable" ? (
-        <View pointerEvents="none" style={styles.unavailable}>
-          <Text style={[text.small, { color: ink2 }]}>{t("trailer")}</Text>
-          <DisplayTitle width={TITLE_WIDTH} max={116}>{title}</DisplayTitle>
-          <Text style={[text.body, styles.reason, { color: ink2 }]}>{t(unavailableReason === "unsupported" ? "trailerUnavailableTv" : "trailerUnavailableYoutube")}</Text>
-        </View>
-      ) : null}
-
-      {playing ? <FocusGroup focusKey="trailer:bridge-close" style={styles.closeBridge} pointerEvents="none" /> : null}
-      <Animated.View style={[styles.back, croix]}>
-        <BackButton focusKey={TRAILER_CLOSE_KEY} onPress={props.onClose} />
-      </Animated.View>
-
-      <Presented value={playing && props.seekFlash && props.scrubTarget == null ? props.seekFlash : null} motion="reveal">
-        {(flash, appear) => <SeekFlash forward={flash.forward} label={flash.label} appear={appear} />}
+      <Presented value={playing && props.seekFlash && scrubTarget == null ? props.seekFlash : null} motion="reveal">
+        {(flash, appear) => <SeekFlash label={flash.label} appear={appear} />}
       </Presented>
 
       {shownPanel ? (
@@ -198,8 +165,7 @@ function TrailerScreen(props: TrailerViewProps) {
               auto: t("trailerQualityAuto"),
               note: t(shownPanel.kind === "subtitles" ? "trailerSubtitlesNote" : "trailerQualityNote"),
             }}
-            onSelect={live ? (shownPanel.kind === "subtitles" ? props.onSelectSubtitle : props.onSelectQuality) : undefined}
-            onClose={live ? props.onClosePanel : undefined}
+            onSelect={exit.leaving ? undefined : shownPanel.kind === "subtitles" ? props.onSelectSubtitle : props.onSelectQuality}
           />
         </Animated.View>
       ) : null}
@@ -209,18 +175,5 @@ function TrailerScreen(props: TrailerViewProps) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
-  dimArt: { opacity: 0.32 },
-  pauseDim: { backgroundColor: scrim(0.28) },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", paddingHorizontal: 240 },
-  spinner: { transform: [{ scale: 1.6 }], marginBottom: 44 },
-  // La roue de l'attente, sur un disque sombre : lisible sur une image claire.
-  waitBadge: { width: 128, height: 128, borderRadius: 64, alignItems: "center", justifyContent: "center", backgroundColor: scrim(0.55) },
-  waitSpinner: { transform: [{ scale: 1.6 }] },
-  titleGap: { marginTop: 10 },
-  // Ce qui ne se lira pas : le titre et la raison, au pied, comme l'habillage d'une lecture.
-  unavailable: { position: "absolute", left: TV_STAGE.safe.x, right: TV_STAGE.safe.x, bottom: 96, gap: 14, maxWidth: 1240 },
   reason: { maxWidth: 1000 },
-  back: { position: "absolute", top: BACK_TOP, left: TV_STAGE.safe.x },
-  // Sous la croix, de sa largeur, jusqu'au-dessus du titre : ne chevauche aucune cible.
-  closeBridge: { position: "absolute", top: BACK_TOP + BACK_BUTTON_SIZE + 8, left: TV_STAGE.safe.x, width: BACK_BUTTON_SIZE, height: 560 },
 });

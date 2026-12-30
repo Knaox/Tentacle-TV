@@ -49,7 +49,7 @@ function LiveStillWatching({ data }: { data: BenchData }) {
   // L'entrée réclamée à chaque phase, comme `useClaimOnRise` du lecteur.
   const entry = stillWatchingFocusEntry(phase);
   useEffect(() => (entry ? store.claim(entry) : undefined), [store, entry]);
-  const state = useMemo<PlayerFocusState>(() => ({ store, islandTrap: false, islandExit: false, activeSeasonIndex: 0 }), [store]);
+  const state = useMemo<PlayerFocusState>(() => ({ store, islandTrap: false, islandExit: false, activeSeasonIndex: 0, readRowKey: () => null }), [store]);
   const bind = useCallback<FocusBinder>((key) => {
     const container = PLAYER_GROUP_CONTAINERS[key];
     if (container) return { container };

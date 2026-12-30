@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { PlayerChromeView, type PlayerChromeViewProps } from "../../../src/redesign/screens/player/PlayerChromeView";
-import { seekFlashLabel } from "../../../src/redesign/screens/player/playerLabels";
+import { scrubSay, seekFlashLabel } from "../../../src/redesign/screens/player/playerLabels";
 import type { BenchData } from "../data/benchData";
 import { episodeAt, mediaOf, playerLabels, t, timelineOf, transportOf, videoFrameOf } from "../data/playerModels";
 import { episodesPanelOf } from "../data/playerPanelModels";
@@ -10,8 +10,8 @@ import type { BenchScene } from "./types";
 /**
  * Le lecteur en MOUVEMENT (`mouvement/lecteur`) : l'habillage d'un épisode de
  * One Piece passe d'un état à l'autre toutes les 1,5 s — habillage qui
- * paraît, qui s'efface, saut +30 s, panneau des épisodes, habillage qui
- * revient. De quoi regarder les entrées et les sorties, et les mesurer
+ * paraît, qui s'efface, saut +30 s, panneau des épisodes, avance, habillage
+ * qui revient. De quoi regarder les entrées et les sorties, et les mesurer
  * (`bench:ui fps`). La « vidéo » est une image fixe.
  */
 
@@ -25,10 +25,12 @@ function steps(data: BenchData, episodeId: string, seriesId: string | undefined)
   return [
     { osdVisible: true },
     { osdVisible: false },
-    { osdVisible: false, seekFlash: { forward: true, label: seekFlashLabel(t, 30) } },
+    { osdVisible: false, seekFlash: { label: seekFlashLabel(t, 30) } },
     { osdVisible: false },
     { osdVisible: true },
     { osdVisible: true, panel },
+    { osdVisible: true },
+    { osdVisible: true, scrub: { target: 900, say: scrubSay(t, { outcome: "resume", remaining: 5 }, 400) } },
     { osdVisible: true },
   ];
 }

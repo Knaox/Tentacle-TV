@@ -6,6 +6,8 @@ import { formatTrackLabel } from "../utils/playerHelpers";
 export interface TrackOption {
   index: number;
   label: string;
+  /** La piste du fichier : sa langue, ses canaux, ses drapeaux (`redesignWiring/player/trackNames`). */
+  stream: JfStream;
 }
 
 /**
@@ -22,9 +24,9 @@ export function useTVTrackLists(streams: JfStream[], prismAudio: PrismAudioTrack
   ), [prismAudio]);
   const audioTracksList = useMemo<TrackOption[]>(() =>
     streams.filter((st) => st.Type === "Audio" && !unavailableAudio.has(st.Index))
-      .map((st) => ({ index: st.Index, label: formatTrackLabel(st) })), [streams, unavailableAudio]);
+      .map((st) => ({ index: st.Index, label: formatTrackLabel(st), stream: st })), [streams, unavailableAudio]);
   const subtitleTracksList = useMemo<TrackOption[]>(() =>
     streams.filter((st) => st.Type === "Subtitle")
-      .map((st) => ({ index: st.Index, label: formatTrackLabel(st) })), [streams]);
+      .map((st) => ({ index: st.Index, label: formatTrackLabel(st), stream: st })), [streams]);
   return { audioTracksList, subtitleTracksList };
 }

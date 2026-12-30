@@ -38,7 +38,7 @@ export function tracksOf(item: MediaItem, choice: TrackChoice = {}): TracksPanel
   const source = item.MediaSources?.[0];
   const streams = source?.MediaStreams ?? [];
   const tracks = (type: "Audio" | "Subtitle") =>
-    streams.filter((stream) => stream.Type === type).map((stream) => ({ index: stream.Index, label: formatTrackLabel(stream) }));
+    streams.filter((stream) => stream.Type === type).map((stream) => ({ index: stream.Index, label: formatTrackLabel(stream), stream }));
   const audioStreams = streams.filter((stream) => stream.Type === "Audio");
   const audioIndex = choice.audio ?? (audioStreams.find((stream) => stream.IsDefault) ?? audioStreams[0])?.Index ?? -1;
   return buildTracksPanel({
@@ -47,6 +47,7 @@ export function tracksOf(item: MediaItem, choice: TrackChoice = {}): TracksPanel
     audioIndex,
     subtitleIndex: choice.subtitle ?? -1,
     t,
+    locale: i18n.language,
   });
 }
 
@@ -55,8 +56,10 @@ export function settingsOf(item: MediaItem, choice: QualityChoice = {}): Setting
     qualityKey: choice.quality ?? "original",
     qualityPresets: buildQualityLadder(item.MediaSources?.[0]),
     source: extractSourceQuality(item),
+    sourceBitrate: item.MediaSources?.[0]?.Bitrate,
     autoCap: choice.auto === true,
     t,
+    locale: i18n.language,
   });
 }
 
@@ -64,39 +67,34 @@ const imageOf = (data: BenchData): ImageUrl => (id, type) => data.image(id, type
 
 /**
  * Le panneau des épisodes d'une série, ouvert sur la saison `seasonIndex`.
- * `forceWatchedSeason` : l'état « saison vue », qu'aucune série du compte de
- * test n'a — posé À LA MAIN pour montrer la coche (scène étiquetée).
+ * `forceWatched` : une saison vue de bout en bout, qu'aucune série du compte
+ * de test n'a — posée À LA MAIN pour montrer les coches (scène étiquetée).
  */
 export function episodesPanelOf(
   data: BenchData,
   series: MediaItem,
   seasonIndex: number,
-  options: { currentId?: string; loading?: boolean; forceWatchedSeason?: boolean } = {},
+  options: { currentId?: string; loading?: boolean; forceWatched?: boolean } = {},
 ): EpisodesPanelModel {
   const seasonIds = data.snapshot.seasons[series.Id] ?? [];
-  const current = options.currentId ? data.item(options.currentId) : undefined;
   const activeSeasonId = seasonIds[seasonIndex] ?? seasonIds[0] ?? "";
   const panel = buildEpisodesPanel({
     seriesTitle: series.Name ?? "",
     seasons: data.items(seasonIds),
     activeSeasonId,
-    currentSeasonId: current?.SeasonId,
     episodes: seasonEpisodes(data, activeSeasonId),
     currentEpisodeId: options.currentId,
     loading: options.loading === true,
     image: imageOf(data),
     t,
-    locale: i18n.language,
   });
-  const forced = options.forceWatchedSeason === true;
   return {
     ...panel,
     // L'instantané n'a pas toujours le compte d'une saison : ses épisodes le donnent.
     seasons: panel.seasons.map((season) => ({
       ...season,
       count: season.count ?? data.snapshot.episodes[season.id]?.length,
-      watched: season.watched || (forced && season.id === activeSeasonId),
     })),
-    episodes: forced ? panel.episodes.map((row) => ({ ...row, watched: true, progress: undefined })) : panel.episodes,
+    episodes: options.forceWatched ? panel.episodes.map((row) => ({ ...row, watched: true })) : panel.episodes,
   };
 }
