@@ -51,10 +51,12 @@ function Body({ theme, name, worn, focused }: { theme: ReadyTheme; name: string;
   const own = skinColors(theme.skin, theme.skin);
   return (
     <Animated.View style={[styles.tile, { backgroundColor: focused ? FOCUS_WHITE : worn ? skin.fill2 : undefined }, lift]}>
-      <LinearGradient colors={[own.bg3, own.bg]} style={styles.page}>
+      {/* Le dégradé s'arrondit SEUL, son contenu posé par-dessus : rogner des enfants coûterait une passe par vignette. */}
+      <View style={styles.page}>
+        <LinearGradient colors={[own.bg3, own.bg]} style={[StyleSheet.absoluteFill, styles.pageRound]} />
         <View style={[styles.button, { backgroundColor: own.key }]} />
         <View style={[styles.line, { backgroundColor: own.fill2 }]} />
-      </LinearGradient>
+      </View>
       <Text style={[styles.name, { color: focused ? FOCUS_INK : skin.ink }]} numberOfLines={1}>{name}</Text>
     </Animated.View>
   );
@@ -63,7 +65,8 @@ function Body({ theme, name, worn, focused }: { theme: ReadyTheme; name: string;
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 12, paddingHorizontal: 10, marginBottom: 18 },
   tile: { width: 132, borderRadius: 24, borderCurve: "circular", padding: 10 },
-  page: { height: 96, borderRadius: 16, borderCurve: "circular", padding: 16 },
+  page: { height: 96, padding: 16 },
+  pageRound: { borderRadius: 16, borderCurve: "circular" },
   button: { height: 20, width: "66%", borderRadius: 10 },
   line: { height: 8, width: "90%", borderRadius: 4, marginTop: 10 },
   name: { ...fonts.semibold, fontSize: 22, lineHeight: 30, height: 39.24, paddingTop: 8, textAlign: "center" },
