@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { i18n, type MediaItem } from "@tentacle-tv/shared";
 import { tvHomeRowOrder, tvHomeRowShown } from "@tentacle-tv/tv-core";
+import { ListRow } from "../../../src/redesign/list/ListRow";
+import { SidePanel } from "../../../src/redesign/panel/SidePanel";
 import { HomeView, type HomeRowModel, type HomeViewProps } from "../../../src/redesign/screens/home/HomeView";
 import { latestTitleOf } from "@tentacle-tv/tv-core";
 import { episodeOfSeries, titledByEpisode, watchedSubtitle } from "../../../src/redesignWiring/home/homeSubtitles";
@@ -56,7 +58,7 @@ export function heroItems(data: BenchData): MediaItem[] {
   return (resume.length ? resume : data.list("movies")).slice(0, 5);
 }
 
-type HomeVariant = "default" | "second" | "nav" | "noHero" | "random" | "one" | "many" | "loading" | "error" | "empty" | "uneven";
+type HomeVariant = "default" | "second" | "nav" | "noHero" | "random" | "one" | "many" | "loading" | "error" | "empty" | "uneven" | "panel";
 
 /** Des rangées de longueurs INÉGALES (deux cartes, puis une) et la pastille
  *  du filtre sur la troisième : la règle de voisinage, au pavé — le bout
@@ -115,6 +117,8 @@ function HomeScene({ data, variant }: { data: BenchData; variant: HomeVariant })
     return <HomeView {...base} hero={null} rows={[]} status={{ kind: "empty", title: t("common:emptyLibrary"), message: t("common:emptyHomeHint") }} />;
   }
   if (variant === "uneven") return <HomeView {...base} filter={{ label: "Netflix · Disney+" }} filterRowKey={rows[2]?.key ?? null} />;
+  // La page recule sous un volet : ses rangées continuent jusqu'au bord de l'écran.
+  if (variant === "panel") return <><HomeView {...base} /><SidePanel title={t("nav:home")}><ListRow title="…" focusKey="volet:ligne" /></SidePanel></>;
   return <HomeView {...base} />;
 }
 
@@ -124,6 +128,7 @@ export const HOME_SCENES: BenchScene[] = [
   { id: "accueil/hasard", group: "Accueil", label: "Bandeau principal au hasard : la bande de cette source, Reprendre en rangée", focusKeys: ["hero:primary"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="random" /> },
   { id: "accueil/un-titre", group: "Accueil", label: "Un titre choisi : une bande d'une vignette", focusKeys: ["hero:primary"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="one" /> },
   { id: "accueil/vingt-rangees", group: "Accueil", label: "Vingt-deux rangées", focusKeys: ["hero:primary", "watchlist:0", "watched:0"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="many" /> },
+  { id: "accueil/sous-un-volet", group: "Accueil", label: "Reculé sous un volet", focusKeys: ["volet:ligne"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="panel" /> },
   { id: "accueil/navigation", group: "Accueil", label: "Navigation ouverte", focusKeys: ["nav:Home", "nav:Recommendations", "nav:Settings"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="nav" /> },
   { id: "accueil/sans-heros", group: "Accueil", label: "Sans héros (rangées)", focusKeys: ["nextUp:2", "reco:forYou:1"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="noHero" /> },
   { id: "accueil/rangees-inegales", group: "Accueil", label: "Rangées inégales et pastille du filtre (HAUT / BAS au pavé)", focusKeys: ["nextUp:1", "filter:remove"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="uneven" /> },

@@ -185,7 +185,8 @@ const Shelf = memo(function Shelf({ shelf, rank, stageRank, metrics, filterLabel
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  fill: { flex: 1 },
+  // Jamais coupée : quand la page recule sous un volet, ses rangées continuent jusqu'au bord de l'écran.
+  fill: { flex: 1, overflow: "visible" },
   time: { height: TIME_BUDGET_HEIGHT },
   notice: { marginLeft: LEFT, marginBottom: 40 },
 });
