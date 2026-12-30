@@ -1,22 +1,17 @@
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { CardFrame } from "../../cards/CardFrame";
 import { CardShell } from "../../cards/CardShell";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { FocusSection } from "../../focus/FocusSection";
-import { useForcedFocusKey } from "../../focus/focusPreview";
 import { useStagedRow } from "../../rows/rowStage";
-import { useFocusProgress } from "../../focus/useFocusProgress";
 import { Icon } from "../../icons/Icon";
-import { useRowFocus } from "../../motion/useRowRecede";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts, scrim, white } from "../../theme/tokens";
 import { DETAIL_LEFT } from "./DetailSection";
 import type { ExtraModel } from "./detailTypes";
-import { CARD_FOCUS_SCALE } from "../../cards/cardFocus";
 
 /**
  * Les extras : bandes-annonces locales, bonus, vidéos du catalogue du serveur
@@ -33,20 +28,17 @@ import { CARD_FOCUS_SCALE } from "../../cards/cardFocus";
 export const EXTRA_CARD = { width: 414, height: 233, radius: 16 } as const;
 const GAP = 24;
 const { width: W, height: H, radius: R } = EXTRA_CARD;
-const SHIFT = H * (CARD_FOCUS_SCALE - 1);
 
-function Caption({ extra, focused }: { extra: ExtraModel; focused: boolean }) {
+function Caption({ extra }: { extra: ExtraModel }) {
   const { t } = useTranslation();
-  const p = useFocusProgress(focused);
-  const { ink, ink2, ink3 } = useSkin();
-  const shift = useAnimatedStyle(() => ({ transform: [{ translateY: SHIFT * p.value }] }));
+  const { ink, ink3 } = useSkin();
   return (
-    <Animated.View style={[styles.caption, shift]}>
-      <Text style={[styles.title, { color: focused ? ink : ink2 }]} numberOfLines={1}>{extra.title}</Text>
+    <View style={styles.caption}>
+      <Text style={[styles.title, { color: ink }]} numberOfLines={1}>{extra.title}</Text>
       <Text style={[styles.subtitle, { color: ink3 }]} numberOfLines={1}>
         {extra.unavailable ? t("common:trailerUnavailableShort") : extra.subtitle ?? ""}
       </Text>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -59,32 +51,20 @@ function MissingImage() {
   );
 }
 
-/** Un extra : la vignette suit le pouce, sa légende reste droite (`CardShell`). */
+/** Un extra : la vignette suit le pouce, sa légende reste droite (`CardShell`) ; à son focus, la rangée monte la suite. */
 const ExtraCell = memo(function ExtraCell({
   extra,
   index,
-  row,
   onOpen,
-  onItemFocusChange,
   onFocusChange,
 }: {
   extra: ExtraModel;
   index: number;
-  row: SharedValue<number>;
   onOpen?: (extra: ExtraModel) => void;
-  onItemFocusChange: (index: number, focused: boolean) => void;
-  onFocusChange?: (focused: boolean) => void;
+  onFocusChange: (focused: boolean) => void;
 }) {
   const focusKey = `extra:${index}`;
-  const report = useCallback(
-    (focused: boolean) => {
-      onItemFocusChange(index, focused);
-      onFocusChange?.(focused);
-    },
-    [index, onItemFocusChange, onFocusChange],
-  );
-  const { focused, onTargetFocusChange } = useCardFocused(focusKey, report);
-  const place = useMemo(() => ({ row, index }), [row, index]);
+  const { focused, onTargetFocusChange } = useCardFocused(focusKey, onFocusChange);
   return (
     <CardShell
       focusKey={focusKey}
@@ -94,7 +74,7 @@ const ExtraCell = memo(function ExtraCell({
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={extra.title}
       frame={
-        <CardFrame width={W} height={H} radius={R} focused={focused} place={place}>
+        <CardFrame width={W} height={H} radius={R} focused={focused}>
           {extra.imageUri ? (
             <Image source={{ uri: extra.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
           ) : (
@@ -108,7 +88,7 @@ const ExtraCell = memo(function ExtraCell({
         </CardFrame>
       }
     >
-      <Caption extra={extra} focused={focused} />
+      <Caption extra={extra} />
     </CardShell>
   );
 });
@@ -125,30 +105,19 @@ export const ExtrasRow = memo(function ExtrasRow({
   onOpen?: (extra: ExtraModel) => void;
   onFocusChange?: (focused: boolean) => void;
 }) {
-  const forced = useForcedFocusKey();
-  const forcedIndex = forced?.startsWith("extra:") ? Number(forced.slice(6)) : null;
-  const { row, onItemFocusChange } = useRowFocus(forced !== null, forcedIndex);
   const { shown, demand } = useStagedRow(stageRank, extras.length);
-  const onItem = useCallback(
-    (index: number, focused: boolean) => {
-      onItemFocusChange(index, focused);
+  const onItemFocus = useCallback(
+    (focused: boolean) => {
       if (focused) demand();
+      onFocusChange?.(focused);
     },
-    [onItemFocusChange, demand],
+    [demand, onFocusChange],
   );
   return (
     <FocusSection focusKey="detail:extras">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.track} contentContainerStyle={styles.content}>
         {extras.slice(0, shown).map((extra, index) => (
-          <ExtraCell
-            key={extra.id}
-            extra={extra}
-            index={index}
-            row={row}
-            onOpen={onOpen}
-            onItemFocusChange={onItem}
-            onFocusChange={onFocusChange}
-          />
+          <ExtraCell key={extra.id} extra={extra} index={index} onOpen={onOpen} onFocusChange={onItemFocus} />
         ))}
       </ScrollView>
     </FocusSection>

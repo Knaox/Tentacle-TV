@@ -1,21 +1,16 @@
-import { memo, useCallback, useMemo } from "react";
-import { Image, ScrollView, StyleSheet, Text } from "react-native";
+import { memo, useCallback } from "react";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
-import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { CardFrame } from "../../cards/CardFrame";
 import { CardShell } from "../../cards/CardShell";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { FocusSection } from "../../focus/FocusSection";
-import { useForcedFocusKey } from "../../focus/focusPreview";
 import { useStagedRow } from "../../rows/rowStage";
-import { useFocusProgress } from "../../focus/useFocusProgress";
-import { useRowFocus } from "../../motion/useRowRecede";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts, white } from "../../theme/tokens";
 import { DETAIL_LEFT } from "./DetailSection";
 import type { PersonModel } from "./detailTypes";
-import { CARD_FOCUS_SCALE } from "../../cards/cardFocus";
 
 /**
  * La distribution : les portraits RONDS (nom, rôle), focalisables — OK ouvre
@@ -30,7 +25,6 @@ import { CARD_FOCUS_SCALE } from "../../cards/cardFocus";
 
 const SIZE = TV_STAGE.card.person.size;
 const CELL = SIZE + 36;
-const NAME_SHIFT = SIZE * (CARD_FOCUS_SCALE - 1);
 
 function initials(name: string): string {
   const words = name.split(/\s+/).filter(Boolean);
@@ -55,15 +49,13 @@ function Initials({ person }: { person: PersonModel }) {
   );
 }
 
-function Names({ person, focused }: { person: PersonModel; focused: boolean }) {
-  const p = useFocusProgress(focused);
-  const { ink, ink2, ink3 } = useSkin();
-  const shift = useAnimatedStyle(() => ({ transform: [{ translateY: NAME_SHIFT * p.value }] }));
+function Names({ person }: { person: PersonModel }) {
+  const { ink, ink3 } = useSkin();
   return (
-    <Animated.View style={[styles.names, shift]}>
-      <Text style={[styles.name, { color: focused ? ink : ink2 }]} numberOfLines={2}>{person.name}</Text>
+    <View style={styles.names}>
+      <Text style={[styles.name, { color: ink }]} numberOfLines={2}>{person.name}</Text>
       {person.role ? <Text style={[styles.role, { color: ink3 }]} numberOfLines={2}>{person.role}</Text> : null}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -71,28 +63,16 @@ function Names({ person, focused }: { person: PersonModel; focused: boolean }) {
 const CastCell = memo(function CastCell({
   person,
   index,
-  row,
   onOpen,
-  onItemFocusChange,
   onFocusChange,
 }: {
   person: PersonModel;
   index: number;
-  row: SharedValue<number>;
   onOpen?: (person: PersonModel) => void;
-  onItemFocusChange: (index: number, focused: boolean) => void;
-  onFocusChange?: (focused: boolean) => void;
+  onFocusChange: (focused: boolean) => void;
 }) {
   const focusKey = `cast:${index}`;
-  const report = useCallback(
-    (focused: boolean) => {
-      onItemFocusChange(index, focused);
-      onFocusChange?.(focused);
-    },
-    [index, onItemFocusChange, onFocusChange],
-  );
-  const { focused, onTargetFocusChange } = useCardFocused(focusKey, report);
-  const place = useMemo(() => ({ row, index }), [row, index]);
+  const { focused, onTargetFocusChange } = useCardFocused(focusKey, onFocusChange);
   return (
     <CardShell
       focusKey={focusKey}
@@ -103,12 +83,12 @@ const CastCell = memo(function CastCell({
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={person.role ? `${person.name}, ${person.role}` : person.name}
       frame={
-        <CardFrame width={SIZE} height={SIZE} radius={SIZE / 2} focused={focused} place={place}>
+        <CardFrame width={SIZE} height={SIZE} radius={SIZE / 2} focused={focused}>
           <Portrait person={person} />
         </CardFrame>
       }
     >
-      <Names person={person} focused={focused} />
+      <Names person={person} />
     </CardShell>
   );
 });
@@ -126,30 +106,19 @@ export const CastRow = memo(function CastRow({
   onOpen?: (person: PersonModel) => void;
   onFocusChange?: (focused: boolean) => void;
 }) {
-  const forced = useForcedFocusKey();
-  const forcedIndex = forced?.startsWith("cast:") ? Number(forced.slice(5)) : null;
-  const { row, onItemFocusChange } = useRowFocus(forced !== null, forcedIndex);
   const { shown, demand } = useStagedRow(stageRank, people.length);
-  const onItem = useCallback(
-    (index: number, focused: boolean) => {
-      onItemFocusChange(index, focused);
+  const onItemFocus = useCallback(
+    (focused: boolean) => {
       if (focused) demand();
+      onFocusChange?.(focused);
     },
-    [onItemFocusChange, demand],
+    [demand, onFocusChange],
   );
   return (
     <FocusSection focusKey="detail:cast">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.track} contentContainerStyle={styles.content}>
         {people.slice(0, shown).map((person, index) => (
-          <CastCell
-            key={`${person.id}-${index}`}
-            person={person}
-            index={index}
-            row={row}
-            onOpen={onOpen}
-            onItemFocusChange={onItem}
-            onFocusChange={onFocusChange}
-          />
+          <CastCell key={`${person.id}-${index}`} person={person} index={index} onOpen={onOpen} onFocusChange={onItemFocus} />
         ))}
       </ScrollView>
     </FocusSection>

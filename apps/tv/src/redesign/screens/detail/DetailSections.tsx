@@ -1,11 +1,8 @@
 import { memo, useMemo } from "react";
-import { StyleSheet, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { CardModel } from "../../cards/cardTypes";
 import { FocusSection } from "../../focus/FocusSection";
 import { MediaRow } from "../../rows/MediaRow";
-import { useSkin } from "../../skin/SkinProvider";
-import { text } from "../../theme/tokens";
 import { Billing, splitBilling } from "./Billing";
 import { CastRow } from "./CastRow";
 import { DETAIL_LEFT, DetailSection, SECTION_RANK } from "./DetailSection";
@@ -70,7 +67,6 @@ export const DetailSections = memo(function DetailSections({
   onLongPressCard,
 }: DetailSectionsProps) {
   const { t } = useTranslation();
-  const { ink3 } = useSkin();
   const billing = useMemo(() => splitBilling(crew ?? []), [crew]);
   return (
     <>
@@ -128,7 +124,7 @@ export const DetailSections = memo(function DetailSections({
         <DetailSection
           sectionKey="saga"
           title={saga.title}
-          accessory={<Text style={[styles.summary, { color: ink3 }]} numberOfLines={1}>{saga.summary}</Text>}
+          note={saga.summary}
           onLayout={onSectionLayout}
         >
           <SagaRow
@@ -157,8 +153,4 @@ export const DetailSections = memo(function DetailSections({
       ) : null}
     </>
   );
-});
-
-const styles = StyleSheet.create({
-  summary: { ...text.small, flexShrink: 1 },
 });

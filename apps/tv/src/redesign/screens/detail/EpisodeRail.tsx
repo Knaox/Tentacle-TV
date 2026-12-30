@@ -2,8 +2,6 @@ import { memo, useCallback } from "react";
 import { FlatList, StyleSheet, View, type ListRenderItemInfo } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusSection } from "../../focus/FocusSection";
-import { useForcedFocusKey } from "../../focus/focusPreview";
-import { useRowFocus } from "../../motion/useRowRecede";
 import { mountProfile } from "../../render/mountProfile";
 import { useSkin } from "../../skin/SkinProvider";
 import { DETAIL_LEFT } from "./DetailSection";
@@ -13,9 +11,8 @@ import type { EpisodeModel } from "./detailTypes";
 /**
  * Les épisodes d'une saison, en grandes vignettes à l'horizontale. La
  * rangée s'ouvre sur l'épisode à reprendre (ou l'épisode ouvert), calé à
- * gauche ; une saison de 80 épisodes ne monte que ce qui se voit. Quand une
- * vignette a le focus, ses voisines reculent. Pendant le chargement de la
- * saison : des vignettes fantômes, immobiles.
+ * gauche ; une saison de 80 épisodes ne monte que ce qui se voit. Pendant
+ * le chargement de la saison : des vignettes fantômes, immobiles.
  *
  * Contrat : `useSeasonBrowser().episodes` (liste légère, puis sources),
  * `useSeriesWatchState` (le badge), `resolveCardMarkers` (vu, jauge).
@@ -55,29 +52,19 @@ export const EpisodeRail = memo(function EpisodeRail({
   onLongPress?: (episode: EpisodeModel) => void;
   onFocusChange?: (focused: boolean) => void;
 }) {
-  const forced = useForcedFocusKey();
-  const forcedIndex = forced?.startsWith("episode:") ? Number(forced.slice(8)) : null;
-  // Le recul des voisines passe par une valeur partagée : un pas du focus ne
-  // redessine ni la liste ni ses vignettes.
-  const { row, onItemFocusChange } = useRowFocus(forced !== null, forcedIndex);
-
   const renderItem = useCallback(
     ({ item, index }: ListRenderItemInfo<EpisodeModel>) => (
       <View style={styles.item}>
         <EpisodeCard
           episode={item}
           focusKey={`episode:${index}`}
-          place={{ row, index }}
           onPress={onPlay ? () => onPlay(item) : undefined}
           onLongPress={onLongPress ? () => onLongPress(item) : undefined}
-          onFocusChange={(focused) => {
-            onItemFocusChange(index, focused);
-            onFocusChange?.(focused);
-          }}
+          onFocusChange={onFocusChange}
         />
       </View>
     ),
-    [row, onItemFocusChange, onPlay, onLongPress, onFocusChange],
+    [onPlay, onLongPress, onFocusChange],
   );
 
   if (episodes === null) return <Ghosts />;

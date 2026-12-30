@@ -1,6 +1,5 @@
 import { memo } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import type { CardMarkers } from "@tentacle-tv/shared";
 import { CardFrame } from "../../cards/CardFrame";
@@ -9,19 +8,16 @@ import { CardMarkerLayer } from "../../cards/CardMarkerLayer";
 import { CardQualityBadges } from "../../cards/CardQualityBadges";
 import { CardShell } from "../../cards/CardShell";
 import { useCardFocused } from "../../cards/useCardFocused";
-import { useFocusProgress } from "../../focus/useFocusProgress";
-import type { RowPlace } from "../../motion/useRowRecede";
 import { useSkin } from "../../skin/SkinProvider";
 import { colors, fonts } from "../../theme/tokens";
 import type { EpisodeBadge, EpisodeModel } from "./detailTypes";
-import { CARD_FOCUS_SCALE } from "../../cards/cardFocus";
 
 /**
  * La grande vignette d'un épisode (528 × 297) : son image, la marque « vu »
  * en haut à droite et la jauge au pied (les marqueurs des cartes), le badge
  * Reprendre / À suivre / Épisode actuel en haut à gauche ; dessous, « 3. Le
  * titre », la durée, puis le résumé. Au focus : le cadre blanc
- * (`CardFrame`), la légende qui suit l'image quand elle grandit, et, quand
+ * (`CardFrame`) et, quand
  * l'appui long ouvre la feuille, « Maintenir OK : plus d'options » sous elle
  * (`CardFocusFooter`, comme toute carte qui s'ouvre par l'appui maintenu) ;
  * dans l'image, en bas à droite, la qualité de l'épisode
@@ -40,21 +36,16 @@ const BADGE_KEY: Record<EpisodeBadge, string> = {
   current: "common:currentEpisode",
 };
 
-/** Ce que la carte descend au focus : l'agrandissement de son image, vu du pied. */
-const CAPTION_SHIFT = EPISODE_CARD.height * (CARD_FOCUS_SCALE - 1);
-
-function Caption({ episode, focused, holdHint }: { episode: EpisodeModel; focused: boolean; holdHint: boolean }) {
-  const p = useFocusProgress(focused);
+function Caption({ episode, holdHint }: { episode: EpisodeModel; holdHint: boolean }) {
   const { ink, ink2, ink3 } = useSkin();
-  const shift = useAnimatedStyle(() => ({ transform: [{ translateY: CAPTION_SHIFT * p.value }] }));
   const title = episode.number !== undefined ? `${episode.number}. ${episode.title}` : episode.title;
   return (
-    <Animated.View style={[styles.caption, shift]}>
+    <View style={styles.caption}>
       <Text style={[styles.title, { color: ink }]} numberOfLines={1}>{title}</Text>
       {episode.meta ? <Text style={[styles.meta, { color: ink3 }]} numberOfLines={1}>{episode.meta}</Text> : null}
       {episode.overview ? <Text style={[styles.overview, { color: ink2 }]} numberOfLines={2}>{episode.overview}</Text> : null}
       <CardFocusFooter hold={holdHint} width={EPISODE_CARD.width} />
-    </Animated.View>
+    </View>
   );
 }
 
@@ -86,15 +77,12 @@ const CURRENT_BADGE = "#17131e";
 export const EpisodeCard = memo(function EpisodeCard({
   episode,
   focusKey,
-  place,
   onPress,
   onLongPress,
   onFocusChange,
 }: {
   episode: EpisodeModel;
   focusKey: string;
-  /** Sa place dans la rangée : elle recule quand une voisine a le focus. */
-  place?: RowPlace;
   onPress?: () => void;
   onLongPress?: () => void;
   onFocusChange?: (focused: boolean) => void;
@@ -118,7 +106,6 @@ export const EpisodeCard = memo(function EpisodeCard({
           height={EPISODE_CARD.height}
           radius={EPISODE_CARD.radius}
           focused={focused}
-          place={place}
           focusLayer={
             episode.quality ? (
               <CardQualityBadges quality={episode.quality} focused={focused} width={EPISODE_CARD.width} markers={markers} progress={progress} compact={false} logo={false} />
@@ -135,7 +122,7 @@ export const EpisodeCard = memo(function EpisodeCard({
         </CardFrame>
       }
     >
-      <Caption episode={episode} focused={focused} holdHint={focused && onLongPress !== undefined} />
+      <Caption episode={episode} holdHint={focused && onLongPress !== undefined} />
     </CardShell>
   );
 });
