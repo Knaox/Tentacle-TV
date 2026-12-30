@@ -26,7 +26,10 @@ import type { BenchScene } from "./types";
  * native, aux données de l'artefact — à filmer (`film.sh`) à côté de lui :
  * - `passage/envol` : une affiche s'ouvre en fiche, puis la fiche y retourne ;
  * - `passage/barre` : la barre s'ouvre et pousse la page, puis se referme ;
- * - `passage/volet` : un volet arrive, la page recule, puis il s'en va.
+ * - `passage/volet` : un volet arrive, la page recule, puis il s'en va ;
+ * - `passage/focus` : le focus va d'une affiche à sa voisine, et revient. Il est
+ *   posé par la scène : sans geste, tvOS ne dit aucun sens, et l'image ne se
+ *   penche pas (`TentacleFocusTilt.m`) — cela se voit à la télécommande.
  */
 
 const CARD = { width: 280, height: 420, radius: 20 } as const;
@@ -176,6 +179,28 @@ function Toggling({ kind }: { kind: "rail" | "panel" }) {
   );
 }
 
+/** Deux affiches qui se passent le focus. */
+function Focusing() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setAt((now) => 1 - now), STEP_MS / 2);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <View style={styles.fill}>
+      <Ground />
+      <Text style={[text.d3, styles.heading]}>Derniers courts métrages</Text>
+      <View style={styles.row}>
+        {IDS.slice(0, 6).map((id, index) => (
+          <View key={id} style={CARD}><CardFrame {...CARD} focused={index === at}><Poster id={id} /></CardFrame></View>
+        ))}
+      </View>
+      <FocusTarget focusKey="passage:focus" style={styles.anchor}>{() => null}</FocusTarget>
+      <NavRail {...demoNav("Home")} />
+    </View>
+  );
+}
+
 function Ground() {
   return <View style={[StyleSheet.absoluteFill, { backgroundColor: useSkin().bg }]} />;
 }
@@ -185,6 +210,7 @@ export const FLIGHT_SCENES: BenchScene[] = [
   { id: "passage/envol", group, label: "Une affiche devient la fiche, et y retourne (en boucle)", settleMs: 600, images: () => [...IDS.slice(0, 6).map(demoPoster), ...DEMO_LISTS.homeList.map(demoPoster), demoImage(demoTitle(IDS[AT]).backdrops[0])], render: () => <Flight /> },
   { id: "passage/barre", group, label: "La barre s'ouvre et pousse la page (en boucle)", settleMs: 600, images: () => [demoImage("spring")], render: () => <Toggling kind="rail" /> },
   { id: "passage/volet", group, label: "Un volet arrive, la page recule (en boucle)", settleMs: 600, images: () => [demoImage("spring")], render: () => <Toggling kind="panel" /> },
+  { id: "passage/focus", group, label: "Le focus va d'une affiche à sa voisine (en boucle)", settleMs: 600, images: () => IDS.slice(0, 6).map(demoPoster), render: () => <Focusing /> },
 ];
 
 const styles = StyleSheet.create({
