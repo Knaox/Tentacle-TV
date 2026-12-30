@@ -6,13 +6,12 @@ import { TV_STAGE } from "@tentacle-tv/theme";
 import { BACK_BUTTON_SIZE, BACK_TOP, BackButton } from "../../controls/BackButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { useFocusProgress } from "../../focus/useFocusProgress";
-import { GlassSurface } from "../../glass/GlassSurface";
-import { useNativeGlassBacking } from "../../glass/glassBacking";
-import { Icon } from "../../icons/Icon";
 import { Presented } from "../../motion/Presented";
 import { useExit, useMotion } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
-import { colors, fonts, scrim, text } from "../../theme/tokens";
+import { GRAPHITE_SKIN } from "../../skin/skin";
+import { SkinProvider, useSkin } from "../../skin/SkinProvider";
+import { colors, scrim, text } from "../../theme/tokens";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
 import { SeekFlash } from "../player/SeekFlash";
 import { SubtitleLayer } from "../player/SubtitleLayer";
@@ -87,7 +86,17 @@ export interface TrailerViewProps {
 
 const NO_TOOLS: TrailerTools = { subtitles: false, quality: false };
 
+/** Tout s'y lit sur le graphite du lecteur : la couleur du titre reste à sa fiche. */
 export const TrailerView = memo(function TrailerView(props: TrailerViewProps) {
+  return (
+    <SkinProvider skin={GRAPHITE_SKIN}>
+      <TrailerScreen {...props} />
+    </SkinProvider>
+  );
+});
+
+function TrailerScreen(props: TrailerViewProps) {
+  const { bg, ink, ink2 } = useSkin();
   const { state, title, backdropUri, video, chromeShown = true, waiting = false, unavailableReason = "youtube", panel } = props;
   const { t } = useTranslation("common");
   const playing = state === "playing";
@@ -101,7 +110,6 @@ export const TrailerView = memo(function TrailerView(props: TrailerViewProps) {
   const croix = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, lit.value) }));
   const dim = useMotion(playing && !!props.paused && !panel, "veil");
   const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value }));
-  const backing = useNativeGlassBacking("strong");
 
   // Le panneau, gardé le temps de sa sortie : il s'efface d'un bloc, focus compris.
   const exit = useExit(!!panel, "handoff", props.onPanelExited);
@@ -117,8 +125,9 @@ export const TrailerView = memo(function TrailerView(props: TrailerViewProps) {
       {playing && !video && backdropUri ? (
         <Image source={{ uri: backdropUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
       ) : null}
+      {/* Le voile du chargement : opaque, il cache le lecteur qui se prépare dessous. */}
       {!playing ? (
-        <View style={[StyleSheet.absoluteFill, styles.cover]}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: bg }]}>
           {backdropUri ? (
             <Image source={{ uri: backdropUri }} style={[StyleSheet.absoluteFill, styles.dimArt]} resizeMode="cover" blurRadius={state === "unavailable" ? 18 : 0} fadeDuration={0} />
           ) : null}
@@ -155,20 +164,16 @@ export const TrailerView = memo(function TrailerView(props: TrailerViewProps) {
       {state === "loading" ? (
         <View pointerEvents="none" style={styles.center}>
           <ActivitySpinner size="large" color={colors.text} style={styles.spinner} />
-          <Text style={styles.kicker}>{t("trailer")}</Text>
-          <Text style={[styles.title, styles.centered]} numberOfLines={2}>{title}</Text>
+          <Text style={[text.small, { color: ink2 }]}>{t("trailer")}</Text>
+          <Text style={[text.d2, styles.centered, { color: ink }]} numberOfLines={2}>{title}</Text>
         </View>
       ) : null}
 
       {state === "unavailable" ? (
-        <View style={styles.center}>
-          <GlassSurface radius={TV_STAGE.radius.panel} tone="strong" elevated style={[styles.panel, backing]}>
-            <View style={styles.badge}>
-              <Icon name="trailer" size={40} color={colors.text} />
-            </View>
-            <Text style={[styles.title, styles.centered]} numberOfLines={2}>{title}</Text>
-            <Text style={[text.body, styles.centered]}>{t(unavailableReason === "unsupported" ? "trailerUnavailableTv" : "trailerUnavailableYoutube")}</Text>
-          </GlassSurface>
+        <View pointerEvents="none" style={styles.unavailable}>
+          <Text style={[text.small, { color: ink2 }]}>{t("trailer")}</Text>
+          <Text style={[text.d1, { color: ink }]} numberOfLines={2}>{title}</Text>
+          <Text style={[text.body, styles.reason, { color: ink2 }]}>{t(unavailableReason === "unsupported" ? "trailerUnavailableTv" : "trailerUnavailableYoutube")}</Text>
         </View>
       ) : null}
 
@@ -198,12 +203,10 @@ export const TrailerView = memo(function TrailerView(props: TrailerViewProps) {
       ) : null}
     </View>
   );
-});
+}
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
-  // Le voile du chargement : opaque, il cache le lecteur qui se prépare dessous.
-  cover: { backgroundColor: "#000" },
   dimArt: { opacity: 0.32 },
   pauseDim: { backgroundColor: scrim(0.28) },
   center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", paddingHorizontal: 240 },
@@ -211,11 +214,10 @@ const styles = StyleSheet.create({
   // La roue de l'attente, sur un disque sombre : lisible sur une image claire.
   waitBadge: { width: 128, height: 128, borderRadius: 64, alignItems: "center", justifyContent: "center", backgroundColor: scrim(0.55) },
   waitSpinner: { transform: [{ scale: 1.6 }] },
-  kicker: { ...text.kicker, color: colors.accentLight, marginBottom: 10 },
-  title: { ...fonts.bold, fontSize: 44, lineHeight: 52, color: colors.text },
-  centered: { textAlign: "center" },
-  panel: { width: 900, alignItems: "center", gap: 18, paddingHorizontal: 64, paddingVertical: 52, backgroundColor: "rgba(12, 12, 16, 0.78)" },
-  badge: { width: 88, height: 88, borderRadius: 44, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255, 255, 255, 0.1)", marginBottom: 6 },
+  centered: { textAlign: "center", marginTop: 6 },
+  // Ce qui ne se lira pas : le titre et la raison, au pied, comme l'habillage d'une lecture.
+  unavailable: { position: "absolute", left: TV_STAGE.safe.x, right: TV_STAGE.safe.x, bottom: 96, gap: 14, maxWidth: 1240 },
+  reason: { maxWidth: 1000 },
   back: { position: "absolute", top: BACK_TOP, left: TV_STAGE.safe.x },
   // Sous la croix, de sa largeur, jusqu'au-dessus du titre : ne chevauche aucune cible.
   closeBridge: { position: "absolute", top: BACK_TOP + BACK_BUTTON_SIZE + 8, left: TV_STAGE.safe.x, width: BACK_BUTTON_SIZE, height: 560 },

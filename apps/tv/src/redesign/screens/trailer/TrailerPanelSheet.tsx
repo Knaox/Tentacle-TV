@@ -42,7 +42,7 @@ export const TrailerPanelSheet = memo(function TrailerPanelSheet({
     <PlayerSheet prefix={prefix} onClose={onClose}>
       <SheetColumn
         title={labels.title}
-        icon={panel.kind === "subtitles" ? "subtitles" : "sliders"}
+        icon={panel.kind === "subtitles" ? "subtitles" : "gauge"}
         options={panel.options}
         keyPrefix={`${prefix}:${TRAILER_PANEL_COLUMN}`}
         autoLabel={labels.auto}
