@@ -33,6 +33,36 @@ function tmdbTitlesOf(items: MediaItem[], skip: Set<number>): TmdbTitle[] {
   return out;
 }
 
+/** Les titres dont un studio est celui d'une plateforme choisie : tout de suite, sans réseau. */
+function studioMatches(items: readonly MediaItem[], platformIds: readonly number[]): Set<string> {
+  const names = platformIds.flatMap((pid) => PLATFORMS.find((p) => p.id === pid)?.studioNames.map((s) => s.toLowerCase()) ?? []);
+  const matched = new Set<string>();
+  for (const item of items) {
+    const studios = item.Studios?.map((s) => s.Name?.toLowerCase()) ?? [];
+    if (studios.some((s) => names.some((name) => s?.includes(name)))) matched.add(item.Id);
+  }
+  return matched;
+}
+
+/** Ce que le serveur Tentacle dit de ces titres sur UNE plateforme (cache serveur 24 h). */
+function checkPlatform(server: { url: string; token: string }, titles: TmdbTitle[], platformId: number): Promise<CheckResult> {
+  return fetch(`${server.url}/api/tmdb/check-platform`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${server.token}` },
+    body: JSON.stringify({ tmdbIds: titles, platformId }),
+  }).then((r): Promise<CheckResult> => (r.ok ? r.json() : Promise.resolve({ matchingIds: [], cacheReady: false })));
+}
+
+/** Les titres de ces plateformes, une fois, hors d'un écran (« Au hasard ») — la même règle hybride que le crochet. */
+export async function filterByPlatforms(items: MediaItem[], platformIds: readonly number[], server: { url: string; token: string } | null): Promise<MediaItem[]> {
+  if (platformIds.length === 0) return items;
+  const studios = studioMatches(items, platformIds);
+  const titles = tmdbTitlesOf(items, new Set());
+  const answers = server && titles.length > 0 ? await Promise.all(platformIds.map((pid) => checkPlatform(server, titles, pid))).catch(() => []) : [];
+  const matching = new Set(answers.flatMap((answer) => answer.matchingIds));
+  return items.filter((item) => studios.has(item.Id) || matching.has(Number(item.ProviderIds?.Tmdb)));
+}
+
 /**
  * Filtre par plateforme de streaming — hybride, comme le web :
  * 1. Studios Jellyfin (instantané, repli si Seer n'est pas installé) ;
@@ -55,22 +85,8 @@ export function usePlatformFilter(items: MediaItem[], selectedPlatformIds: numbe
   const [matching, setMatching] = useState<{ key: string; ids: Set<number> }>({ key: "", ids: new Set() });
   const [retry, setRetry] = useState(0);
 
-  // Source 1 : Studio match (instantané)
-  const studioMatchedIds = useMemo(() => {
-    if (selectedPlatformIds.length === 0) return new Set<string>();
-    const matched = new Set<string>();
-    const allStudioNames = selectedPlatformIds.flatMap((pid) => {
-      const p = PLATFORMS.find((pl) => pl.id === pid);
-      return p ? p.studioNames.map((s) => s.toLowerCase()) : [];
-    });
-    for (const item of items) {
-      const studios = item.Studios?.map((s) => s.Name?.toLowerCase()) ?? [];
-      if (studios.some((s) => allStudioNames.some((n) => s?.includes(n)))) {
-        matched.add(item.Id);
-      }
-    }
-    return matched;
-  }, [items, selectedPlatformIds]);
+  // Source 1 : les studios (instantané)
+  const studioMatchedIds = useMemo(() => studioMatches(items, selectedPlatformIds), [items, selectedPlatformIds]);
 
   // Source 2 : TMDB via le backend (un appel par plateforme, cache 24 h),
   // pour les seuls titres pas encore vérifiés.
@@ -88,15 +104,7 @@ export function usePlatformFilter(items: MediaItem[], selectedPlatformIds: numbe
     let cancelled = false;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const platformIds = selectedKey.split(",").map(Number);
-    Promise.all(
-      platformIds.map((pid) =>
-        fetch(`${serverUrl}/api/tmdb/check-platform`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ tmdbIds: pending, platformId: pid }),
-        }).then((r): Promise<CheckResult> => (r.ok ? r.json() : Promise.resolve({ matchingIds: [], cacheReady: false }))),
-      ),
-    )
+    Promise.all(platformIds.map((pid) => checkPlatform({ url: serverUrl, token }, pending, pid)))
       .then((results) => {
         if (cancelled) return;
         setMatching((prev) => {

@@ -1,147 +1,176 @@
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useGenres, useLibraries } from "@tentacle-tv/api-client";
-import { GRID_FIRST_KEY, LIBRARY_LOADING_ENTRY, libraryEntryKey } from "@tentacle-tv/tv-core";
+import { useGenres, useLibraries, useLibraryFacts } from "@tentacle-tv/api-client";
+import { GRID_FIRST_KEY, LIBRARY_LOADING_ENTRY, filterPillPress, libraryEntryKey, tvDuration } from "@tentacle-tv/tv-core";
 import { useLibraryFilters } from "../../hooks/useLibraryFilters";
 import { railNavigate } from "../../navigation/railNavigate";
 import type { RootStackParamList } from "../../navigation/types";
-import { useLibraryGroups, useLibraryLoadReprise } from "../../platform/tvos/screens/library";
+import { usePerfReady } from "../../platform/perf";
+import { useClearAllFocus, useLibraryGroups, useLibraryLoadReprise } from "../../platform/tvos/screens/library";
 import { RENDER } from "../../redesign/render/renderProfile";
+import { GridSettleProvider } from "../../redesign/screens/library/gridSettlePort";
+import type { LibraryFilterKey } from "../../redesign/screens/library/libraryTypes";
 import { LibraryView } from "../../redesign/screens/library/LibraryView";
 import type { StatusPanelProps } from "../../redesign/screens/shared/StatusPanel";
+import { useGridColumnEntries } from "../grid/useGridColumnEntries";
 import { LibraryGroupRows, groupRowKey } from "../groups/LibraryGroupRows";
 import { useLibraryRowGroups } from "../groups/useLibraryRowGroups";
 import { useRowCardActions } from "../groups/useRowCardActions";
 import { RedesignScreen } from "../screen/RedesignScreen";
 import { useHeldWhile } from "../screen/useHeldWhile";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
-import { activeFiltersOf, pillsOf, type GenreOption } from "./libraryFilterModel";
-import { yearSpanOf } from "./libraryFilterSheets";
-import { usePerfReady } from "../../platform/perf";
-import { useLibraryFilterBar } from "./useLibraryFilterBar";
-import { useLibrarySheets } from "./useLibrarySheets";
+import { filterMenuOf, pillsOf, type GenreOption } from "./libraryFilterModel";
+import { applyOption, choiceOf, clearFilters, toggleCriterion } from "./libraryFilterSheets";
+import { useColorWall } from "./useColorWall";
+import { useFilterSheets } from "./useFilterSheets";
+import { useRandomTitle } from "./useRandomTitle";
 
 type Params = RootStackParamList["Library"];
 
-/** Android TV : la page sous une liste de filtres ne suit pas chaque coche
- *  (profil `holdUnderPanels`) ; l'Apple TV la redessine comme avant. */
+/** Android TV : la page sous un volet ne suit pas chaque choix (profil
+ *  `holdUnderPanels`) ; l'Apple TV la redessine comme avant. */
 const HOLD_UNDER_SHEET = RENDER.holdUnderPanels;
 
 const goHome = () => railNavigate("Home");
-const NO_SPAN: never[] = [];
-const NO_CARDS: never[] = [];
+const NO_GENRES: GenreOption[] = [];
 
 /**
- * La bibliothèque, refondue (Apple TV, Android TV) — EN RANGÉES depuis la
- * carte qui s'ouvre (banc validé par Damien le 19/10) : son nom et son
- * compte, la barre de filtres façon Netflix — « Ranger par » en tête (genre,
- * décennie, lettres, note) —, puis une rangée par groupe, la carte focalisée
- * ouverte en 16:9 au bord gauche, la même taille de carte que l'Accueil
- * (`LibraryGroupRows`, tv-core `groups/libraryGroups.ts`). Les filtres
- * s'appliquent dans chaque rangée ; mêmes filtres et même mémoire de session
- * qu'avant (`useLibraryFilters`).
+ * Une bibliothèque (artefact « Mue TV », `library` et `films-couleur`) : son nom,
+ * ses titres et sa durée, quatre pastilles, puis une rangée par groupe
+ * (`LibraryGroupRows`, tv-core `groups/libraryGroups.ts`) — ou, rangée par
+ * couleur, un seul mur (`useColorWall`). Tous les filtres sont dans le volet
+ * « Filtrer » ; ils s'appliquent dans chaque rangée et sur le mur, retenus pour
+ * la session (`useLibraryFilters`).
  *
- * L'arrivée vise la première carte de la première rangée ; pendant un premier
- * chargement, la pastille de tête tient le focus, et la première carte le
- * reprend à son arrivée si personne n'a bougé entre-temps (tv-core
- * `focus/libraryFocus.ts`, posé par `platform/tvos/screens/library.ts`).
+ * L'arrivée vise la première carte ; pendant un premier chargement, la pastille
+ * de tête tient le focus, et la première carte le reprend à son arrivée si
+ * personne n'a bougé entre-temps (tv-core `focus/libraryFocus.ts`).
  */
 export function LibraryRedesign({ libraryId, libraryName }: Params) {
   const { t } = useTranslation();
-  const lf = useLibraryFilters(libraryId);
+  const { filters, update, hasActiveFilters } = useLibraryFilters(libraryId);
   const { data: genreList } = useGenres(libraryId);
   const { data: libraries } = useLibraries();
-  const genres = useMemo<GenreOption[] | undefined>(() => genreList?.map((g) => ({ id: g.Id, name: g.Name })), [genreList]);
+  const genreOptions = useMemo<GenreOption[] | undefined>(() => genreList?.map((g) => ({ id: g.Id, name: g.Name })), [genreList]);
+  const genres = genreOptions ?? NO_GENRES;
   const title = libraries?.find((library) => library.Id === libraryId)?.Name ?? libraryName;
-  const rows = useLibraryRowGroups(libraryId, lf.filters, genres);
+  const rows = useLibraryRowGroups(libraryId, filters, genreOptions);
+  const { mode, groups } = rows;
+  const rainbow = mode === "color";
+  const wall = useColorWall(libraryId, filters, rainbow);
   const actions = useRowCardActions();
+  const { register } = actions;
+  useEffect(() => register(wall.items), [register, wall.items]);
 
-  const { groups, total } = rows;
-  const loading = groups === null && !rows.failed;
-  const nothing = !loading && (groups?.length ?? 0) === 0;
-  const status: StatusPanelProps | null = rows.failed
+  const failed = rainbow ? wall.failed : rows.failed;
+  const loading = !failed && (rainbow ? wall.loading : groups === null);
+  const shown = rainbow ? wall.items.length : groups?.length ?? 0;
+  // Une plateforme se filtre ici : le mur sait seul combien il en garde.
+  const total = rainbow && !loading ? wall.items.length : rows.total;
+  const nothing = !loading && shown === 0;
+  const status: StatusPanelProps | null = failed
     ? {
         kind: "error",
         title: t("common:contentErrorTitle"),
         message: t("common:contentErrorMessage"),
-        primary: { label: t("common:retry"), icon: "refresh", onPress: rows.retry },
+        primary: { label: t("common:retry"), icon: "refresh", onPress: rainbow ? wall.retry : rows.retry },
         secondary: { label: t("common:backHome"), icon: "home", onPress: goHome },
       }
-    : nothing && !lf.hasActiveFilters
+    : nothing && !hasActiveFilters
       ? { kind: "empty", title: t("library:emptyTitle"), message: t("library:emptyHint"), primary: { label: t("common:backHome"), icon: "home", onPress: goHome } }
       : null;
-  const noResults = !status && nothing
-    ? { title: t("library:emptyFilteredTitle"), message: t("library:emptyFilteredHint"), actionLabel: t("library:clearAll") }
-    : null;
+  const stopped = status !== null;
+  const noResults = useMemo(
+    () => (!stopped && nothing ? { title: t("library:emptyFilteredTitle"), message: t("library:emptyFilteredHint"), actionLabel: t("library:clearAll") } : null),
+    [stopped, nothing, t],
+  );
 
-  const first = groups?.[0] ? `${groupRowKey(groups[0])}:0` : GRID_FIRST_KEY;
+  const first = !rainbow && groups?.[0] ? `${groupRowKey(groups[0])}:0` : GRID_FIRST_KEY;
   const screen = useRedesignScreen({
     railKey: `Library_${libraryId}`,
-    entryKey: libraryEntryKey({ status: status !== null, loading, items: groups?.length ?? 0, noResults: noResults !== null }, first),
+    entryKey: libraryEntryKey({ status: stopped, loading, items: shown, noResults: noResults !== null }, first),
     rewindRows: true,
   });
   const { focus } = screen;
   useLibraryGroups(focus);
+  const wallSettled = useGridColumnEntries(focus, rainbow ? wall.items.length : 0);
 
-  const context = useMemo(() => ({ genres: genres ?? [], resultCount: total ?? 0, span: yearSpanOf(NO_SPAN) }), [genres, total]);
-  const sheets = useLibrarySheets(t, lf.filters, lf.update, focus, context);
-  const active = useMemo(() => activeFiltersOf(t, lf.filters, genres ?? []), [t, lf.filters, genres]);
-  const pills = useMemo(() => pillsOf(t, lf.filters, genres ?? []), [t, lf.filters, genres]);
-  const labels = useMemo(() => ({ activeFilters: t("library:activeFilters"), clearAll: t("library:clearAll") }), [t]);
-  // « Tout effacer » depuis le vide : les rangées de la sélection effacée ne sont pas encore
-  // comptées — la pastille de tête ; BAS y mène à la première rangée.
-  const bar = useLibraryFilterBar(lf.update, active, focus, sheets.openSheet, groups?.[0] ? first : LIBRARY_LOADING_ENTRY);
+  // Sa durée, et ses décennies : lues une fois la page là, sans en retarder rien.
+  const { data: libraryFacts } = useLibraryFacts(libraryId, hasActiveFilters ? undefined : rows.total, !loading);
+  const kept = useRef(libraryFacts);
+  if (libraryFacts) kept.current = libraryFacts;
+  const decades = kept.current?.decades ?? null;
+  const facts = useMemo(() => {
+    if (loading && total === undefined) return [t("library:loading")];
+    const titles = t("library:titles", { count: total ?? 0 });
+    // Filtrée, la durée ne serait pas celle de ce qu'on voit ; pas encore lue, elle garde sa place.
+    if (hasActiveFilters || (libraryFacts && libraryFacts.minutes === null)) return [titles];
+    return [titles, libraryFacts?.minutes ? t("mue:library.whole", { time: tvDuration(libraryFacts.minutes) }) : ""];
+  }, [t, loading, total, hasActiveFilters, libraryFacts]);
 
-  useLibraryLoadReprise(focus, { loading, items: groups?.length ?? 0 }, first);
+  const model = useMemo(
+    () => ({
+      choiceOf: (key: LibraryFilterKey, f: typeof filters) => choiceOf(t, key, f, { genres, group: mode, decades }),
+      apply: applyOption,
+      menu: { of: (f: typeof filters) => filterMenuOf(t, f, { library: title, count: total ?? 0, genres }), toggle: toggleCriterion, clear: clearFilters },
+    }),
+    [t, genres, mode, decades, title, total],
+  );
+  const sheets = useFilterSheets(filters, update, focus, model);
+  const { openSheet } = sheets;
+  const pills = useMemo(() => pillsOf(t, filters, genres, mode), [t, filters, genres, mode]);
+  const pickRandom = useRandomTitle(libraryId, filters);
+  const onPressPill = useCallback((key: LibraryFilterKey) => {
+    if (filterPillPress(key) === "random") pickRandom();
+    else openSheet(key);
+  }, [pickRandom, openSheet]);
+  // « Tout effacer » depuis le vide : les rangées revenues ne sont pas encore comptées — la pastille de tête, d'où BAS y mène.
+  const clearFocus = useClearAllFocus(focus);
+  const onClearAll = useCallback(() => {
+    clearFocus(LIBRARY_LOADING_ENTRY);
+    update(clearFilters);
+  }, [clearFocus, update]);
+
+  useLibraryLoadReprise(focus, { loading, items: shown }, first);
   // Le mode de mesure (Android TV, éteint par défaut) : la bibliothèque est prête.
   usePerfReady("bibliothèque", !loading);
 
-  // Ce que la liste ouverte COUVRE reste tel quel jusqu'à la fin de son fondu
-  // de sortie (Android TV) : une coche ne redessine que la liste.
-  const under = useHeldWhile(
-    {
-      count: loading ? t("library:loading") : t("library:titles", { count: total ?? 0 }),
-      pills,
-      active,
-      groups,
-      base: rows.base,
-      loading,
-      noResults,
-      status,
-    },
-    HOLD_UNDER_SHEET && sheets.covering,
-  );
+  // Ce que le volet ouvert COUVRE reste tel quel jusqu'à la fin de son fondu de
+  // sortie (Android TV) : un choix ne redessine que la liste.
+  const under = useHeldWhile({ facts, pills, groups, base: rows.base, loading, noResults, status, rainbow, wall: wall.view }, HOLD_UNDER_SHEET && sheets.covering);
   const rowsNode = useMemo(
-    () => (under.groups ? <LibraryGroupRows libraryId={libraryId} groups={under.groups} base={under.base} platformIds={lf.filters.platformIds} actions={actions} /> : null),
-    [libraryId, under.groups, under.base, lf.filters.platformIds, actions],
+    () => (under.groups ? <LibraryGroupRows libraryId={libraryId} groups={under.groups} base={under.base} platformIds={filters.platformIds} actions={actions} /> : null),
+    [libraryId, under.groups, under.base, filters.platformIds, actions],
+  );
+  const wallView = useMemo(
+    () => (under.rainbow ? { ...under.wall, onPressCard: actions.onPressCard, onLongPressCard: actions.onLongPressCard } : null),
+    [under.rainbow, under.wall, actions.onPressCard, actions.onLongPressCard],
   );
 
   return (
     <RedesignScreen screen={screen}>
-      <LibraryView
-        nav={screen.nav}
-        title={title}
-        count={under.count}
-        pills={under.pills}
-        activeFilters={under.active}
-        labels={labels}
-        cards={NO_CARDS}
-        rows={rowsNode}
-        loading={under.loading}
-        noResults={under.noResults}
-        status={under.status}
-        sheet={sheets.sheet}
-        onPressPill={bar.onPressPill}
-        onRemoveFilter={bar.onRemoveFilter}
-        onClearAll={bar.onClearAll}
-        onSheetOption={sheets.onSheetOption}
-        onSheetClear={sheets.onSheetClear}
-        onSheetApply={sheets.onSheetApply}
-        onSheetClose={sheets.closeSheet}
-        onSheetExited={sheets.onSheetExited}
-        onYearStep={sheets.onYearStep}
-        onRatingSelect={sheets.onRatingSelect}
-      />
+      <GridSettleProvider value={wallSettled}>
+        <LibraryView
+          nav={screen.nav}
+          title={title}
+          facts={under.facts}
+          pills={under.pills}
+          rows={rowsNode}
+          wall={wallView}
+          loading={under.loading}
+          noResults={under.noResults}
+          status={under.status}
+          sheet={sheets.sheet}
+          onPressPill={onPressPill}
+          onClearAll={onClearAll}
+          onSheetOption={sheets.onSheetOption}
+          onSheetRow={sheets.onSheetRow}
+          onSheetClear={sheets.onSheetClear}
+          onSheetApply={sheets.onSheetApply}
+          onSheetClose={sheets.closeSheet}
+          onSheetExited={sheets.onSheetExited}
+        />
+      </GridSettleProvider>
       {actions.sheet}
     </RedesignScreen>
   );

@@ -1,7 +1,6 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { EVENING_KEY } from "@tentacle-tv/tv-core";
-import { AmbientBackdrop } from "../../background/AmbientBackdrop";
 import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../color/artworkPalette";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
@@ -9,9 +8,9 @@ import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection"
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenRowsBody } from "../../openRow/OpenRowsBody";
 import { skinOfPalette } from "../../skin/artworkSkin";
-import { skinColors } from "../../skin/skin";
 import { SkinProvider } from "../../skin/SkinProvider";
 import { StatePage } from "../../state/StatePage";
+import { Ground } from "../library/Ground";
 import { FilterSheetLayer, type FilterSheetLayerProps } from "../library/FilterSheetLayer";
 import { PageHeading } from "../library/PageHeading";
 import { RowsSkeleton } from "../library/RowsSkeleton";
@@ -56,7 +55,6 @@ export interface CollectionViewProps extends FilterSheetLayerProps {
 const TOOLS_REVEAL: FocusSectionReveal = { mode: "start" };
 
 export const CollectionView = memo(function CollectionView({ nav, title, note, palette, tools, rows, loading = false, empty, status, onStartEvening, onOpenGroup, onExplore, onFind, ...sheets }: CollectionViewProps) {
-  const skin = skinOfPalette(palette);
   // Stable : un en-tête neuf redessinait la page entière.
   const header = useMemo(
     () => (
@@ -75,9 +73,9 @@ export const CollectionView = memo(function CollectionView({ nav, title, note, p
     [title, note, tools, onStartEvening, onOpenGroup],
   );
   return (
-    <SkinProvider skin={skin}>
-      <View style={[styles.root, { backgroundColor: skinColors(skin).bg }]}>
-        <AmbientBackdrop palette={palette ?? NEUTRAL_PALETTE} />
+    <View style={styles.root}>
+      <SkinProvider skin={skinOfPalette(palette)}>
+        <Ground palette={palette ?? NEUTRAL_PALETTE} />
         {status ? (
           <StatusPanel {...status} />
         ) : empty ? (
@@ -88,10 +86,10 @@ export const CollectionView = memo(function CollectionView({ nav, title, note, p
         ) : (
           <OpenRowsBody header={header} empty={loading ? <RowsSkeleton /> : null}>{rows}</OpenRowsBody>
         )}
-        <NavRail {...nav} />
-        <FilterSheetLayer {...sheets} />
-      </View>
-    </SkinProvider>
+      </SkinProvider>
+      <NavRail {...nav} />
+      <FilterSheetLayer {...sheets} />
+    </View>
   );
 });
 

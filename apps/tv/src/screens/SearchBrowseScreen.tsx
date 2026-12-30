@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/types";
 import { BrowseRedesign } from "../redesignWiring/browse/BrowseRedesign";
+import { GenreRedesign } from "../redesignWiring/browse/GenreRedesign";
 
 type Props = NativeStackScreenProps<RootStackParamList, "SearchBrowse">;
 
@@ -11,5 +12,6 @@ type Props = NativeStackScreenProps<RootStackParamList, "SearchBrowse">;
  * c'est une étagère, pas un catalogue.
  */
 export function SearchBrowseScreen(props: Props) {
-  return <BrowseRedesign {...props.route.params} />;
+  const { params } = props.route;
+  return params.kind === "person" ? <BrowseRedesign {...params} /> : <GenreRedesign kind={params.kind} name={params.name} />;
 }

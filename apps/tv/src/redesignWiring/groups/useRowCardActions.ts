@@ -8,8 +8,8 @@ import { useOpenDetail } from "../detail/useOpenDetail";
 export interface RowCardActions {
   /** Une rangée dit ses titres : les gestes de ses cartes les retrouvent. */
   register: (items: readonly MediaItem[]) => void;
-  onPressCard: (card: CardModel) => void;
-  onLongPressCard: (card: CardModel) => void;
+  onPressCard: (card: Pick<CardModel, "id">) => void;
+  onLongPressCard: (card: Pick<CardModel, "id">) => void;
   /** La feuille d'actions de l'appui long, à rendre dans l'écran. */
   sheet: ReactNode;
 }
@@ -30,10 +30,10 @@ export function useRowCardActions(): RowCardActions {
   const register = useCallback((items: readonly MediaItem[]) => {
     for (const item of items) byId.current.set(item.Id, item);
   }, []);
-  const onPressCard = useCallback((card: CardModel) => {
+  const onPressCard = useCallback((card: Pick<CardModel, "id">) => {
     if (cardPressOf({ surface: "grid" }) === "detail") openTitle(byId.current.get(card.id) ?? { Id: card.id });
   }, [openTitle]);
-  const onLongPressCard = useCallback((card: CardModel) => {
+  const onLongPressCard = useCallback((card: Pick<CardModel, "id">) => {
     const item = byId.current.get(card.id);
     if (item && holdPanelOf({ surface: "grid" })?.kind === "media") openPoster(item);
   }, [openPoster]);

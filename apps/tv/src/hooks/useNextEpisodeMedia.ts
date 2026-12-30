@@ -1,7 +1,8 @@
-import { useEpisodeNavigation, useJellyfinClient } from "@tentacle-tv/api-client";
+import { useJellyfinClient } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
 import { backdropWidthFor } from "@tentacle-tv/tv-core";
 import { RENDER_TIER } from "../platform/renderTier";
+import { useNextTitle } from "./useNextTitle";
 
 /**
  * Ce qu'il faut MONTRER de l'épisode suivant — titres et images, rien d'autre.
@@ -27,10 +28,11 @@ export interface NextEpisodeMedia {
 
 export function useNextEpisodeMedia(item: MediaItem | undefined): NextEpisodeMedia {
   const client = useJellyfinClient();
-  const { nextEpisode } = useEpisodeNavigation(item);
+  const { nextEpisode } = useNextTitle(item);
 
+  // Un film peut suivre (« Lancer la soirée ») : il n'a que son nom.
   const nextEpisodeTitle = nextEpisode
-    ? `S${nextEpisode.ParentIndexNumber}E${nextEpisode.IndexNumber} — ${nextEpisode.Name}`
+    ? nextEpisode.Type === "Episode" ? `S${nextEpisode.ParentIndexNumber}E${nextEpisode.IndexNumber} — ${nextEpisode.Name}` : nextEpisode.Name
     : undefined;
 
   const nextEpisodeImageUrl = nextEpisode?.Id

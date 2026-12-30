@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useRef } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useEpisodeNavigation } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
 import type { RootStackParamList } from "../navigation/types";
+import { useNextTitle } from "./useNextTitle";
 
 /**
  * Navigation inter-épisodes du lecteur téléviseur : aller à un épisode, et
@@ -37,7 +37,7 @@ export function useTVEpisodeNav(args: {
     setTimeout(() => navigation.replace("Player", { itemId: episodeId }), 0);
   }, [reportStop, queryClient, itemId, navigation]);
 
-  const { nextEpisode, previousEpisode } = useEpisodeNavigation(item);
+  const { nextEpisode, previousEpisode } = useNextTitle(item);
 
   const prevClickTimeRef = useRef(0);
   const handlePrevEpisode = useCallback(() => {

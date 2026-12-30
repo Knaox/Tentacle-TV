@@ -1,15 +1,14 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { AmbientBackdrop } from "../../background/AmbientBackdrop";
 import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenRowsBody } from "../../openRow/OpenRowsBody";
-import { useSkin } from "../../skin/SkinProvider";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 import { EmptyState } from "./EmptyState";
 import { FilterBar } from "./FilterBar";
 import { FilterSheetLayer, type FilterSheetLayerProps } from "./FilterSheetLayer";
+import { Ground } from "./Ground";
 import type { FilterPillModel, LibraryFilterKey } from "./libraryTypes";
 import { PageHeading } from "./PageHeading";
 import { PosterWall, type PosterWallProps } from "./PosterWall";
@@ -48,7 +47,6 @@ export interface LibraryViewProps extends FilterSheetLayerProps {
 }
 
 export const LibraryView = memo(function LibraryView({ nav, title, facts, pills, loading = false, noResults, status, rows, wall, onPressPill, onClearAll, ...sheets }: LibraryViewProps) {
-  const { bg } = useSkin();
   // Des éléments stables : neufs à chaque rendu, ils redessinaient toute la page.
   const bar = useMemo(() => <FilterBar pills={pills} onPressPill={onPressPill} />, [pills, onPressPill]);
   const header = useMemo(
@@ -69,8 +67,8 @@ export const LibraryView = memo(function LibraryView({ nav, title, facts, pills,
     [loading, empty],
   );
   return (
-    <View style={[styles.root, { backgroundColor: bg }]}>
-      <AmbientBackdrop palette={NEUTRAL_PALETTE} />
+    <View style={styles.root}>
+      <Ground palette={NEUTRAL_PALETTE} />
       {status ? (
         <StatusPanel {...status} />
       ) : wall ? (

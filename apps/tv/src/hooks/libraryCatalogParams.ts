@@ -35,16 +35,18 @@ export interface LibraryFilterState {
 }
 
 /**
- * Les critères de tri, chacun avec son sens NATUREL (parité
- * `LibraryFilterMenus` web) : choisir « derniers ajouts » pose l'ordre
- * décroissant, la note aussi. Une seule liste pour le menu d'Android TV et la
- * liste de la refonte (Apple TV).
+ * Les critères de tri de « Trier » (artefact « Mue TV »), dans l'ordre de la
+ * liste, chacun avec son sens NATUREL — ceux du bureau et du mobile
+ * (`core/…/library/wall/sort.rs`) : choisir « Derniers ajouts » pose l'ordre
+ * décroissant ; le retoucher l'inverse (tv-core `pickSort`). `label` : son nom ;
+ * `reversed` : ce qu'il dit dans l'autre sens.
  */
 export const SORT_OPTIONS = [
-  { value: "DateCreated", key: "sortDateDesc", order: "Descending" },
-  { value: "SortName", key: "sortTitleAsc", order: "Ascending" },
-  { value: "ProductionYear", key: "sortYear", order: "Descending" },
-  { value: "CommunityRating", key: "sortRatingDesc", order: "Descending" },
+  { value: "DateCreated", order: "Descending", label: "common:sortDateDesc", reversed: "common:sortDateAsc" },
+  { value: "SortName", order: "Ascending", label: "mue:library.sortTitle", reversed: "common:sortTitleDesc" },
+  { value: "ProductionYear", order: "Descending", label: "common:sortYear", reversed: "common:sortYearAsc" },
+  { value: "CommunityRating", order: "Descending", label: "common:sortRatingDesc", reversed: "common:sortRatingAsc" },
+  { value: "Runtime", order: "Ascending", label: "mue:library.sortLength", reversed: "library:sortLongest" },
 ] as const;
 
 export const DEFAULT_FILTERS: LibraryFilterState = {
@@ -55,8 +57,9 @@ export const DEFAULT_FILTERS: LibraryFilterState = {
   ratingMin: null,
   statusFilter: null,
   isFavorite: false,
-  sortBy: "SortName",
-  sortOrder: "Ascending",
+  // Les arrivées récentes d'abord, comme dans l'artefact « Mue TV ».
+  sortBy: "DateCreated",
+  sortOrder: "Descending",
 };
 
 /** La mémoire de session, PAR bibliothèque — parité `filtersMemory` webOS :

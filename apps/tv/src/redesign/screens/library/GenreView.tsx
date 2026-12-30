@@ -1,16 +1,15 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { AmbientBackdrop } from "../../background/AmbientBackdrop";
 import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../color/artworkPalette";
 import { Chip } from "../../controls/Chip";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { skinOfPalette } from "../../skin/artworkSkin";
-import { skinColors } from "../../skin/skin";
 import { SkinProvider } from "../../skin/SkinProvider";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 import { FilterSheetLayer, type FilterSheetLayerProps } from "./FilterSheetLayer";
+import { Ground } from "./Ground";
 import { PosterWall, type PosterWallProps } from "./PosterWall";
 
 /**
@@ -37,30 +36,26 @@ export interface GenreViewProps extends FilterSheetLayerProps {
 const TOOLS_REVEAL: FocusSectionReveal = { mode: "start" };
 
 export const GenreView = memo(function GenreView({ nav, here, sort, palette, wall, status, onOpenSort, ...sheets }: GenreViewProps) {
-  const skin = skinOfPalette(palette);
+  const tools = useMemo(
+    () => (
+      <FocusGroup focusKey="filters">
+        <FocusSection focusKey="filters:pills" reveal={TOOLS_REVEAL} style={styles.tools}>
+          <Chip label={here.label} detail={here.count} selected focusKey="pill:here" />
+          <Chip icon="sort" label={sort.label} detail={sort.value} focusKey="pill:sort" onPress={onOpenSort} />
+        </FocusSection>
+      </FocusGroup>
+    ),
+    [here.label, here.count, sort.label, sort.value, onOpenSort],
+  );
   return (
-    <SkinProvider skin={skin}>
-      <View style={[styles.root, { backgroundColor: skinColors(skin).bg }]}>
-        <AmbientBackdrop palette={palette ?? NEUTRAL_PALETTE} />
-        {status ? (
-          <StatusPanel {...status} />
-        ) : (
-          <PosterWall
-            {...wall}
-            tools={
-              <FocusGroup focusKey="filters">
-                <FocusSection focusKey="filters:pills" reveal={TOOLS_REVEAL} style={styles.tools}>
-                  <Chip label={here.label} detail={here.count} selected focusKey="pill:here" />
-                  <Chip icon="sort" label={sort.label} detail={sort.value} focusKey="pill:sort" onPress={onOpenSort} />
-                </FocusSection>
-              </FocusGroup>
-            }
-          />
-        )}
-        <NavRail {...nav} />
-        <FilterSheetLayer {...sheets} />
-      </View>
-    </SkinProvider>
+    <View style={styles.root}>
+      <SkinProvider skin={skinOfPalette(palette)}>
+        <Ground palette={palette ?? NEUTRAL_PALETTE} />
+        {status ? <StatusPanel {...status} /> : <PosterWall {...wall} tools={tools} />}
+      </SkinProvider>
+      <NavRail {...nav} />
+      <FilterSheetLayer {...sheets} />
+    </View>
   );
 });
 
