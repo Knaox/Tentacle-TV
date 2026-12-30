@@ -146,7 +146,8 @@ export const SearchView = memo(function SearchView(props: SearchViewProps) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   input: { position: "absolute", left: INPUT_LEFT, top: SEARCH_TOP },
-  keyboard: { marginTop: 26, marginBottom: 28 },
+    // iOS pose un texte un point plus bas que l'artefact, à position égale.
+  keyboard: { marginTop: 26, marginBottom: 27 },
   dictation: { flexDirection: "row", alignItems: "center", gap: 12 },
   dictationText: { ...fonts.text[500], fontSize: 23, lineHeight: 32 },
   results: { position: "absolute", left: RESULTS_LEFT - RESULTS_CLIP, right: RESULTS_RIGHT, top: 0, bottom: 0, overflow: "hidden" },

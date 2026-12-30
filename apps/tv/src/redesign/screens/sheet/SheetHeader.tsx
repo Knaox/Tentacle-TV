@@ -75,6 +75,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: GAP, paddingHorizontal: PAD, marginBottom: 26 },
   art: { width: SHEET_POSTER.width, height: SHEET_POSTER.height, borderRadius: SHEET_POSTER.radius, borderCurve: "circular" },
   clip: { overflow: "hidden" },
-  text: { flex: 1 },
+  // iOS pose un texte un point plus bas que l'artefact, à position égale.
+  text: { flex: 1, top: -1 },
   subtitle: { ...fonts.text[500], fontSize: 24, lineHeight: 34, marginTop: 8 },
 });

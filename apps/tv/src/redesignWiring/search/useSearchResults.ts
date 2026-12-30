@@ -125,7 +125,8 @@ export function useSearchResults(src: SearchModelSources, input: SearchInput, ga
   };
 }
 
-/** Ce que la bibliothèque a déjà répondu : la rangée « À demander » ne le propose pas une seconde fois. */
+/** Ce que la bibliothèque a déjà répondu, meilleur résultat compris : la rangée « À demander » ne le propose pas une seconde fois. */
 function libraryTitlesOf(data: SearchResponse | undefined): Array<{ name: string; year: number | null }> {
-  return [...(data?.movies ?? []), ...(data?.series ?? [])].map((hit) => ({ name: hit.item.Name, year: hit.item.ProductionYear ?? null }));
+  const top = data?.top?.kind === "item" ? [data.top.hit] : [];
+  return [...top, ...(data?.movies ?? []), ...(data?.series ?? [])].map((hit) => ({ name: hit.item.Name, year: hit.item.ProductionYear ?? null }));
 }

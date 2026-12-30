@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { isSearchLine } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../cards/cardTypes";
 import { Chip } from "../../controls/Chip";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
@@ -123,7 +124,7 @@ export const SearchResults = memo(function SearchResults({ sections, onOpenTop, 
             key={section.key}
             focusKey={`section:${section.key}`}
             reveal={REVEAL}
-            rowReveal
+            rowReveal={!isSearchLine(section.key) && section.key !== "facets"}
             style={{ marginTop: spaceAbove(section.key, index) }}
             onLayout={sectionLayout(section.key, [section.key])}
           >

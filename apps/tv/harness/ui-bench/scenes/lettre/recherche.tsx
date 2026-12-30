@@ -4,8 +4,9 @@ import type { SearchContentModel } from "../../../../src/redesign/screens/search
 import { ActionSheetView } from "../../../../src/redesign/screens/sheet/ActionSheetView";
 import { DEMO, DEMO_LISTS, demoItem } from "../../data/demo/demoData";
 import { demoNav } from "../../data/demo/demoNav";
-import { inputLabels, resultsOf, restWith, sectionsOf } from "../../data/searchModels";
+import { emptyOf, inputLabels, resultsOf, restWith, sectionsOf } from "../../data/searchModels";
 import { asSearchItem } from "../../data/searchResponses";
+import { cardOf } from "../../data/models";
 import { librarySheet } from "../../data/sheetModels";
 import type { BenchScene } from "../types";
 import { ACCUEIL } from "./accueil";
@@ -28,6 +29,14 @@ const GR: SearchResponse = {
   totals: { movies: 3, series: 0, collections: 0, people: 1 },
 };
 
+/** « drame » : deux films de la bibliothèque, deux autres à demander, en gris. */
+const DRAME: SearchResponse = {
+  ...GR, query: "drame", people: [],
+  top: { kind: "item", hit: hit("casablanca", 9) }, movies: [hit("metropolis", 8)],
+  totals: { movies: 2, series: 0, collections: 0, people: 0 },
+};
+const ABSENT = ["sunset", "rashomon"].map((id) => ({ ...cardOf(DEMO, demoItem(id)), absent: { label: "", tone: "neutral" as const } }));
+
 const Search = ({ query, content }: { query: string; content: SearchContentModel }) => (
   <SearchView nav={demoNav("Search")} query={query} content={content} labels={inputLabels()} dictation="system" />
 );
@@ -44,11 +53,18 @@ function Sheet({ id }: { id: string }) {
 }
 
 export const RECHERCHE: BenchScene[] = [
-  lettre("recherche", "Recherche, au repos", { focus: "key:G", render: () => <Search query="" content={{ kind: "idle", rest: restWith(RECENTS, GENRES) }} /> }),
+  lettre("recherche", "Recherche, au repos", { focus: ["key:G", "recent:1"], render: () => <Search query="" content={{ kind: "idle", rest: restWith(RECENTS, GENRES) }} /> }),
   lettre("recherche-resultats", "Recherche, les résultats", {
-    focus: ["top", "person", "titles:0"],
+    focus: ["top", "person", "titles:1"],
     titles: ["nbnw", "charade", "friday"],
     render: () => <Search query="gr" content={resultsOf(sectionsOf(DEMO, GR))} />,
+  }),
+  // L'artefact les joue sans les ranger parmi ses pages : tapez « xqzw », puis « drame ».
+  lettre("recherche-aucun", "Recherche, aucun résultat", { focus: "key:G", render: () => <Search query="xqzw" content={emptyOf("xqzw")} /> }),
+  lettre("recherche-demander", "Recherche, des titres à demander", {
+    focus: ["key:G", "absent:0"],
+    titles: ["casablanca", "metropolis", "sunset", "rashomon"],
+    render: () => <Search query="drame" content={resultsOf(sectionsOf(DEMO, DRAME, { absent: ABSENT }))} />,
   }),
   lettre("panneau", "Maintenir OK : le volet", { focus: ["sheet:scale:5", "sheet:action:play", "sheet:scale:remove"], titles: DEMO_LISTS.resume, render: () => <Sheet id="spring" /> }),
 ];
