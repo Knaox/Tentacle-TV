@@ -21,7 +21,7 @@ export const BrandPill = memo(function BrandPill({ progress, radius, children }:
     <View>
       {/* L'arrondi est celui du dégradé, jamais une découpe autour de lui : elle coûtait une surface par bouton de
           lecture (et Android ne l'appliquait pas). */}
-      <PlayGradient style={{ borderRadius: radius }} />
+      <PlayGradient style={{ borderRadius: radius, borderCurve: "circular" }} />
       {children}
       <FocusFrame progress={progress} radius={radius} />
     </View>
