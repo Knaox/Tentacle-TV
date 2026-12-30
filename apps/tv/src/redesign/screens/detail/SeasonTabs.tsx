@@ -65,42 +65,42 @@ export const SeasonTabs = memo(function SeasonTabs({
   return (
     <FocusSection focusKey="detail:seasons">
       <Animated.View style={appear}>
-      <ScrollView
-        ref={scroll}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.track}
-        contentContainerStyle={styles.content}
-      >
-        {seasons.map((season, index) => {
-          const selected = season.id === selectedId;
-          return (
-            <View key={season.id} onLayout={selected ? (event) => place(event.nativeEvent.layout.x) : undefined}>
-              <Chip
-                label={season.label}
-                detail={season.episodeCount ? String(season.episodeCount) : undefined}
-                icon={season.state === "current" ? "dot" : season.state === "watched" ? "check" : undefined}
-                selected={selected}
-                focusKey={`season:${index}`}
-                onPress={onSelect ? () => onSelect(season.id) : undefined}
-                onFocusChange={(focused) => {
-                  onFocusChange?.(focused);
-                  if (focused) onFocusSeason?.(season.id);
-                }}
-              />
-            </View>
-          );
-        })}
-        {missing?.map((season, index) => (
-          <MissingSeasonTab
-            key={`missing:${season.number}`}
-            season={season}
-            focusKey={`season:${seasons.length + index}`}
-            onPress={onRequestSeason ? () => onRequestSeason(season.number) : undefined}
-            onFocusChange={onFocusChange}
-          />
-        ))}
-      </ScrollView>
+        <ScrollView
+          ref={scroll}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.track}
+          contentContainerStyle={styles.content}
+        >
+          {seasons.map((season, index) => {
+            const selected = season.id === selectedId;
+            return (
+              <View key={season.id} onLayout={selected ? (event) => place(event.nativeEvent.layout.x) : undefined}>
+                <Chip
+                  label={season.label}
+                  detail={season.episodeCount ? String(season.episodeCount) : undefined}
+                  icon={season.state === "current" ? "dot" : season.state === "watched" ? "check" : undefined}
+                  selected={selected}
+                  focusKey={`season:${index}`}
+                  onPress={onSelect ? () => onSelect(season.id) : undefined}
+                  onFocusChange={(focused) => {
+                    onFocusChange?.(focused);
+                    if (focused) onFocusSeason?.(season.id);
+                  }}
+                />
+              </View>
+            );
+          })}
+          {missing?.map((season, index) => (
+            <MissingSeasonTab
+              key={`missing:${season.number}`}
+              season={season}
+              focusKey={`season:${seasons.length + index}`}
+              onPress={onRequestSeason ? () => onRequestSeason(season.number) : undefined}
+              onFocusChange={onFocusChange}
+            />
+          ))}
+        </ScrollView>
       </Animated.View>
     </FocusSection>
   );

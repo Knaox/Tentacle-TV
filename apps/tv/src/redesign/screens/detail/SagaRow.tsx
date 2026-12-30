@@ -128,7 +128,8 @@ export const SagaRow = memo(function SagaRow({
 const styles = StyleSheet.create({
   track: { overflow: "visible" },
   content: { gap: TV_STAGE.row.gap, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x, paddingTop: 12, paddingBottom: 24 },
-  caption: { marginTop: 20 },
+  // Sous le cadre du focus et l’agrandissement d’une affiche de 420.
+  caption: { marginTop: 28 },
   title: { ...fonts.text[650], fontSize: 27, lineHeight: 36 },
   label: { ...fonts.text[500], fontSize: 24, lineHeight: 32 },
   cue: { ...fonts.text[650], fontSize: 24 },
