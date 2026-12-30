@@ -16,7 +16,7 @@ import {
 import { cardRatingFor, missingSeriesRatingIds, resolveCardMarkers, trailerPreviewSubjectOfItem, type MediaItem } from "@tentacle-tv/shared";
 import type { CardModel } from "../../redesign/cards/cardTypes";
 import { legibleLogoOf } from "../hero/heroModel";
-import { remainingLabel } from "../home/homeSubtitles";
+import { remainingOf } from "../detail/detailModels";
 import { backdropUriOf, landscapeOf, paletteOfItem, POSTER_FALLBACK_LANDSCAPE_WIDTH, posterUriOf, progressOf } from "./cardArtwork";
 import { cardQualityOf } from "./cardQuality";
 import { useCardArtwork } from "./useCardArtwork";
@@ -115,7 +115,7 @@ export function useCardModelFactory(): CardModelFactory {
         }),
         progress: progressOf(item),
         badge: options.badge?.(item),
-        remaining: remainingLabel(item, t),
+        remaining: remainingOf(item, t),
         palette: paletteOfItem(item),
         quality: cardQualityOf(item),
         // La zone d'aperçu : le grand fond et le logo lisible, puis la bande-annonce au focus tenu.
