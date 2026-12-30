@@ -1,5 +1,5 @@
-import { memo, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Children, cloneElement, isValidElement, memo, type ReactElement, type ReactNode } from "react";
+import { ScrollView, StyleSheet, Text, View, type ScrollViewProps } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { GlassSurface } from "../glass/GlassSurface";
 import { useCoversPage } from "../motion/pageDepth";
@@ -22,8 +22,9 @@ import { fonts, text } from "../theme/tokens";
  * comme la barre.
  *
  * Il glisse depuis la droite à son montage, sur le ressort des panneaux ; son
- * contenu le suit d'un pas, l'en-tête d'abord, et la page recule derrière
- * (`PageBody`). Android TV : le glissement seul. Aucune découpe : le verre
+ * contenu le suit ligne à ligne, l'en-tête d'abord, et la page recule derrière
+ * (`PageBody`). Les lignes sont celles du `ScrollView` posé directement dans le
+ * volet ; un contenu composé autrement suit d'un bloc. Android TV : le glissement seul. Aucune découpe : le verre
  * natif s'arrondit seul, et un masque d'arrondi coûtait une surface de sa
  * taille tant qu'il était ouvert.
  */
@@ -68,11 +69,29 @@ function Panel({ title, note, header, children }: Omit<SidePanelProps, "skin">) 
                 </View>
               ) : null)}
             </Rise>
-            <Rise index={1} style={styles.body}>{children}</Rise>
+            {linesOf(children, header || title ? 1 : 0) ?? <Rise index={1} style={styles.body}>{children}</Rise>}
           </RiseGroup>
         </GlassSurface>
       </Animated.View>
     </View>
+  );
+}
+
+/** Le tour de chaque ligne, en pas de 40 ms : 0, 40, 70, puis 100 ms pour toutes les autres (`.vb > *`). */
+const TURNS = [0, 1, 1.75, 2.5] as const;
+
+/** Les lignes d'un contenu qui défile, chacune à son tour ; celles du dernier tour partent ensemble, d'un seul morceau. */
+function linesOf(children: ReactNode, first: number): ReactNode {
+  if (!RENDER.travel || !isValidElement(children) || children.type !== ScrollView) return null;
+  const scroll = children as ReactElement<ScrollViewProps>;
+  const lines = Children.toArray(scroll.props.children);
+  const alone = TURNS.length - 1 - first;
+  const last = lines.slice(alone);
+  return cloneElement(
+    scroll,
+    undefined,
+    ...lines.slice(0, alone).map((line, i) => <Rise key={`line:${i}`} index={TURNS[first + i]}>{line}</Rise>),
+    last.length > 0 ? <Rise key="lines" index={TURNS[TURNS.length - 1]}>{last}</Rise> : null,
   );
 }
 

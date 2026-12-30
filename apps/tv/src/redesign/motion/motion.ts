@@ -31,6 +31,7 @@ export const EASE = {
   out: bezier(TV_MOTION.curve.out),
   inOut: bezier(TV_MOTION.curve.inOut),
   in: bezier(TV_MOTION.curve.in),
+  ease: bezier(TV_MOTION.curve.ease),
 } as const;
 
 /** Un ressort d'Apple (réponse, amortissement) en ressort physique de masse
@@ -59,7 +60,7 @@ const PRESETS = {
   /** Le focus : un ressort vif, à l'arrivée comme au retour (Apple TV) ; ailleurs, un retour bref et doux. */
   focus: { enter: spring(TV_MOTION.spring.focus), exit: RENDER.travel ? spring(TV_MOTION.spring.focus) : timing(TV_MOTION.focus.outMs, EASE.out) },
   /** L'aplat blanc d'une ligne, d'une entrée de la barre : un éclair, sans rien qui bouge. */
-  fill: { enter: timing(120, EASE.out), exit: timing(120, EASE.out) },
+  fill: { enter: timing(120, EASE.ease), exit: timing(120, EASE.ease) },
   /** Les voisines d'une carte focalisée qui reculent, puis reviennent. */
   recede: { enter: timing(TV_MOTION.focus.recedeMs, EASE.inOut), exit: timing(TV_MOTION.focus.recedeMs, EASE.inOut) },
   /** Ce qui paraît au focus ou à l'ouverture (légende, indication, habillage). */
@@ -72,13 +73,13 @@ const PRESETS = {
   travel: { enter: spring(TV_MOTION.spring.page), exit: spring(TV_MOTION.spring.page) },
   /** Un volet qui arrive du bord, et son voile. */
   sidePanel: { enter: RENDER.travel ? spring(TV_MOTION.spring.panel) : timing(280, EASE.out), exit: timing(TV_MOTION.overlay.panelOutMs, EASE.in) },
-  sideVeil: { enter: timing(200, EASE.out), exit: timing(200, EASE.out) },
+  sideVeil: { enter: timing(200, EASE.ease), exit: timing(200, EASE.ease) },
   /** La page qui recule sous un volet, puis revient. */
   depth: { enter: spring(TV_MOTION.spring.panel), exit: spring(TV_MOTION.spring.panel) },
   /** Le panneau de la barre qui arrive de la gauche, puis s'efface. */
-  rail: { enter: RENDER.travel ? spring(TV_MOTION.spring.panel) : timing(200, EASE.out), exit: timing(200, EASE.out) },
+  rail: { enter: RENDER.travel ? spring(TV_MOTION.spring.panel) : timing(200, EASE.ease), exit: timing(200, EASE.ease) },
   /** Le voile de la page, barre ouverte. */
-  railVeil: { enter: timing(200, EASE.out), exit: timing(200, EASE.out) },
+  railVeil: { enter: timing(200, EASE.ease), exit: timing(200, EASE.ease) },
   /** OK enfoncé (vers 1), relâché (vers 0, avec un soupçon de rebond). */
   press: { enter: timing(TV_MOTION.press.inMs, EASE.out), exit: spring(TV_MOTION.spring.press) },
   /** Le fond vivant qui change de lumière. */

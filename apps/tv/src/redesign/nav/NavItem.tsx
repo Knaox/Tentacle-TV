@@ -73,10 +73,10 @@ function Body({ active, fade, focused, label, badge, icon, rank }: NavItemProps 
   const [dressed, settle] = useFocusDressing(focused);
   const face = { icon, label, badge, filled: active, width: itemWidth, rank };
   return (
-    // Sans opacité de GROUPE : elle demande une surface au rendu par pictogramme, à chaque image, et la barre en a douze.
-    // Rien ne s'y recouvre au repos : le dessin est le même.
     <Animated.View needsOffscreenAlphaCompositing={false} style={[{ width: itemWidth, height: ITEM }, fade]}>
       {active ? <Animated.View style={[StyleSheet.absoluteFill, under]}><ActiveFill radius={NAV_RADIUS} width={itemWidth} /></Animated.View> : null}
+      {/* Repliée, chaque entrée est estompée en permanence, sur toutes les pages : sans opacité de GROUPE, qui demanderait
+          une surface par pictogramme, à chaque image. Rien ne s'y recouvre : le dessin est le même. */}
       <Animated.View needsOffscreenAlphaCompositing={false} style={active ? null : rest}>
         <NavFace {...face} ink={active ? "active" : "rest"} labels={labels} />
       </Animated.View>
