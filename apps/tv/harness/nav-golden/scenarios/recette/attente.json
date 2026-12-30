@@ -1184,6 +1184,100 @@
      "settleMs": 1500
     }
    ]
+  },
+  {
+   "id": "films-arrivee-lente",
+   "title": "Films, serveur lent : les rangées arrivent, BAS y mène depuis les pastilles",
+   "start": {
+    "fixtures": [
+     "recette/un-peu-lent"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "wait:20",
+     "settleMs": 900,
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "wait:20",
+     "settleMs": 900,
+     "timeoutMs": 60000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 900
+    }
+   ]
+  },
+  {
+   "id": "films-pastille-retour",
+   "title": "Films : Retour depuis une pastille, page chargée",
+   "start": {
+    "fixtures": [
+     "base/vigie-off"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    },
+    "keys": [
+     "wait:5",
+     "up"
+    ]
+   },
+   "steps": [
+    {
+     "do": "menu",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "right",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 900
+    }
+   ]
   }
  ]
 }
