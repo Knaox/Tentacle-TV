@@ -13,11 +13,12 @@ import { applyOption, clearCriterion, selectRating, sheetOf, stepYear } from "..
 import { filterCatalog, genresOf, libraryOf, yearSpan, type LibraryKind } from "../data/libraryModels";
 import { cardOf, yearOf } from "../data/models";
 import { navOf } from "../data/screenModels";
+import { GroupedRows } from "./groupedRows";
 import type { BenchScene } from "./types";
 
 /**
  * La bibliothèque, sur les vrais catalogues du compte (Films, Séries, Animés :
- * les 48 premiers titres A→Z) et leurs vrais genres. Les filtres s'appliquent
+ * les 48 premiers titres A→Z) et leurs vrais genres, en rangées comme l'app. Les filtres s'appliquent
  * à ce catalogue avec les règles de l'app ; la scène se manipule à la
  * télécommande (pastilles, listes, croix, « Tout effacer »).
  */
@@ -30,7 +31,7 @@ interface Setup {
   filters?: (genres: Genres) => Partial<LibraryFilterState>;
   sheet?: LibraryFilterKey;
   variant?: "loading" | "empty" | "error";
-  /** Chaque affiche a sa bande-annonce (scènes `apercu/grille-*` : la fausse vidéo du banc). */
+  /** Chaque affiche a sa bande-annonce, en GRILLE (scènes `apercu/grille-*` : la fausse vidéo du banc). */
   trailers?: boolean;
 }
 
@@ -85,6 +86,8 @@ export function LibraryScene({ data, setup }: { data: BenchData; setup: Setup })
     };
   }
 
+  const rows = setup.trailers ? undefined : <GroupedRows data={data} items={items} mode={filters.groupBy ?? "genre"} onFocusCard={onFocusCard} />;
+
   return (
     <LibraryView
       nav={navOf(data, lib ? `Library_${lib.id}` : "Home")}
@@ -94,6 +97,7 @@ export function LibraryScene({ data, setup }: { data: BenchData; setup: Setup })
       activeFilters={activeFiltersOf(t, filters, genres)}
       labels={{ activeFilters: t("library:activeFilters"), clearAll: t("library:clearAll") }}
       cards={cards}
+      rows={rows}
       palette={palette}
       loading={setup.variant === "loading"}
       noResults={filtered && items.length === 0 ? { title: t("library:emptyFilteredTitle"), message: t("library:emptyFilteredHint"), actionLabel: t("library:clearAll") } : null}
@@ -141,10 +145,10 @@ const ACTIVE = (genres: Genres): Partial<LibraryFilterState> => ({
 });
 
 export const LIBRARY_SCENES: BenchScene[] = [
-  scene("films", "Films", { kind: "movies" }, ["grid:0", "pill:genres", "pill:favorites", "grid:3"]),
-  scene("series", "Séries", { kind: "series" }, ["grid:0", "pill:sort"]),
-  scene("animes", "Animés", { kind: "anime" }, ["grid:0", "pill:platforms"]),
-  scene("filtres-actifs", "Filtres actifs (exemple : 3 genres + tri)", { kind: "movies", filters: ACTIVE }, ["grid:0", "active:0", "active:clear"]),
+  scene("films", "Films", { kind: "movies" }, ["pill:group", "pill:genres", "group:0:0", "group:1:2"]),
+  scene("series", "Séries", { kind: "series" }, ["pill:sort", "group:0:0"]),
+  scene("animes", "Animés", { kind: "anime" }, ["pill:platforms", "group:0:0"]),
+  scene("filtres-actifs", "Filtres actifs (exemple : 3 genres + tri)", { kind: "movies", filters: ACTIVE }, ["active:0", "active:clear", "group:0:0"]),
   scene("genres", "Liste Genres ouverte (Films)", { kind: "movies", filters: ACTIVE, sheet: "genres" }, ["sheet:option:0", "sheet:option:4", "sheet:apply"]),
   scene("genres-animes", "Liste Genres ouverte (Animés, 104 genres)", { kind: "anime", sheet: "genres" }, ["sheet:option:1"]),
   scene("tri", "Liste Tri ouverte", { kind: "movies", filters: () => ({ sortBy: "ProductionYear", sortOrder: "Descending" }), sheet: "sort" }, ["sheet:option:2", "sheet:order:1"]),
@@ -154,6 +158,6 @@ export const LIBRARY_SCENES: BenchScene[] = [
   scene("visionnage", "Liste Visionnage ouverte", { kind: "movies", filters: () => ({ statusFilter: "IsResumable" }), sheet: "status" }, ["sheet:option:2"]),
   scene("aucun-resultat", "Aucun résultat (Favoris + Horreur)", { kind: "movies", filters: (g) => ({ isFavorite: true, genreIds: genreIds(g, ["Horreur"]) }) }, ["empty:primary", "active:clear"]),
   scene("vide", "Bibliothèque vide (exemple)", { kind: "movies", variant: "empty" }, ["status:primary"]),
-  scene("chargement", "Chargement", { kind: "movies", variant: "loading" }, ["pill:status"]),
+  scene("chargement", "Chargement", { kind: "movies", variant: "loading" }, ["pill:group"]),
   scene("erreur", "Erreur", { kind: "movies", variant: "error" }, ["status:primary", "status:secondary"]),
 ];
