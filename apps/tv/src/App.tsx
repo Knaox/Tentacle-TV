@@ -6,17 +6,17 @@ import {
   JellyfinClient,
   JellyfinClientContext,
   TentacleConfigContext,
-  fetchInterfaceLanguage,
   hydrateQueryClient,
   attachQueryPersister,
   HOME_PERSIST_WHITELIST,
 } from "@tentacle-tv/api-client";
-import { initI18n, detectLanguage, i18n } from "@tentacle-tv/shared";
+import { initI18n, detectLanguage } from "@tentacle-tv/shared";
 import type { BootIntroPlan } from "@tentacle-tv/tv-core/boot";
 import { releaseHeldRevocations, resumeUnpair } from "@tentacle-tv/tv-core";
 import { RNUuidGenerator, IS_TVOS, tvStorage } from "./storage/RNStorageAdapter";
 import { installTvTypography } from "./lib/typography";
 import { rehydrateStores } from "./lib/stores";
+import { settleBootLanguage } from "./lib/bootLanguage";
 import { useCardSizeSetting } from "./lib/cardSize";
 import { useLiquidGlass } from "./lib/liquidGlass";
 import { useThemeChoiceSetting } from "./lib/themeSetting";
@@ -253,17 +253,9 @@ export function App() {
       installTvTypography();
       const jfClient = initializeBackend(tentacleUrl, { storage, uuid, queryClient });
 
-      // Fetch authoritative language from backend (bidirectional sync)
+      // La langue du compte fait autorité, sans jamais retenir l'app (`lib/bootLanguage`).
       const token = storage.getItem("tentacle_token");
-      if (token) {
-        try {
-          const backendLang = await fetchInterfaceLanguage(token);
-          if (backendLang && backendLang !== savedLang) {
-            i18n.changeLanguage(backendLang);
-            storage.setItem("tentacle_language", backendLang);
-          }
-        } catch { /* silent — use local cache */ }
-      }
+      if (token) await settleBootLanguage(token, savedLang);
 
       setClient(jfClient);
       setReady(true);
