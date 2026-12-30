@@ -1,5 +1,5 @@
 import { isHeroMode, type HeroMode } from "@tentacle-tv/shared";
-import { HERO_MAX_ITEMS } from "./rotation";
+import { HERO_MAX_ITEMS } from "./heroShown";
 
 /**
  * D'OÙ VIENNENT les titres du héros de l'accueil : le mode que le compte a

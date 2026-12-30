@@ -5,14 +5,14 @@
  *
  * Les clés sont celles que les vues donnent à leurs éléments (en-têtes de
  * `HomeView`, `ForYouView`, `StatusPanel`, `MediaRow`) : le bouton principal
- * du panneau d'état, celui du héros, la première carte d'une rangée.
+ * du panneau d'état, la première vignette de la scène, la première carte d'une rangée.
  *
  * Module pur.
  */
 
 /** Le bouton principal du panneau d'état (Réessayer…). */
 export const STATUS_PRIMARY_KEY = "status:primary";
-/** Le bouton de lecture du héros. */
+/** La première vignette de la bande de la scène (`hero/heroStrip.ts`) : la première reprise. */
 export const HERO_PRIMARY_KEY = "hero:primary";
 /**
  * Pendant le chargement de l'accueil, le focus se tient DANS le contenu, sur
@@ -77,8 +77,8 @@ export interface HomeEntryState {
 
 /**
  * L'accueil : l'erreur → « Réessayer » ; le chargement → l'ancre invisible
- * (`HOME_LOADING_KEY`) ; l'accueil vide → aucune entrée ; un héros → sa
- * lecture ; sinon la première carte.
+ * (`HOME_LOADING_KEY`) ; l'accueil vide → aucune entrée ; une scène → la
+ * première vignette de sa bande ; sinon la première carte.
  */
 export function homeEntryKey(state: HomeEntryState): string | null {
   if (state.failed) return STATUS_PRIMARY_KEY;
@@ -98,7 +98,7 @@ export interface ForYouEntryState {
 
 /**
  * « Pour vous » : un panneau d'état → son bouton s'il en a un, sinon aucune
- * entrée ; une tête → sa lecture ; sinon la première carte.
+ * entrée ; une scène → la première vignette de sa bande ; sinon la première carte.
  */
 export function forYouEntryKey(state: ForYouEntryState): string | null {
   if (state.status) return state.status.withAction ? STATUS_PRIMARY_KEY : null;

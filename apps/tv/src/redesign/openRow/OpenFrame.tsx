@@ -35,7 +35,7 @@ export const OpenFrame = memo(function OpenFrame({ metrics, open }: { metrics: O
 });
 
 const styles = StyleSheet.create({
-  end: { position: "absolute", top: -OUT, borderColor: FOCUS_WHITE, borderTopWidth: LINE, borderBottomWidth: LINE },
+  end: { position: "absolute", top: -OUT, borderCurve: "circular", borderColor: FOCUS_WHITE, borderTopWidth: LINE, borderBottomWidth: LINE },
   left: { left: -OUT, borderLeftWidth: LINE },
   right: { borderRightWidth: LINE },
   line: { position: "absolute", height: LINE, backgroundColor: FOCUS_WHITE, transformOrigin: "0% 50%" },

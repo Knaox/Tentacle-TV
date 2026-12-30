@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { LITE_PROFILE, renderProfileFor } from "./liteProfile";
 import { BRIEF_MAX_MS, BRIEF_MOTION, briefDuration, briefLegMs } from "./liteMotion";
 import { RENDER_PROFILES } from "./renderProfile";
-import { heroRotateDelay, HERO_ROTATE_MS } from "../hero/rotation";
 
 describe("le profil Lite", () => {
   it("n'existe que sur Android TV : l'Apple TV garde son profil, quel que soit le niveau", () => {
@@ -22,7 +21,6 @@ describe("le profil Lite", () => {
         glass: "layered",
         gradients: "smooth",
         pageTransition: "fade",
-        heroDelayFactor: 1,
         heroTextSwap: true,
       });
     }
@@ -40,19 +38,12 @@ describe("le profil Lite", () => {
       glass: "flat",
       gradients: "twoStop",
       pageTransition: "cut",
-      heroDelayFactor: 1.5,
       heroTextSwap: false,
     });
     // Les flous ne coûtent rien : gardés ; images, montage et culling : ceux d'Android TV.
     expect(LITE_PROFILE.halos).toBe(android.halos);
     expect(LITE_PROFILE.cardArtwork).toBe(android.cardArtwork);
     expect(LITE_PROFILE.motion).toBe(true);
-  });
-
-  it("espace la rotation du héros en Lite (12 s), et la garde à 8 s ailleurs", () => {
-    expect(heroRotateDelay(false, LITE_PROFILE.heroDelayFactor)).toBe(12_000);
-    expect(heroRotateDelay(false)).toBe(HERO_ROTATE_MS);
-    expect(heroRotateDelay(true)).toBe(HERO_ROTATE_MS * 2);
   });
 });
 

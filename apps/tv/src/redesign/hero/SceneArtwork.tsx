@@ -1,53 +1,65 @@
 import { memo, useCallback, useEffect, useRef } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { PREVIEW_ZONE_FADE } from "@tentacle-tv/tv-core";
-import { SoftGradient } from "../background/SoftGradient";
 import { motionTo } from "../motion/motion";
 import { useStill } from "../motion/stillness";
-import { alpha } from "../skin/skin";
-import { SCENE_DRIFT } from "./sceneMotion";
+import { useSectionPassed } from "../openRow/pageSections";
 import { SCENE } from "./sceneLayout";
+import { SCENE_DRIFT, SCENE_PARALLAX } from "./sceneMotion";
 import { useScene } from "./SceneProvider";
+import { SceneVeil } from "./SceneVeil";
 import type { SceneItem, SceneLayerIndex } from "./useSceneLayers";
-import { useSceneWatch } from "./useSceneWatch";
 
 /**
  * L'IMAGE de la scène, plein cadre, et son SEUL voile (artefact « Mue TV »,
- * `.art`) : un dégradé de la couleur de la page depuis la gauche, un autre
- * depuis le bas, où l'image se fond dans la page. Elle défile avec la scène ;
- * ses deux calques changent en un seul fondu (`useSceneLayers`), la couleur
- * de la page avec eux. À l'arrivée sur la page, la couleur et le texte sont là
- * d'abord ; l'image, elle, fond dès qu'elle est chargée.
+ * `.art`). À l'arrivée sur la page, la couleur et le texte sont là d'abord ;
+ * l'image fond dès qu'elle est chargée. D'un titre à l'autre, un fondu
+ * (`useSceneLayers`), la couleur de la page avec lui.
  *
- * Pendant la bande-annonce, l'image seule s'efface : la vidéo, posée derrière
- * la page au même endroit, se voit à travers le même voile.
+ * Jamais une opacité posée sur un GROUPE plein cadre : tvOS le composerait à
+ * part, hors écran, à la taille de l'écran entier (le budget de rendu du
+ * 30/12). Chaque image, chaque bande du voile porte la sienne ; un calque seul
+ * se fond sans passe de plus.
  *
- * Apple TV : l'image dérive lentement, puis se pose (`SCENE_DRIFT`) — une
- * transformation, une fois par titre, jamais en boucle.
+ * Apple TV : l'image dérive lentement, puis se pose (`SCENE_DRIFT`) — une fois
+ * par titre, jamais en boucle. Le focus descendu aux rangées, elle part moins
+ * vite que la page et s'efface avec la scène.
  */
-export const SceneArtwork = memo(function SceneArtwork() {
+export const SceneArtwork = memo(function SceneArtwork({ rank }: { rank: number }) {
   const scene = useScene();
-  const { watch, stage } = useSceneWatch();
+  const passed = useSectionPassed(rank);
+  const sunk = useSectionPassed(rank, true);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: SCENE.travel * SCENE_PARALLAX * sunk.value }] }));
   if (!scene) return null;
+  const [under, over] = scene.order;
+  const crossing = scene.incoming !== null;
   return (
-    <View pointerEvents="none" style={styles.art}>
+    <Animated.View pointerEvents="none" style={[styles.art, SCENE_PARALLAX > 0 ? slide : null]}>
+      <View style={styles.clip}>
+        {scene.order.map((layer) => {
+          const item = scene.items[layer];
+          // Un titre sans image arrive : l'ancienne se retire au lieu d'être recouverte.
+          const leaving = crossing && layer === under && !scene.items[over]?.uri ? scene.opacities[over] : null;
+          return item?.uri ? (
+            <SceneImage key={`${layer}|${item.key}`} layer={layer} item={item} opacity={scene.opacities[layer]} leaving={leaving} passed={passed} posed={scene.incoming !== layer} onSettled={scene.onSettled} />
+          ) : null;
+        })}
+      </View>
       {scene.order.map((layer) => {
         const item = scene.items[layer];
-        return item ? (
-          <Layer key={layer} layer={layer} item={item} opacity={scene.opacities[layer]} watch={watch} stage={stage} posed={scene.incoming !== layer} onSettled={scene.onSettled} />
-        ) : null;
+        return item ? <SceneVeil key={layer} bg={item.colors.bg} opacity={scene.opacities[layer]} leaving={crossing && layer === under ? scene.opacities[over] : null} passed={passed} /> : null;
       })}
-    </View>
+    </Animated.View>
   );
 });
 
-const Layer = memo(function Layer({ layer, item, opacity, watch, stage, posed, onSettled }: {
+const SceneImage = memo(function SceneImage({ layer, item, opacity, leaving, passed, posed, onSettled }: {
   layer: SceneLayerIndex;
   item: SceneItem;
   opacity: SharedValue<number>;
-  watch: SharedValue<number>;
-  stage: SharedValue<number>;
+  leaving: SharedValue<number> | null;
+  passed: SharedValue<number>;
   /** Le calque ne fond pas lui-même : à son montage, son image fond seule. */
   posed: boolean;
   onSettled: (layer: SceneLayerIndex, key: string) => void;
@@ -55,8 +67,8 @@ const Layer = memo(function Layer({ layer, item, opacity, watch, stage, posed, o
   const reduced = useReducedMotion();
   // Sous l'ouverture du démarrage, l'image est posée sans fondu ; elle ne dérive qu'une fois vue.
   const still = useStill();
-  const { key, uri, colors } = item;
-  const drift = useSharedValue(1);
+  const { key, uri } = item;
+  const drift = useSharedValue(SCENE_DRIFT && !reduced ? 0 : 1);
   const arrival = useSharedValue(posed ? 0 : 1);
   const arriving = useRef(posed);
   const settled = useCallback(() => {
@@ -65,57 +77,21 @@ const Layer = memo(function Layer({ layer, item, opacity, watch, stage, posed, o
     onSettled(layer, key);
   }, [arrival, reduced, still, onSettled, layer, key]);
   useEffect(() => {
-    if (!SCENE_DRIFT || reduced) return;
-    drift.value = 0;
-    if (still) return;
+    if (!SCENE_DRIFT || reduced || still) return;
     drift.value = withTiming(1, { duration: SCENE_DRIFT.ms, easing: Easing.bezier(...SCENE_DRIFT.curve) });
-  }, [key, drift, reduced, still]);
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  const face = useAnimatedStyle(() => ({ opacity: arrival.value * (1 - watch.value * stage.value) }));
-  const move = useAnimatedStyle(() => {
+  }, [drift, reduced, still]);
+  const face = useAnimatedStyle(() => {
+    const shown = opacity.value * arrival.value * (1 - passed.value) * (leaving ? 1 - leaving.value : 1);
+    if (!SCENE_DRIFT) return { opacity: shown };
     const away = 1 - drift.value;
-    return { transform: [{ translateX: away * SCENE.width * 0.014 }, { scale: 1 + away * 0.09 }] };
+    return { opacity: shown, transform: [{ translateX: away * SCENE.width * SCENE_DRIFT.shift }, { scale: 1 + away * (SCENE_DRIFT.scale - 1) }] };
   });
-  return (
-    <Animated.View style={[StyleSheet.absoluteFill, fade]}>
-      {uri ? (
-        <Animated.View style={[StyleSheet.absoluteFill, styles.clip, face]}>
-          <Animated.View style={[StyleSheet.absoluteFill, SCENE_DRIFT ? move : null]}>
-            <Image key={key} source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={settled} onError={settled} />
-          </Animated.View>
-        </Animated.View>
-      ) : null}
-      <SceneVeil bg={colors.bg} />
-    </Animated.View>
-  );
+  return <Animated.Image source={{ uri: uri ?? undefined }} style={[styles.image, face]} resizeMode="cover" fadeDuration={0} onLoad={settled} onError={settled} />;
 });
-
-/** Le voile de l'artefact (`.art::after`), dans la couleur de la page. */
-export const SceneVeil = memo(function SceneVeil({ bg }: { bg: string }) {
-  return (
-    <>
-      <SoftGradient
-        width={SCENE.width}
-        height={SCENE.height}
-        colors={[alpha(bg, 0.92), alpha(bg, 0.7), alpha(bg, 0)]}
-        locations={[0, 0.3, 0.66]}
-        start={LEFT}
-        end={RIGHT}
-      />
-      <SoftGradient
-        width={SCENE.width}
-        height={SCENE.height}
-        colors={[alpha(bg, 0), alpha(bg, 0.2), alpha(bg, 0.82), bg]}
-        locations={[0.34, 0.48, 0.76, 0.97]}
-      />
-    </>
-  );
-});
-
-const LEFT = { x: 0, y: 0.5 };
-const RIGHT = { x: 1, y: 0.5 };
 
 const styles = StyleSheet.create({
   art: { position: "absolute", left: 0, top: 0, width: SCENE.width, height: SCENE.height },
-  clip: { overflow: "hidden" },
+  // Droit, sans arrondi : un simple rognage, aucune passe.
+  clip: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
+  image: { position: "absolute", left: 0, top: 0, width: SCENE.width, height: SCENE.imageHeight },
 });

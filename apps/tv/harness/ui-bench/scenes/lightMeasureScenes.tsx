@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_FILTERS } from "../../../src/hooks/libraryCatalogParams";
-import { NEUTRAL_PALETTE } from "../../../src/redesign/color/artworkPalette";
 import { FocusPreviewProvider } from "../../../src/redesign/focus/focusPreview";
 import { HomeView } from "../../../src/redesign/screens/home/HomeView";
 import { LibraryView } from "../../../src/redesign/screens/library/LibraryView";
@@ -62,10 +61,9 @@ function RowMeasure({ data }: { data: BenchData }) {
   const rows = useMemo(() => rowsOf(data), [data]);
   const resume = rows.find((row) => row.key === "resume");
   const key = useCyclingKey("resume", Math.min(5, resume?.cards.length ?? 0));
-  const palette = resume?.cards[Number(key.slice(7))]?.palette ?? NEUTRAL_PALETTE;
   return (
     <FocusPreviewProvider forcedKey={key}>
-      <HomeView nav={navOf(data, "Home")} hero={null} rows={rows} palette={palette} />
+      <HomeView nav={navOf(data, "Home")} hero={null} rows={rows} />
     </FocusPreviewProvider>
   );
 }

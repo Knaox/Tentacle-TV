@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { ROW_STAGING, belowZoneFrameCap, rowHeadCards, trailerPreviewWarmWindow } from "@tentacle-tv/tv-core";
 import { CARD_FOCUS_SCALE } from "../cards/cardFocus";
-import { CARD_HOLD_FOOTER_HEIGHT } from "../cards/CardFocusFooter";
 import { MEDIA_CARD_CAPTION_HEIGHT, MEDIA_CARD_SUBTITLE_LINE, MediaCard } from "../cards/MediaCard";
 import type { CardModel } from "../cards/cardTypes";
 import { useCardPreviewWarm } from "../cards/trailerPreviewPort";
@@ -41,12 +40,14 @@ import { useStagedRow } from "./rowStage";
  * réduite, une vignette jamais.
  */
 
-/** Sous les cartes, avant la rangée suivante : 58 en tout, où tient « Maintenir OK ». */
+/** Sous les cartes, avant la rangée suivante. */
 const ROW_GAP = 58;
+/** Ce que la rangée prend autour de l'image de ses cartes, une ligne de légende. */
+export const MEDIA_ROW_CHROME = ROW_HEADER_HEIGHT + MEDIA_CARD_CAPTION_HEIGHT + ROW_GAP;
 
 /** La plus haute image d'une rangée de page à zone, pour des légendes de `lines` lignes. */
 function frameCapOf(lines: number): number {
-  const chrome = ROW_HEADER_HEIGHT + MEDIA_CARD_CAPTION_HEIGHT + (lines - 1) * MEDIA_CARD_SUBTITLE_LINE + CARD_HOLD_FOOTER_HEIGHT;
+  const chrome = ROW_HEADER_HEIGHT + MEDIA_CARD_CAPTION_HEIGHT + (lines - 1) * MEDIA_CARD_SUBTITLE_LINE;
   return belowZoneFrameCap(chrome, CARD_FOCUS_SCALE);
 }
 
@@ -206,7 +207,7 @@ const RowCard = memo(function RowCard({
 
 const styles = StyleSheet.create({
   row: { marginBottom: ROW_GAP },
-  // Le débord laisse la place au cadre blanc des cartes, et à ce qui se lit sous leur légende.
+  // Le débord laisse la place au cadre blanc des cartes.
   track: { overflow: "visible" },
   content: { gap: TV_STAGE.row.gap },
 });

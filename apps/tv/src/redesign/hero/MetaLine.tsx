@@ -1,20 +1,19 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
-import Svg, { Path } from "react-native-svg";
-import { STAR_PATH, STAR_VIEWBOX } from "@tentacle-tv/shared";
+import { Icon } from "../icons/Icon";
 import { useSkin } from "../skin/SkinProvider";
 import { fonts } from "../theme/tokens";
 
 /**
- * La ligne d'infos d'un titre (artefact « Mue TV », `.meta`) : « 2026   16+
- * 2 saisons   Thriller   ★ 7,4   4K ». Un écart entre les éléments, aucun
+ * La ligne d'infos d'un titre (artefact « Mue TV », `.meta`) : « 2026
+ * 2 saisons   Thriller   4K   ★ 7,4 ». Un écart entre les éléments, aucun
  * point médian ;
  * - un texte simple ;
  * - `badge` : sur son aplat (classification, 4K, HDR, Atmos, VF…) — des
  *   pastilles de texte, jamais des drapeaux, jamais blanches : le blanc est au
  *   focus ;
  * - `rating` : l'étoile et la note globale, en pleine encre ;
- * - `accent` : ce qui compte ici, dans la couleur vive (« Reste 42 min »).
+ * - `accent` : ce qui compte ici, dans la couleur vive (« Encore 42 min »).
  */
 
 export type MetaItem = string | { badge: string; strong?: boolean } | { rating: string } | { accent: string };
@@ -55,15 +54,13 @@ function Item({ item, size }: { item: MetaItem; size: number }) {
     const badge = Math.round(size * 0.79);
     return (
       <View style={[styles.badge, { backgroundColor: skin.fill2 }]}>
-        <Text style={[styles.strong, { fontSize: badge, lineHeight: Math.round(badge * 1.3), color: skin.ink }]}>{item.badge}</Text>
+        <Text style={[styles.strong, { fontSize: badge, lineHeight: Math.round(badge * 1.42), color: skin.ink }]}>{item.badge}</Text>
       </View>
     );
   }
   return (
     <View style={styles.rating}>
-      <Svg width={size - 2} height={size - 2} viewBox={STAR_VIEWBOX}>
-        <Path d={STAR_PATH} fill={skin.ink} />
-      </Svg>
+      <Icon name="star" size={Math.round(size * 1.2)} color={skin.ink} />
       <Text style={[styles.strong, line, { color: skin.ink }]}>{item.rating}</Text>
     </View>
   );
@@ -138,6 +135,6 @@ const styles = StyleSheet.create({
   cut: { opacity: 0 },
   text: { ...fonts.medium },
   strong: { ...fonts.bold },
-  badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 9 },
+  badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 9, borderCurve: "circular" },
   rating: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

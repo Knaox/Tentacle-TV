@@ -30,6 +30,8 @@ export function sameCard(a: CardModel, b: CardModel): boolean {
     a.title === b.title &&
     a.subtitle === b.subtitle &&
     a.subtitleLines === b.subtitleLines &&
+    a.facts === b.facts &&
+    a.synopsis === b.synopsis &&
     a.landscapeUri === b.landscapeUri &&
     a.posterUri === b.posterUri &&
     a.logoUri === b.logoUri &&

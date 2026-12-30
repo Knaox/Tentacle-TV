@@ -1,7 +1,7 @@
 import type { SceneDrift } from "./sceneLayout";
 
-/** Android TV : l'image est posée, rien ne bouge. L'Apple TV : `sceneMotion.ios.ts`. */
+/** Android TV : un glissement ou un fondu, jamais les deux. L'image est posée d'emblée. */
 export const SCENE_DRIFT: SceneDrift | null = null;
 
-/** Le texte d'un titre qui arrive : en fondu seul. */
-export const SCENE_TEXT_RISE: number = 0;
+/** L'image défile avec la page. */
+export const SCENE_PARALLAX: number = 0;
