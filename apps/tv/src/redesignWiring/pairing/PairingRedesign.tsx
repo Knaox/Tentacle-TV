@@ -22,8 +22,8 @@ import { useWelcomeCode } from "./useWelcomeCode";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PairCode">;
 
-/** Diamètre du portrait sur l'écran de succès. */
-const PORTRAIT = 64;
+/** Le portrait de l'écran de succès est plein cadre : la hauteur de l'écran, en pixels demandés à Jellyfin. */
+const PORTRAIT_PX = 1080;
 
 /** Sur Apple TV, le serveur vérifié mène à l'identifiant et au mot de passe. */
 const FLOW_OPTIONS: PairingFlowOptions = { afterServer: "login" };
@@ -53,9 +53,9 @@ function exitOf(flow: PairingFlow): (() => void) | null {
  * l'action principale (`pairingEntryKey`, tv-core) ; la colonne et la carte de l'écran du
  * code sont des guides, pour que GAUCHE et DROITE passent de l'une à l'autre,
  * et les boutons des identifiants un guide où BAS entre par « Se connecter ».
- * La croix Retour n'a l'entrée que seule action — le code du relais affiché
- * — ; ailleurs, HAUT y mène et BAS en revient (`useBackFocus`, qui la
- * reverrouille à chaque étape). Pas de navigation latérale : il n'y a pas
+ * La croix Retour n'a jamais l'entrée : HAUT y mène et BAS en revient
+ * (`useBackFocus`, qui la reverrouille à chaque étape). Le code du relais entre
+ * par « Utiliser un mot de passe ». Pas de navigation latérale : il n'y a pas
  * encore de compte.
  *
  * Le bouton Menu recule d'une étape, comme la croix (la couche « page » du
@@ -95,7 +95,7 @@ export function PairingRedesign({ navigation }: Props) {
   // Le portrait du compte accueilli, s'il en a un (sinon, son nom seul).
   const accountId = flow.account?.id;
   const portrait = useVerifiedImage(
-    accountId ? `${client.getBaseUrl()}/Users/${accountId}/Images/Primary?maxWidth=${PORTRAIT * 2}&quality=90` : null,
+    accountId ? `${client.getBaseUrl()}/Users/${accountId}/Images/Primary?maxWidth=${PORTRAIT_PX}&quality=90` : null,
   );
 
   const step = toPairingStep(flow, relay, server, serverUrl, portrait);
