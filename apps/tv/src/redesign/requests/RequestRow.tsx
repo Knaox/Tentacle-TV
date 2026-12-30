@@ -3,7 +3,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "re
 import { useTranslation } from "react-i18next";
 import { MY_TITLE_PERCENT_KEY } from "@tentacle-tv/shared";
 import { requestRowKey } from "@tentacle-tv/tv-core";
-import { ListRow } from "../list/ListRow";
+import { LIST_ROW, ListRow } from "../list/ListRow";
 import { motionTo } from "../motion/motion";
 import { useEntrance, useMotion } from "../motion/useMotion";
 import type { RequestItemModel } from "./requestTypes";
@@ -21,7 +21,7 @@ import { useArrivalPercent } from "./useArrivalPercent";
  */
 
 /** D'une ligne à la suivante : de quoi remonter d'où l'on était. */
-const ROW_PITCH = 101;
+const ROW_PITCH = LIST_ROW.noteHeight;
 
 export interface RequestRowProps {
   item: RequestItemModel;

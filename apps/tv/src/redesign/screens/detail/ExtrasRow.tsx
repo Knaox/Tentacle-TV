@@ -114,7 +114,7 @@ export const ExtrasRow = memo(function ExtrasRow({
 
 const styles = StyleSheet.create({
   track: { overflow: "visible", flexGrow: 0 },
-  content: { gap: TV_STAGE.row.gap, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x },
+  content: { gap: TV_STAGE.row.gap, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x + 14 },
   missing: { flex: 1, justifyContent: "flex-end", padding: 20 },
   unavailable: { alignItems: "flex-end", justifyContent: "flex-start", padding: 16, backgroundColor: scrim(0.62) },
 });

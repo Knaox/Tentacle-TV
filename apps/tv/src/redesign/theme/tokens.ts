@@ -120,6 +120,14 @@ export const type = TV_TYPE;
 export const stage = TV_STAGE;
 
 /**
+ * La coupe moyenne est dessinée pour 48 points ; plus grande, l'axe optique de
+ * l'artefact la resserre d'un cheveu à chaque point (mesuré : 7 points de moins
+ * sur « Caminandes » à 62). Ce qu'il faut retirer entre deux lettres ; ailleurs, rien
+ * d'écrit : un écart de zéro couperait le crénage d'iOS (« Te », « Vo »).
+ */
+export const midTracking = (fontSize: number) => (fontSize > 48 && fontSize < 70 ? -0.0008 * fontSize * (fontSize - 48) : undefined);
+
+/**
  * Un titre d'UNE ligne. Sa boîte garde la hauteur de la police (1,2 corps :
  * plus basse, iOS coupe l'accent d'un « É » et la jambe d'un « g »), et des
  * marges négatives lui rendent l'interligne serré de l'artefact. Sur
@@ -129,6 +137,7 @@ const title = (font: ReturnType<typeof face>, fontSize: number, leading: number)
   ...font,
   fontSize,
   lineHeight: Math.round(fontSize * 1.2),
+  letterSpacing: midTracking(fontSize),
   marginVertical: Math.round((fontSize * (leading - 1.2)) / 2),
   color: colors.text,
 });

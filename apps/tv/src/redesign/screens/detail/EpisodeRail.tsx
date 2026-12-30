@@ -1,7 +1,8 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, useEffect, useRef } from "react";
 import { FlatList, StyleSheet, View, type ListRenderItemInfo } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusSection } from "../../focus/FocusSection";
+import { useForcedFocusKey } from "../../focus/focusPreview";
 import { mountProfile } from "../../render/mountProfile";
 import { useSkin } from "../../skin/SkinProvider";
 import { DETAIL_LEFT } from "./detailLayout";
@@ -20,8 +21,10 @@ import type { EpisodeModel } from "./detailTypes";
 
 const GAP = 36;
 const STEP = EPISODE_CARD.width + GAP;
+/** La fin de la rangée : la marge sûre, et ce que la dernière vignette visée grossit (1,07, depuis son centre). */
+const TAIL = TV_STAGE.safe.x + 18;
 /** L'image, puis le titre, ce qu'on en sait et deux lignes de résumé (`StillCaption`). */
-const RAIL_HEIGHT = EPISODE_CARD.height + 20 + 38 + 34 + 8 + 68;
+const RAIL_HEIGHT = EPISODE_CARD.height + 20 + 148.6;
 
 function Ghosts() {
   const { fill } = useSkin();
@@ -51,9 +54,11 @@ export const EpisodeRail = memo(function EpisodeRail({
   onPlay?: (episode: EpisodeModel) => void;
   onLongPress?: (episode: EpisodeModel) => void;
 }) {
+  const last = (episodes?.length ?? 0) - 1;
   const renderItem = useCallback(
     ({ item, index }: ListRenderItemInfo<EpisodeModel>) => (
-      <View style={styles.item}>
+      // La dernière n'a pas d'écart après elle : la rangée mesure sa fin sur son bord (`rowReveal`).
+      <View style={index === last ? styles.last : styles.item}>
         <EpisodeCard
           episode={item}
           focusKey={`episode:${index}`}
@@ -62,8 +67,14 @@ export const EpisodeRail = memo(function EpisodeRail({
         />
       </View>
     ),
-    [onPlay, onLongPress],
+    [onPlay, onLongPress, last],
   );
+  // Le focus figé du banc ne fait pas défiler la rangée : sur la dernière vignette, elle va d'elle-même à sa fin.
+  const list = useRef<FlatList<EpisodeModel>>(null);
+  const atEnd = useForcedFocusKey() === `episode:${last}`;
+  useEffect(() => {
+    if (atEnd && last > 0) list.current?.scrollToEnd({ animated: false });
+  }, [atEnd, last]);
 
   if (episodes === null) return <Ghosts />;
   // La fenêtre de la liste (`mountProfile`), constante pour la vie du JS.
@@ -72,6 +83,7 @@ export const EpisodeRail = memo(function EpisodeRail({
   return (
     <FocusSection focusKey="detail:episodes" rowReveal>
       <FlatList
+        ref={list}
         horizontal
         data={episodes}
         keyExtractor={(episode) => episode.id}
@@ -94,8 +106,9 @@ export const EpisodeRail = memo(function EpisodeRail({
 const styles = StyleSheet.create({
   // Le débord laisse la place au cadre du focus et à l'agrandissement.
   track: { overflow: "visible", height: RAIL_HEIGHT, flexGrow: 0 },
-  content: { paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x - GAP },
+  content: { paddingLeft: DETAIL_LEFT, paddingRight: TAIL },
   item: { width: STEP, paddingRight: GAP },
+  last: { width: EPISODE_CARD.width },
   ghosts: { flexDirection: "row", gap: GAP, paddingLeft: DETAIL_LEFT, height: RAIL_HEIGHT, overflow: "hidden" },
   ghost: { width: EPISODE_CARD.width, gap: 12 },
   ghostImage: { width: EPISODE_CARD.width, height: EPISODE_CARD.height, borderRadius: EPISODE_CARD.radius, marginBottom: 8 },

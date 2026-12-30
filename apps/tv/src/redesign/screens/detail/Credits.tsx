@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { RowHeader } from "../../rows/RowHeader";
 import { useSkin } from "../../skin/SkinProvider";
-import { fonts } from "../../theme/tokens";
+import { fonts, midTracking } from "../../theme/tokens";
 import { CREDIT, type CreditLine } from "./creditLines";
 import { CREDIT_LINE, DETAIL_LEFT } from "./detailLayout";
 
@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
   line: { height: CREDIT_LINE, flexDirection: "row", alignItems: "baseline", gap: CREDIT.gap - 2, paddingLeft: DETAIL_LEFT },
   group: { flexDirection: "row", alignItems: "baseline", gap: CREDIT.gap - 2 },
   label: { ...fonts.displayThin, fontSize: CREDIT.labelSize, lineHeight: 40, minWidth: CREDIT.label, marginRight: CREDIT.labelGap - CREDIT.gap + 2, textAlign: "right" },
-  name: { ...fonts.displayHeading, fontSize: CREDIT.name, lineHeight: CREDIT_LINE, paddingHorizontal: CREDIT.pad, marginLeft: -CREDIT.pull, marginRight: 2 },
+  name: { ...fonts.displayHeading, fontSize: CREDIT.name, letterSpacing: midTracking(CREDIT.name), lineHeight: CREDIT_LINE, paddingHorizontal: CREDIT.pad, marginLeft: -CREDIT.pull, marginRight: 2 },
 });

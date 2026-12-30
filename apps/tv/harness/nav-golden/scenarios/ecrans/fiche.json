@@ -6,8 +6,8 @@
   },
   "scenarios": [
     {
-      "id": "fiche-croix",
-      "title": "Film : entrée sur Lecture, jamais sur la croix ; HAUT y mène depuis l'en-tête, BAS rend la dernière action ; Menu recule",
+      "id": "fiche-entete",
+      "title": "Film : entrée sur Lecture ; rien au-dessus de l'en-tête (la croix n'existe plus) ; Retour recule",
       "rules": [
         "FI-1",
         "FI-2",
@@ -32,49 +32,28 @@
         {
           "do": "wait:1",
           "expect": {
-            "focus": "detail:primary",
-            "route": "MediaDetail"
-          },
-          "why": "la croix, en haut à gauche, n'a jamais l'entrée"
+            "focus": "detail:primary"
+          }
         },
         {
           "do": "up",
-          "expect": {
-            "focus": "detail:back",
-            "label": "Retour"
-          },
-          "why": "la bande detail:top rend HAUT à la croix",
-          "settleMs": 1500
-        },
-        {
-          "do": "down",
           "expect": {
             "focus": "detail:primary"
           },
-          "why": "BAS depuis la croix : la dernière cible de contenu",
-          "settleMs": 1500
+          "why": "« Mue TV » : plus de croix, HAUT ne va nulle part"
         },
         {
-          "do": "right"
+          "do": "right",
+          "why": "la bande-annonce, ou le premier rond (relevé)"
         },
         {
           "do": "up",
-          "expect": {
-            "focus": "detail:back"
-          },
-          "settleMs": 1500
-        },
-        {
-          "do": "down",
-          "why": "la dernière action visitée, pas l'entrée (relevé)",
-          "settleMs": 1500
+          "why": "rien au-dessus (relevé : même focus)"
         },
         {
           "do": "menu",
-          "settleMs": 1200,
-          "expect": {
-            "route": "Home"
-          }
+          "settleMs": 1500,
+          "why": "Retour recule (relevé de la route)"
         }
       ]
     },
@@ -454,13 +433,6 @@
           "do": "down",
           "settleMs": 1500,
           "expect": {
-            "focus": "cast:0"
-          }
-        },
-        {
-          "do": "down",
-          "settleMs": 1500,
-          "expect": {
             "focus": "extra:0"
           }
         },
@@ -502,70 +474,8 @@
       "why": "« GTA VI : un large aperçu » → Avatar, le dernier de ses cinq similaires de la même bibliothèque → le premier similaire d'Avatar : la seule chaîne de similaires de l'instantané. Appuis comptés, jamais maintenus : la case atteinte par un appui maintenu dépend de la vitesse"
     },
     {
-      "id": "fiche-personne-remplace",
-      "title": "Une personne du casting REMPLACE la fiche ; une affiche de sa filmographie la remplace à son tour",
-      "rules": [
-        "FI-10",
-        "FI-11",
-        "PA-5"
-      ],
-      "start": {
-        "fixtures": [
-          "base/vigie-off",
-          "ecrans/recherche"
-        ],
-        "route": {
-          "name": "MediaDetail",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          }
-        },
-        "keys": [
-          "wait:5"
-        ]
-      },
-      "steps": [
-        {
-          "do": "wait:1"
-        },
-        {
-          "do": "down",
-          "why": "la rangée du casting, sous l'en-tête d'un film sans saga : Keira Knightley en tête",
-          "settleMs": 1500
-        },
-        {
-          "do": "select",
-          "settleMs": 2500,
-          "expect": {
-            "route": "SearchBrowse"
-          }
-        },
-        {
-          "do": "wait:2",
-          "expect": {
-            "focus": "grid:0"
-          }
-        },
-        {
-          "do": "select",
-          "settleMs": 2500,
-          "expect": {
-            "route": "MediaDetail"
-          }
-        },
-        {
-          "do": "menu",
-          "settleMs": 1200,
-          "expect": {
-            "route": "Home"
-          }
-        }
-      ],
-      "why": "« Orgueil et Préjugés » : sa première personne du casting, Keira Knightley, est l'une des quatre dont l'instantané a la filmographie (quatre titres) — celles des autres films seraient des pages vides"
-    },
-    {
       "id": "fiche-erreur",
-      "title": "Fiche en erreur : entrée sur Réessayer ; HAUT vers la croix, BAS en revient",
+      "title": "Fiche en erreur : entrée sur Réessayer ; HAUT ne va nulle part ; Retour recule",
       "rules": [
         "FI-1",
         "FI-3"
@@ -595,16 +505,9 @@
         {
           "do": "up",
           "expect": {
-            "focus": "detail:back"
-          },
-          "settleMs": 1500
-        },
-        {
-          "do": "down",
-          "expect": {
             "focus": "status:primary"
           },
-          "settleMs": 1500
+          "why": "plus de croix"
         },
         {
           "do": "menu",
@@ -617,7 +520,7 @@
     },
     {
       "id": "fiche-lente",
-      "title": "Fiche lente : la croix ne prend jamais l'entrée pendant le chargement ; Lecture la prend à l'arrivée",
+      "title": "Fiche lente : la barre tient le focus, fermée, pendant le chargement ; Lecture le prend à l’arrivée",
       "rules": [
         "FI-1",
         "FI-3"

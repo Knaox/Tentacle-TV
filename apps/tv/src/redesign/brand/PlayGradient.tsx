@@ -9,8 +9,8 @@ import { useSkin } from "../skin/SkinProvider";
  * au bureau. Trois arrêts : celui du milieu est calculé en OKLCH, un mélange en
  * RVB passerait par un gris. Remplit son parent.
  */
-/** 112° en CSS (0 vers le haut, sens des aiguilles) ; ici, 0 vers la droite et l'autre sens. L'angle suit la boîte. */
-const ANGLE = 90 - 112;
+/** L'angle du CSS (0 vers le haut, sens des aiguilles), calculé sur la boîte : le même dégradé sur un bouton court ou long. */
+const ANGLE = 112;
 const CENTER = { x: 0.5, y: 0.5 };
 const STOPS = [0, 0.5, 1];
 

@@ -50,7 +50,8 @@ export interface PersonViewProps {
   onFocusCard?: (card: CardModel) => void;
 }
 
-const TOP = 84;
+/** Un point au-dessus de l'artefact (84) : iOS pose ces lignes un point plus bas. */
+const TOP = 83;
 const NAME_MAX = 280;
 
 export const PersonView = memo(function PersonView({ skin, ...page }: PersonViewProps) {
@@ -124,5 +125,5 @@ function Titles({ name, summary, rowTitle, cards, loading, onPressCard, onLongPr
 const styles = StyleSheet.create({
   name: { marginTop: TOP, marginLeft: DETAIL_LEFT },
   summary: { marginTop: 30, marginLeft: DETAIL_LEFT, marginRight: TV_STAGE.safe.x },
-  row: { marginTop: TV_STAGE.row.spacing },
+  row: { marginTop: TV_STAGE.row.spacing + 1 },
 });

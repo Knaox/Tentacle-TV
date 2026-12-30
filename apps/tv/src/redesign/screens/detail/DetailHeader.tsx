@@ -41,6 +41,16 @@ const WIDE = { column: 1240, title: 1240 } as const;
 const NARROW = { column: 1000, title: 980 } as const;
 const TITLE_MAX = 230;
 
+/**
+ * Le résumé : l'artefact avance de 39,76 par ligne, iOS d'un nombre entier de
+ * points. On écrit à 39 et on rend le reste au-dessus, selon les lignes qu'il
+ * prend (à une près, d'après sa longueur) : le titre et les infos ne bougent pas.
+ */
+const SYNOPSIS = { width: 1008, lines: 3, line: 39, exact: 39.76, letters: 75, rest: 1.5 } as const;
+const synopsisRoom = (words: string) => ({
+  marginTop: Math.min(SYNOPSIS.lines, Math.ceil(words.length / SYNOPSIS.letters)) * (SYNOPSIS.exact - SYNOPSIS.line) - SYNOPSIS.rest,
+});
+
 export const DetailHeader = memo(function DetailHeader({ header, actions, narrow = false, showTrailerHint, showMetadataHint, onOpenSeries, ...callbacks }: Props) {
   const { t } = useTranslation();
   const { ink2, ink3 } = useSkin();
@@ -62,7 +72,7 @@ export const DetailHeader = memo(function DetailHeader({ header, actions, narrow
           <MetaLine items={header.meta} singleLine />
         </Rise>
         <Rise index={3}>
-          {header.synopsis ? <Text style={[styles.synopsis, { color: ink2 }]} numberOfLines={3}>{header.synopsis}</Text> : null}
+          {header.synopsis ? <Text style={[styles.synopsis, synopsisRoom(header.synopsis), { color: ink2 }]} numberOfLines={SYNOPSIS.lines}>{header.synopsis}</Text> : null}
           {showTrailerHint ? <Text style={[styles.hint, { color: ink3 }]} numberOfLines={2}>{t("trailerHelp:hintTv")}</Text> : null}
           {/* Une TV jumelée n'administre pas Jellyfin : la phrase seule, sans bouton. */}
           {showMetadataHint ? <Text style={[styles.hint, { color: ink3 }]} numberOfLines={3}>{t("metadataHint:bodyTv")}</Text> : null}
@@ -79,8 +89,8 @@ export const DetailHeader = memo(function DetailHeader({ header, actions, narrow
 
 const styles = StyleSheet.create({
   seriesLink: { flexDirection: "row", marginBottom: 26 },
-  meta: { marginTop: 30, marginBottom: 12 },
-  synopsis: { ...text.body, maxWidth: 1008 },
+  meta: { marginTop: 29, marginBottom: 12 },
+  synopsis: { ...text.body, lineHeight: SYNOPSIS.line, maxWidth: SYNOPSIS.width, marginBottom: SYNOPSIS.rest },
   hint: { ...text.small, maxWidth: 1008, marginTop: 10 },
   actions: { marginTop: 36 },
 });

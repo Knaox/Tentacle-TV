@@ -244,26 +244,26 @@ résultat.
 
 ---
 
-## 3. Parcourir (`SearchBrowse`)
+## 3. Une personne, un genre (`SearchBrowse`)
 
-**Fichiers** — `redesignWiring/browse/BrowseRedesign.tsx`,
-`redesign/screens/browse/` ; la grille § 4.
+**Fichiers** — `redesignWiring/browse/PersonRedesign.tsx` et
+`redesign/screens/browse/PersonView.tsx` (une personne),
+`redesignWiring/browse/GenreRedesign.tsx` (un genre, un studio) ;
+tv-core `focus/personFocus.ts`, `focus/genreFocus.ts`.
 
-- **PA-1** Page POUSSÉE qui montre le rail (`railKey: "Search"`). Entrée :
-  `status:primary` (erreur) · `grid:0` (affiches) · sinon `browse:back` (la
-  croix — chargement ou vide : seule action, donc jamais verrouillée).
-- **PA-2** Croix : `useBackFocus(focus, { backKey: "browse:back", barKey:
-  "browse:header", entryKey })` (T4) ; `browse:header` est l'en-tête de la
-  page (en tête de la grille), ou, en erreur, une bande en haut. BAS depuis
-  la croix : l'affiche la plus proche (`grid:0`), jamais la dernière visitée
-  (relevé du banc).
-- **PA-3** Reprise : tant qu'aucune affiche (`grid:*`) n'a eu le focus et que
-  la croix l'a, l'arrivée des affiches réclame `grid:0` ; une erreur arrivée
-  après un chargement réclame `status:primary`.
-- **PA-4** « Rechercher » rechoisi dans le rail : recule (`returnToSearchBar`
-  passe avant `onReselect: goBack`). Retour : page poussée → recule, rail
-  ouvert ou non (`BackScope`).
-- **PA-5** OK sur une affiche → la fiche, qui REMPLACE la page d'une personne
+- **PA-1** Une PERSONNE (« Mue TV », 30/12) : son nom, et une seule rangée de
+  ses titres, du plus ancien au plus récent (`oldestFirst`), à cartes qui
+  s'ouvrent. Page POUSSÉE avec la barre, sans entrée allumée
+  (`PERSON_RAIL_KEY`). Entrée (`personEntryKey`) : `status:primary` (erreur) ·
+  `person:0` · `empty:primary` (aucun titre) · rien tant qu'elle se charge — la
+  barre garde alors le focus, fermée, et le premier titre le prend à son
+  arrivée.
+- **PA-2** Rien au-dessus de la rangée : ni croix, ni portrait, ni nom qui
+  prendrait le focus. GAUCHE depuis la première carte ouvre la barre ; Retour
+  recule, barre ouverte ou non.
+- **PA-3** On y vient de la RECHERCHE seulement : le générique d'une fiche est du
+  texte, une télécommande n'y a rien à faire.
+- **PA-5** OK sur un titre → la fiche, qui REMPLACE la page d'une personne
   (suite de fiches) et s'EMPILE sur celle d'un genre ou d'un studio.
 
 - **PA-4** (« Mue TV », 30/12) Un GENRE ou un studio n'est plus cette page mais
@@ -783,7 +783,8 @@ compter une attente dont la durée vient de tv-core. Le câblage
 | FI-10 | `nav/screenTargets` (`detailPlayPress`) ; OK sur une carte : `cards/cardPress` (T3) ; l'appui maintenu : `cards/cardHold` (T6) ; la suite de fiches : `nav/detailChain` (T4) | `useDetailActions` |
 | RE-1 à RE-8, RE-11 | `search/searchFocus` (clés, entrée, première touche après Menu, premier résultat, meilleur résultat, recherches récentes), `search/searchTopExit` (RE-3 bis), `search/searchSubmitFlow` (`searchSubmitStep`), `search/searchShelfReturn` (`shelfReturnStep`, `SEARCH_BAR_CLAIMS_MS`) | `screens/search.ts` (`useSearchGroups`, `useSearchKeyboard`, `useSearchTopExit`) |
 | RE-10 | `cards/cardPress`, `cards/cardHold` | `SearchRedesign` |
-| PA-1 à PA-3, GR-1 à GR-4, GR-7, CO-1 | `focus/gridFocus`, `focus/previewZoneLayout` | `screens/browse.ts`, `focus/gridLineEntries.ts` ; la vue `PosterGrid` lit `BELOW_ZONE_REVEAL`, `belowZoneBottomRoom`, `GRID_END_REACHED_SCREENS` |
+| PA-1 à PA-3 | `focus/personFocus` | `redesignWiring/browse/PersonRedesign` |
+| GR-1 à GR-4, GR-7, CO-1 | `focus/gridFocus`, `focus/previewZoneLayout` | `focus/gridLineEntries.ts` ; la vue `PosterGrid` lit `BELOW_ZONE_REVEAL`, `belowZoneBottomRoom`, `GRID_END_REACHED_SCREENS` |
 | GR-6 | `cards/trailerPreviewGrid`, `focus/previewZoneLayout` | `GridLine`, `BelowZonePage` |
 | GR-7 bis | `focus/gridColumnHold` | `focus/gridColumnHold.ts` ; la vue `PosterGrid` appelle `gridSettlePort` |
 | GR-5 | `cards/cardPress`, `cards/cardHold` | `usePosterGrid` |

@@ -10,7 +10,7 @@ import { LIST_ROW, ListRow } from "../../list/ListRow";
 import { SidePanel } from "../../panel/SidePanel";
 import type { ArrivalModel } from "../../requests/arrivalTypes";
 import { useArrivalPercent } from "../../requests/useArrivalPercent";
-import type { Skin } from "../../skin/skin";
+import { alpha, type Skin } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts, text } from "../../theme/tokens";
 
@@ -62,14 +62,17 @@ const LIST_HEIGHT = 700;
 /** Le signe d'une saison qui ne se coche pas : jamais l'opacité seule. */
 const STATUS_ICON: Record<SeasonStatusTone, IconName> = { pending: "hourglass", ready: "check", neutral: "lock" };
 
+/** Le retrait d'une ligne qui ne se coche pas, dans ses couleurs : une opacité sur la ligne entière coûterait une surface par saison. */
+const ASIDE = 0.5;
+
 /** Une ligne qui se lit sans se cocher : le gabarit de `ListRow`, en retrait et sans cible — son nom, où elle en est, son signe. */
 function ReadRow({ label, status, sign }: { label: string; status?: string; sign: ReactNode }) {
   const { ink, ink3 } = useSkin();
   return (
     <View style={styles.settled}>
       <View style={styles.settledTexts}>
-        <Text style={[styles.settledLabel, { color: ink }]} numberOfLines={1}>{label}</Text>
-        {status ? <Text style={[styles.settledStatus, { color: ink3 }]} numberOfLines={1}>{status}</Text> : null}
+        <Text style={[styles.settledLabel, { color: alpha(ink, ASIDE) }]} numberOfLines={1}>{label}</Text>
+        {status ? <Text style={[styles.settledStatus, { color: alpha(ink3, ASIDE) }]} numberOfLines={1}>{status}</Text> : null}
       </View>
       {sign}
     </View>
@@ -82,14 +85,14 @@ function ArrivingRow({ row, arrival, label }: { row: SeasonRowModel; arrival: Ar
   const { ink2 } = useSkin();
   const percent = useArrivalPercent(arrival);
   const value = arrival.state === "arriving" && percent !== null ? t(MY_TITLE_PERCENT_KEY, { percent: Math.floor(percent) }) : null;
-  return <ReadRow label={row.label} status={label} sign={value ? <Text style={[styles.value, { color: ink2 }]}>{value}</Text> : <Icon name="hourglass" size={30} color={ink2} />} />;
+  return <ReadRow label={row.label} status={label} sign={value ? <Text style={[styles.value, { color: alpha(ink2, ASIDE) }]}>{value}</Text> : <Icon name="hourglass" size={30} color={alpha(ink2, ASIDE)} />} />;
 }
 
 /** Une saison qui ne se coche pas : son nom, et où elle en est. */
 function SettledRow({ row }: { row: SeasonRowModel }) {
   const { ink2 } = useSkin();
   if (row.status?.arrival) return <ArrivingRow row={row} arrival={row.status.arrival} label={row.status.label} />;
-  return <ReadRow label={row.label} status={row.status?.label} sign={<Icon name={STATUS_ICON[row.status?.tone ?? "neutral"]} size={30} color={ink2} />} />;
+  return <ReadRow label={row.label} status={row.status?.label} sign={<Icon name={STATUS_ICON[row.status?.tone ?? "neutral"]} size={30} color={alpha(ink2, ASIDE)} />} />;
 }
 
 export const SeasonsSheet = memo(function SeasonsSheet({
@@ -164,10 +167,10 @@ function Message({ children }: { children: string }) {
 const styles = StyleSheet.create({
   scroll: { height: LIST_HEIGHT },
   message: { ...text.body, paddingHorizontal: 20, marginBottom: 14 },
-  settled: { minHeight: LIST_ROW.minHeight, flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: LIST_ROW.padX, opacity: 0.5 },
-  settledTexts: { flex: 1 },
-  settledLabel: { ...fonts.text[600], fontSize: 28, lineHeight: 39 },
-  settledStatus: { ...fonts.text[500], fontSize: 23, lineHeight: 31, marginTop: 2.8 },
+  settled: { minHeight: LIST_ROW.noteHeight, flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: LIST_ROW.padX },
+  settledTexts: { flex: 1, paddingBottom: 1 },
+  settledLabel: { ...fonts.text[600], fontSize: 28, lineHeight: 38 },
+  settledStatus: { ...fonts.text[500], fontSize: 23, lineHeight: 31, marginTop: 3 },
   value: { ...fonts.text[600], fontSize: 25, lineHeight: 34, fontVariant: ["tabular-nums"] },
   footer: { flexDirection: "row", marginTop: 34, paddingHorizontal: 20 },
 });

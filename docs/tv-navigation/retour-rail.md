@@ -548,7 +548,7 @@ applique au natif.
 | Clés du rail | `railKeys` | partout |
 | Raccourcis et ponts (S1-S6) | `railShortcuts` | `platform/tvos/back/RailShortcuts`, `RailBridges` |
 | Croix Retour (K1-K5) | `backCross` | `platform/tvos/back/backFocus` |
-| Demandes (Q1-Q3) | `railRequests` | `redesignWiring/vigie/RequestsEntry`, `RequestsPanel` |
+| Demandes (Q1-Q3) | `railRequests` | `redesignWiring/vigie/RequestsEntry`, `RequestsRedesign` |
 | Colonne, défilement (C1-C6) | `railColumn`, `railScroll` (déjà là) | `redesign/nav/*` (vues) |
 | Suite de fiches (D1) | `detailChain` (déjà là) | `useOpenDetail` (T7) |
 

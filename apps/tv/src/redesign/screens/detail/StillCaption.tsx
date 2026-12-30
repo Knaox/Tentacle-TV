@@ -3,11 +3,14 @@ import { StyleSheet, Text, View } from "react-native";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
 
+/** La hauteur exacte de l'artefact, interlignes fractionnaires compris : la rangée suivante ne glisse pas d'un point. */
+const CAPTION = { short: 72.4, whole: 148.6 } as const;
+
 /** Sous une vignette 16:9 : son titre, ce qu'on en sait, et deux lignes de résumé (artefact « Mue TV », `.wide`). */
 export const StillCaption = memo(function StillCaption({ title, detail, overview }: { title: string; detail?: string; overview?: string }) {
   const { ink, ink2, ink3 } = useSkin();
   return (
-    <View style={styles.caption}>
+    <View style={[styles.caption, { height: overview === undefined ? CAPTION.short : CAPTION.whole }]}>
       <Text style={[styles.title, { color: ink }]} numberOfLines={1}>{title}</Text>
       {detail ? <Text style={[styles.detail, { color: ink3 }]} numberOfLines={1}>{detail}</Text> : null}
       {overview ? <Text style={[styles.overview, { color: ink2 }]} numberOfLines={2}>{overview}</Text> : null}

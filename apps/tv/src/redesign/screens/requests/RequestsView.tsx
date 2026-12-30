@@ -43,7 +43,8 @@ export interface RequestsViewProps {
 
 /** Les cotes de l'artefact (`.arr`, `.body`). */
 const POSTER = { right: 150, top: 110, width: 573, height: 860, radius: 34 } as const;
-const TOP = 150;
+/** Un point au-dessus de l'artefact : iOS pose ces lignes un point plus bas. */
+const TOP = 149;
 const COLUMN = 1920 - TV_STAGE.contentLeft - 900;
 /** Du haut de la liste au bas de l'écran : le titre, la phrase et leurs écarts au-dessus. */
 const LIST_HEIGHT = 1080 - 342;
@@ -101,7 +102,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   poster: { position: "absolute", right: POSTER.right, top: POSTER.top, width: POSTER.width, height: POSTER.height },
   column: { position: "absolute", left: TV_STAGE.contentLeft, top: TOP, width: COLUMN },
-  note: { ...text.body, marginTop: 14 },
+  note: { ...text.body, marginTop: 13 },
   list: { maxHeight: LIST_HEIGHT, marginTop: 34 },
   rows: { paddingBottom: 150 },
 });

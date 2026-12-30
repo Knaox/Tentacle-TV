@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { useSkin } from "../skin/SkinProvider";
-import { fonts } from "../theme/tokens";
+import { fonts, midTracking } from "../theme/tokens";
 import { fitTitleLines } from "./fitTitle";
 import type { TitleCut } from "./titleFit";
 
@@ -40,6 +40,7 @@ export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 
   const line: TextStyle = {
     ...faceOf(fitted.cut, max),
     fontSize: fitted.size,
+    letterSpacing: midTracking(fitted.size),
     lineHeight: box,
     // Dite, sa hauteur n'est pas arrondie au pixel du dessus : les lignes gardent leur pas exact.
     height: fitted.broken ? undefined : box,
