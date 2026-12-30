@@ -33,6 +33,20 @@ export function settingsTabOnFocus<T extends string>(focusKey: string, shown: T,
   return tab === undefined || tab === shown ? null : tab;
 }
 
+/** Deux rubriques visées à moins que ça : une flèche TENUE, on ne fait que passer. */
+export const SETTINGS_TAB_BURST_MS = 200;
+/** Ce qu'elle attend alors avant de se montrer. */
+export const SETTINGS_TAB_SETTLE_MS = 120;
+
+/**
+ * Quand montrer la rubrique visée : tout de suite après un appui, au repos
+ * pendant une flèche tenue — traverser huit rubriques n'en monte qu'une, celle
+ * où l'on s'arrête. `lastAt` : quand la précédente a été visée.
+ */
+export function settingsTabDelay(now: number, lastAt: number | null): number {
+  return lastAt !== null && now - lastAt < SETTINGS_TAB_BURST_MS ? SETTINGS_TAB_SETTLE_MS : 0;
+}
+
 /** Un réglage qui s'ouvre dans le volet : sa ligne (`settings:<réglage>`). */
 export const settingsRowKey = (setting: string): string => `settings:${setting}`;
 

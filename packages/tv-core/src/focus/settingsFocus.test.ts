@@ -10,7 +10,10 @@ import {
   settingsLicenseBlockKey,
   settingsLicenseKey,
   settingsEntryKey,
+  SETTINGS_TAB_BURST_MS,
+  SETTINGS_TAB_SETTLE_MS,
   settingsRowKey,
+  settingsTabDelay,
   settingsTabOnFocus,
   settingsThemeKey,
 } from "./settingsFocus";
@@ -28,6 +31,14 @@ describe("onglets des réglages", () => {
     expect(settingsTabOnFocus("settings:tab:account", "account", tabs)).toBeNull();
     expect(settingsTabOnFocus("settings:tab:home", "account", tabs)).toBeNull();
     for (const key of ["settings:preset", "nav:Settings", "settings:choice:1"]) expect(settingsTabOnFocus(key, "account", tabs), key).toBeNull();
+  });
+});
+
+describe("montrer la rubrique visée", () => {
+  it("aussitôt après un appui, au repos pendant une flèche tenue", () => {
+    expect(settingsTabDelay(5_000, null)).toBe(0);
+    expect(settingsTabDelay(5_000, 5_000 - SETTINGS_TAB_BURST_MS)).toBe(0);
+    expect(settingsTabDelay(5_000, 4_900)).toBe(SETTINGS_TAB_SETTLE_MS);
   });
 });
 

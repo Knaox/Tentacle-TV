@@ -1,16 +1,17 @@
-import { useMemo, type ReactElement } from "react";
+import { useMemo, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { heroModesOffered, HERO_RECO_KINDS_CAPABILITY } from "@tentacle-tv/shared";
 import { READY_THEMES, type FilmMode, type ThemeId } from "@tentacle-tv/theme";
 import { SCRUB_COUNTDOWN_DELAYS } from "@tentacle-tv/tv-core";
 import { settingChoices } from "../../../../src/redesign/screens/settings/settingsChoices";
 import { SettingsView, type SettingsViewProps } from "../../../../src/redesign/screens/settings/SettingsView";
-import type { LibraryPrefModel, SettingKey, SettingsPlayback, SettingsTab } from "../../../../src/redesign/screens/settings/settingsTypes";
+import type { ChoiceListModel, LibraryPrefModel, SettingKey, SettingsPlayback, SettingsTab } from "../../../../src/redesign/screens/settings/settingsTypes";
 import { ThemeChoiceProvider } from "../../../../src/redesign/skin/SkinProvider";
 import { DEMO_USERS, demoFace } from "../../data/demo/demoData";
 import { demoNav } from "../../data/demo/demoNav";
 import { licensesOf } from "../../data/settingsModels";
 import type { BenchScene } from "../types";
+import { ACCUEIL } from "./accueil";
 import { lettre } from "./lettreScene";
 
 /** Les pages 56 à 63 : les réglages, avec les valeurs de l'artefact (`js/pages-reglages.js`, `PANEL`). */
@@ -70,17 +71,32 @@ const PROPS: Omit<SettingsViewProps, "tab"> = {
   onApplyNavToProfiles: nothing,
 };
 
-/** Une rubrique, dans un thème, avec un volet ouvert si on le demande. */
-function Page({ tab, theme = "ink", filmMode = "blend", open }: { tab: SettingsTab; theme?: ThemeId; filmMode?: FilmMode; open?: SettingKey }) {
-  const { t } = useTranslation(["settingsTv", "preferences"]);
+/** Une page quelconque, dans un thème : ce que fait `App.tsx`. */
+function Themed({ theme = "ink", filmMode = "blend", children }: { theme?: ThemeId; filmMode?: FilmMode; children: ReactNode }) {
   const choice = useMemo(() => ({ theme: (READY_THEMES.find((ready) => ready.id === theme) ?? READY_THEMES[0]).skin, filmMode }), [theme, filmMode]);
-  const choiceList = open ? settingChoices(open, { playback: PLAYBACK, home: HOME, cardSize: "normal", filmMode, pin: PROPS.account.profile?.pin }, t) : null;
+  return <ThemeChoiceProvider choice={choice}>{children}</ThemeChoiceProvider>;
+}
+
+/** Une rubrique, avec un volet ouvert si on le demande. */
+function Page({ tab, theme, open, list }: { tab: SettingsTab; theme?: ThemeId; open?: SettingKey; list?: ChoiceListModel }) {
+  const { t } = useTranslation(["settingsTv", "preferences"]);
+  const choiceList = open ? settingChoices(open, { playback: PLAYBACK, home: HOME, cardSize: "normal", filmMode: "blend", pin: PROPS.account.profile?.pin }, t) : list;
   return (
-    <ThemeChoiceProvider choice={choice}>
+    <Themed theme={theme}>
       <SettingsView {...PROPS} licenses={licensesOf()} tab={tab} choiceList={choiceList} />
-    </ThemeChoiceProvider>
+    </Themed>
   );
 }
+
+/** Les langues que montre l'artefact (`CH.audio`). */
+const AUDIO: ChoiceListModel = {
+  title: "Audio",
+  selected: "VO (langue originale)",
+  options: ["Par défaut", "VO (langue originale)", "Français", "Français VFF", "Français VFQ", "English", "Japonais"].map((label) => ({ value: label, label })),
+};
+
+/** L'accueil de l'artefact (page 14), pour le voir dans chaque thème. */
+const homePage = ACCUEIL.find((scene) => scene.id === "lettre/accueil");
 
 const page = (id: string, label: string, focus: string | readonly string[], render: () => ReactElement): BenchScene =>
   lettre(id, label, { focus, images: [demoFace("nora")], render });
@@ -94,8 +110,16 @@ export const REGLAGES: BenchScene[] = [
   page("reglages-navigation", "Navigation", ["settings:tab:navigation", "settings:nav:0", "settings:nav:resetOrder"], () => <Page tab="navigation" />),
   page("reglages-a-propos", "À propos", "settings:tab:about", () => <Page tab="about" />),
   page("reglages-licences", "Licences", ["settings:tab:licenses", "settings:license:1"], () => <Page tab="licenses" />),
-  // Un choix ouvert dans son volet, et la page dans chaque thème : sans page de référence.
+  // Un choix ouvert dans son volet, puis cette page et l'accueil dans chaque thème. Leurs références
+  // (`90-*.png`) sont tirées de l'artefact par le même outil que les 68 pages.
   page("volet-film", "Le volet « Quand un film est à l'écran »", ["settings:choice:1", "settings:choice:2"], () => <Page tab="appearance" open="filmMode" />),
   page("volet-delai", "Le volet du délai avant l'aperçu", "settings:choice:0", () => <Page tab="playback" open="trailerDelay" />),
+  page("volet-audio", "Le volet Audio d'une bibliothèque", "settings:choice:1", () => <Page tab="languages" list={AUDIO} />),
   ...READY_THEMES.map(({ id }) => page(`theme-${id}`, `Apparence, thème ${id}`, `settings:theme:${id}`, () => <Page tab="appearance" theme={id} />)),
+  ...(homePage ? READY_THEMES.map(({ id }): BenchScene => ({
+    ...homePage,
+    id: `lettre/accueil-${id}`,
+    label: `Accueil, thème ${id}`,
+    render: (data) => <Themed theme={id}>{homePage.render(data)}</Themed>,
+  })) : []),
 ];

@@ -7,6 +7,7 @@ import {
   SETTINGS_TABS_GROUP,
   navSettingsRowKey,
   settingsEntryKey,
+  settingsTabDelay,
   settingsTabOnFocus,
 } from "@tentacle-tv/tv-core";
 import type { FocusGroupContainerProps } from "../../../redesign/focus/focusBinding";
@@ -69,14 +70,33 @@ export function useActiveTabDestination(focus: FocusStore, tab: string): View[] 
   return useMemo(() => (node ? [node] : []), [node]);
 }
 
-/** Passer sur une rubrique la montre (tv-core `settingsTabOnFocus`). */
+/**
+ * Passer sur une rubrique la montre (tv-core `settingsTabOnFocus`), au repos
+ * seulement pendant une flèche tenue (`settingsTabDelay`). Entré dans le panneau
+ * avant, on garde celui qui est affiché : il ne change jamais sous le focus.
+ */
 export function useTabOnFocus<T extends string>(focus: FocusStore, shown: T, tabs: readonly T[], show: (tab: T) => void): void {
   const shownRef = useRef(shown);
   shownRef.current = shown;
-  useEffect(() => focus.subscribe((key, focused) => {
-    const next = focused ? settingsTabOnFocus(key, shownRef.current, tabs) : null;
-    if (next) show(next);
-  }), [focus, tabs, show]);
+  useEffect(() => {
+    let lastAt: number | null = null;
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = focus.subscribe((key, focused) => {
+      if (!focused) return;
+      clearTimeout(pending);
+      const next = settingsTabOnFocus(key, shownRef.current, tabs);
+      if (!next) return;
+      const now = Date.now();
+      const delay = settingsTabDelay(now, lastAt);
+      lastAt = now;
+      if (delay === 0) show(next);
+      else pending = setTimeout(() => show(next), delay);
+    });
+    return () => {
+      clearTimeout(pending);
+      unsubscribe();
+    };
+  }, [focus, tabs, show]);
 }
 
 /** Réglages › Navigation : ce que le déplacement d'une ligne pose sur le focus. */
