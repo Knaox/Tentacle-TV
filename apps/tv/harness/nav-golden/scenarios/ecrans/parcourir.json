@@ -300,6 +300,76 @@
           }
         }
       ]
+    },
+    {
+      "id": "parcourir-genre-trier",
+      "title": "Un genre : « Trier » en haut du mur, sans croix ; choisir un tri rend sa pastille, Retour recule",
+      "rules": [
+        "PA-4",
+        "BI-10"
+      ],
+      "start": {
+        "fixtures": [
+          "base/vigie-off",
+          "ecrans/recherche"
+        ],
+        "route": {
+          "name": "SearchBrowse",
+          "params": {
+            "kind": "genre",
+            "name": "Action"
+          }
+        },
+        "keys": [
+          "wait:5"
+        ]
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "expect": {
+            "focus": "grid:0"
+          }
+        },
+        {
+          "do": "up",
+          "why": "les pastilles (relevé : la plus proche)"
+        },
+        {
+          "do": "right",
+          "expect": {
+            "focus": "pill:sort"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 1500,
+          "expect": {
+            "focus": "sheet:option:3",
+            "panel": "open"
+          },
+          "why": "l'entrée : « Meilleures notes »"
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "sheet:option:2"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 1500,
+          "expect": {
+            "focus": "pill:sort",
+            "panel": "closed"
+          }
+        },
+        {
+          "do": "menu",
+          "settleMs": 1500,
+          "why": "Retour recule (relevé de la route)"
+        }
+      ]
     }
   ]
 }

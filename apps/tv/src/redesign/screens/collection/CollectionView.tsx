@@ -5,13 +5,18 @@ import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../color/artworkPalette
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
+import { PageBody } from "../../motion/PageBody";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenRowsBody } from "../../openRow/OpenRowsBody";
+import { useSectionFocus } from "../../openRow/pageSections";
 import { skinOfPalette } from "../../skin/artworkSkin";
 import { SkinProvider } from "../../skin/SkinProvider";
 import { StatePage } from "../../state/StatePage";
 import { Ground } from "../library/Ground";
+import { HEADER_RANK } from "../library/FilterBar";
 import { FilterSheetLayer, type FilterSheetLayerProps } from "../library/FilterSheetLayer";
+import { ROWS_DELAY_MS } from "../library/LibraryView";
 import { PageHeading } from "../library/PageHeading";
 import { RowsSkeleton } from "../library/RowsSkeleton";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
@@ -58,17 +63,10 @@ export const CollectionView = memo(function CollectionView({ nav, title, note, p
   // Stable : un en-tête neuf redessinait la page entière.
   const header = useMemo(
     () => (
-      <View style={styles.header}>
-        <PageHeading title={title} below={note} />
-        {tools ? (
-          <FocusGroup focusKey="filters">
-            <FocusSection focusKey="filters:pills" reveal={TOOLS_REVEAL} style={styles.tools}>
-              <PillButton variant="brand" icon="play" label={tools.evening} focusKey={EVENING_KEY} onPress={onStartEvening} />
-              <PillButton icon="layers" label={tools.group} detail={tools.groupValue} focusKey="pill:group" onPress={onOpenGroup} />
-            </FocusSection>
-          </FocusGroup>
-        ) : null}
-      </View>
+      <RiseGroup>
+        <Rise index={0} style={tools ? undefined : styles.last}><PageHeading title={title} below={note} /></Rise>
+        {tools ? <Rise index={1} style={[styles.tools, styles.last]}><Tools {...tools} onStartEvening={onStartEvening} onOpenGroup={onOpenGroup} /></Rise> : null}
+      </RiseGroup>
     ),
     [title, note, tools, onStartEvening, onOpenGroup],
   );
@@ -84,7 +82,9 @@ export const CollectionView = memo(function CollectionView({ nav, title, note, p
             <PillButton icon="search" label={empty.find} focusKey="empty:secondary" onPress={onFind} />
           </StatePage>
         ) : (
-          <OpenRowsBody header={header} empty={loading ? <RowsSkeleton /> : null}>{rows}</OpenRowsBody>
+          <PageBody pushed={nav.expanded}>
+            <OpenRowsBody header={header} empty={loading ? <RowsSkeleton /> : null}><RiseGroup delayMs={ROWS_DELAY_MS}>{rows}</RiseGroup></OpenRowsBody>
+          </PageBody>
         )}
       </SkinProvider>
       <NavRail {...nav} />
@@ -93,9 +93,24 @@ export const CollectionView = memo(function CollectionView({ nav, title, note, p
   );
 });
 
+/** « Lancer la soirée », puis « Ranger par ». */
+function Tools({ evening, group, groupValue, onStartEvening, onOpenGroup }: NonNullable<CollectionViewProps["tools"]> & Pick<CollectionViewProps, "onStartEvening" | "onOpenGroup">) {
+  const onSectionFocus = useSectionFocus(HEADER_RANK);
+  const told = (key: string) => (focused: boolean) => { if (focused) onSectionFocus(key); };
+  return (
+    <FocusGroup focusKey="filters">
+      <FocusSection focusKey="filters:pills" reveal={TOOLS_REVEAL} style={styles.line}>
+        <PillButton variant="brand" icon="play" label={evening} focusKey={EVENING_KEY} onPress={onStartEvening} onFocusChange={told(EVENING_KEY)} />
+        <PillButton icon="layers" label={group} detail={groupValue} focusKey="pill:group" onPress={onOpenGroup} onFocusChange={told("pill:group")} />
+      </FocusSection>
+    </FocusGroup>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  // Le nom commence à 84 du haut (la page en laisse 54, `TV_STAGE.safe.y`) ; la première rangée, à 58 de ce qui la précède.
-  header: { gap: 30, paddingTop: 30, marginBottom: 46 },
-  tools: { flexDirection: "row", gap: 16 },
+  tools: { marginTop: 30 },
+  // La première rangée, à 58 de ce qui la précède (`OpenRowsBody` en laisse 12).
+  last: { marginBottom: 46 },
+  line: { flexDirection: "row", gap: 16 },
 });

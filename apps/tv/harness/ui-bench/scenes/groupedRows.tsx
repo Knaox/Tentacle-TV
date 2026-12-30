@@ -4,7 +4,6 @@ import type { MediaItem } from "@tentacle-tv/shared";
 import { groupItems, type ItemRowMode } from "@tentacle-tv/tv-core";
 import { useOpenCardMetrics } from "../../../src/redesign/openRow/OpenCardPage";
 import { OpenRowSection } from "../../../src/redesign/openRow/OpenRowSection";
-import { FIRST_ROW_REVEAL } from "../../../src/redesignWiring/groups/firstRow";
 import { groupTitle } from "../../../src/redesignWiring/groups/groupTitle";
 import { groupableOf } from "../../../src/redesignWiring/groups/ListGroupRows";
 import type { BenchData } from "../data/benchData";
@@ -43,7 +42,7 @@ export function GroupedRows({ data, items, mode, image }: {
           count={group.cards.length}
           cards={group.cards}
           metrics={metrics}
-          reveal={rank === 0 ? FIRST_ROW_REVEAL : undefined}
+          rank={rank}
         />
       ))}
     </>

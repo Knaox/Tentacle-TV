@@ -105,8 +105,8 @@ function CollectionRedesign({ kind, query }: { kind: Kind; query: CollectionQuer
   // Ce que le volet COUVRE reste tel quel jusqu'à la fin de son fondu (cf. `LibraryRedesign`).
   const under = useHeldWhile({ groups, visible, tools }, HOLD_UNDER_SHEET && sheets.covering);
   const rows = useMemo(
-    () => <ListGroupRows groups={under.groups} items={under.visible} actions={actions} titleStays={!watchlist} />,
-    [under.groups, under.visible, actions, watchlist],
+    () => <ListGroupRows groups={under.groups} items={under.visible} actions={actions} />,
+    [under.groups, under.visible, actions],
   );
 
   return (

@@ -11,6 +11,7 @@ import {
   isNavKey,
   isSheetFooterKey,
   libraryClaimAfterLoad,
+  libraryClaimWall,
   libraryFocusMoved,
   filterSheetFocusKeys,
   GENRE_HOLD_KEY,
@@ -54,6 +55,34 @@ export function useLibraryLoadReprise(focus: FocusStore, state: { loading: boole
     const target = libraryClaimAfterLoad({ loading, items, moved: moved.current, focusedKey: focus.focusedKey() }, first);
     return target ? focus.claim(target) : undefined;
   }, [loading, items, focus, first]);
+}
+
+/** « Ranger par » › Couleur, choisi à l'instant : la première affiche du mur prend le focus, une fois le volet parti. */
+export function useWallReprise(focus: FocusStore, state: { rainbow: boolean; ready: boolean }): void {
+  const { rainbow, ready } = state;
+  const was = useRef(rainbow);
+  const chosen = useRef(false);
+  if (was.current !== rainbow) {
+    was.current = rainbow;
+    chosen.current = rainbow;
+  }
+  useEffect(() => {
+    if (!ready || !chosen.current) return undefined;
+    chosen.current = false;
+    const take = () => {
+      const target = libraryClaimWall({ chosen: true, ready, focusedKey: focus.focusedKey() });
+      if (target) focus.claim(target);
+      return target !== null;
+    };
+    if (take()) return undefined;
+    // Le volet vient de se retirer : la pastille n'a pas encore repris le focus. Son arrivée décide.
+    const stop = focus.subscribe((_key, focused) => {
+      if (!focused) return;
+      stop();
+      take();
+    });
+    return stop;
+  }, [ready, rainbow, focus]);
 }
 
 /** « Parcourir un genre » : les affiches arrivées, la première reprend le focus que « Trier » tenait. */

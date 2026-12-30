@@ -117,6 +117,8 @@ export const OPEN_PAGE = {
   anchorTop: 92,
   /** Une page qui commence par son nom — bibliothèque, Ma liste, Mes favoris (`pg`, `js/kit.js`). */
   listAnchorTop: 84,
+  /** Une rangée qui commence plus haut que ça laisse la page tout en haut : le nom de la page reste (`scroll`, `js/focus.js`). */
+  stayAbove: 420,
   /** La SCÈNE du titre mis en avant (« Mue TV ») : plein cadre, en haut de la page. */
   heroTop: 0,
   heroHeight: 930,
@@ -133,7 +135,18 @@ export function openRowReveal(anchorTop: number): { mode: "anchor"; top: number 
   return anchorTop === OPEN_PAGE.anchorTop ? PAGE_REVEAL : anchorTop === OPEN_PAGE.listAnchorTop ? LIST_REVEAL : { mode: "anchor", top: anchorTop };
 }
 
+/** Une rangée, d'après son haut dans la page (`top` ; inconnu : pas encore posée) : laisse-t-elle la page en haut ? */
+export function openRowStays(top: number | null): boolean {
+  return top !== null && top < OPEN_PAGE.stayAbove;
+}
+
+/** Où la page pose la PREMIÈRE rangée : nulle part, si elle tient sous le nom de la page. */
+export function openFirstRowReveal(top: number | null, anchorTop: number): { mode: "anchor"; top: number } | { mode: "start" } {
+  return openRowStays(top) ? PAGE_STAYS : openRowReveal(anchorTop);
+}
+
 /** Des objets figés : une rangée mémoïsée ne se redessine pas pour eux. */
+const PAGE_STAYS = { mode: "start" } as const;
 const PAGE_REVEAL = { mode: "anchor", top: OPEN_PAGE.anchorTop } as const;
 const LIST_REVEAL = { mode: "anchor", top: OPEN_PAGE.listAnchorTop } as const;
 

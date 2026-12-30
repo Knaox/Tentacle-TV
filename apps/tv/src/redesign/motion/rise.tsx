@@ -27,8 +27,8 @@ import { SWAP_FLOOR } from "./useSwap";
  * UNE horloge pour tout le groupe, qui s'arrête une fois le dernier morceau
  * posé ; chaque morceau lit son propre départ dessus. Jamais une opacité nulle :
  * tvOS n'y poserait pas son focus. Au-delà de seize morceaux, ils partent
- * ensemble. N'enveloppez pas une rangée entière de cartes dans un seul morceau
- * si elle est haute comme l'écran : son fondu demanderait une surface à sa taille.
+ * ensemble. Une rangée entière de cartes : `solid` — elle monte sans fondu, son
+ * fondu demanderait une surface à sa taille, et la page en a déjà un.
  */
 export interface RiseOptions {
   delayMs?: number;
@@ -64,18 +64,18 @@ export function RiseGroup({ delayMs = 60, dy = 34, dx = 0, stepMs = 42, trigger,
   return <RiseContext.Provider value={value}>{children}</RiseContext.Provider>;
 }
 
-export const Rise = memo(function Rise({ index, style, children }: { index: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+export const Rise = memo(function Rise({ index, solid = false, style, children }: { index: number; solid?: boolean; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
   const rise = useContext(RiseContext);
   if (!rise) return <View pointerEvents="box-none" style={style}>{children}</View>;
-  return <RisingPart rise={rise} index={index} style={style}>{children}</RisingPart>;
+  return <RisingPart rise={rise} index={index} solid={solid} style={style}>{children}</RisingPart>;
 });
 
-function RisingPart({ rise, index, style, children }: { rise: RiseClock; index: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+function RisingPart({ rise, index, solid, style, children }: { rise: RiseClock; index: number; solid: boolean; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
   const { clock, delayMs, dy, dx, stepMs } = rise;
   const from = delayMs + Math.min(index, LAST) * stepMs;
   const part = useAnimatedStyle(() => {
     const at = springAt(clock.value - from, response, dampingFraction);
-    return { opacity: Math.max(SWAP_FLOOR, at), transform: [{ translateX: dx * (1 - at) }, { translateY: dy * (1 - at) }] };
-  }, [from, dx, dy]);
+    return { opacity: solid ? 1 : Math.max(SWAP_FLOOR, at), transform: [{ translateX: dx * (1 - at) }, { translateY: dy * (1 - at) }] };
+  }, [from, dx, dy, solid]);
   return <Animated.View pointerEvents="box-none" style={[style, part]}>{children}</Animated.View>;
 }

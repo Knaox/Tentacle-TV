@@ -9,7 +9,6 @@ import { OpenRowSection } from "../../redesign/openRow/OpenRowSection";
 import { useCardModels } from "../cards/cardModels";
 import { yearSubtitle } from "../grid/usePosterGrid";
 import { groupTitle } from "./groupTitle";
-import { FIRST_ROW_REVEAL } from "./firstRow";
 import { groupRowParams } from "./libraryRowParams";
 import type { RowCardActions } from "./useRowCardActions";
 
@@ -95,7 +94,6 @@ const LibraryGroupRow = memo(function LibraryGroupRow({ libraryId, group, base, 
       metrics={metrics}
       pending={!data}
       rank={rank}
-      reveal={rank === 0 ? FIRST_ROW_REVEAL : undefined}
       onPressCard={actions.onPressCard}
       onLongPressCard={actions.onLongPressCard}
       onFocusCard={onFocusCard}

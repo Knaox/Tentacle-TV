@@ -4,7 +4,7 @@ import type { WholeLibraryTitle } from "@tentacle-tv/api-client";
 import { sampleBlurHash } from "../../redesign/color/artworkPalette";
 
 /** Combien d'affiches se lisent d'affilée avant de rendre la main : quelques millisecondes. */
-const LOT = 60;
+const LOT = 40;
 
 /** Le ton de chaque empreinte, une fois pour toutes : rouvrir une bibliothèque la range d'un coup. */
 const tones = new Map<string, Tone | null>();

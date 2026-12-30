@@ -6,9 +6,10 @@
   },
   "scenarios": [
     {
-      "id": "collections-tri-titre",
-      "title": "Ma liste : HAUT mène à la barre (« Ranger par » en tête), « Trier par » ouvre la liste du tri, Titre A→Z range chaque rangée",
+      "id": "collections-ranger-titre",
+      "title": "Ma liste : entrée sur « Lancer la soirée » ; « Ranger par » règle aussi le tri, et rend sa pastille",
       "rules": [
+        "CO-1",
         "CO-3",
         "BI-7",
         "BI-10"
@@ -29,27 +30,15 @@
         {
           "do": "wait:1",
           "expect": {
-            "focus": "group:type:movies:0",
+            "focus": "pill:evening",
             "route": "Watchlist"
           }
         },
         {
-          "do": "up",
+          "do": "right",
           "expect": {
             "focus": "pill:group"
-          },
-          "why": "la barre au-dessus des rangées, par sa pastille de tête"
-        },
-        {
-          "do": [
-            "right",
-            "wait:0.3",
-            "right"
-          ],
-          "expect": {
-            "focus": "pill:sort"
-          },
-          "why": "« Ranger par », Type, puis Trier par"
+          }
         },
         {
           "do": "select",
@@ -58,28 +47,30 @@
             "focus": "sheet:option:0",
             "panel": "open"
           },
-          "why": "l'entrée : le critère retenu, arrivée en bibliothèque"
+          "why": "le rangement retenu : par type"
         },
         {
-          "do": "down",
+          "do": [
+            "down",
+            "wait:0.3",
+            "down",
+            "wait:0.3",
+            "down",
+            "wait:0.3",
+            "down"
+          ],
           "expect": {
-            "focus": "sheet:option:1"
-          }
+            "focus": "sheet:option:4"
+          },
+          "why": "Type, Genre, A → Z, puis le tri : arrivée, titre"
         },
         {
           "do": "select",
-          "expect": {
-            "focus": "sheet:option:1"
-          }
-        },
-        {
-          "do": "menu",
           "settleMs": 1500,
           "expect": {
-            "focus": "pill:sort",
+            "focus": "pill:group",
             "panel": "closed"
-          },
-          "why": "Menu referme la liste, la pastille reprend le focus"
+          }
         },
         {
           "do": "down",
@@ -87,15 +78,14 @@
             "focus": "group:type:movies:0",
             "label": "Barbie"
           },
-          "why": "Titre A→Z : Barbie en tête des films"
+          "why": "triés par titre : Barbie en tête des films"
         }
       ]
     },
     {
-      "id": "collections-type-series",
-      "title": "Ma liste : Type › Séries ne garde que les séries ; la croix du filtre actif rend la pastille Type",
+      "id": "collections-soiree",
+      "title": "Ma liste : « Lancer la soirée » lit le premier titre pas encore vu ; Retour rend le bouton",
       "rules": [
-        "CO-3",
         "CO-4"
       ],
       "start": {
@@ -112,83 +102,26 @@
       },
       "steps": [
         {
-          "do": "up",
+          "do": "wait:1",
           "expect": {
-            "focus": "pill:group"
-          }
-        },
-        {
-          "do": "right",
-          "expect": {
-            "focus": "pill:type"
+            "focus": "pill:evening"
           }
         },
         {
           "do": "select",
-          "settleMs": 1500,
+          "settleMs": 4000,
           "expect": {
-            "focus": "sheet:option:0",
-            "panel": "open"
+            "route": "Player"
           }
-        },
-        {
-          "do": [
-            "down",
-            "down"
-          ],
-          "expect": {
-            "focus": "sheet:option:2"
-          }
-        },
-        {
-          "do": "select",
-          "expect": {
-            "focus": "sheet:option:2"
-          }
-        },
-        {
-          "do": "menu",
-          "settleMs": 1500,
-          "expect": {
-            "focus": "pill:type",
-            "panel": "closed"
-          }
-        },
-        {
-          "do": "down",
-          "expect": {
-            "focus": "active:0"
-          },
-          "why": "le filtre actif « Séries », sous les pastilles"
-        },
-        {
-          "do": "down",
-          "expect": {
-            "focus": "group:type:series:0"
-          },
-          "why": "la première rangée : les séries (les animés suivent)"
-        },
-        {
-          "do": "up",
-          "expect": {
-            "focus": "active:0"
-          }
-        },
-        {
-          "do": "select",
-          "settleMs": 1200,
-          "expect": {
-            "focus": "pill:type"
-          },
-          "why": "retirer le seul filtre : la pastille de son critère"
         }
       ]
     },
     {
-      "id": "collections-type-vide",
-      "title": "Favoris : Type › Films ne garde rien — « Tout effacer » rend la première carte de la liste effacée",
+      "id": "collections-favoris",
+      "title": "Mes favoris : entrée sur la première carte ; aucun bouton au-dessus, HAUT ne mène nulle part",
       "rules": [
-        "CO-4"
+        "CO-1",
+        "CO-3"
       ],
       "start": {
         "fixtures": [
@@ -203,63 +136,17 @@
       },
       "steps": [
         {
-          "do": "up",
-          "expect": {
-            "focus": "pill:group"
-          }
-        },
-        {
-          "do": "right",
-          "expect": {
-            "focus": "pill:type"
-          }
-        },
-        {
-          "do": "select",
-          "settleMs": 1500,
-          "expect": {
-            "focus": "sheet:option:0",
-            "panel": "open"
-          }
-        },
-        {
-          "do": "down",
-          "expect": {
-            "focus": "sheet:option:1"
-          }
-        },
-        {
-          "do": "select",
-          "expect": {
-            "focus": "sheet:option:1"
-          }
-        },
-        {
-          "do": "menu",
-          "settleMs": 1500,
-          "expect": {
-            "focus": "pill:type",
-            "panel": "closed"
-          }
-        },
-        {
-          "do": [
-            "down",
-            "down"
-          ],
-          "expect": {
-            "focus": "empty:primary"
-          },
-          "why": "sous le filtre actif, le vide « Aucun titre ne correspond »"
-        },
-        {
-          "do": "select",
-          "settleMs": 1500,
+          "do": "wait:1",
           "expect": {
             "focus": "group:type:anime:0",
-            "label": "Rick et Morty"
-          },
-          "why": "« Tout effacer » depuis le vide : la première carte revenue"
+            "route": "Favorites"
+          }
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "group:type:anime:0"
+          }
         }
       ]
     }

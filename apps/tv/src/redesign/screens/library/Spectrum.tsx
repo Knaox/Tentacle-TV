@@ -3,7 +3,6 @@ import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SPECTRUM, spectrumBarOf } from "@tentacle-tv/tv-core";
 import { useMotion } from "../../motion/useMotion";
-import { WALL } from "./wallLayout";
 import { useWallIndex, type WallToldSource } from "./wallTold";
 
 /**
@@ -65,7 +64,7 @@ function Tall({ on, color, left, width }: { on: boolean; color: string; left: nu
 }
 
 const styles = StyleSheet.create({
-  spectrum: { position: "absolute", left: WALL.left, top: WALL.spectrumTop, width: SPECTRUM.width, height: SPECTRUM.height },
+  spectrum: { width: SPECTRUM.width, height: SPECTRUM.height },
   bars: { ...StyleSheet.absoluteFillObject, flexDirection: "row", alignItems: "flex-end", gap: SPECTRUM.gap },
   bar: { flex: 1, height: SPECTRUM.rest, borderRadius: SPECTRUM.radius },
   tall: { position: "absolute", top: 0, height: SPECTRUM.height, borderRadius: SPECTRUM.radius, transformOrigin: "50% 100%" },

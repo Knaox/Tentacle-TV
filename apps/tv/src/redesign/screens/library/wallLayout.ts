@@ -10,7 +10,7 @@ export const WALL = {
   left: TV_STAGE.contentLeft,
   right: TV_STAGE.safe.x,
   toolsTop: 60,
-  tellTop: 164,
+  tellTop: 163,
   spectrumTop: 402,
   /** Le haut de la fenêtre du mur : sans spectre, avec. */
   top: 410,
