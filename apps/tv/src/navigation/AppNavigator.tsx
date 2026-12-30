@@ -17,6 +17,7 @@ import { RailSetupScreen } from "../screens/RailSetupScreen";
 import { PinSetupScreen } from "../screens/PinSetupScreen";
 import { PhotoSetupScreen } from "../screens/PhotoSetupScreen";
 import { startupRouteAfter } from "./startupWindows";
+import { isSoberLaunch } from "../redesign/motion/calm";
 import { effectOff } from "../redesign/render/measuredEffects";
 import { RENDER } from "../redesign/render/renderProfile";
 
@@ -92,13 +93,15 @@ export function AppNavigator() {
   const initialRouteName = initialRouteOf(storage);
   // Ce qu'on voit entre deux écrans : le fond du thème.
   const ground = useSkin().bg;
+  // Lancement sobre : aucun fondu plein écran d'une page à l'autre.
+  const cut = PAGE_FADE_OFF || isSoberLaunch();
 
   return (
     <Stack.Navigator
       initialRouteName={initialRouteName}
       screenOptions={{
         headerShown: false,
-        animation: PAGE_FADE_OFF ? "none" : "fade",
+        animation: cut ? "none" : "fade",
         animationDuration: FADE_MS,
         contentStyle: { backgroundColor: ground },
         statusBarHidden: true,
@@ -145,7 +148,7 @@ export function AppNavigator() {
       <Stack.Screen
         name="Home"
         component={HomeScreen}
-        options={({ route }) => (route.params?.entrance ? { animation: "fade", animationDuration: TV_MOTION.profile.homeFadeMs } : { animation: "none" })}
+        options={({ route }) => (route.params?.entrance && !cut ? { animation: "fade", animationDuration: TV_MOTION.profile.homeFadeMs } : { animation: "none" })}
       />
       <Stack.Screen name="Library" component={LibraryScreen} options={{ animation: "none" }} />
       <Stack.Screen name="Recommendations" component={RecommendationsScreen} options={{ animation: "none" }} />
