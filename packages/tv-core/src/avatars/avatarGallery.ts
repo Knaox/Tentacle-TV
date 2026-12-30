@@ -7,8 +7,8 @@ import { AVATAR_CHARACTERS, type AvatarCharacter } from "@tentacle-tv/shared";
  * l'adaptateur l'applique, l'intégration envoie l'image.
  *
  * - La troupe sur des lignes de cinq : d'abord une sélection prise dans les
- *   trois collections, « Plus tard » au bout de la troisième ligne ; dessous,
- *   en descendant, tous les autres (shared `avatarCatalog`).
+ *   trois collections, « Plus tard » au bout de la troisième ligne ; atteindre
+ *   cette ligne découvre dessous tous les autres (shared `avatarCatalog`).
  * - OK sur un personnage le CHOISIT : son image part comme photo Jellyfin du
  *   sujet (`sending`), puis l'écran confirme un instant (`done`) et se ferme.
  *   Un échec rend la main sur la grille, le personnage marqué (`failedId`).
@@ -41,6 +41,15 @@ export function avatarGalleryRows(): AvatarCharacter[][] {
     at += size;
   }
   return rows;
+}
+
+/**
+ * Combien de lignes la page montre. Elle s'ouvre sur trois ; le focus arrivé sur
+ * la troisième (`reached`, la plus basse ligne atteinte), la suite paraît
+ * dessous, et reste. BAS y mène alors comme d'une ligne à l'autre.
+ */
+export function avatarRowsShown(reached: number, count: number): number {
+  return reached >= AVATAR_GALLERY_LATER_ROW ? count : Math.min(count, AVATAR_GALLERY_LATER_ROW + 1);
 }
 
 /** Une ligne de la grille : une section de voisinage. */
