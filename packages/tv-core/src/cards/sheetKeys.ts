@@ -1,8 +1,8 @@
 /**
- * Les CLÉS du grand panneau des cartes — celles que la vue pose sur ses
- * cibles et que les règles du focus visent : la croix, les crans de l'échelle
- * de la note, les pictos, et les trois groupes qui les portent, chacun sur
- * toute la largeur du panneau.
+ * Les CLÉS du volet d'une carte (« Maintenir OK ») — celles que la vue pose sur
+ * ses cibles et que les règles du focus visent : les crans de l'échelle de la
+ * note, les gestes, et les deux groupes qui les portent, chacun sur toute la
+ * largeur du volet.
  *
  * Une clé est un nom, pas une décision : la vue, les règles d'ici, le
  * branchement de chaque plateforme et les scénarios de référence la
@@ -16,11 +16,10 @@ export const RATING_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
  *  bout de l'échelle, qu'un OK réflexe validerait. */
 export const RATING_ENTRY = 5;
 
-/** La croix Retour, dans le coin haut-gauche du panneau. */
+/** La ligne « Fermer » : dans un volet qui n'a ni note ni geste seulement (Retour ferme tous les autres). */
 export const SHEET_CLOSE_KEY = "sheet:close";
 
-/** Le groupe de l'en-tête (la croix), celui de l'échelle, celui des pictos. */
-export const SHEET_HEADER_GROUP = "sheet:header";
+/** Le groupe de l'échelle, celui des gestes. */
 export const SHEET_SCALE_GROUP = "sheet:scale";
 export const SHEET_ACTIONS_GROUP = "sheet:actions";
 
@@ -33,13 +32,13 @@ export const scaleFocusKey = (score: number | null): string => `${SCALE_PREFIX}$
 /** Toutes les clés de l'échelle, retrait compris. */
 export const SCALE_FOCUS_KEYS: readonly string[] = [...RATING_SCORES.map(scaleFocusKey), scaleFocusKey(null)];
 
-/** La clé d'un picto (`sheet:action:watchlist`). */
+/** La clé d'un geste (`sheet:action:watchlist`). */
 export const sheetActionKey = (kind: string): string => `${ACTION_PREFIX}${kind}`;
 
 /** Un cran de l'échelle, retrait compris. */
 export const isScaleKey = (key: string): boolean => key.startsWith(SCALE_PREFIX);
 
-/** Un picto. */
+/** Un geste. */
 export const isActionKey = (key: string): boolean => key.startsWith(ACTION_PREFIX);
 
 /** Ce que vise une clé de l'échelle : un cran, le retrait, ou rien. */
@@ -54,8 +53,8 @@ export function scaleAimOf(key: string | null): number | "remove" | null {
 const GUARDED = /^sheet:(action|scale):|^sheet:close$/;
 
 /**
- * Les cibles du panneau sous la garde anti-clic fantôme (`pressGuard`) :
- * l'échelle, les pictos et la croix. Le panneau s'ouvre sous un OK encore
+ * Les cibles du volet sous la garde anti-clic fantôme (`pressGuard`) :
+ * l'échelle, les gestes et « Fermer ». Le volet s'ouvre sous un OK encore
  * enfoncé (l'appui maintenu), dont le relâchement ne doit rien valider —
  * surtout pas une note.
  */
