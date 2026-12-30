@@ -10,6 +10,7 @@ import {
 import { PreviewStage } from "../../redesign/previewZone/PreviewStage";
 import { PreviewZoneView } from "../../redesign/previewZone/PreviewZoneView";
 import { zoneModelOfCard, zoneModelOfHero } from "../../redesign/previewZone/zoneModel";
+import { isSoberLaunch } from "../../redesign/motion/calm";
 import { useTrailerPreviewsEnabled } from "../../lib/trailerPreviewSettings";
 import { useFocusHeld } from "./useFocusDwell";
 import { usePreviewRemoteHint } from "./usePreviewRemote";
@@ -63,7 +64,8 @@ function Zone({ hero = null, fallback = null, stage, store }: PreviewZoneSlotPro
   const previewsOn = useTrailerPreviewsEnabled();
   // Pendant l'ouverture du démarrage, aucun aperçu : le ta-dum d'abord.
   const introPlaying = useBootIntroPlaying();
-  const enabled = previewsOn && !introPlaying;
+  // Lancement sobre : aucune vidéo derrière la page.
+  const enabled = previewsOn && !introPlaying && !isSoberLaunch();
   const subject = enabled ? (heroShown ? hero?.trailer ?? null : card?.trailer ?? null) : null;
   const subjectKey = subject ? trailerPreviewSubjectKey(subject) : null;
   const held = useFocusHeld(subject ? since : null, previewSessionDwellLeft);

@@ -1,9 +1,10 @@
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { artMark, flightPose, type FlightBox } from "@tentacle-tv/tv-core";
 import { takeOff, type Flight } from "./flight";
+import { useCalm } from "./calm";
 import { MOTION_ENABLED } from "./motion";
 import { springAt, springMs } from "./spring";
 import { useStill } from "./stillness";
@@ -78,8 +79,8 @@ export function ArrivalPage({ ground, imageUri, art, children }: {
   art?: Partial<FlightBox>;
   children: ReactNode;
 }) {
-  const reduced = useReducedMotion();
-  const [flight] = useState(() => (reduced ? null : takeOff()));
+  const calm = useCalm();
+  const [flight] = useState(() => (calm ? null : takeOff()));
   const [landed, setLanded] = useState(flight === null);
   const [gone, setGone] = useState(flight === null);
   const onLanded = useCallback(() => setLanded(true), []);
@@ -109,8 +110,8 @@ const SETTLE = { from: 1.07, ms: 1100 } as const;
  */
 export const ArrivalArt = memo(function ArrivalArt({ ready = true, children }: { ready?: boolean; children: ReactNode }) {
   const { flight, landed, onArtReady } = useArrival();
-  const calm = useStill();
-  const still = useReducedMotion() || calm || !MOTION_ENABLED || !RENDER.travel || flight !== null;
+  const covered = useStill();
+  const still = useCalm() || covered || !MOTION_ENABLED || !RENDER.travel || flight !== null;
   const settled = useSharedValue(still ? 1 : 0);
   useLayoutEffect(() => {
     if (!still) settled.value = withTiming(1, { duration: SETTLE.ms, easing: flyEase });
