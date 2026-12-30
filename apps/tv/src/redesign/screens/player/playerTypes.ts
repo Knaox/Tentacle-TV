@@ -119,9 +119,7 @@ export interface EndScreenModel extends UpNextModel {
   overview?: string;
   /** La peau du titre suivant : ses couleurs font le décor. */
   skin: Skin;
-  /** « Notez l'épisode que vous venez de voir » ; dans une soirée, ce peut être un film. */
-  ask: string;
-  /** La note de ce qu'on vient de voir, sur 10 (`null` : pas encore) ; absent : rien à noter. */
+  /** La note de l'épisode qu'on vient de voir, sur 10 (`null` : pas encore) ; absent : rien à noter. */
   rating?: number | null;
 }
 
@@ -206,6 +204,7 @@ export interface PlayerLabels {
   qualityNote: string;
   /** La fin d'un épisode. */
   leaveEnd: string;
+  rateEpisode: string;
   rate: string;
 }
 
