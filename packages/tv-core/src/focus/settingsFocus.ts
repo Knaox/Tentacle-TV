@@ -80,12 +80,17 @@ export const NAV_SETTINGS_APPLY_KEY = `${NAV_SETTINGS_ROW_PREFIX}applyProfiles`;
 /** « Ordre par défaut » : toujours là, le focus y reste. */
 export const NAV_SETTINGS_RESET_KEY = `${NAV_SETTINGS_ROW_PREFIX}resetOrder`;
 
+/** « Tout afficher » : là seulement quand une entrée est masquée — la barre elle-même ne l'offre pas. */
+export const NAV_SETTINGS_SHOW_ALL_KEY = `${NAV_SETTINGS_ROW_PREFIX}showAll`;
+/** Il disparaît sous le doigt : le focus passe à son voisin, toujours là (RG-10). */
+export const NAV_SETTINGS_AFTER_SHOW_ALL = NAV_SETTINGS_RESET_KEY;
+
 /**
- * Ce qui devient infocalisable le temps d'un déplacement (RG-8) : les deux
- * boutons sous la liste — HAUT / BAS ne quittent pas les lignes, l'entrée
- * soulevée suit le focus.
+ * Ce qui devient infocalisable le temps d'un déplacement (RG-8) : les boutons
+ * sous la liste — HAUT / BAS ne quittent pas les lignes, l'entrée soulevée suit
+ * le focus.
  */
-export const NAV_SETTINGS_LOCKED_KEYS: readonly string[] = [NAV_SETTINGS_APPLY_KEY, NAV_SETTINGS_RESET_KEY];
+export const NAV_SETTINGS_LOCKED_KEYS: readonly string[] = [NAV_SETTINGS_APPLY_KEY, NAV_SETTINGS_RESET_KEY, NAV_SETTINGS_SHOW_ALL_KEY];
 
 /**
  * OK sur une ligne : il la montre ou la masque (l'artefact : « OK masque,

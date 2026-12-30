@@ -113,6 +113,7 @@ export default {
     hidden: "Masquée",
     apply: "Appliquer à d’autres profils",
     resetOrder: "Ordre par défaut",
+    showAll: "Tout afficher",
   },
   about: {
     lead: "Un client gratuit pour votre propre serveur\u00a0: parcourir, rechercher et regarder votre bibliothèque.",

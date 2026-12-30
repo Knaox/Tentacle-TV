@@ -80,6 +80,8 @@ function Body({
   const side = focused ? FOCUS_INK_SOFT : valueActive || selected ? skin.key : skin.ink2;
   return (
     <Animated.View
+      // Une ligne estompée (`disabled`) : l'opacité passe à chaque dessin, sans surface hors écran.
+      needsOffscreenAlphaCompositing={false}
       style={[styles.row, { minHeight, backgroundColor: focused ? FOCUS_WHITE : selected ? skin.fill : undefined }, disabled && !focused && styles.disabled, sink]}
     >
       {leading ?? (icon ? <View style={styles.icon}><Icon name={icon} size={35} color={alpha(main, ICON_ALPHA)} filled={iconFilled} /></View> : null)}

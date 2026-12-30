@@ -21,7 +21,7 @@ import { useNavCatalog } from "../nav/useNavCatalog";
  * liste est rendue par position, le focus natif passe à la ligne voisine, et
  * l'ordre en cours y amène l'entrée soulevée.
  *
- * Pendant un déplacement, les deux boutons sous la liste sont verrouillés :
+ * Pendant un déplacement, les boutons sous la liste sont verrouillés :
  * HAUT / BAS ne quittent pas les lignes. OK pose, Retour annule (l'entrée
  * revient à sa case, le focus avec elle) ; quitter la liste (GAUCHE, vers les
  * rubriques) pose l'entrée là où elle est. Rien n'est enregistré avant la pose.
@@ -46,7 +46,7 @@ export function useNavigationSettings(focus: FocusStore) {
   );
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
-  const { lockOthers, returnToRow } = useNavSettingsFocus(focus);
+  const { lockOthers, returnToRow, leaveShowAll } = useNavSettingsFocus(focus);
 
   const end = useCallback(
     (commit: boolean): ArrangeMove | null => {
@@ -101,6 +101,11 @@ export function useNavigationSettings(focus: FocusStore) {
     return cancelled !== null;
   }, [end, returnToRow]);
 
+  const onShowAllNav = useCallback(() => {
+    catalogRef.current.pinning.showAll();
+    leaveShowAll();
+  }, [leaveShowAll]);
+
   const navigation = useMemo<SettingsNavigation>(
     () => ({
       entries: entries.map(({ key, label, icon, hidden }) => ({ key, label, icon, hidden })),
@@ -109,5 +114,5 @@ export function useNavigationSettings(focus: FocusStore) {
     [entries, moving],
   );
 
-  return { navigation, onPressNavEntry, onHoldNavEntry, onResetNavOrder: catalog.pinning.resetOrder, cancelNavMove };
+  return { navigation, onPressNavEntry, onHoldNavEntry, onShowAllNav, onResetNavOrder: catalog.pinning.resetOrder, cancelNavMove };
 }

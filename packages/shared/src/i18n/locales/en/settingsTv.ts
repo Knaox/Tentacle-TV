@@ -103,6 +103,7 @@ export default {
     hidden: "Hidden",
     apply: "Apply to other profiles",
     resetOrder: "Default order",
+    showAll: "Show all",
   },
   about: {
     lead: "A free client for your own server: browse, search and watch your library.",

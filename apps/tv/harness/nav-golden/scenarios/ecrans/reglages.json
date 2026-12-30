@@ -355,6 +355,32 @@
             "focus": "settings:nav:resetOrder"
           },
           "why": "« Ordre par défaut » reste là, le focus aussi"
+        },
+        {
+          "do": "up",
+          "why": "retour à la liste, la ligne au plus proche (relevé)"
+        },
+        {
+          "do": "select",
+          "why": "masquée : « Tout afficher » paraît sous la liste"
+        },
+        {
+          "do": "holddown:2",
+          "settleMs": 900,
+          "why": "les boutons (relevé)"
+        },
+        {
+          "do": "right",
+          "settleMs": 900,
+          "why": "jusqu'à « Tout afficher » (relevé)"
+        },
+        {
+          "do": "select",
+          "settleMs": 900,
+          "expect": {
+            "focus": "settings:nav:resetOrder"
+          },
+          "why": "« Tout afficher » disparaît sous le doigt : son voisin"
         }
       ],
       "why": "Réglages atteints par le rail, comme l'utilisateur : GAUCHE ouvre le rail (ou, si l'accueil encore en chargement y a laissé le focus — B7 de T4 —, mène déjà au profil), GAUCHE dans le rail mène au profil et y reste, OK ouvre les réglages, puis OK montre l'onglet voulu. Ouverts par une navigation directe, ils n'ont aucun focus à la référence (B8)"
