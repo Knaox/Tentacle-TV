@@ -32,15 +32,16 @@ export interface RailBridgesProps {
 }
 
 export function RailBridges({ focus, railFocused, railKey, contentKey, railGeometry }: RailBridgesProps) {
-  // Un guide vise un nœud : se redessiner quand l'entrée active arrive ou part.
+  // Un guide vise un nœud : se redessiner quand l'entrée active arrive ou part, et, barre ouverte, quand arrive le contenu
+  // où DROITE doit ramener — la barre ouverte pendant un chargement n'avait pas de sortie, son pont visait une page pas là.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     const watched = new Set([navKeyOf(railKey), navKeyOf(RAIL_HOME_KEY)]);
     refresh();
     return focus.subscribeNodes((key) => {
-      if (watched.has(key)) refresh();
+      if (watched.has(key) || (railFocused && key === contentKey())) refresh();
     });
-  }, [focus, railKey]);
+  }, [focus, railKey, railFocused, contentKey]);
 
   // Toute télécommande de téléviseur (point d'entrée neutre) : Android TV a les mêmes ponts.
   if (!REMOTE_SUPPORTED) return null;
