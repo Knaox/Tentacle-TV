@@ -211,16 +211,6 @@ export default {
   // thumb means nothing.
   reglageActive: "On",
   reglageDesactive: "Off",
-  // Android TV device setting (TVDevicePlaybackSection): ExoPlayer tunneling.
-  exoTunnelingLabel: "Tunneled decoding",
-  exoTunnelingHint:
-    "The decoder and the display work together directly, without going through the app: picture and sound line up better, and the box runs cooler. Some devices handle it badly — a black picture, or a frozen frame when you pause to move around the film. If anything looks wrong, turn it off. The change takes effect on the next playback.",
-
-  // Android TV device setting: display refresh-rate switching.
-  exoMatchFrameRateLabel: "Match display refresh rate",
-  exoMatchFrameRateHint:
-    "The TV switches to the film's frame rate (24 Hz for most films): camera pans are perfectly smooth, without the slight judder of a 24 fps film shown at 60 Hz. In exchange, the screen stays black for one to three seconds at start while the TV changes mode. The change takes effect on the next playback.",
-
   // L'aperçu vivant du panneau avancé : la vraie pilule du lecteur, montée dans
   // un cadre qui imite l'image. Voir `settings/PlaybackPreview.tsx`.
   previewTitle: "Preview",
@@ -370,58 +360,29 @@ export default {
   // TV settings (redesign): the two-press confirmation, and the preview of
   // both glasses under the Liquid Glass switch.
   tvPressAgainToConfirm: "Press OK again to confirm.",
-  glassClassic: "Classic glass",
   glassCurrent: "Current",
 
   // Apple TV "Navigation" setting: what the left bar shows, and in which order.
   sectionNavigation: "Navigation",
   navigationTitle: "The navigation bar",
-  navigationCaption:
-    "Choose what appears in the left bar, and in which order. Search, Home and your profile always stay there.",
-  navigationShown: "Shown",
-  navigationHidden: "Hidden",
   navigationMoveHint: "OK: move",
   navigationMovingHint: "Up, down: move · OK: drop",
-  navigationResetOrder: "Default order",
-  navigationCount: "{{shown}} of {{total}} shown",
-  navigationAllShown: "Everything is shown",
 
   // Le réglage « Avance rapide » (Apple TV, onglet Lecture) : ce que fait le
   // décompte lancé quand on lâche la télécommande pendant une avance rapide.
   // Réglage du profil, rangé sur le téléviseur.
-  scrubCountdownTitle: "Fast-forward",
-  scrubCountdownCaption: "During fast-forward, a countdown starts as soon as you let go of the remote. This setting belongs to your profile on this TV.",
-  scrubCountdownEndLabel: "When the countdown ends",
-  scrubCountdownReturn: "Go back to where I was",
-  scrubCountdownResume: "Resume at the new position",
-  scrubCountdownDelayLabel: "Delay",
   scrubCountdownDelay: "{{seconds}}s",
-  scrubCountdownReturnHint: "With no input for {{seconds}}s, playback goes back to where you were. OK plays at the new position right away; while paused, nothing happens on its own.",
-  scrubCountdownResumeHint: "With no input for {{seconds}}s, playback resumes at the new position. Back returns to where you were; while paused, nothing happens on its own.",
   // Lite mode (Android TV): rendering for low-power devices.
-  liteModeTitle: "Lite mode",
-  liteModeCaption: "Lighter effects for low-power devices: same screens, same controls, a smoother interface.",
-  liteModeAuto: "Automatic",
-  liteModeDetected: "Detected: {{reason}}",
-  liteModeForced: "Enforced by a debug property on this device.",
-  liteModeReloadHint: "Changing it restarts the interface; you stay signed in.",
   liteReasonLowRamDevice: "low-memory device — Lite mode recommended.",
   liteReasonLowRam: "2 GB of memory or less — Lite mode recommended.",
   liteReasonWeakCores: "low-power processor ({{detail}}) — Lite mode recommended.",
   liteReasonSlowBench: "the performance test recommends Lite mode.",
   liteReasonCapable: "powerful enough for full rendering.",
   liteReasonUnknown: "capabilities could not be read — full rendering.",
-  liteTierLite: "Lite mode",
-  liteTierNormal: "Full rendering",
   // Card size (Apple TV, Android TV): a device setting.
-  cardSizeTitle: "Card size",
-  cardSizeCaption: "More or fewer titles per row, on every screen. The change applies right away.",
   cardSizeSmall: "Small",
   cardSizeNormal: "Normal",
   cardSizeLarge: "Large",
-  cardSizeSmallHint: "A little smaller: more titles on screen, one more column in libraries.",
-  cardSizeNormalHint: "The original size.",
-  cardSizeLargeHint: "Large, like on Netflix: fewer titles on screen, artwork shown off better.",
   // "Are you still watching?" — an ACCOUNT setting, the same on every device.
   stillWatchingTitle: "Ask if you're still watching",
   stillWatchingHint: "After a long while without touching anything, playback asks, then pauses if nobody answers. Set here, it applies to all your devices.",
