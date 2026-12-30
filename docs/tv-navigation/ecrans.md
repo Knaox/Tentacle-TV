@@ -510,9 +510,10 @@ NON modifiés : `hooks/usePairingFlow.ts`, `hooks/usePairingCode.ts`.
 - **JU-2** Croix : `useBackFocus(store, { backKey: "pairing:back", barKey:
   "pairing:top", entryKey, arrival: step.kind })` (T4) — reverrouillée à
   chaque nouvelle étape.
-- **JU-3** Groupes qui mémorisent (`AutoFocusGuide`) : `pairing:side` et
-  `pairing:card` (GAUCHE / DROITE passent de la colonne à la carte de l'écran
-  du code), `pairing:actions` (BAS depuis le mot de passe entre par « Se
+- **JU-3** Groupes qui mémorisent (`AutoFocusGuide`) : `pairing:card`
+  (Réessayer, nouveau code, « Utiliser un mot de passe ») et `pairing:side`
+  (« Changer de serveur »), côte à côte au pied de l'écran du code depuis la
+  1.30.0, `pairing:actions` (BAS depuis le mot de passe entre par « Se
   connecter », `pairing:signIn`, pas par le recours `pairing:useCode`).
 - **JU-4** Refus de connexion (`useLoginErrorFocus`) : si `pairing:username`
   reprend le focus dans les 1,2 s qui suivent (tvOS rend le focus au champ
@@ -556,7 +557,10 @@ refus, PIN, son code PIN) ; applicateur
   erreur sur `status:primary`.
 - **PR-2** HAUT / BAS : comme sur les autres pages, chaque rangée est une
   SECTION de voisinage (`FocusSection`, § focus R — au plus proche) :
-  `profiles:tiles`, `profiles:actions`, `pin:pad` ; dans la gestion
+  `profiles:tiles` (des colonnes égales et immobiles : les portraits qui
+  s'élargissent derrière elles sont un décor), `profiles:actions`, `pin:pad`
+  (pavé rond depuis la 1.30.0 : trois touches par ligne, UNE section — BAS va
+  à la ligne suivante, HAUT à l'aplomb, puis à la croix) ; dans la gestion
   `manage:actions`, `manage:rows` (liste), `guest:nameBar`, `guest:colors`
   (entrée déclarée : la couleur choisie, `guestColorsEntryKey`),
   `guest:actions`, `invite:searchBar`, `invite:results` (liste). Plus de
