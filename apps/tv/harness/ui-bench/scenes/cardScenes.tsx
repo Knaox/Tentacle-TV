@@ -13,12 +13,12 @@ import { zoneModelOfCard } from "../../../src/redesign/previewZone/zoneModel";
 import { MediaRow } from "../../../src/redesign/rows/MediaRow";
 import { colors } from "../../../src/redesign/theme/tokens";
 import { remainingOf } from "../../../src/redesignWiring/detail/detailModels";
+import { episodeLabel, metaOf } from "../../../src/redesignWiring/hero/heroModel";
 import { episodeRowSubtitle } from "../../../src/redesignWiring/home/homeSubtitles";
 import { absentSearchCards } from "../data/absentModels";
 import type { BenchData } from "../data/benchData";
 import { filterCatalog, libraryOf } from "../data/libraryModels";
 import { cardOf, resumeSubtitle, yearOf } from "../data/models";
-import { heroOf } from "../data/screenModels";
 import { DEFAULT_FILTERS } from "../../../src/hooks/libraryCatalogParams";
 import type { BenchScene } from "./types";
 
@@ -55,9 +55,11 @@ function StageBody({ data, mode, store, rect }: {
   const item = card ? data.item(card.id) : undefined;
   const model = useMemo(() => {
     if (!card) return null;
-    const hero = item ? heroOf(data, item) : null;
-    return zoneModelOfCard(card, hero ? { meta: hero.meta, synopsis: item?.Overview ?? hero.synopsis } : null);
-  }, [card, item, data]);
+    if (!item) return zoneModelOfCard(card, null);
+    // Les détails de l'app (`useZoneDetails`) : ceux d'un épisode commencent par son repère et son nom.
+    const meta = item.Type === "Episode" ? [episodeLabel(item), ...metaOf(item, i18n.t, { genres: 0 })] : metaOf(item, i18n.t);
+    return zoneModelOfCard(card, { meta, synopsis: item.Overview ?? undefined });
+  }, [card, item]);
   useEffect(() => store.setInfo({ model, watching: live }), [store, model, live]);
   const uri = card?.billboard?.backdropUri ?? card?.landscapeUri;
   return (
