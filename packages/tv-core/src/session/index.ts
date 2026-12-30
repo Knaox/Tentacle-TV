@@ -22,6 +22,7 @@ export * from "./profileRole";
 export * from "./revocationDrain";
 export * from "./authVerdict";
 export * from "./passwordPairing";
+export * from "./quickConnect";
 export * from "./loginForm";
 export * from "./parentalAge";
 export * from "./parentalLibraries";
