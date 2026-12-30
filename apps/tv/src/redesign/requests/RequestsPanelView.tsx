@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { TV_MOTION, TV_STAGE } from "@tentacle-tv/theme";
 import { REQUESTS_VISIBLE_ROWS } from "@tentacle-tv/tv-core";
 import { BACK_TOP, BackButton } from "../controls/BackButton";
+import { useForcedFocusKey } from "../focus/focusPreview";
 import { usePresence } from "../motion/useMotion";
 import { SWAP_FLOOR } from "../motion/useSwap";
 import { BRAND_SKIN } from "../skin/skin";
@@ -12,7 +13,7 @@ import { SkinProvider, useSkin } from "../skin/SkinProvider";
 import { StatePage } from "../state/StatePage";
 import { text } from "../theme/tokens";
 import { ArrivalPoster } from "./ArrivalPoster";
-import { RequestRow, ROW_GAP, ROW_PITCH } from "./RequestRow";
+import { RequestRow, requestRowKey, ROW_GAP, ROW_PITCH } from "./RequestRow";
 import type { RequestItemModel } from "./requestTypes";
 import { useLeavingItems } from "./useLeavingItems";
 
@@ -77,7 +78,10 @@ function Page({ title, subtitle, items, emptyText, loadingText, onClose, closing
   const rows = useLeavingItems(items, { leavingMs: LEAVING_MS, arrivedMs: ARRIVED_MS });
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const onFocused = useCallback((key: string) => setFocusedKey(key), []);
-  const shown = (rows.find((row) => row.item.key === focusedKey) ?? rows[0])?.item;
+  // Le focus figé du banc ne passe pas par `onFocused` : il désigne sa ligne par sa clé.
+  const forced = useForcedFocusKey();
+  const isShown = (key: string) => (forced ? requestRowKey(key) === forced : key === focusedKey);
+  const shown = (rows.find((row) => isShown(row.item.key)) ?? rows[0])?.item;
   const empty = items !== null && rows.length === 0;
   return (
     <View style={StyleSheet.absoluteFill}>
