@@ -4,22 +4,23 @@ import { fitQualityBadges, NO_QUALITY_BADGES, type CardMarkers, type QualityBadg
 import { FOCUS_HOLD_MS, qualityBadgesShown } from "@tentacle-tv/tv-core";
 import { useDwell, Reveal } from "../motion/Reveal";
 import { interTextWidth } from "../theme/interMetrics";
-import { brandTint, colors, fonts, white } from "../theme/tokens";
+import { colors, fonts, white } from "../theme/tokens";
 import { MARK_BG, MARKER_INSET, RATING_PILL, qualitySlot } from "./cardMarkerGeometry";
 import type { CardQuality } from "./cardTypes";
 import { useQualityBadges } from "./qualityBadgeSource";
 
 /**
  * Les badges de qualité d'une carte focalisée — « 4K · VISION · ATMOS » —,
- * DANS l'image, en bas à droite : une pastille du verre de la note, sur la
+ * DANS l'image, en bas à droite : une pastille du fond de la note, sur la
  * même rangée qu'elle (au-dessus de la barre de progression), sans la croiser.
  * Dans le sous-arbre de la cible du focus, comme la note et les épingles :
  * rien ne la recouvre, et la pastille suit la parallaxe de l'image.
  *
  * Les formes courtes du web (« VISION », « ATMOS ») ; ce qui ne tient pas à
  * côté de la note s'en va, en partant de la fin — le 4K d'abord
- * (`fitQualityBadges`). Le 4K seul porte l'accent : une capsule à peine
- * teintée de la marque. Le reste, texte secondaire monochrome.
+ * (`fitQualityBadges`). Le 4K seul porte une capsule ; le reste, texte
+ * secondaire. Tout est monochrome : la couleur vive dit ce qui est posé, le
+ * dégradé ce qui se mesure.
  *
  * Montés avec l'habit du focus (`CardFrame.focusLayer`) : rien au repos. Ils
  * paraissent AU FOCUS, sans attendre, dès qu'ils sont connus — dans le modèle
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
   capsule: {
     justifyContent: "center",
     borderWidth: CAPSULE_BORDER,
-    borderColor: brandTint(0.7),
-    backgroundColor: brandTint(0.32),
+    borderColor: white(0.18),
+    backgroundColor: white(0.18),
   },
 });
