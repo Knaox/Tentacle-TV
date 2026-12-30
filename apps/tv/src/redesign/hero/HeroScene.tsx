@@ -29,13 +29,13 @@ export const HeroScene = memo(function HeroScene({ hero, onPress, onLongPress }:
 }) {
   const onFocus = useSectionFocus(SCENE_RANK);
   return (
-    <FocusSection focusKey="section:hero" reveal={REVEAL} style={styles.section}>
+    <FocusSection focusKey="section:hero" reveal={REVEAL} rowReveal style={styles.section}>
       <SceneArtwork rank={SCENE_RANK} />
       {/* Le texte et la bande s'effacent chacun de son côté : jamais un fondu de la largeur de l'écran. */}
       <View style={styles.content}>
         <View pointerEvents="none"><PassedSection rank={SCENE_RANK}><SceneText hero={hero} /></PassedSection></View>
         <PassedSection rank={SCENE_RANK}>
-          <SceneStrip items={hero.strip} onPress={onPress} onLongPress={onLongPress} onFocus={onFocus} />
+          <SceneStrip items={hero.strip} shown={hero.index} onPress={onPress} onLongPress={onLongPress} onFocus={onFocus} />
         </PassedSection>
       </View>
     </FocusSection>
