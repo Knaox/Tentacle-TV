@@ -4,12 +4,12 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { TV_MOTION, TV_STAGE } from "@tentacle-tv/theme";
 import { REQUESTS_VISIBLE_ROWS } from "@tentacle-tv/tv-core";
-import { BrandMark } from "../brand/BrandMark";
 import { BACK_TOP, BackButton } from "../controls/BackButton";
 import { usePresence } from "../motion/useMotion";
 import { SWAP_FLOOR } from "../motion/useSwap";
 import { BRAND_SKIN } from "../skin/skin";
 import { SkinProvider, useSkin } from "../skin/SkinProvider";
+import { StatePage } from "../state/StatePage";
 import { text } from "../theme/tokens";
 import { ArrivalPoster } from "./ArrivalPoster";
 import { RequestRow, ROW_GAP, ROW_PITCH } from "./RequestRow";
@@ -23,8 +23,8 @@ import { useLeavingItems } from "./useLeavingItems";
  * (`ArrivalPoster`) — celle de la ligne focalisée, sinon la première.
  *
  * Vue pure. Contrat :
- * - `items` : `null` tant qu'ils ne sont pas lus ; vide : « Vous n'avez rien
- *   en file d'attente. » ;
+ * - `items` : `null` tant qu'ils ne sont pas lus ; vide : la page d'état,
+ *   « Vous n'avez rien en file d'attente. » et la mascotte ;
  * - une demande qui disparaît des données en avançant est ARRIVÉE : toute sa
  *   couleur, son camembert qui s'efface, « Disponible », puis elle sort en
  *   douceur (`useLeavingItems`) ; l'en-tête et l'affiche ne bougent pas ;
@@ -79,36 +79,40 @@ function Page({ title, subtitle, items, emptyText, loadingText, onClose, closing
   const onFocused = useCallback((key: string) => setFocusedKey(key), []);
   const shown = (rows.find((row) => row.item.key === focusedKey) ?? rows[0])?.item;
   const empty = items !== null && rows.length === 0;
-  const line = items === null ? loadingText : empty ? emptyText : t("panelNote");
   return (
     <View style={StyleSheet.absoluteFill}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: bg }, veil]} />
       {/* `box-none`, jamais `none` : sur tvOS, un parent qui refuse les
           interactions rend ses enfants infocalisables. */}
       <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, rise]}>
-        <View pointerEvents="none" style={styles.poster}>
-          {shown ? (
-            <ArrivalPoster key={shown.key} uri={shown.imageUri} width={POSTER.width} height={POSTER.height} radius={POSTER.radius} arrival={shown.arrival} />
-          ) : empty ? (
-            <BrandMark size={POSTER.width} />
-          ) : null}
-        </View>
+        {empty ? (
+          <StatePage title={title} note={emptyText} />
+        ) : (
+          <>
+            <View pointerEvents="none" style={styles.poster}>
+              {shown ? (
+                <ArrivalPoster key={shown.key} uri={shown.imageUri} width={POSTER.width} height={POSTER.height} radius={POSTER.radius} arrival={shown.arrival} />
+              ) : null}
+            </View>
+            <View style={styles.column}>
+              <View style={styles.heading}>
+                <Text style={[text.d1, { color: ink }]} numberOfLines={1}>{title}</Text>
+                {subtitle ? <Text style={[text.body, { color: ink3 }]} numberOfLines={1}>{subtitle}</Text> : null}
+              </View>
+              <Text style={[styles.note, { color: ink2 }]} numberOfLines={2}>{items === null ? loadingText : t("panelNote")}</Text>
+              {rows.length > 0 ? (
+                <ScrollView style={styles.list} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
+                  {rows.map((row, index) => (
+                    <RequestRow key={row.item.key} item={row.item} index={index} leaving={row.leaving} fresh={row.fresh} onFocused={onFocused} />
+                  ))}
+                </ScrollView>
+              ) : null}
+            </View>
+          </>
+        )}
+        {/* En dernier : rien ne recouvre la croix, et elle garde le focus quand la liste se vide. */}
         <View style={styles.back}>
           <BackButton focusKey={REQUESTS_CLOSE_KEY} onPress={onClose} />
-        </View>
-        <View style={styles.column}>
-          <View style={styles.heading}>
-            <Text style={[text.d1, { color: ink }]} numberOfLines={1}>{title}</Text>
-            {subtitle && !empty ? <Text style={[text.body, { color: ink3 }]} numberOfLines={1}>{subtitle}</Text> : null}
-          </View>
-          <Text style={[styles.note, { color: ink2 }]} numberOfLines={2}>{line}</Text>
-          {rows.length > 0 ? (
-            <ScrollView style={styles.list} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
-              {rows.map((row, index) => (
-                <RequestRow key={row.item.key} item={row.item} index={index} leaving={row.leaving} fresh={row.fresh} onFocused={onFocused} />
-              ))}
-            </ScrollView>
-          ) : null}
         </View>
       </Animated.View>
     </View>
@@ -133,7 +137,7 @@ function usePageMotion(closing: boolean, onClosed?: () => void) {
 }
 
 const styles = StyleSheet.create({
-  poster: { position: "absolute", right: POSTER.right, top: POSTER.top, width: POSTER.width, height: POSTER.height, justifyContent: "center" },
+  poster: { position: "absolute", right: POSTER.right, top: POSTER.top, width: POSTER.width, height: POSTER.height },
   back: { position: "absolute", left: LEFT, top: BACK_TOP },
   // Sous la croix et son « Retour ».
   column: { position: "absolute", left: LEFT, top: 188, width: COLUMN },
