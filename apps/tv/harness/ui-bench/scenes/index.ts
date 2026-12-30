@@ -15,6 +15,7 @@ import { HOME_TRAILER_SCENE } from "./homeTrailerScene";
 import { INTRO_SCENES } from "./introScenes";
 import { LEGIBILITY_SCENES } from "./legibilityScenes";
 import { LETTRE_SCENES } from "./lettre";
+import { OPENING_SCENES } from "./lettre/ouverture";
 import { LIBRARY_SCENES } from "./libraryScenes";
 import { LIGHT_MEASURE_SCENES } from "./lightMeasureScenes";
 import { MEASURE_SCENES } from "./measureScenes";
@@ -54,6 +55,7 @@ export const SCENES: BenchScene[] = [
   ...LETTRE_SCENES,
   // L'ouverture du démarrage, avant tout (Apple TV) : figée étape par étape.
   ...INTRO_SCENES,
+  ...OPENING_SCENES,
   ...PAIRING_SCENES,
   // « Qui regarde ? », le code PIN, la famille, la photo.
   ...PROFILES_SCENES,

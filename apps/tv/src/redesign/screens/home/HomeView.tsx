@@ -18,6 +18,7 @@ import { OpenRowSection } from "../../openRow/OpenRowSection";
 import { useRowRewindPort } from "../../rows/rowRewindPort";
 import { RowStageProvider } from "../../rows/rowStage";
 import { ScreenReveal } from "../../motion/ScreenReveal";
+import { useRowsUnderOpening } from "../../motion/useRowsUnderOpening";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 import { useForcedFocusReveal } from "../shared/useForcedFocusReveal";
 
@@ -86,6 +87,7 @@ export const HomeView = memo(function HomeView({
   const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal();
   const rewind = useRowRewindPort();
   const metrics = useOpenCardMetrics();
+  const mounted = useRowsUnderOpening(rows.length);
   const scrollContent = useMemo(() => ({ paddingTop: hero ? 0 : SCENE.targetTop, paddingBottom: openPageBottomRoom(metrics) }), [hero, metrics]);
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -116,7 +118,7 @@ export const HomeView = memo(function HomeView({
                   scrollEventThrottle={32}
                 >
                   {hero ? <HeroBanner hero={hero} okHint={heroOkHint} onPress={onHeroPrimary} onLongPress={onHeroLongPress} /> : null}
-                  {rows.map((row, index) => (
+                  {rows.slice(0, mounted).map((row, index) => (
                     <HomeRow
                       key={row.key}
                       row={row}

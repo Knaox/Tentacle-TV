@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { PREVIEW_ZONE_FADE } from "@tentacle-tv/tv-core";
 import { SoftGradient } from "../background/SoftGradient";
 import { motionTo } from "../motion/motion";
+import { useStill } from "../motion/stillness";
 import { alpha } from "../skin/skin";
 import { SCENE_DRIFT } from "./sceneMotion";
 import { SCENE } from "./sceneLayout";
@@ -52,20 +53,23 @@ const Layer = memo(function Layer({ layer, item, opacity, watch, stage, posed, o
   onSettled: (layer: SceneLayerIndex, key: string) => void;
 }) {
   const reduced = useReducedMotion();
+  // Sous l'ouverture du démarrage, l'image est posée sans fondu ; elle ne dérive qu'une fois vue.
+  const still = useStill();
   const { key, uri, colors } = item;
   const drift = useSharedValue(1);
   const arrival = useSharedValue(posed ? 0 : 1);
   const arriving = useRef(posed);
   const settled = useCallback(() => {
-    if (arriving.current) arrival.value = motionTo(1, PREVIEW_ZONE_FADE.backdropMs, reduced);
+    if (arriving.current) arrival.value = motionTo(1, PREVIEW_ZONE_FADE.backdropMs, reduced || still);
     arriving.current = false;
     onSettled(layer, key);
-  }, [arrival, reduced, onSettled, layer, key]);
+  }, [arrival, reduced, still, onSettled, layer, key]);
   useEffect(() => {
     if (!SCENE_DRIFT || reduced) return;
     drift.value = 0;
+    if (still) return;
     drift.value = withTiming(1, { duration: SCENE_DRIFT.ms, easing: Easing.bezier(...SCENE_DRIFT.curve) });
-  }, [key, drift, reduced]);
+  }, [key, drift, reduced, still]);
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const face = useAnimatedStyle(() => ({ opacity: arrival.value * (1 - watch.value * stage.value) }));
   const move = useAnimatedStyle(() => {
