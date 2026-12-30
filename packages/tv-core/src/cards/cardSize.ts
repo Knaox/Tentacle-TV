@@ -2,10 +2,12 @@
  * La taille des cartes des téléviseurs — un réglage d'APPAREIL (Réglages ›
  * Apparence, Apple TV et Android TV) : Petite, Normale, Grande.
  *
- * « Normale », le DÉFAUT, porte les cotes de « Mue TV » : quatre vignettes par
- * rangée, huit affiches par ligne de grille. « Grande » : un peu plus de trois
- * vignettes ; « Petite » : un peu plus petite, pas trop. Un téléviseur qui a
- * choisi garde son choix (la clé n'est écrite qu'à un choix).
+ * « Normale » porte les cotes de l'artefact « Mue TV » (30/12) : quatre
+ * vignettes par rangée, huit affiches par ligne de grille. Elle est le DÉFAUT,
+ * comme dans l'artefact, qui remplace le choix du 16/10 (Grande). « Grande » :
+ * un peu plus de trois vignettes ; « Petite » : un peu plus petite, pas trop.
+ * Un téléviseur qui a choisi garde son choix (la clé n'est écrite qu'à un
+ * choix).
  *
  * La règle tient en un facteur appliqué aux gabarits de la scène (vignette
  * 16:9, affiche 2:3) ; les grilles, elles, changent de nombre de colonnes —
@@ -25,7 +27,7 @@ export const CARD_SIZE_STORAGE_KEY = "tentacle_tv_card_size";
 
 /** Le facteur appliqué aux gabarits des rangées. */
 export const CARD_SIZE_SCALE: Readonly<Record<CardSize, number>> = {
-  small: 0.85,
+  small: 0.86,
   normal: 1,
   large: 1.19,
 };

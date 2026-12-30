@@ -1,5 +1,6 @@
 import { synopsisSentenceEnds } from "@tentacle-tv/tv-core";
 import type { MetaItem } from "../hero/MetaLine";
+import { fitTitleLines } from "../text/fitTitle";
 
 /**
  * Les mots du rabat de la carte ouverte (`OpenFlap`). PUR.
@@ -29,10 +30,23 @@ export function isActionHint(note: string | undefined): boolean {
   return note?.startsWith("OK") ?? false;
 }
 
-/** Des phrases entières, si elles remplissent au moins cette part de la place. */
-const WHOLE_SHARE = 0.75;
 /** Ce qui ne se garde pas avant « … ». */
 const LOOSE_END = /[\s,;:.!?…–—-]+$/;
+
+/** Un titre qui ne tient pas, même au plus petit corps : coupé après un mot, suivi de « … » — jamais dedans. */
+export function cutTitle(title: string, max: number, width: number, lines: number): string {
+  if (!fitTitleLines(title, max, width, lines).broken) return title;
+  const words = title.trim().split(/\s+/);
+  while (words.length > 1) {
+    words.pop();
+    const cut = `${words.join(" ").replace(LOOSE_END, "")}…`;
+    if (!fitTitleLines(cut, max, width, lines).broken) return cut;
+  }
+  return title;
+}
+
+/** Des phrases entières, si elles remplissent au moins cette part de la place. */
+const WHOLE_SHARE = 0.75;
 
 /**
  * Le résumé dans `lines` lignes, d'après les longueurs de ses lignes posées :
