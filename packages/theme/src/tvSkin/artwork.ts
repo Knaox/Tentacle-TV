@@ -9,7 +9,7 @@ import { BRAND_SKIN, type Skin } from "./skin";
  */
 
 /** Le chroma d'un fond : jamais tout à fait gris, jamais criard. */
-const GROUND = { min: 0.014, max: 0.08 } as const;
+const GROUND = { min: 0.014, max: 0.074 } as const;
 /** En dessous, l'image est en noir et blanc : elle ne choisit pas la couleur vive. */
 const GREY = 0.018;
 const KEY = { min: 0.115, max: 0.175 } as const;

@@ -17,6 +17,7 @@ import { LIBRARY_SCENES } from "./libraryScenes";
 import { LIGHT_MEASURE_SCENES } from "./lightMeasureScenes";
 import { MEASURE_SCENES } from "./measureScenes";
 import { MOTION_SCENES } from "./motionScenes";
+import { MUE_SCENES } from "./mueScenes";
 import { NAV_SCENES } from "./navScenes";
 import { OVERLAY_SCENES } from "./overlayScenes";
 import { PAIRING_SCENES } from "./pairingScenes";
@@ -85,6 +86,8 @@ export const SCENES: BenchScene[] = [
   // « Vous regardez encore ? » : la question, la pause, et le décompte vivant en focus natif.
   ...STILL_WATCHING_SCENES,
   ...PLAYER_LIVE_SCENES,
+  // Le socle : peau, lignes, volet, scène, états, pictogrammes.
+  ...MUE_SCENES,
   ...BRICK_SCENES,
   // Les badges de qualité au focus des cartes (4K, Dolby Vision, Dolby Atmos).
   ...QUALITY_SCENES,

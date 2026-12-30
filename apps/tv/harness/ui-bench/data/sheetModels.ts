@@ -13,7 +13,7 @@ import {
 import type { SheetActionModel, SheetHeaderModel, SheetRatingModel } from "../../../src/redesign/screens/sheet/ActionSheetView";
 import { sheetRows } from "../../../src/redesignWiring/sheet/sheetRows";
 import type { BenchData } from "./benchData";
-import { episodeLabel, seriesOf, yearOf } from "./models";
+import { episodeLabel, paletteOf, seriesOf, yearOf } from "./models";
 
 /**
  * Les grands panneaux du banc, résolus comme le câblage le fera : le modèle
@@ -69,13 +69,14 @@ function headerOf(data: BenchData, item: MediaItem, shape: "poster" | "landscape
     const series = seriesOf(data, item);
     return {
       shape,
+      palette: paletteOf(data, item),
       title: item.Name ?? "",
       subtitle: item.Type === "Episode" ? `${series?.Name ?? item.SeriesName ?? ""} · ${episodeLabel(item)}` : yearOf(item),
       imageUri: (banner ? data.image(banner.id, banner.type) : undefined) ?? (item.SeriesId ? data.image(item.SeriesId, "Thumb") : undefined),
     };
   }
   const art = item.Type === "Episode" ? seriesOf(data, item) ?? item : item;
-  return { shape, title: art.Name ?? "", subtitle: yearOf(art), imageUri: data.image(art.Id, "Primary") };
+  return { shape, palette: paletteOf(data, art), title: art.Name ?? "", subtitle: yearOf(art), imageUri: data.image(art.Id, "Primary") };
 }
 
 /** Le panneau d'un titre de la bibliothèque. */

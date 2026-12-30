@@ -47,6 +47,9 @@ export default {
   pairTV: "Pair TV",
   tvPairedSuccess: "TV paired successfully!",
   pairAnotherTv: "Pair another TV",
+  // The code came from the TV's QR code: it is filled in and waits for a tap.
+  authorizeTv: "Authorize",
+  scannedTvNote: "Code read from the TV screen. Only authorize the TV in front of you: it will open on your account.",
   codeCharacter: "Code character {{index}}",
   relayError: "Could not reach the pairing service. Try again later.",
 
@@ -60,6 +63,8 @@ export default {
 
   // "Pairing expired" banner (device Jellyfin token dead server-side)
   pairingExpiredBanner: "Pairing expired — reconfirm pairing from your profile to restore progress saving.",
+  tvPairingExpiredTitle: "Pairing expired",
+  tvPairingExpiredText: "Reconfirm it from your profile, on your phone, to keep your progress.",
 
   // Jumelage indisponible : aucune adresse du serveur qu'une TV puisse joindre
   // (rien d'annoncé, et ce client parle au serveur par `localhost`).

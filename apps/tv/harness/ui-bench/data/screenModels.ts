@@ -1,10 +1,12 @@
 import { extractMediaQuality, formatCommunityRating, formatDuration, i18n, type MediaItem } from "@tentacle-tv/shared";
-import type { HeroModel } from "../../../src/redesign/hero/heroTypes";
+import type { HeroModel, HeroStripItem } from "../../../src/redesign/hero/heroTypes";
 import type { MetaItem } from "../../../src/redesign/hero/MetaLine";
 import type { NavRailProps } from "../../../src/redesign/nav/NavRail";
+import { sayRemaining } from "../../../src/redesignWiring/hero/heroModel";
+import { remainingLong } from "../../../src/redesignWiring/home/homeSubtitles";
 import type { BenchData } from "./benchData";
 import { benchNav } from "./navModels";
-import { paletteOf, progressOf } from "./models";
+import { cardOf, paletteOf, progressOf } from "./models";
 
 /**
  * Les props communes à plusieurs écrans : la navigation (les vraies
@@ -44,19 +46,31 @@ export function metaOf(item: MediaItem, options: { genres?: number; quality?: bo
   return meta;
 }
 
+/** La bande de la scène, comme le câblage (`useHomeHero`) : les titres de la rotation et ce qu'il en reste. */
+export function stripOf(data: BenchData, items: readonly MediaItem[]): HeroStripItem[] {
+  return items.map((item) => {
+    const left = (item.RunTimeTicks ?? 0) * (1 - (progressOf(item) ?? 1));
+    const card = cardOf(data, item, undefined, "item");
+    return { id: item.Id, title: card.title, imageUri: card.landscapeUri, progress: progressOf(item), note: formatDuration(left) ?? undefined };
+  });
+}
+
 /** Le héros d'une œuvre : Lecture (ou Reprendre et sa jauge), Plus d'infos,
  *  Ma liste. */
 export function heroOf(data: BenchData, item: MediaItem, kicker?: string, page?: HeroModel["page"]): HeroModel {
   const progress = progressOf(item);
   const series = item.SeriesId ? data.item(item.SeriesId) : undefined;
   const art = series ?? item;
+  const meta = metaOf(art);
+  const remaining = progress !== undefined ? remainingLong(item, i18n.t) : undefined;
+  if (remaining) sayRemaining(meta, remaining, item.SeriesId ? null : formatDuration(art.RunTimeTicks));
   return {
     id: item.Id,
     kicker,
     title: art.Name ?? "",
     logoUri: data.image(art.Id, "Logo"),
     backdropUri: data.image(art.Id, "Backdrop") ?? data.image(item.Id, "Backdrop"),
-    meta: metaOf(art),
+    meta,
     synopsis: art.Overview ?? undefined,
     palette: paletteOf(data, art),
     primary: {

@@ -9,7 +9,7 @@ import { HomeView, type HomeRowModel, type HomeViewProps } from "../../../src/re
 import { episodeRowSubtitle } from "../../../src/redesignWiring/home/homeSubtitles";
 import type { BenchData } from "../data/benchData";
 import { cardOf, episodeLabel, resumeSubtitle, yearOf } from "../data/models";
-import { heroOf, navOf } from "../data/screenModels";
+import { heroOf, navOf, stripOf } from "../data/screenModels";
 import type { BenchScene } from "./types";
 
 /**
@@ -64,7 +64,7 @@ const HERO_EXAMPLES = {
   },
 } as const;
 
-type HomeVariant = "default" | "nav" | "noHero" | "loading" | "error" | "empty" | "uneven" | keyof typeof HERO_EXAMPLES;
+type HomeVariant = "default" | "second" | "nav" | "noHero" | "loading" | "error" | "empty" | "uneven" | keyof typeof HERO_EXAMPLES;
 
 /** Des rangées de longueurs INÉGALES (deux cartes, puis une) et la pastille
  *  du filtre sur la troisième : la règle de voisinage, au pavé — le bout
@@ -77,11 +77,13 @@ function unevenRows(rows: HomeRowModel[]): HomeRowModel[] {
 function HomeScene({ data, variant }: { data: BenchData; variant: HomeVariant }) {
   const items = heroItems(data);
   const hero = useMemo(() => {
-    const page = { index: 0, count: items.length };
+    const index = variant === "second" ? Math.min(1, items.length - 1) : 0;
+    const page = { index, count: items.length };
+    const strip = stripOf(data, items);
     const example = variant === "heroNoLogo" || variant === "heroEpisode" ? HERO_EXAMPLES[variant] : null;
     const exampleItem = example ? data.item(example.id) : undefined;
     if (example && exampleItem) return example.tweak(heroOf(data, exampleItem, t("common:resumeWatching"), page), exampleItem);
-    return items[0] ? heroOf(data, items[0], t("common:resumeWatching"), page) : null;
+    return items[index] ? { ...heroOf(data, items[index], t("common:resumeWatching"), page), strip } : null;
   }, [data, items, variant]);
   const rows = useMemo(() => (variant === "uneven" ? unevenRows(rowsOf(data)) : rowsOf(data)), [data, variant]);
   const [focusedPalette, setFocusedPalette] = useState<ArtworkPalette | null>(null);
@@ -130,10 +132,11 @@ function HomeScene({ data, variant }: { data: BenchData; variant: HomeVariant })
   return <HomeView {...base} />;
 }
 
-const HOME_FOCUS = ["hero:primary", "hero:secondary", "hero:list", "resume:0", "resume:1", "nextUp:0"];
+const HOME_FOCUS = ["hero:primary", "resume:0", "resume:1", "nextUp:0"];
 
 export const HOME_SCENES: BenchScene[] = [
   { id: "accueil/defaut", group: "Accueil", label: "Héros et rangées", focusKeys: HOME_FOCUS, settleMs: 1600, render: (data) => <HomeScene data={data} variant="default" /> },
+  { id: "accueil/deuxieme-titre", group: "Accueil", label: "La scène au deuxième titre de la bande", focusKeys: ["hero:primary"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="second" /> },
   { id: "accueil/heros-sans-logo", group: "Accueil", label: "Héros sans logo (titre écrit, exemple)", focusKeys: ["hero:primary"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="heroNoLogo" /> },
   { id: "accueil/heros-episode", group: "Accueil", label: "Héros d'un épisode (One Piece S1 · E3, exemple)", focusKeys: ["hero:primary"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="heroEpisode" /> },
   { id: "accueil/navigation", group: "Accueil", label: "Navigation ouverte", focusKeys: ["nav:Home", "nav:Recommendations", "nav:Settings"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="nav" /> },
