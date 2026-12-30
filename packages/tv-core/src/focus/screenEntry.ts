@@ -68,6 +68,23 @@ export function entryClaim(arrival: ScreenArrival, entryKey: string | null): str
 }
 
 /**
+ * L'entrée qui tenait le focus — ou l'a tenu la dernière, son départ l'ayant déjà lâché — n'est plus là, une autre la
+ * remplace (le chargement qui rend la page, « Réessayer » qui laisse place au contenu) : l'arrivée se ROUVRE. Close, elle
+ * laissait la plateforme choisir seule, et tvOS prend ce qui est le plus haut à l'écran : « Rechercher », qui ouvrait la
+ * navigation par-dessus la page.
+ */
+export function reopensArrival(
+  arrival: ScreenArrival,
+  previousEntry: string | null,
+  entryKey: string | null,
+  heldKey: string | null,
+  isMounted: (key: string) => boolean,
+): boolean {
+  if (arrival.open || !entryKey || !previousEntry || previousEntry === entryKey) return false;
+  return heldKey === previousEntry && !isMounted(previousEntry);
+}
+
+/**
  * Un focus posé dans l'écran clôt-il l'arrivée ? Oui pour du contenu ; pour la
  * navigation (`inRail`), seulement passé `ARRIVAL_RAIL_IS_USER_MS`.
  */

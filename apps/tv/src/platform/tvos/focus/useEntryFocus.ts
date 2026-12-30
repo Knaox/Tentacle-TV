@@ -9,6 +9,7 @@ import {
   lastContentAfter,
   preferEntry,
   railHeldByArrival,
+  reopensArrival,
   returnClaim,
   startArrival,
   type ScreenArrival,
@@ -87,16 +88,24 @@ export function useEntryFocus(
     if (closed.unprefer) focus.bind(closed.unprefer, null);
   }, [focus]);
 
+  const navigation = useNavigation();
   // L'entrée qui change pendant l'arrivée : la réclamer (visée dès son montage).
+  // Close, elle se rouvre quand l'entrée qui tenait le focus disparaît au profit d'une autre (tv-core `reopensArrival`).
+  const previousEntry = useRef(entryKey);
   useEffect(() => {
     const current = arrivalRef.current!;
+    const previous = previousEntry.current;
+    previousEntry.current = entryKey;
+    const held = focus.focusedKey() ?? focus.lastFocusedKey();
+    if (navigation.isFocused() && reopensArrival(current.state, previous, entryKey, held, (key) => focus.node(key) !== null)) {
+      current.state = startArrival(Date.now());
+    }
     const key = entryClaim(current.state, entryKey);
     if (!key) return;
     current.cancel?.();
     current.cancel = focus.claim(key);
-  }, [focus, entryKey]);
+  }, [focus, entryKey, navigation]);
 
-  const navigation = useNavigation();
   useEffect(
     () =>
       focus.subscribe((key, focused, passing) => {

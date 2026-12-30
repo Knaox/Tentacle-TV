@@ -3,6 +3,7 @@ import { railEntryTarget, railExpanded } from "@tentacle-tv/tv-core";
 import type { NavRailProps } from "../../redesign/nav/NavRail";
 import { sameRailGeometry, type NavRailGeometry } from "../../redesign/nav/navGeometry";
 import { useFocusStore, type FocusStore } from "../../platform/tvos/focus/focusStore";
+import { useContentAfterOutage } from "./useContentAfterOutage";
 import { useLibraryPrefetch } from "../library/useLibraryPrefetch";
 import { useNavEntries } from "../nav/useNavEntries";
 import { useRailHints } from "../nav/useRailHints";
@@ -97,6 +98,7 @@ export function useRedesignScreen({
     const key = contentKey();
     if (key) focus.claim(key);
   }, [focus, contentKey]);
+  useContentAfterOutage(focus, focusContent);
 
   const focusRail = useCallback(() => {
     focus.claim(railEntryTarget(railKey, (key) => focus.node(key) !== null));
