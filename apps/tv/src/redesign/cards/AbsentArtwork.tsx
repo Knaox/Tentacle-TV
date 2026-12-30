@@ -28,8 +28,8 @@ import { GreyscaleImage } from "./GreyscaleImage";
  * Le badge, en bas à gauche, dit l'état que l'extension donne du titre ; le ton
  * choisit la couleur et le glyphe, le texte porte toujours le sens. « Pas dans
  * la bibliothèque » ne s'écrit au repos que sur une affiche en couleurs : le
- * gris le dit déjà ; au focus, il s'écrit aussi — sauf dans une carte qui
- * s'ouvre et le dit elle-même (`wordless`).
+ * gris le dit déjà. Au focus, le badge s'écrit toujours — sauf dans une carte
+ * qui s'ouvre et le dit elle-même (`wordless`).
  *
  * Un titre que le COMPTE a demandé (`absent.arrival`) arrive façon Apple
  * (`ArrivalArtwork`) : l'affiche grise reprend sa couleur au prorata de
@@ -134,12 +134,12 @@ interface ArtworkProps {
   width: number;
   height: number;
   focused: boolean;
-  /** La carte dit l'absence ailleurs que sur l'image (la carte ouverte). */
+  /** Focalisée, la carte dit l'état ailleurs que sur l'image (la carte ouverte). */
   wordless?: boolean;
 }
 
 /** Une demande du compte : l'affiche qui arrive, son camembert, son mot. */
-function Arriving({ absent, arrival, uri, title, year, width, height, focused }: ArtworkProps & { arrival: ArrivalModel }) {
+function Arriving({ absent, arrival, uri, title, year, width, height, focused, wordless = false }: ArtworkProps & { arrival: ArrivalModel }) {
   const percent = useArrivalPercent(arrival);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -154,7 +154,7 @@ function Arriving({ absent, arrival, uri, title, year, width, height, focused }:
         focused={focused}
         placeholder={<Lettered title={title} year={year} width={width} height={height} />}
       />
-      <ArrivalBadge arrival={arrival} label={absent.label} percent={percent} maxWidth={width - 2 * BADGE_INSET} />
+      {focused && wordless ? null : <ArrivalBadge arrival={arrival} label={absent.label} percent={percent} maxWidth={width - 2 * BADGE_INSET} />}
     </View>
   );
 }
@@ -167,7 +167,7 @@ function Grey({ absent, uri, title, year, width, height, focused, wordless = fal
   const [colorShown, setColorShown] = useState(inColor);
   if (focused && !colorShown) setColorShown(true);
   const { rest, focused: lit } = !uri ? VEIL.lettered : inColor ? VEIL.colored : VEIL.image;
-  const said = inColor || absent.tone !== "neutral" || (focused && !wordless);
+  const said = focused ? !wordless : inColor || absent.tone !== "neutral";
   const veil = useAnimatedStyle(() => ({ opacity: rest + (lit - rest) * p.value }));
   const grey = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
   return (

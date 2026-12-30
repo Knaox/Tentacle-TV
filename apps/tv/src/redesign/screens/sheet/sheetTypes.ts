@@ -1,4 +1,5 @@
 import type { SheetActionKind } from "@tentacle-tv/tv-core";
+import type { ArtworkPalette } from "../../color/artworkPalette";
 import type { ArrivalModel } from "../../requests/arrivalTypes";
 
 /**
@@ -26,6 +27,8 @@ export interface SheetHeaderModel {
   imageUri?: string;
   /** La forme de la carte d'où vient le panneau — son image la rappelle. */
   shape: "poster" | "landscape";
+  /** Les couleurs de l'œuvre : le volet les porte ; sans elles, celles de la marque. */
+  palette?: ArtworkPalette;
   /** Un titre que le compte a demandé : son affiche arrive comme sur sa carte
    *  (grise, puis sa couleur, le camembert au centre), et la ligne de
    *  contexte y ajoute l'avancement à l'instant. */

@@ -1,8 +1,8 @@
 import { memo } from "react";
-import { StyleSheet, Text } from "react-native";
-import { GlassSurface } from "../../glass/GlassSurface";
+import { StyleSheet, Text, View } from "react-native";
 import { Icon } from "../../icons/Icon";
-import { colors, fonts } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts } from "../../theme/tokens";
 
 /**
  * La ligne d'état de « Pour vous », entre le héros et les étagères, quand la
@@ -18,15 +18,16 @@ export interface ForYouNoticeModel {
 }
 
 export const ForYouNotice = memo(function ForYouNotice({ notice, width }: { notice: ForYouNoticeModel; width: number }) {
+  const skin = useSkin();
   return (
-    <GlassSurface radius={30} tone="regular" style={[styles.strip, { maxWidth: width }]}>
-      <Icon name={notice.kind === "disabled" ? "eyeOff" : "sparkles"} size={30} color={colors.accentLight} />
-      <Text style={styles.text} numberOfLines={2}>{notice.text}</Text>
-    </GlassSurface>
+    <View style={[styles.strip, { maxWidth: width, backgroundColor: skin.fill }]}>
+      <Icon name={notice.kind === "disabled" ? "eyeOff" : "sparkles"} size={32} color={skin.key} />
+      <Text style={[styles.text, { color: skin.ink2 }]} numberOfLines={2}>{notice.text}</Text>
+    </View>
   );
 });
 
 const styles = StyleSheet.create({
-  strip: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 20, paddingHorizontal: 32, paddingVertical: 20 },
-  text: { ...fonts.medium, fontSize: 27, lineHeight: 36, color: colors.textSecondary, flexShrink: 1 },
+  strip: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 30, paddingVertical: 22, borderRadius: 28 },
+  text: { ...fonts.medium, fontSize: 27, lineHeight: 37, flexShrink: 1 },
 });

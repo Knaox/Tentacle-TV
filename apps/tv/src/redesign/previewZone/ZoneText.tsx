@@ -6,7 +6,8 @@ import { MetaLine } from "../hero/MetaLine";
 import { TitleArt } from "../hero/TitleArt";
 import { Icon } from "../icons/Icon";
 import { useSwap } from "../motion/useSwap";
-import { colors, fonts, text, white } from "../theme/tokens";
+import { useSkin } from "../skin/SkinProvider";
+import { fonts, text } from "../theme/tokens";
 import { ZONE, type PreviewZoneModel } from "./zoneModel";
 import { ZoneSynopsis } from "./ZoneSynopsis";
 import { ZoneWatchText, type ZoneHintState } from "./ZoneWatchText";
@@ -34,11 +35,8 @@ import { ZoneWatchText, type ZoneHintState } from "./ZoneWatchText";
  * rafale de flèches, qui ne joue aucune vidéo, ne la crée jamais.
  */
 
-/** Le titre écrit (faute de logo) : deux lignes au plus, sans rétrécir ; borné par la hauteur du logo. */
-function titleSize(title: string, compact: boolean): number {
-  const size = title.length <= 14 ? 68 : title.length <= 24 ? 60 : 52;
-  return compact ? size - 8 : size;
-}
+/** Le titre écrit (faute de logo), deux lignes au plus : elles tiennent dans la hauteur du logo. */
+const titleMax = (logoMaxHeight: number) => Math.min(116, Math.floor(logoMaxHeight / 1.85));
 
 export const ZoneText = memo(function ZoneText({ model, heroRoom, watching, watch, hint }: {
   model: PreviewZoneModel;
@@ -48,12 +46,12 @@ export const ZoneText = memo(function ZoneText({ model, heroRoom, watching, watc
   watch: SharedValue<number>;
   hint: ZoneHintState | null;
 }) {
+  const skin = useSkin();
   const watchMounted = useMountedWhile(watching, PREVIEW_ZONE_PLAYBACK.returnMs);
   const { shown, progress } = useSwap(model.key, model, PREVIEW_ZONE_FADE.textMs, PREVIEW_ZONE_FADE.textMs);
   // Le repos et la version allégée, en fondu croisé ; un titre neuf les échange tous deux.
   const rest = useAnimatedStyle(() => ({ opacity: progress.value * (1 - watch.value) }));
   const watchingFade = useAnimatedStyle(() => ({ opacity: progress.value * watch.value }));
-  const compact = heroRoom || Boolean(shown.reason || shown.kicker);
   const layout = previewZoneTextLayout({
     hero: heroRoom,
     kicker: Boolean(shown.kicker),
@@ -70,8 +68,8 @@ export const ZoneText = memo(function ZoneText({ model, heroRoom, watching, watc
               {shown.kicker ? <Text style={text.kicker} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{shown.kicker}</Text> : null}
               {shown.reason ? (
                 <View style={styles.reasonLine}>
-                  <Icon name="sparkles" size={24} color={colors.accentLight} />
-                  <Text style={styles.reasonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{shown.reason}</Text>
+                  <Icon name="sparkles" size={24} color={skin.key} />
+                  <Text style={[styles.reasonText, { color: skin.key }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{shown.reason}</Text>
                 </View>
               ) : null}
             </View>
@@ -82,7 +80,7 @@ export const ZoneText = memo(function ZoneText({ model, heroRoom, watching, watc
               logoUri={shown.logoUri}
               maxWidth={shown.logoUri ? 560 : ZONE.textWidth}
               maxHeight={layout.logoMaxHeight}
-              fontSize={Math.min(titleSize(shown.title, compact), layout.logoMaxHeight / 2)}
+              fontSize={titleMax(layout.logoMaxHeight)}
               acceptsLogo={previewZoneUsesLogo}
             />
           </View>
@@ -117,7 +115,7 @@ const styles = StyleSheet.create({
   stack: { gap: PREVIEW_ZONE_TEXT.gap },
   reason: { gap: 8 },
   reasonLine: { flexDirection: "row", alignItems: "center", gap: 10 },
-  reasonText: { ...fonts.semibold, fontSize: 25, color: white(0.92), flexShrink: 1 },
+  reasonText: { ...fonts.semibold, fontSize: 27, flexShrink: 1 },
   title: { alignSelf: "flex-start" },
   details: { gap: PREVIEW_ZONE_TEXT.gap },
 });

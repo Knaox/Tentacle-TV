@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { AccountAccessOverlay } from "../../../src/redesign/screens/overlays/AccountAccessOverlay";
 import { BootView } from "../../../src/redesign/screens/overlays/BootView";
 import { EXPIRED_BANNER_BOTTOM, ExpiredPairingBanner } from "../../../src/redesign/screens/overlays/ExpiredPairingBanner";
+import { MigrationOverlay } from "../../../src/redesign/screens/overlays/MigrationOverlay";
+import { NoticeToast } from "../../../src/redesign/screens/overlays/NoticeToast";
 import { OfflineOverlay } from "../../../src/redesign/screens/overlays/OfflineOverlay";
 import { ScreenErrorView } from "../../../src/redesign/screens/overlays/ScreenErrorView";
 import { ScreenSkeleton } from "../../../src/redesign/screens/overlays/ScreenSkeleton";
 import { SessionMessages } from "../../../src/redesign/screens/overlays/SessionMessages";
 import type { BenchData } from "../data/benchData";
-import { ADMIN_MESSAGES, SCREEN_ERROR_DETAIL } from "../data/overlayModels";
+import { ADMIN_MESSAGES, BLOCKED_ACCOUNT, MIGRATING, MIGRATION_FAILED, NOTICES, SCREEN_ERROR_DETAIL } from "../data/overlayModels";
 import { navOf } from "../data/screenModels";
-import { DEV_SERVER, heroPaletteOf } from "../data/settingsModels";
+import { DEV_SERVER } from "../data/settingsModels";
 import { HOME_SCENES } from "./homeScenes";
 import type { BenchScene } from "./types";
 
@@ -100,6 +103,38 @@ export const OVERLAY_SCENES: BenchScene[] = [
     ),
   },
   {
+    id: "surimpressions/avis",
+    group: "Surimpressions",
+    label: "Avis bref d'un geste",
+    focusKeys: ["hero:primary"],
+    settleMs: 1700,
+    render: (data) => (
+      <OverHome data={data}>
+        <NoticeToast notice={NOTICES[0]} />
+        <NoticeToast notice={NOTICES[1]} top={260} />
+      </OverHome>
+    ),
+  },
+  {
+    id: "surimpressions/compte-bloque",
+    group: "Surimpressions",
+    label: "Compte hors plage horaire",
+    focusKeys: ["access:switchProfile", "access:unpair"],
+    render: () => <AccountAccessOverlay view={BLOCKED_ACCOUNT} actions={["switchProfile", "unpair"]} />,
+  },
+  {
+    id: "surimpressions/migration",
+    group: "Surimpressions",
+    label: "La base du serveur change de moteur",
+    render: () => <MigrationOverlay view={MIGRATING} />,
+  },
+  {
+    id: "surimpressions/migration-echec",
+    group: "Surimpressions",
+    label: "La migration a échoué",
+    render: () => <MigrationOverlay view={MIGRATION_FAILED} />,
+  },
+  {
     id: "surimpressions/erreur-ecran",
     group: "Surimpressions",
     label: "Erreur d'écran",
@@ -107,7 +142,6 @@ export const OVERLAY_SCENES: BenchScene[] = [
     render: (data) => (
       <ScreenErrorView
         nav={navOf(data, "Recommendations")}
-        palette={heroPaletteOf(data)}
         detail={SCREEN_ERROR_DETAIL}
       />
     ),
@@ -124,7 +158,7 @@ export const OVERLAY_SCENES: BenchScene[] = [
     label: "Chargement d'un écran (squelette)",
     render: (data) => {
       const library = firstLibrary(data);
-      return <ScreenSkeleton nav={navOf(data, library ? `Library_${library.id}` : "Home")} palette={heroPaletteOf(data)} />;
+      return <ScreenSkeleton nav={navOf(data, library ? `Library_${library.id}` : "Home")} />;
     },
   },
 ];

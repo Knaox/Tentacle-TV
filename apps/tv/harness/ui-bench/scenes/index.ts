@@ -4,6 +4,7 @@ import { BACK_SCENES } from "./backScenes";
 import { BENCH_SCENES } from "./benchScenes";
 import { BRICK_SCENES } from "./brickScenes";
 import { BROWSE_SCENES } from "./browseScenes";
+import { CARD_SCENES } from "./cardScenes";
 import { CARD_SIZE_SCENES } from "./cardSizeScenes";
 import { COLLECTION_SCENES } from "./collectionScenes";
 import { DETAIL_SCENES } from "./detailScenes";
@@ -17,6 +18,7 @@ import { LIBRARY_SCENES } from "./libraryScenes";
 import { LIGHT_MEASURE_SCENES } from "./lightMeasureScenes";
 import { MEASURE_SCENES } from "./measureScenes";
 import { MOTION_SCENES } from "./motionScenes";
+import { MUE_SCENES } from "./mueScenes";
 import { NAV_SCENES } from "./navScenes";
 import { OVERLAY_SCENES } from "./overlayScenes";
 import { PAIRING_SCENES } from "./pairingScenes";
@@ -53,6 +55,8 @@ export const SCENES: BenchScene[] = [
   ...PIN_SETUP_SCENES,
   ...RAIL_SETUP_SCENES,
   ...HOME_SCENES,
+  // Les cartes seules : ouverte, sa bande-annonce, absente, ses états, les vignettes.
+  ...CARD_SCENES,
   ...NAV_SCENES,
   ...RAIL_SCENES,
   ...DETAIL_SCENES,
@@ -85,6 +89,8 @@ export const SCENES: BenchScene[] = [
   // « Vous regardez encore ? » : la question, la pause, et le décompte vivant en focus natif.
   ...STILL_WATCHING_SCENES,
   ...PLAYER_LIVE_SCENES,
+  // Le socle : peau, lignes, volet, scène, états, pictogrammes.
+  ...MUE_SCENES,
   ...BRICK_SCENES,
   // Les badges de qualité au focus des cartes (4K, Dolby Vision, Dolby Atmos).
   ...QUALITY_SCENES,
