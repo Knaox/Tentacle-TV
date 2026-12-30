@@ -94,7 +94,6 @@ changent ni de nom ni de comportement.
 |---|---|---|---|---|
 | `useRailBackLayers` (pages du rail) | page | focus hors du rail | ouvrir le rail sur l'entrée de la page | T4 |
 | `useRailBackLayers` (pages du rail) | rail | focus dans le rail, pas sur le profil | focus sur le profil (`nav:Settings`) | T4 |
-| `useRailBackLayers` (tout écran à rail) | menu | déplacement d'une entrée | annuler le déplacement | T4 |
 | `useRailBackLayers` (tout écran à rail) | menu | menu d'une entrée ouvert | fermer le menu | T4 |
 | `RequestsPanel` | menu | fenêtre ouverte, pas en sortie | jouer la sortie puis fermer | T4 |
 | `SettingsRedesign` | menu | ligne soulevée (Réglages › Navigation) | annuler | T7 |
@@ -116,9 +115,9 @@ changent ni de nom ni de comportement.
 | R2.3 | Page du rail, focus sur le profil | Sortie de l'application (X1). |
 | R2.4 | Réglages (page du rail dont l'entrée EST le profil), focus dans le contenu | Rail ouvert sur le profil → le Retour suivant QUITTE : deux appuis au lieu de trois. |
 | R2.5 | Menu d'une entrée du rail ouvert (Modal) | Le menu s'efface (`FadingModal`) ; le focus revient à l'entrée dont il parlait (O2.6) ; le rail reste ouvert. |
-| R2.6 | Déplacement d'une entrée en cours | Annulé : l'ordre d'avant, rien d'enregistré ; focus sur l'entrée à sa place (`claimAfterRestore`). |
-| R2.7 | Fenêtre des demandes ouverte (Modal) | Sortie jouée, Modal retirée ; tvOS rend le focus à l'aperçu ; rail resté ouvert dessous. |
-| R2.8 | Page POUSSÉE qui montre le rail (étagère personne / genre / studio : `SearchBrowse`) | Recule d'une page — rail ouvert ou non ; d'abord menu / déplacement s'il y en a. |
+| R2.6 | Déplacement d'une entrée en cours (Réglages › Navigation) | Annulé : l'ordre d'avant, rien d'enregistré ; focus sur l'entrée à sa place (`claimAfterRestore`). |
+| R2.7 | « Mes demandes » (page du rail, Q2) | Comme toute page du rail (R2.1, R2.2) : la barre s'ouvre, puis la suite. |
+| R2.8 | Page POUSSÉE qui montre le rail (étagère personne / genre / studio : `SearchBrowse`) | Recule d'une page — rail ouvert ou non ; d'abord le menu s'il y en a un. |
 | R2.9 | Page poussée (fiche, personne, collection — avec la barre ; bande-annonce, lecteur… — sans) | Ses couches d'abord, puis recule ; focus rendu à la carte d'origine par l'écran révélé. |
 | R2.10 | Suite de fiches | Un seul Retour ramène avant la PREMIÈRE fiche (D1). |
 | R2.11 | Jumelage, étape intermédiaire | Étape précédente : code du relais ou serveur → accueil du jumelage ; identifiants → serveur ; code du serveur → identifiants. |
@@ -138,18 +137,19 @@ changent ni de nom ni de comportement.
   les autres repartent à neuf. Accueil choisi → `reset` à `[Home]`. Sans
   Accueil dans la pile, `[cible]` seule.
 - **N1.3** [code] Transitions : pages du rail sans animation ; pages poussées
-  en fondu de `TV_MOTION.page.fadeMs` (320 ms, Apple TV).
+  en fondu de `TV_MOTION.page.fadeMs` (260 ms, Apple TV ; 160 ms ailleurs) ;
+  ouvertes depuis une carte, sur Apple TV, l'affiche devient leur image et y
+  retourne (`ArrivalPage`, `TentaclePageFlight.m`).
 - **N1.4** [code] Jumelé → `replace("Home")` ; « Changer de serveur » /
   « Déconnexion » → `unpair` → `reset` à `[PairCode]`.
 - **N2.1** [code] OK sur une entrée du rail (`useRailActions.onSelect`), dans
   cet ordre :
-  1. un déplacement en cours → l'entrée est POSÉE (O3.3), rien d'autre ;
-  2. « Tout afficher » → tout réapparaît, focus sur l'entrée active ;
-  3. Rechercher → `returnToSearchBar()` : sur une étagère, recule vers la
+  1. « Changer de profil » → « Qui regarde ? » ;
+  2. Rechercher → `returnToSearchBar()` : sur une étagère, recule vers la
      recherche ; sur la recherche, sa barre reprend le focus ; sinon, suite ;
-  4. l'entrée de la page courante → `onReselect` (Parcourir : recule) sinon le
+  3. l'entrée de la page courante → `onReselect` (Parcourir : recule) sinon le
      focus revient au contenu (dernière cible encore montée, sinon l'entrée) ;
-  5. une autre page → (Accueil seulement) le focus repasse D'ABORD dans le
+  4. une autre page → (Accueil seulement) le focus repasse D'ABORD dans le
      contenu dans le même geste (`focusNow`, N2.2), puis `railNavigate`.
      Bibliothèque : `Library_<id>`, son nom lu dans le cache des
      bibliothèques. Profil → `Settings` (onglet Compte).
@@ -171,28 +171,18 @@ changent ni de nom ni de comportement.
   replie ; si AUCUNE clé de l'écran n'a le focus (il est dans une Modal à
   magasin propre : fenêtre des demandes), il reste ouvert (sinon replié puis
   redéplié à la fermeture, filmé).
-- **F4** [code] Ouvert aussi tant qu'un menu d'entrée est ouvert ou qu'une
-  entrée se déplace : `expanded = railFocused || heldKey || movingKey`.
-- **F5** [code] Le dépliage : ressort `unfold` (réponse 0,36 s,
-  amortissement 0,88), voile (préréglage `veil`) monté seulement rail ouvert ;
-  libellés et bulle de légende gardés le temps du repli.
-- **F6** [code] Légende : plus de bulle permanente (choix de l'utilisateur,
-  2026-10-04 : trop de raccourcis autour du profil). Pendant un déplacement
-  seulement : « ↕ Haut, bas : déplacer », « ⊙ OK pose, Retour annule »
-  (`railHintMove`, `railHintDrop`). Hors déplacement, deux ASTUCES, des lignes
-  seules à droite du rail (`NavHints` → `NavHintLine`), règle dans tv-core
-  `nav/railHint` : « ⊙ Maintenir OK : organiser » à hauteur de l'entrée
-  organisable focalisée, et « ◀ Réglages » à hauteur du profil (GAUCHE y mène ;
-  pas sur le profil lui-même). TOUT DE SUITE et à chaque fois (retour d'essai
-  du 2026-10-04 : « organiser » attendait 1,2 s et ne paraissait que les
-  trois premières fois ; le compte `tentacle_rail_organize_hint`, resté sur
-  les appareils, n'est plus lu).
+- **F4** [code] Ouvert aussi tant qu'un menu d'entrée est ouvert :
+  `expanded = railFocused || heldKey`.
+- **F5** [code] L'ouverture (« Mue TV », 30/12/2026) : le panneau arrive de la
+  gauche sur le ressort des panneaux (0,42 s, 0,82), le voile en 200 ms, les
+  libellés l'un après l'autre (16 ms), et la page recule de 84 points
+  (`PageBody`). Android TV : un fondu, rien ne se déplace.
+- **F6** [code] Aucune légende, aucune astuce à côté de la barre (30/12/2026 :
+  l'artefact n'en a pas) ; les gestes, eux, n'ont pas changé.
 - **F7** [code] « Changer de profil » (Apple TV passée aux profils, Famille) :
   une entrée `nav:SwitchProfile` juste au-dessus du profil, dans son bloc ;
-  pictogramme = l'empilement des profils de la famille (`ProfileStack` : trois
-  ronds au plus, sinon deux et « +N »), lus par le jeton de jumelage. OK →
-  « Qui regarde ? » aussitôt (`railSelect` → `switchProfile`) ; verrouillée
-  pendant un déplacement. Le profil n'a plus d'appui maintenu (l'ancien
+  un pictogramme et un libellé, sans compte. OK → « Qui regarde ? » aussitôt
+  (`railSelect` → `switchProfile`). Le profil n'a plus d'appui maintenu (l'ancien
   « Maintenir OK sur le profil : changer de profil » est retiré).
 
 ## 6. La colonne et son défilement
@@ -204,23 +194,23 @@ changent ni de nom ni de comportement.
   profil : hauteur bornée à 240, écart 8.
 - **C2** [code] Ordre des entrées : Rechercher (à part, en tête) ; Accueil ;
   les entrées organisables visibles dans l'ordre choisi (Pour vous, Ma liste,
-  Favoris, chaque bibliothèque par défaut) ; « Tout afficher » si une entrée
-  est masquée ; profil en bas.
+  Favoris, chaque bibliothèque par défaut) ; en bas, « Mes demandes » (Vigie),
+  « Changer de profil » (Famille), le profil. Une entrée masquée se remet dans
+  Réglages › Navigation.
 - **C3** [code + mesuré] Au pavé, c'est tvOS qui fait défiler la liste native
   et tient l'entrée focalisée à 180 points des bords ; la liste ne laisse pas
   le focus en sortir avant son bout (flèche maintenue : arrêt sur la dernière
   entrée, jamais sur le profil).
 - **C4** [code] La vue ne défile elle-même qu'au montage (clé figée du banc ?
-  sinon entrée déplacée ? sinon entrée du menu ? sinon page courante), rail
+  sinon entrée du menu ? sinon page courante), rail
   replié (l'entrée de la page courante, aussi quand la hauteur change) et
   menu d'une entrée ouvert (l'entrée dont il parle) — même marge
   (`railRevealOffset`, confort 180). Une demande de défilement est « en vol »
   450 ms ; partie avant la taille du contenu, elle est rejouée.
 - **C5** [code] Fondu des bords : seulement du côté où il y a plus (décollé
   de plus d'un demi-pas), sur 104 points ; opacité du DESSIN, jamais un calque.
-- **C6** [code] Largeur ouverte : l'intitulé le plus long mesuré hors écran
-  (Inter gras / medium), borné 300–380 ; tant que rien n'est mesuré, 380.
-  Repliée : 88. Géométrie publiée à l'écran (`onGeometry`).
+- **C6** [code] Largeur ouverte : 420, toujours ; un nom plus long se coupe.
+  Repliée : 120. Géométrie publiée à l'écran (`onGeometry`).
 
 ## 7. Raccourcis et ponts (guides tvOS)
 
@@ -230,7 +220,7 @@ changent ni de nom ni de comportement.
 - **S2** [code] Rail focalisé : une zone à droite du rail OUVERT (bord =
   gauche + largeur ouverte + 12) rend le focus à la dernière cible de contenu
   encore montée, sinon à l'entrée. Les deux ponts ne coexistent jamais.
-- **S3** [code] Rail focalisé, hors menu et déplacement : HAUT depuis
+- **S3** [code] Rail focalisé, hors menu : HAUT depuis
   Rechercher → Rechercher : le rail s'arrête à son bout. (Il bouclait sur le
   profil jusqu'au 2026-10-04 : décision de l'utilisateur, la navigation ne
   boucle plus. Le guide vise l'entrée elle-même — sans lui, tvOS chercherait
@@ -246,16 +236,19 @@ changent ni de nom ni de comportement.
 
 ## 8. Organiser le rail
 
+Depuis la « Mue TV » (30/12/2026), le menu d'une entrée tient en quatre lignes ;
+DÉPLACER à la main et REMETTRE une entrée masquée se font dans Réglages ›
+Navigation. O2.3, O2.5 et tout O3 ne valent plus que là.
+
 - **O1.1** [code] Appui long sur une entrée ORGANISABLE (Pour vous, Ma liste,
-  Favoris, `Library_*`), hors déplacement → son menu. Rechercher, Accueil,
-  « Tout afficher », le profil : rien.
-- **O1.2** [code] Le menu (`NavMenuModal`, Modal + `FadingModal`) : titre =
-  libellé, légende « n sur N » (parmi les organisables visibles) ; lignes
-  Déplacer, Monter (estompée en tête), Descendre (estompée en bas), Masquer,
-  Tout afficher (si une entrée est masquée), Réglages de la navigation. tvOS y
-  focalise la ligne du haut : « Déplacer ». Garde anti-clic fantôme sur les
-  six actions (le menu s'ouvre sous un OK encore enfoncé). L'entrée porte le
-  liseré (`held`), la liste la garde en vue (C4).
+  Favoris, `Library_*`) → son menu. Rechercher, Accueil, « Mes demandes »,
+  « Changer de profil », le profil : rien.
+- **O1.2** [code] Le menu (`NavMenuModal`, Modal + `FadingModal`), posé à droite
+  de la barre : Monter (estompée en tête), Descendre (estompée en bas),
+  Masquer, Réglages de la navigation. tvOS y focalise la première ligne
+  possible ; Android la réclame (`railMenuEntry`). Garde anti-clic fantôme sur
+  les quatre (le menu s'ouvre sous un OK encore enfoncé). La liste garde
+  l'entrée en vue (C4).
 - **O2.1** [code] Monter / Descendre : enregistré tout de suite
   (`moveRailKey`, parmi les VISIBLES, les masquées restent en place) ; le
   menu RESTE ouvert (OK, OK, OK).
@@ -353,15 +346,15 @@ changent ni de nom ni de comportement.
 | Demande de défilement « en vol » | 450 ms | `NavList` (`IN_FLIGHT_MS`) |
 | Réclamation du focus (tvOS) | 40 + 50 ms, relâche à +120 ms | `claimTvFocus` |
 | Arrivée close par un focus du rail venu de l'utilisateur | > 600 ms | `useEntryFocus` (T3) |
-| Dépliage | ressort 0,36 s / 0,88 | `TV_MOTION.spring.unfold` |
+| Ouverture de la barre | ressort 0,42 s / 0,82 | `TV_MOTION.spring.panel` |
 | Voile d'une surimpression | 240 ms entrée, 180 ms sortie | `TV_MOTION.overlay` |
-| Fondu d'une page poussée | 320 ms | `TV_MOTION.page.fadeMs` |
+| Fondu d'une page poussée | 260 ms (Apple TV), 160 ms | `TV_MOTION.page.fadeMs` |
 
 ## 14. Les clés
 
 - Focus : `nav:Search`, `nav:Home`, `nav:Recommendations`, `nav:Watchlist`,
-  `nav:Favorites`, `nav:Library_<id>`, `nav:RailShowAll`, `nav:Settings`
-  (profil), `nav:Requests` (aperçu), `nav:menu:{move,up,down,hide,showAll,settings}` ;
+  `nav:Favorites`, `nav:Library_<id>`, `nav:SwitchProfile`, `nav:Settings`
+  (profil), `nav:Requests`, `nav:menu:{up,down,hide,settings}` ;
   `requests:close`, `requests:row:<clé>` ; `settings:nav:<i>`,
   `settings:nav:<i>:visibility`, `settings:nav:showAll`,
   `settings:nav:resetOrder`.
@@ -520,7 +513,7 @@ export function arrangeOnFocus(move: ArrangeMove, reading: ArrangeReading): Arra
 export function railArrangeReading(focusKey: string): ArrangeReading;
 /** …ou des lignes `<préfixe><case>`, dont la case i montre `keys[i]` (ordre EN COURS). */
 export function rowsArrangeReading(focusKey: string, prefix: string, keys: readonly string[]): ArrangeReading;
-/** OK sur des lignes : pose seulement sur la ligne soulevée. (Rail : OK pose partout.) */
+/** OK sur des lignes : pose seulement sur la ligne soulevée. */
 export function rowsSelectWhileArranging(move: ArrangeMove, selectedKey: string): "drop" | "none";
 ```
 
@@ -553,7 +546,7 @@ applique au natif.
 | Suite de fiches (D1) | `detailChain` (déjà là) | `useOpenDetail` (T7) |
 
 Les vues du rail (`redesign/nav/`) ne décident aucun focus : `NavList` ne fait
-que montrer l'entrée de la page, du menu ou du déplacement
+que montrer l'entrée de la page ou du menu
 (`railRevealOffset`), et garder 450 ms la mémoire d'une demande de défilement
 en vol — un état de la vue (inventaire : VUE).
 
@@ -572,7 +565,7 @@ de référence et repassent à l'identique après l'extraction.
 | `navigation.json` | choisir une page, l'entrée courante, Rechercher (étagère, barre), étagères poussées |
 | `fiches.json` | fiche, suite de fiches (similaires, casting), épisode → série, croix Retour |
 | `raccourcis.json` | les butées du rail (il ne boucle plus, 2026-10-04), GAUCHE armé, GAUCHE maintenu, ponts rail ↔ contenu |
-| `organiser.json` | menu d'une entrée, Monter, Masquer, Tout afficher, Déplacer (poser, annuler, sortir, butée), appuis longs sans menu, Réglages › Navigation ; écart B2 |
+| `organiser.json` | menu d'une entrée, Monter, Masquer, Tout afficher, Déplacer (poser, annuler, sortir, butée), appuis longs sans menu, Réglages › Navigation ; écart B2 — référence d'AVANT la « Mue TV » : à réécrire (menu à quatre lignes, plus de déplacement dans la barre) et à réenregistrer sur Apple TV, comme `preconfig/parcours.json` |
 | `defilement.json` | 24 bibliothèques : défilement, flèche maintenue |
 | `demandes.json` | l'aperçu des demandes, sa fenêtre, Retour |
 | `jumelage-sortie.json` | jumelage et sortie ; écart B1 ; bandeau hors ligne |

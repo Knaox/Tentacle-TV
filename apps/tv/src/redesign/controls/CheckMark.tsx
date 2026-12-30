@@ -17,7 +17,7 @@ export interface CheckMarkProps {
 
 export const CheckMark = memo(function CheckMark({ checked, size = 42 }: CheckMarkProps) {
   const skin = useSkin();
-  const box = { width: size, height: size, borderRadius: Math.round(size * 0.31) };
+  const box = { width: size, height: size, borderRadius: Math.round(size * 0.31), borderCurve: "circular" as const };
   if (!checked) return <View style={[box, styles.empty, { borderColor: skin.ink3 }]} />;
   return (
     <View style={[box, styles.center, { backgroundColor: skin.key }]}>

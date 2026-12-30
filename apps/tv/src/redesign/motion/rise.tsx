@@ -30,6 +30,10 @@ import { SWAP_FLOOR } from "./useSwap";
  * tvOS n'y poserait pas son focus. Au-delà de seize morceaux, ils partent
  * ensemble. Une rangée entière de cartes : `solid` — elle monte sans fondu, son
  * fondu demanderait une surface à sa taille, et la page en a déjà un.
+ *
+ * L'opacité d'un morceau se multiplie dans chacun de ses dessins, jamais sur son
+ * image assemblée (`needsOffscreenAlphaCompositing`) : seize fondus de groupe à la
+ * fois, ce serait seize surfaces hors écran à l'arrivée d'une page.
  */
 export interface RiseOptions {
   delayMs?: number;
@@ -77,5 +81,5 @@ function RisingPart({ rise, index, solid, style, children }: { rise: RiseClock; 
     const at = springAt(clock.value - from, response, dampingFraction);
     return { opacity: solid ? 1 : Math.max(SWAP_FLOOR, at), transform: [{ translateX: dx * (1 - at) }, { translateY: dy * (1 - at) }] };
   }, [from, dx, dy, solid]);
-  return <Animated.View pointerEvents="box-none" style={[style, part]}>{children}</Animated.View>;
+  return <Animated.View needsOffscreenAlphaCompositing={false} pointerEvents="box-none" style={[style, part]}>{children}</Animated.View>;
 }

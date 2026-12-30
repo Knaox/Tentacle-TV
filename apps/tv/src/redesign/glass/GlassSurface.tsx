@@ -12,10 +12,12 @@ const GLASS_OFF = effectOff("glass");
 /**
  * LA surface qui se pose par-dessus une page — une seule brique.
  *
- * - `regular`, `strong` (la barre, un volet, un menu, un avis) : sur tvOS 26,
+ * - `regular` (la barre), `strong` (un volet, une feuille) : sur tvOS 26,
  *   Liquid Glass demandé, le verre NATIF (`UIGlassEffect`, vue
- *   `TentacleGlassView`), voilé de la couleur de la peau pour que le texte
- *   tienne sur n'importe quelle image. Partout ailleurs — Android TV, tvOS
+ *   `TentacleGlassView`), voilé de la couleur de la peau, à la force exacte de
+ *   l'artefact, pour que le texte tienne sur n'importe quelle image. Le ton
+ *   natif est toujours `regular` : `strong` y ajoute du noir, et le panneau
+ *   perdait les couleurs de la page. Partout ailleurs — Android TV, tvOS
  *   plus ancien, réglage coupé — un panneau OPAQUE, le `bg1` de la peau :
  *   rien ne floute, rien ne se lit au travers.
  * - `clear` (un bouton, une pastille au repos) : jamais du verre, le
@@ -37,8 +39,8 @@ export interface GlassSurfaceProps {
   children?: ReactNode;
 }
 
-/** Le voile de la peau posé SUR le verre natif, par ton. */
-const TINT: Record<Exclude<GlassTone, "clear">, number> = { regular: 0.42, strong: 0.55 };
+/** Le voile de la peau posé SUR le verre natif, par ton (`.rail::before`, `.volet`). */
+const TINT: Record<Exclude<GlassTone, "clear">, number> = { regular: 0.62, strong: 0.66 };
 
 export const GlassSurface = memo(function GlassSurface({ radius, tone = "regular", style, children }: GlassSurfaceProps) {
   const rendering = useGlassRendering();
@@ -48,8 +50,8 @@ export const GlassSurface = memo(function GlassSurface({ radius, tone = "regular
   if (rendering === "native" && NativeGlassView && !GLASS_OFF) {
     return (
       <View style={[round, style]}>
-        <NativeGlassView radius={radius} tone={tone} style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.rim, round, { backgroundColor: alpha(skin.bg1, TINT[tone]) }]} />
+        <NativeGlassView radius={radius} tone="regular" style={StyleSheet.absoluteFill} />
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.rim, round, { backgroundColor: alpha(skin.pane, TINT[tone]) }]} />
         {children}
       </View>
     );
