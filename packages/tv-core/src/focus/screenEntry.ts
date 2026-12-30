@@ -132,6 +132,37 @@ export function holdsArrival(focusKey: string): boolean {
   return focusKey === HOME_LOADING_KEY || focusKey === STATUS_ANCHOR_KEY;
 }
 
+/**
+ * L'entrée d'une page à barre, qui en a TOUJOURS une : sans rien à viser (`null` :
+ * elle se charge, elle est vide), son ancre. La barre repliée ne compte pas :
+ * tvOS n'y pose aucun focus tant qu'on n'a pas pressé une flèche, et Retour, en
+ * premier geste, fermait l'app (relevé sur une fiche, Ma liste, Favoris et une
+ * personne, serveur lent, 2026-12-30).
+ */
+export function entryOrAnchor(entryKey: string | null): string {
+  return entryKey ?? STATUS_ANCHOR_KEY;
+}
+
+/**
+ * L'ancre reste-t-elle montée ? Tant que la page n'a rien d'autre à viser ; puis
+ * tant qu'elle PORTE encore le focus : retirée avant que le contenu ne l'ait
+ * pris, la plateforme l'aurait posé dans la barre le temps d'un éclair. Personne
+ * dessus, elle part aussitôt : on ne doit jamais pouvoir y monter.
+ */
+export function keepsAnchor(state: { entryKey: string; mounted: boolean; focusedKey: string | null }): boolean {
+  if (state.entryKey === STATUS_ANCHOR_KEY) return true;
+  return state.mounted && state.focusedKey === STATUS_ANCHOR_KEY;
+}
+
+/**
+ * Le contenu arrive pendant que l'ancre porte le focus : l'entrée à réclamer,
+ * même si l'arrivée est close (la barre visitée, puis quittée). `null` : le focus
+ * est ailleurs — dans la barre ouverte, il y reste.
+ */
+export function anchorHandsOver(entryKey: string, focusedKey: string | null): string | null {
+  return focusedKey === STATUS_ANCHOR_KEY && entryKey !== STATUS_ANCHOR_KEY ? entryKey : null;
+}
+
 /** La clôture : la préférence à retirer ; la réclamation en cours s'annule. */
 export function closeArrival(arrival: ScreenArrival): { arrival: ScreenArrival; unprefer: string | null } {
   if (!arrival.open) return { arrival, unprefer: null };

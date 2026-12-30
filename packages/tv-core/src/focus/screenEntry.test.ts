@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   ARRIVAL_RAIL_IS_USER_MS,
   FOCUS_LOSS_MS,
+  anchorHandsOver,
   closeArrival,
   closesArrival,
   holdsArrival,
+  keepsAnchor,
   contentKeyOf,
   entryClaim,
+  entryOrAnchor,
   focusHolderAfter,
   focusHolderGone,
   lastContentAfter,
@@ -196,5 +199,32 @@ describe("les ancres : l'accueil qui se charge, une page sans rien à viser", ()
     expect(railTakenByLoss(focusHolderAfter(holder, "nav:Home", true, 6_000), () => false, 7_000)).toBe(false);
     const arrival = startArrival(1_000);
     expect(closesArrival(arrival, true, 6_000)).toBe(true);
+  });
+});
+
+describe("une page à barre a toujours une cible", () => {
+  const ANCHOR = "status:anchor";
+
+  it("sans entrée, l'ancre ; l'arrivée la préfère et la réclame comme une entrée", () => {
+    expect(entryOrAnchor(null)).toBe(ANCHOR);
+    expect(entryOrAnchor("detail:primary")).toBe("detail:primary");
+    expect(preferEntry(startArrival(0), entryOrAnchor(null)).change).toEqual({ unprefer: null, prefer: ANCHOR });
+    expect(entryClaim(startArrival(0), entryOrAnchor(null))).toBe(ANCHOR);
+  });
+
+  it("reste tant qu'elle porte le focus, et part dès que le contenu l'a pris", () => {
+    expect(keepsAnchor({ entryKey: ANCHOR, mounted: false, focusedKey: null })).toBe(true);
+    expect(keepsAnchor({ entryKey: "detail:primary", mounted: true, focusedKey: ANCHOR })).toBe(true);
+    expect(keepsAnchor({ entryKey: "detail:primary", mounted: true, focusedKey: "detail:primary" })).toBe(false);
+    // La barre ouverte tient le focus : le contenu arrivé, l'ancre s'en va, on n'y monte jamais.
+    expect(keepsAnchor({ entryKey: "detail:primary", mounted: true, focusedKey: "nav:Home" })).toBe(false);
+    // Une page qui avait son contenu d'emblée n'en a jamais.
+    expect(keepsAnchor({ entryKey: "detail:primary", mounted: false, focusedKey: null })).toBe(false);
+  });
+
+  it("passe la main au contenu, arrivée close ou non ; jamais à la place de la barre", () => {
+    expect(anchorHandsOver("person:titles:0", ANCHOR)).toBe("person:titles:0");
+    expect(anchorHandsOver("person:titles:0", "nav:Home")).toBeNull();
+    expect(anchorHandsOver(ANCHOR, ANCHOR)).toBeNull();
   });
 });

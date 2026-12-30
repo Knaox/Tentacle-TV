@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { PageHold } from "../../redesign/focus/FocusAnchor";
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
 import { RowRewindProvider } from "../../redesign/rows/rowRewindPort";
 import { RailBridges } from "../../platform/tvos/back/RailBridges";
@@ -14,6 +15,8 @@ import type { RedesignScreenModel } from "./useRedesignScreen";
  *
  * - le PORT du focus (`FocusBindingProvider`) sur le magasin de l'écran : les
  *   cibles de la vue y inscrivent leur nœud et leur focus ;
+ * - l'ANCRE d'une page qui n'a rien à viser (`PageHold`) : il y a toujours une
+ *   cible, sans quoi Retour, en premier geste, fermerait l'app ;
  * - les couches du RETOUR de l'écran (`useRailBackLayers`) dans la pile de la
  *   portée (`BackScope`) : sur une page du rail, le rail s'ouvre, puis
  *   Réglages, puis la sortie ; l'organisation du rail s'annule et se ferme ;
@@ -32,7 +35,9 @@ export function RedesignScreen({ screen, children }: { screen: RedesignScreenMod
   return (
     <View style={styles.fill}>
       <FocusBindingProvider bind={screen.focus.binder}>
-        <RowRewindProvider value={screen.rows?.port ?? null}>{children}</RowRewindProvider>
+        <RowRewindProvider value={screen.rows?.port ?? null}>
+          <PageHold anchored={screen.anchored}>{children}</PageHold>
+        </RowRewindProvider>
         <NavMenuModal arrange={screen.arrange} focus={screen.focus} />
       </FocusBindingProvider>
       <RailBridges
