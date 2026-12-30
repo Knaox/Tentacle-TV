@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFeaturedItems, useJellyfinOutage, useLibraries, useRecoCardHold, useResumeItems, useSendRecoFeedback } from "@tentacle-tv/api-client";
 import { connectivityCaseOf, connectivityCopy, latestAdditionsSeasonId, type MediaItem } from "@tentacle-tv/shared";
-import { homeEntryKey, homeLoading } from "@tentacle-tv/tv-core";
+import { homeEntryKey, homeLoading, STRIP_ROW, type RowTitle, type TitleRows } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../redesign/cards/cardTypes";
 import { HomeView } from "../../redesign/screens/home/HomeView";
 import type { StatusPanelProps } from "../../redesign/screens/shared/StatusPanel";
@@ -18,13 +18,15 @@ import type { RootStackParamList } from "../../navigation/types";
 import { useRecoFilter } from "../reco/useRecoFilter";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
 import { useSectionHead } from "../../platform/tvos/focus/sectionEntry";
+import { useTitleFollow, useTitleRows } from "../../platform/tvos/focus/useTitleFollow";
 import { usePerfReady } from "../../platform/perf";
+import { rowTitleOf } from "../cards/rowTitle";
 import { RedesignScreen } from "../screen/RedesignScreen";
 import type { AbsentTitle } from "../vigie/absentTitle";
 import { useTitleRequests } from "../vigie/useTitleRequests";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
 import { useHomeHero } from "./useHomeHero";
-import { useHomeRowModels } from "./useHomeRowModels";
+import { useHomeRowModels, type HomeRowsModel } from "./useHomeRowModels";
 import { useArrivalQuiet } from "./useArrivalQuiet";
 import { useReportScreenToBootIntro } from "@tentacle-tv/brand-intro-native";
 
@@ -32,6 +34,18 @@ type Props = NativeStackScreenProps<RootStackParamList, "Home">;
 
 /** La clé de la pastille du filtre de plateformes (`HomeView`). */
 const HOME_FILTER_KEY = "filter:remove";
+
+/** Les titres de la page, rangée par rangée, la bande comprise. */
+function titlesOf(strip: readonly RowTitle[], { rows, targetOf }: HomeRowsModel): TitleRows {
+  const titles = new Map<string, readonly RowTitle[]>([[STRIP_ROW, strip]]);
+  for (const { key, cards } of rows) {
+    titles.set(key, cards.map((card) => {
+      const item = targetOf(key, card.id)?.item;
+      return item ? rowTitleOf(item) : { id: card.id };
+    }));
+  }
+  return titles;
+}
 
 /**
  * L'accueil refondu (Apple TV) : `HomeView`, alimentée par les mêmes données
@@ -71,13 +85,15 @@ export function HomeRedesign({ navigation, route }: Props) {
   );
 
   const focus = useFocusStore();
+  // Les listes changent d'ordre pendant qu'on regarde : le focus suit un titre, jamais une place.
+  const follow = useTitleFollow(focus);
   const cardActions = useTVCardActions();
   const { openLandscape, openPoster, openReco } = cardActions;
   const sheet = useCallback(
     (item: MediaItem, variant: "landscape" | "poster") => (variant === "landscape" ? openLandscape(item) : openPoster(item)),
     [openLandscape, openPoster],
   );
-  const hero = useHomeHero(focus, { play, detail, sheet });
+  const hero = useHomeHero(focus, follow, { play, detail, sheet });
   const home = useHomeRowModels(requests?.gate ?? null, hero.showsResume);
 
   // L'état de l'écran d'abord : il décide de l'entrée du focus. L'accueil se
@@ -102,7 +118,8 @@ export function HomeRedesign({ navigation, route }: Props) {
   const entryKey = homeEntryKey({ failed, loading, empty, hasHero: hero.hero !== null, firstRowKey: home.rows[0]?.key ?? null });
 
   // Ses rangées reviennent au début : hors de l'écran, au changement de page, et par Retour.
-  const screen = useRedesignScreen({ railKey: "Home", entryKey, focus, rewindRows: true, onReturn: hero.returnKey });
+  const screen = useRedesignScreen({ railKey: "Home", entryKey, focus, rewindRows: true, follow });
+  useTitleRows(focus, follow, useMemo(() => titlesOf(hero.titles, home), [hero.titles, home]), screen.rows);
   // La pastille du filtre, TÊTE de sa rangée comme dans « Pour vous » : BAS y mène à la première
   // carte, HAUT depuis elle à la pastille, où que la longueur du titre la pose.
   useSectionHead(focus, filter && filterRowKey ? `section:${filterRowKey}` : null, filter ? HOME_FILTER_KEY : null);

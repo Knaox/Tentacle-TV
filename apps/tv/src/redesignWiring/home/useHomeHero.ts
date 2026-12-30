@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useJellyfinClient } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
-import { cardPressOf, heroArtWindow, heroShown, holdPanelOf } from "@tentacle-tv/tv-core";
+import { cardPressOf, heroArtWindow, heroShown, holdPanelOf, type RowTitle, type TitleFollow } from "@tentacle-tv/tv-core";
 import type { HeroModel } from "../../redesign/hero/heroTypes";
 import type { FocusStore } from "../../platform/tvos/focus/focusStore";
 import { backdropUriOf, SCENE_BACKDROP_WIDTH } from "../cards/cardArtwork";
 import { sceneModelOf, stripItemOf } from "../hero/heroModel";
+import { rowTitleOf } from "../cards/rowTitle";
 import { useStripIndex } from "../hero/useStripIndex";
 import { recoLeadOf } from "../reco/recoLead";
 import { prefetchImage, useHeroImageReady } from "./heroImageReady";
@@ -38,8 +39,8 @@ export interface HomeHero {
   imagePending: boolean;
   onPress: (index: number) => void;
   onLongPress: (index: number) => void;
-  /** Au retour sur l'accueil, la vignette du titre que la scène montre (`useStripIndex`). */
-  returnKey: (contentKey: string | null) => string | null;
+  /** Les titres de la bande : le focus les suit (`useTitleRows`). */
+  titles: readonly RowTitle[];
 }
 
 export interface HomeHeroActions {
@@ -50,15 +51,15 @@ export interface HomeHeroActions {
   sheet: (item: MediaItem, variant: "landscape" | "poster") => void;
 }
 
-export function useHomeHero(focus: FocusStore, actions: HomeHeroActions): HomeHero {
+export function useHomeHero(focus: FocusStore, follow: TitleFollow, actions: HomeHeroActions): HomeHero {
   const { t, i18n } = useTranslation();
   const { t: tReco } = useTranslation("reco");
   const language = i18n.language;
   const client = useJellyfinClient();
   const { items, source, recoOf } = useHeroSources();
   const fromResume = source === "resume";
-  const ids = useMemo(() => items.map((item) => item.Id), [items]);
-  const { index, returnKey } = useStripIndex(focus, ids);
+  const titles = useMemo(() => items.map(rowTitleOf), [items]);
+  const index = useStripIndex(focus, titles, follow);
 
   // Les fonds en cache avant leur tour, ceux autour de la vignette visée : le fondu n'attend pas le réseau.
   const { start, end } = heroArtWindow(index, items.length);
@@ -119,6 +120,6 @@ export function useHomeHero(focus: FocusStore, actions: HomeHeroActions): HomeHe
     imagePending: hero !== null && !imageReady,
     onPress,
     onLongPress,
-    returnKey,
+    titles,
   };
 }
