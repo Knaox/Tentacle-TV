@@ -2,18 +2,29 @@ import { formatCommunityRating, formatUserScore, type CardMarkers } from "@tenta
 import { interTextWidth } from "../theme/interMetrics";
 
 /**
- * La pastille de note d'une carte — celle que dessine `CardMarkerLayer`, en
- * bas à gauche de l'image —, et ce qui se pose au même endroit sans devoir la
- * croiser : le logo d'une vignette (`cardLogoBottom`), les badges de qualité
- * du focus, en bas à droite (`qualitySlot`).
+ * Où se posent les marques d'une carte, DANS son image : au repos, la coche
+ * « vu » en haut à droite et la barre de progression au pied
+ * (`CardMarkerLayer`) ; au focus, la note en bas à gauche, l'épingle Ma liste
+ * et favori en haut (`CardFocusMarks`), les badges de qualité en bas à droite
+ * (`qualitySlot`).
  */
+
+/** Le fond des marques posées sur une image : plein, il se lit sur toutes. */
+export const MARK_BG = "#17131e";
+
+/** Le rond de la coche « vu », son glyphe ; la version des petites affiches. */
+export const SEEN_MARK = { size: 42, glyph: 24, sizeCompact: 34, glyphCompact: 20 } as const;
+
+/** La barre de progression : son épaisseur, et son retrait des trois bords. */
+export const PROGRESS_BAR = { height: 6, inset: 16, insetCompact: 12 } as const;
+
 export const RATING_PILL = {
   height: 40,
   heightCompact: 34,
   /** Son pied, depuis le bas de l'image… */
   bottom: 12,
-  /** …au-dessus de la barre de progression (6 px) quand la carte en porte une. */
-  bottomAboveBar: 20,
+  /** …au-dessus de la barre de progression quand la carte en porte une. */
+  bottomAboveBar: 34,
   padding: 12,
   paddingCompact: 10,
   /** L'écart entre l'étoile, la note et la note perso. */
@@ -31,37 +42,20 @@ export const RATING_PILL = {
 /** Le retrait des pastilles depuis les bords de l'image. */
 export const MARKER_INSET = 12;
 
-/** Le cadre du logo d'une vignette : son retrait à gauche, à droite, sa hauteur. */
-export const LOGO_BOX = { left: 22, right: 90, height: 64 } as const;
-
-/** Le pied du logo quand rien ne l'occupe, et son écart à la pastille qu'il surplombe. */
-const LOGO_BOTTOM = 22;
-const LOGO_GAP = 12;
 /** L'écart entre la note et les badges de qualité, sur la même rangée. */
 const SLOT_GAP = 8;
 
-/** La règle de `CardMarkerLayer` : une note globale ou perso à montrer. */
-export function showsRating(markers: CardMarkers, hideRating = false): boolean {
-  return !hideRating && (markers.communityRating !== null || markers.userScore !== null);
+/** Une note, globale ou perso, à montrer. */
+export function showsRating(markers: CardMarkers): boolean {
+  return markers.communityRating !== null || markers.userScore !== null;
 }
 
 /** Le pied des pastilles du bas : au-dessus de la barre de progression quand il y en a une. */
-function pillBottomOf(progress: number | undefined): number {
+export function pillBottomOf(progress: number | undefined): number {
   return progress !== undefined ? RATING_PILL.bottomAboveBar : RATING_PILL.bottom;
 }
 
-/**
- * Le pied du logo d'une vignette (taille pleine), depuis le bas de l'image :
- * AU-DESSUS de la pastille de note quand la carte en montre une — rien ne
- * recouvre le logo —, à sa place basse sinon : il ne flotte pas pour rien.
- * La barre de progression remonte la pastille, et le logo avec elle.
- */
-export function cardLogoBottom(markers: CardMarkers, progress: number | undefined): number {
-  if (!showsRating(markers)) return LOGO_BOTTOM;
-  return pillBottomOf(progress) + RATING_PILL.height + LOGO_GAP;
-}
-
-/** La largeur de la pastille de note telle que `CardMarkerLayer` la dessine. */
+/** La largeur de la pastille de note telle que `CardFocusMarks` la dessine. */
 export function ratingPillWidth(markers: CardMarkers, compact: boolean): number {
   const R = RATING_PILL;
   const glyph = compact ? R.glyphCompact : R.glyph;
@@ -86,14 +80,9 @@ export interface QualitySlot {
 
 /**
  * Les badges de qualité du focus, DANS l'image : en bas à droite, sur la
- * rangée de la note (au-dessus de la barre de progression), sans la croiser —
- * ni croiser le logo d'une vignette, quand il descend jusqu'à cette rangée
- * (pas de note : il est à sa place basse). Les épingles sont en haut : rien à
- * éviter de ce côté.
+ * rangée de la note (au-dessus de la barre de progression), sans la croiser.
  */
-export function qualitySlot(width: number, markers: CardMarkers, progress: number | undefined, compact: boolean, logo: boolean): QualitySlot {
-  let left = MARKER_INSET;
-  if (showsRating(markers)) left += ratingPillWidth(markers, compact) + SLOT_GAP;
-  else if (logo) left = width - LOGO_BOX.right + SLOT_GAP;
+export function qualitySlot(width: number, markers: CardMarkers, progress: number | undefined, compact: boolean): QualitySlot {
+  const left = MARKER_INSET + (showsRating(markers) ? ratingPillWidth(markers, compact) + SLOT_GAP : 0);
   return { bottom: pillBottomOf(progress), maxWidth: Math.max(0, width - MARKER_INSET - left) };
 }

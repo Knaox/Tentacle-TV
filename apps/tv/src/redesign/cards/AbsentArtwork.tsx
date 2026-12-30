@@ -12,23 +12,24 @@ import type { ArrivalModel, ArrivalState } from "../requests/arrivalTypes";
 import { useArrivalPercent } from "../requests/useArrivalPercent";
 import { colors, fonts, scrim, white } from "../theme/tokens";
 import type { AbsentModel, AbsentTone } from "./cardTypes";
+import { MARK_BG } from "./cardMarkerGeometry";
 import { GreyscaleImage } from "./GreyscaleImage";
 
 /**
  * Le visage d'un titre ABSENT de la bibliothèque, dans le cadre de sa carte :
- * son affiche (TMDB) en niveaux de gris, sous un voile qui l'assombrit, puis
- * son badge en bas à gauche, là où une carte de la bibliothèque porte sa
- * note. Au FOCUS, l'affiche reprend ses couleurs et le voile s'allège (en
- * fondu d'opacité : la couche grise s'efface sur l'affiche en couleurs,
- * montée au premier focus) — l'affiche se montre telle qu'elle est, avant
- * même sa bande-annonce. Une recommandation (`absent.inColor`) garde ses
+ * son affiche (TMDB) en niveaux de gris, un peu assombrie. Au FOCUS, elle
+ * reprend ses couleurs et le voile s'allège (en fondu d'opacité : la couche
+ * grise s'efface sur l'affiche en couleurs, montée au premier focus) —
+ * l'affiche se montre telle qu'elle est, avant même sa bande-annonce. Une recommandation (`absent.inColor`) garde ses
  * couleurs au repos, sous un voile léger : le badge dit seul l'absence. Sans
  * affiche (serveur plus ancien, titre sans image chez TMDB) : un cadre qui
  * écrit le titre et l'année, jamais une fausse affiche.
  *
- * Le badge dit « Pas dans la bibliothèque », ou l'état que l'extension donne
- * du titre ; le ton choisit la couleur et le glyphe, le texte porte toujours
- * le sens.
+ * Le badge, en bas à gauche, dit l'état que l'extension donne du titre ; le ton
+ * choisit la couleur et le glyphe, le texte porte toujours le sens. « Pas dans
+ * la bibliothèque » ne s'écrit au repos que sur une affiche en couleurs : le
+ * gris le dit déjà ; au focus, il s'écrit aussi — sauf dans une carte qui
+ * s'ouvre et le dit elle-même (`wordless`).
  *
  * Un titre que le COMPTE a demandé (`absent.arrival`) arrive façon Apple
  * (`ArrivalArtwork`) : l'affiche grise reprend sa couleur au prorata de
@@ -39,7 +40,7 @@ import { GreyscaleImage } from "./GreyscaleImage";
 /** Le voile : au repos, l'affiche recule ; au focus, elle se lit. Sur un cadre
  *  sans affiche, plus léger : le titre écrit doit se lire au repos. */
 const VEIL = {
-  image: { rest: 0.42, focused: 0.04 },
+  image: { rest: 0.28, focused: 0 },
   /** Une affiche en couleurs au repos (une recommandation) : à peine reculée. */
   colored: { rest: 0.14, focused: 0 },
   lettered: { rest: 0.22, focused: 0 },
@@ -133,6 +134,8 @@ interface ArtworkProps {
   width: number;
   height: number;
   focused: boolean;
+  /** La carte dit l'absence ailleurs que sur l'image (la carte ouverte). */
+  wordless?: boolean;
 }
 
 /** Une demande du compte : l'affiche qui arrive, son camembert, son mot. */
@@ -156,7 +159,7 @@ function Arriving({ absent, arrival, uri, title, year, width, height, focused }:
   );
 }
 
-function Grey({ absent, uri, title, year, width, height, focused }: ArtworkProps) {
+function Grey({ absent, uri, title, year, width, height, focused, wordless = false }: ArtworkProps) {
   const p = useFocusProgress(focused);
   const inColor = absent.inColor === true;
   // L'affiche en couleurs, sous la couche grise : montée au premier focus (le
@@ -164,6 +167,7 @@ function Grey({ absent, uri, title, year, width, height, focused }: ArtworkProps
   const [colorShown, setColorShown] = useState(inColor);
   if (focused && !colorShown) setColorShown(true);
   const { rest, focused: lit } = !uri ? VEIL.lettered : inColor ? VEIL.colored : VEIL.image;
+  const said = inColor || absent.tone !== "neutral" || (focused && !wordless);
   const veil = useAnimatedStyle(() => ({ opacity: rest + (lit - rest) * p.value }));
   const grey = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
   return (
@@ -176,7 +180,7 @@ function Grey({ absent, uri, title, year, width, height, focused }: ArtworkProps
       ) : null}
       {uri ? null : <Lettered title={title} year={year} width={width} height={height} />}
       <Animated.View style={[StyleSheet.absoluteFill, styles.veil, veil]} />
-      <Badge absent={absent} maxWidth={width - 2 * BADGE_INSET} />
+      {said ? <Badge absent={absent} maxWidth={width - 2 * BADGE_INSET} /> : null}
     </View>
   );
 }
@@ -199,13 +203,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 14,
-    backgroundColor: scrim(0.72),
+    backgroundColor: MARK_BG,
   },
-  badgeText: { ...fonts.bold, fontSize: 22, lineHeight: 27, flexShrink: 1 },
+  badgeText: { ...fonts.text[650], fontSize: 22, lineHeight: 27, flexShrink: 1 },
   badgePercent: { fontVariant: ["tabular-nums"] },
   // Le titre en haut, sous le pictogramme : le pied appartient au badge.
   lettered: { flex: 1, padding: 22, gap: 16 },
   letteredText: { gap: 6 },
-  letteredTitle: { ...fonts.bold, fontSize: 26, lineHeight: 31, color: white(0.78) },
-  letteredYear: { ...fonts.medium, fontSize: 22, color: colors.textSecondary },
+  letteredTitle: { ...fonts.displayText, fontSize: 32, lineHeight: 38, color: white(0.78) },
+  letteredYear: { ...fonts.text[500], fontSize: 24, color: colors.textSecondary },
 });
