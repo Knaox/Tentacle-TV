@@ -19,9 +19,9 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** Les images à l'échelle de l'interface (`imagePixels`) : le double des
  *  points sur l'Apple TV 4K, la taille affichée sur Android TV (1080p) — une
- *  affiche de 156 points de haut, une vignette de 224 de large. */
-const POSTER_HEIGHT = imagePixels(156);
-const STILL_WIDTH = imagePixels(224);
+ *  affiche de 216 points de haut, une vignette de 240 de large. */
+const POSTER_HEIGHT = imagePixels(216);
+const STILL_WIDTH = imagePixels(240);
 
 function tagOf(tag: string | undefined): { tag?: string } {
   return tag ? { tag } : {};

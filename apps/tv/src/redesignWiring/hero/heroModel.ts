@@ -4,7 +4,9 @@ import { extractMediaQuality, formatCommunityRating, formatDuration, formatEpiso
 import { isLogoLegibleOnDark } from "../../redesign/color/artworkPalette";
 import type { HeroModel, HeroStripItem } from "../../redesign/hero/heroTypes";
 import type { MetaItem } from "../../redesign/hero/MetaLine";
+import { SCENE_LOGO } from "../../redesign/hero/sceneLayout";
 import { backdropUriOf, blurHashOf, logoUriOf, paletteOfItem, progressOf, SCENE_BACKDROP_WIDTH } from "../cards/cardArtwork";
+import { imagePixels } from "../cards/imagePixels";
 
 /**
  * Le titre d'une scène (`HeroBanner`) : son art (celui de la SÉRIE pour un
@@ -13,6 +15,9 @@ import { backdropUriOf, blurHashOf, logoUriOf, paletteOfItem, progressOf, SCENE_
  */
 
 type ImageClient = ReturnType<typeof useJellyfinClient>;
+
+/** Le logo de la scène, à sa plus grande largeur et à l'échelle de l'écran : jamais étiré. */
+const SCENE_LOGO_WIDTH = imagePixels(SCENE_LOGO.width);
 
 /** « S01E02 · Nom » — le repère d'un épisode. */
 export function episodeLabel(item: MediaItem, withName = true): string {
@@ -48,8 +53,8 @@ export function metaOf(item: MediaItem, t: TFunction, options: { genres?: number
 }
 
 /** Le logo, seulement s'il se lit sur la scène sombre — sinon le titre s'écrit. */
-export function legibleLogoOf(client: ImageClient, item: MediaItem): string | undefined {
-  const uri = logoUriOf(client, item);
+export function legibleLogoOf(client: ImageClient, item: MediaItem, width?: number): string | undefined {
+  const uri = logoUriOf(client, item, width);
   return uri && isLogoLegibleOnDark(blurHashOf(item, "Logo")) ? uri : undefined;
 }
 
@@ -89,7 +94,7 @@ export function heroModelOf(client: ImageClient, t: TFunction, { item, art, kick
     kicker,
     reason,
     title: isEpisode ? item.SeriesName ?? art.Name ?? item.Name ?? "" : art.Name ?? item.Name ?? "",
-    logoUri: legibleLogoOf(client, art),
+    logoUri: legibleLogoOf(client, art, SCENE_LOGO_WIDTH),
     backdropUri: backdropUriOf(client, art, SCENE_BACKDROP_WIDTH) ?? backdropUriOf(client, item, SCENE_BACKDROP_WIDTH),
     meta,
     synopsis: (isEpisode ? item.Overview ?? art.Overview : art.Overview ?? item.Overview) ?? undefined,

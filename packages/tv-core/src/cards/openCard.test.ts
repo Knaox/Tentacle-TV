@@ -34,12 +34,18 @@ describe("la carte qui s'ouvre", () => {
     const m = openCardMetricsOf("normal");
     const { card, hero } = openStageRects(m, 176);
     expect(card).toEqual({ x: 176, y: OPEN_PAGE.anchorTop + OPEN_ROW.titleHeight, width: 747, height: 420, radius: 20 });
-    expect(hero).toMatchObject({ x: 176, y: 48, width: 1920 - 176 - 96, height: 520 });
-    // La bande-annonce de la bannière : du 16:9 entier sur sa hauteur, jamais recadré.
-    expect(hero.mediaWidth).toBe(924);
-    expect(OPEN_HERO_WATCH.textWidth(hero.width) + OPEN_HERO_WATCH.textLeft + hero.mediaWidth!).toBeLessThan(hero.width);
+    expect(hero).toMatchObject({ x: 176, y: 0, width: 1920 - 176 - 96, height: 930, radius: 0 });
+    // La bande-annonce de la scène : du 16:9 entier sur sa hauteur, jamais recadré ; elle tient dans l'écran.
+    expect(hero.mediaWidth).toBe(1653);
+    expect(OPEN_HERO_WATCH.mediaWidth / OPEN_PAGE.heroHeight).toBeCloseTo(16 / 9, 2);
+    expect(OPEN_HERO_WATCH.mediaWidth).toBeLessThan(OPEN_PAGE.width);
     // La dernière rangée se pose à l'ancrage : la marge du bas complète l'écran.
     expect(openPageBottomRoom(m) + OPEN_PAGE.anchorTop + m.rowHeight).toBe(1080);
+  });
+
+  it("sous la scène, le titre de la première rangée se lit, et ses affiches affleurent", () => {
+    const cards = OPEN_PAGE.heroTop + OPEN_PAGE.heroHeight + OPEN_PAGE.heroGap + OPEN_ROW.titleHeight;
+    expect(cards).toBeLessThan(OPEN_PAGE.height);
   });
 
   it("la carte focalisée se pose au bord gauche ; celles d'avant sont passées", () => {

@@ -98,10 +98,12 @@ export function openCardLeft(index: number, m: OpenCardMetrics): number {
  */
 export const OPEN_PAGE = {
   anchorTop: 56,
-  heroTop: 48,
-  heroHeight: 520,
-  heroGap: 56,
-  heroRadius: 28,
+  /** La SCÈNE du titre mis en avant (« Mue TV ») : plein cadre, en haut de la page. */
+  heroTop: 0,
+  heroHeight: 930,
+  /** L'écart avant la première rangée : son titre se lit entier sous la scène. */
+  heroGap: 30,
+  heroRadius: 0,
   /** La marge sûre de droite. */
   safeRight: 96,
   width: 1920,
@@ -123,26 +125,17 @@ export interface OpenStageRect {
 }
 
 /**
- * La bannière pendant SA bande-annonce (décision de Damien du 19/10, après la
- * Shield : la vidéo remplissait 1648 × 520 en recadrant — « rendu zoomé ») :
- * la vidéo ENTIÈRE en 16:9 sur toute la hauteur, calée à droite, fondue vers
- * le noir sur sa gauche ; à gauche, jamais une zone vide — le logo, la ligne
- * de métadonnées et un résumé court, en colonne (`HeroBannerArt`).
+ * La scène du titre pendant SA bande-annonce (décision de Damien du 19/10,
+ * après la Shield : une vidéo recadrée — « rendu zoomé ») : la vidéo ENTIÈRE
+ * en 16:9 sur toute la hauteur, calée à droite, fondue sur sa gauche vers la
+ * couleur de la page. Le texte et la bande des vignettes restent : ils se
+ * lisent sur le même voile que sur l'image.
  */
-export const OPEN_HERO_WATCH = (() => {
-  const mediaWidth = Math.round((OPEN_PAGE.heroHeight * 16) / 9);
-  const textLeft = 56;
-  return {
-    mediaWidth,
-    textLeft,
-    /** La colonne de texte s'arrête avant la vidéo. */
-    textWidth: (bannerWidth: number) => bannerWidth - mediaWidth - textLeft - 24,
-    /** Le fondu du bord gauche de la vidéo vers le noir. */
-    fadeWidth: 320,
-    /** Le bas de la colonne de texte. */
-    textBottom: 56,
-  } as const;
-})();
+export const OPEN_HERO_WATCH = {
+  mediaWidth: Math.round((OPEN_PAGE.heroHeight * 16) / 9),
+  /** Le fondu du bord gauche de la vidéo vers la page. */
+  fadeWidth: 320,
+} as const;
 
 /**
  * Les rectangles de la SCÈNE (le lecteur unique, posé derrière la page) : la

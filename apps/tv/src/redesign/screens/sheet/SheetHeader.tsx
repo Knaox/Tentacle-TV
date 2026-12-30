@@ -29,14 +29,14 @@ import type { SheetHeaderModel } from "./sheetTypes";
  * groupe, si. Croix : `sheet:close`.
  */
 
-const ART = { poster: { width: 104, height: 156 }, landscape: { width: 208, height: 117 } };
+const ART = { poster: { width: 144, height: 216 }, landscape: { width: 240, height: 135 } };
 const GAP = 24;
 /** Le retrait du texte du volet : la croix s'y aligne. */
 const PAD = 20;
 /** Ce qui reste au texte, une fois la croix et l'image posées. */
 const textWidthOf = (shape: SheetHeaderModel["shape"]) => SIDE_PANEL_INNER - 2 * PAD - BACK_BUTTON_SIZE - ART[shape].width - 2 * GAP;
 /** Le camembert au centre de l'affiche de l'en-tête. */
-const SIGN = 44;
+const SIGN = 56;
 
 export const SheetHeader = memo(function SheetHeader({ header, onClose }: { header: SheetHeaderModel; onClose?: () => void }) {
   return (
@@ -54,7 +54,7 @@ function Texts({ header, extra }: { header: SheetHeaderModel; extra?: string | n
   const subtitle = [header.subtitle, extra].filter(Boolean).join(" · ");
   return (
     <View style={styles.text}>
-      <DisplayTitle width={textWidthOf(header.shape)} max={62} lines={2}>{header.title}</DisplayTitle>
+      <DisplayTitle width={textWidthOf(header.shape)} max={62} lines={3}>{header.title}</DisplayTitle>
       {subtitle ? <Text style={[styles.subtitle, { color: skin.ink3 }]} numberOfLines={2}>{subtitle}</Text> : null}
     </View>
   );
@@ -90,10 +90,10 @@ function Arriving({ header, arrival }: { header: SheetHeaderModel; arrival: Arri
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: GAP, paddingHorizontal: PAD, marginBottom: 30 },
+  header: { flexDirection: "row", alignItems: "center", gap: GAP, paddingHorizontal: PAD },
   // Dans le coin : calée en haut de l'en-tête, quelle que soit la forme de l'image.
   back: { alignSelf: "flex-start" },
-  art: { borderRadius: 14, overflow: "hidden" },
+  art: { borderRadius: 16, overflow: "hidden" },
   text: { flex: 1, gap: 10 },
   subtitle: { ...fonts.medium, fontSize: 24, lineHeight: 32, fontVariant: ["tabular-nums"] },
 });
