@@ -4,7 +4,6 @@ import { TV_STAGE } from "@tentacle-tv/theme";
 import { CardFocusFooter } from "../../cards/CardFocusFooter";
 import { cardIndexOf } from "../../cards/cardFocusKeys";
 import { MediaCard } from "../../cards/MediaCard";
-import { useCardMetrics } from "../../cards/cardSizeMode";
 import { FocusSection } from "../../focus/FocusSection";
 import { useForcedFocusKey } from "../../focus/focusPreview";
 import { useStagedRow } from "../../rows/rowStage";
@@ -28,8 +27,7 @@ import type { SagaEntryModel } from "./detailTypes";
  * `saga:<i>`.
  */
 
-function Caption({ entry, focused, hold }: { entry: SagaEntryModel; focused: boolean; hold: boolean }) {
-  const { poster } = useCardMetrics();
+function Caption({ entry, width, focused, hold }: { entry: SagaEntryModel; width: number; focused: boolean; hold: boolean }) {
   const { ink, ink3, key } = useSkin();
   const rank = entry.rank ?? null;
   const cue = entry.cue ?? null;
@@ -41,7 +39,7 @@ function Caption({ entry, focused, hold }: { entry: SagaEntryModel; focused: boo
         {rank && cue ? " · " : ""}
         {cue ? <Text style={[styles.cue, { color: key }]}>{cue}</Text> : null}
       </Text>
-      <CardFocusFooter note={focused ? entry.card.focusNote : undefined} hold={hold} width={Math.round(poster.width * 1.6)} />
+      <CardFocusFooter note={focused ? entry.card.focusNote : undefined} hold={hold} width={Math.round(width * 1.5)} />
     </View>
   );
 }
@@ -49,6 +47,7 @@ function Caption({ entry, focused, hold }: { entry: SagaEntryModel; focused: boo
 interface SagaEntryProps {
   entry: SagaEntryModel;
   index: number;
+  width: number;
   onOpen?: (entry: SagaEntryModel) => void;
   onLongPress?: (entry: SagaEntryModel) => void;
   onFocusChange: (focused: boolean) => void;
@@ -60,7 +59,7 @@ interface SagaEntryProps {
  * du focus ne redessine que les deux volets qu'il quitte et qu'il atteint,
  * jamais la rangée.
  */
-const SagaEntry = memo(function SagaEntry({ entry, index, onOpen, onLongPress, onFocusChange }: SagaEntryProps) {
+const SagaEntry = memo(function SagaEntry({ entry, index, width, onOpen, onLongPress, onFocusChange }: SagaEntryProps) {
   const [native, setNative] = useState(false);
   const forced = useForcedFocusKey();
   const focused = forced !== null ? cardIndexOf(forced, "saga") === index : native;
@@ -73,31 +72,34 @@ const SagaEntry = memo(function SagaEntry({ entry, index, onOpen, onLongPress, o
   );
   const press = onOpen && !entry.current ? () => onOpen(entry) : undefined;
   const hold = onLongPress && entry.holdable !== false ? () => onLongPress(entry) : undefined;
-  const width = useCardMetrics().poster.width;
   return (
     <View style={{ width }}>
       <MediaCard
         card={entry.card}
         variant="poster"
         hideCaption
+        width={width}
         focusKey={`saga:${index}`}
         onPress={press}
         onLongPress={hold}
         onFocusChange={focusChange}
       />
-      <Caption entry={entry} focused={focused} hold={focused && hold !== undefined} />
+      <Caption entry={entry} width={width} focused={focused} hold={focused && hold !== undefined} />
     </View>
   );
 });
 
 export const SagaRow = memo(function SagaRow({
   entries,
+  width,
   stageRank,
   onOpen,
   onLongPress,
   onFocusChange,
 }: {
   entries: SagaEntryModel[];
+  /** La largeur d'une affiche. */
+  width: number;
   /** Sa place dans une page échelonnée (`rowStage`, Android TV). */
   stageRank?: number;
   onOpen?: (entry: SagaEntryModel) => void;
@@ -116,7 +118,7 @@ export const SagaRow = memo(function SagaRow({
     <FocusSection focusKey="detail:saga">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.track} contentContainerStyle={styles.content}>
         {entries.slice(0, shown).map((entry, index) => (
-          <SagaEntry key={entry.key} entry={entry} index={index} onOpen={onOpen} onLongPress={onLongPress} onFocusChange={onItemFocus} />
+          <SagaEntry key={entry.key} entry={entry} index={index} width={width} onOpen={onOpen} onLongPress={onLongPress} onFocusChange={onItemFocus} />
         ))}
       </ScrollView>
     </FocusSection>

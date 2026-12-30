@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { CardModel } from "../../cards/cardTypes";
 import { FocusSection } from "../../focus/FocusSection";
+import { useOpenCardMetrics } from "../../openRow/OpenCardPage";
 import { MediaRow } from "../../rows/MediaRow";
 import { Billing, splitBilling } from "./Billing";
 import { CastRow } from "./CastRow";
@@ -67,6 +68,8 @@ export const DetailSections = memo(function DetailSections({
   onLongPressCard,
 }: DetailSectionsProps) {
   const { t } = useTranslation();
+  // Des affiches à regarder, pas une grille à parcourir : la taille de celles de l'accueil.
+  const { posterWidth } = useOpenCardMetrics();
   const billing = useMemo(() => splitBilling(crew ?? []), [crew]);
   return (
     <>
@@ -78,6 +81,7 @@ export const DetailSections = memo(function DetailSections({
               title={t("common:collectionContent")}
               cards={collection}
               variant="poster"
+              cardWidth={posterWidth}
               inset={DETAIL_LEFT}
               stageRank={SECTION_RANK.collection}
               onPressCard={onOpenCard ? (card) => onOpenCard("collection", card) : undefined}
@@ -129,6 +133,7 @@ export const DetailSections = memo(function DetailSections({
         >
           <SagaRow
             entries={saga.entries}
+            width={posterWidth}
             stageRank={SECTION_RANK.saga}
             onOpen={onOpenSagaEntry}
             onLongPress={onLongPressSagaEntry}
@@ -143,6 +148,7 @@ export const DetailSections = memo(function DetailSections({
               title={t("common:similarTitles")}
               cards={similar}
               variant="poster"
+              cardWidth={posterWidth}
               inset={DETAIL_LEFT}
               stageRank={SECTION_RANK.similar}
               onPressCard={onOpenCard ? (card) => onOpenCard("similar", card) : undefined}
