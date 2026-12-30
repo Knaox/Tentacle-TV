@@ -75,7 +75,8 @@ function Body({ active, fade, focused, label, badge, icon, rank }: NavItemProps 
   return (
     <Animated.View needsOffscreenAlphaCompositing={false} style={[{ width: itemWidth, height: ITEM }, fade]}>
       {active ? <Animated.View style={[StyleSheet.absoluteFill, under]}><ActiveFill radius={NAV_RADIUS} width={itemWidth} /></Animated.View> : null}
-      {/* Repliée, chaque entrée est estompée en permanence, sur toutes les pages : jamais une surface à part pour ça. */}
+      {/* Repliée, chaque entrée est estompée en permanence, sur toutes les pages : sans opacité de GROUPE, qui demanderait
+          une surface par pictogramme, à chaque image. Rien ne s'y recouvre : le dessin est le même. */}
       <Animated.View needsOffscreenAlphaCompositing={false} style={active ? null : rest}>
         <NavFace {...face} ink={active ? "active" : "rest"} labels={labels} />
       </Animated.View>
