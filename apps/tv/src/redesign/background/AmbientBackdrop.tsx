@@ -5,7 +5,8 @@ import { PoolLayerView, useLayerPool } from "../motion/LayerStack";
 import { effectOff } from "../render/measuredEffects";
 import { RENDER } from "../render/renderProfile";
 import { skinOfPalette } from "../skin/artworkSkin";
-import { BRAND_SKIN, skinColors } from "../skin/skin";
+import { BRAND_SKIN } from "../skin/skin";
+import { useSkinColors } from "../skin/SkinProvider";
 import { useAmbientOf, type AmbientSource } from "./ambientSource";
 
 // Interrupteur de MESURE (lot Lite) : l'app de mesure seulement, jamais l'app livrée.
@@ -22,7 +23,7 @@ const FIXED = RENDER.ambientFollow === "fixed" || AMBIENT_OFF;
  * L'œuvre change, la nouvelle couleur entre en fondu sur l'ancienne, dans une
  * réserve de calques réutilisés (`motion/LayerStack`) : rien ne se crée, rien
  * ne se peint — un aplat ne coûte que sa composition. À l'arrêt, rien ne
- * s'anime. En Lite, la couleur de la marque, une fois pour toutes.
+ * s'anime. En Lite, la couleur du thème, et rien d'autre.
  */
 export interface AmbientBackdropProps {
   palette: ArtworkPalette;
@@ -30,13 +31,13 @@ export interface AmbientBackdropProps {
   intensity?: number;
 }
 
-const GROUND = skinColors(BRAND_SKIN).bg;
-
 export const AmbientBackdrop = memo(function AmbientBackdrop({ palette }: AmbientBackdropProps) {
-  const color = FIXED ? GROUND : skinColors(skinOfPalette(palette)).bg;
+  const ground = useSkinColors(BRAND_SKIN).bg;
+  const film = useSkinColors(skinOfPalette(palette)).bg;
+  const color = FIXED ? ground : film;
   const layers = useLayerPool(color, color, 3);
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.ground]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: ground }]}>
       {FIXED ? null : layers.map((layer) => (
         <PoolLayerView key={layer.slot} present={layer.present} motion="ambient">
           <View style={[StyleSheet.absoluteFill, { backgroundColor: layer.item }]} />
@@ -53,8 +54,4 @@ export const AmbientBackdrop = memo(function AmbientBackdrop({ palette }: Ambien
  */
 export const LiveAmbientBackdrop = memo(function LiveAmbientBackdrop({ source, palette }: AmbientBackdropProps & { source?: AmbientSource }) {
   return <AmbientBackdrop palette={useAmbientOf(source, palette)} />;
-});
-
-const styles = StyleSheet.create({
-  ground: { backgroundColor: GROUND },
 });

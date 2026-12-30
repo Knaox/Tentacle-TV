@@ -21,13 +21,6 @@ export default {
   delay_1200: "1,2\u00a0s",
   delay_2000: "2\u00a0s",
 
-  // ── Le réglage des téléviseurs (Réglages › Lecture, Apple TV et Android TV) ──
-  tvSettingTitle: "Aperçus au focus",
-  tvSettingDescription: "Restez un instant sur une carte\u00a0: elle s'agrandit et sa bande-annonce se lance. Réglage propre à ce téléviseur.",
-  tvSoundTitle: "Son des aperçus",
-  tvSoundDescription: "Coupé, la bande-annonce se joue en silence.",
-  tvDelayDescription: "Le temps à rester sur une carte avant que sa bande-annonce paraisse. 0,8\u00a0s par défaut.",
-
   // ── La mini-carte ──────────────────────────────────────────────────────
   /** Le nom de la mini-carte, pour les lecteurs d'écran. */
   previewLabel: "Aperçu de la bande-annonce de {{title}}",

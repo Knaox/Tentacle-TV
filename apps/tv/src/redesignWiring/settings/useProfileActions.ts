@@ -11,9 +11,9 @@ import { useTvFamilyListing } from "../profiles/useTvFamilyListing";
 
 // Sans famille (le compte de revue) : le texte d'un jumelage d'avant les profils (tv-core `unpairCaptionOf`).
 const UNPAIR_KEYS: Record<UnpairCaption, string> = {
-  family: "familyTv:settings.unpairCaption",
-  plain: "pairing:tvUnpairCaption",
-  ownerOnly: "familyTv:settings.unpairOwnerOnly",
+  family: "settingsTv:account.unpairFamily",
+  plain: "settingsTv:account.unpairPlain",
+  ownerOnly: "settingsTv:account.unpairOwnerOnly",
 };
 
 const ROLE_KEYS: Record<Exclude<TvProfileRole, "owner">, string> = {
@@ -34,7 +34,7 @@ const ROLE_KEYS: Record<Exclude<TvProfileRole, "owner">, string> = {
  * déjumelle. TV d'avant les profils : `profile` est nul, rien ne change.
  */
 export function useProfileActions() {
-  const { t } = useTranslation(["familyTv", "family", "pairing"]);
+  const { t } = useTranslation(["familyTv", "family", "settingsTv"]);
   const { storage } = useTentacleConfig();
   const queryClient = useQueryClient();
   const jfClient = useJellyfinClient();

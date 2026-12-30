@@ -3,8 +3,8 @@ import {
   NAV_SETTINGS_ROW_PREFIX,
   applyRailOrder,
   arrangeOnFocus,
+  navSettingsPress,
   rowsArrangeReading,
-  rowsSelectWhileArranging,
   startArrange,
   type ArrangeMove,
 } from "@tentacle-tv/tv-core";
@@ -15,17 +15,17 @@ import { useNavCatalog } from "../nav/useNavCatalog";
 
 /**
  * Le réglage « Navigation » branché : les entrées organisables dans l'ordre
- * choisi, masquées comprises (`useNavCatalog`, magasin partagé avec la LG), et
- * le DÉPLACEMENT d'une ligne — la machine commune au rail (`nav/arrange` de
- * tv-core : soulever, suivre le focus, poser, annuler) : la liste est rendue
- * par position, le focus natif passe à la ligne voisine, et l'ordre en cours
- * y amène l'entrée soulevée.
+ * choisi, masquées comprises (`useNavCatalog`, magasin partagé avec la LG). OK
+ * montre ou masque ; OK MAINTENU soulève, et c'est la machine commune au rail
+ * (`nav/arrange` de tv-core : soulever, suivre le focus, poser, annuler) : la
+ * liste est rendue par position, le focus natif passe à la ligne voisine, et
+ * l'ordre en cours y amène l'entrée soulevée.
  *
- * Pendant un déplacement, les pastilles « Affichée » et les boutons du haut
- * sont verrouillés : HAUT / BAS ne quittent pas les lignes. OK pose, Retour
- * annule (l'entrée revient à sa case, le focus avec elle) ; quitter la liste
- * (GAUCHE, vers les onglets) pose l'entrée là où elle est. Rien n'est
- * enregistré avant la pose. Les verrous et les réclamations : l'applicateur
+ * Pendant un déplacement, les boutons sous la liste sont verrouillés :
+ * HAUT / BAS ne quittent pas les lignes. OK pose, Retour annule (l'entrée
+ * revient à sa case, le focus avec elle) ; quitter la liste (GAUCHE, vers les
+ * rubriques) pose l'entrée là où elle est. Rien n'est enregistré avant la pose.
+ * Les verrous et les réclamations : l'applicateur
  * `platform/tvos/screens/settings.tsx`.
  */
 
@@ -46,13 +46,13 @@ export function useNavigationSettings(focus: FocusStore) {
   );
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
-  const { lockOthers, returnToRow, toFirstRow } = useNavSettingsFocus(focus);
+  const { lockOthers, returnToRow, leaveShowAll } = useNavSettingsFocus(focus);
 
   const end = useCallback(
     (commit: boolean): ArrangeMove | null => {
       const current = movingRef.current;
       if (!current) return null;
-      lockOthers(false, entriesRef.current.length);
+      lockOthers(false);
       if (commit) catalogRef.current.pinning.setOrder(current.order);
       setMoving(null);
       return current;
@@ -60,19 +60,22 @@ export function useNavigationSettings(focus: FocusStore) {
     [lockOthers, setMoving],
   );
 
-  const onMoveNavEntry = useCallback(
+  const onPressNavEntry = useCallback(
     (key: string) => {
-      const current = movingRef.current;
-      if (current) {
-        // OK sur la ligne soulevée : elle est posée ; ailleurs, rien.
-        if (rowsSelectWhileArranging(current, key) === "drop") end(true);
-        return;
-      }
-      const { keys } = catalogRef.current;
-      lockOthers(true, entriesRef.current.length);
-      setMoving(startArrange(key, keys, entriesRef.current.findIndex((entry) => entry.key === key)));
+      const press = navSettingsPress(movingRef.current, key);
+      if (press === "toggle") catalogRef.current.pinning.toggle(key);
+      else if (press === "drop") end(true);
     },
-    [end, lockOthers, setMoving],
+    [end],
+  );
+
+  const onHoldNavEntry = useCallback(
+    (key: string) => {
+      if (movingRef.current) return;
+      lockOthers(true);
+      setMoving(startArrange(key, catalogRef.current.keys, entriesRef.current.findIndex((entry) => entry.key === key)));
+    },
+    [lockOthers, setMoving],
   );
 
   const isMoving = moving !== null;
@@ -98,34 +101,18 @@ export function useNavigationSettings(focus: FocusStore) {
     return cancelled !== null;
   }, [end, returnToRow]);
 
-  const { pinning } = catalog;
-  // « Tout afficher » et « Ordre par défaut » disparaissent sous le focus : il
-  // va à la première ligne.
   const onShowAllNav = useCallback(() => {
-    pinning.showAll();
-    toFirstRow();
-  }, [pinning, toFirstRow]);
-  const onResetNavOrder = useCallback(() => {
-    pinning.resetOrder();
-    toFirstRow();
-  }, [pinning, toFirstRow]);
+    catalogRef.current.pinning.showAll();
+    leaveShowAll();
+  }, [leaveShowAll]);
 
   const navigation = useMemo<SettingsNavigation>(
     () => ({
       entries: entries.map(({ key, label, icon, hidden }) => ({ key, label, icon, hidden })),
       movingKey: moving?.key ?? null,
-      canShowAll: catalog.entries.some((entry) => entry.hidden),
-      canResetOrder: catalog.customOrder,
     }),
-    [entries, moving, catalog],
+    [entries, moving],
   );
 
-  return {
-    navigation,
-    onMoveNavEntry,
-    onToggleNavEntry: pinning.toggle,
-    onShowAllNav,
-    onResetNavOrder,
-    cancelNavMove,
-  };
+  return { navigation, onPressNavEntry, onHoldNavEntry, onShowAllNav, onResetNavOrder: catalog.pinning.resetOrder, cancelNavMove };
 }

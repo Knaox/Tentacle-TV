@@ -5,7 +5,7 @@ import { CheckMark } from "../controls/CheckMark";
 import { FocusTarget } from "../focus/FocusTarget";
 import { Icon, type IconName } from "../icons/Icon";
 import { pressScale, usePressProgress } from "../motion/pressProgress";
-import { DANGER_INK, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../skin/skin";
+import { alpha, DANGER_INK, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../skin/skin";
 import { useSkin } from "../skin/SkinProvider";
 import { fonts } from "../theme/tokens";
 
@@ -31,7 +31,7 @@ export interface ListRowProps {
   valueActive?: boolean;
   /** Une case à droite, cochée ou vide (plusieurs choix à la fois) ; absent : aucune. */
   checked?: boolean;
-  /** Un signe nu à droite, à la couleur vive : la coche du choix UNIQUE qui est retenu. */
+  /** Un signe nu à droite : à la couleur vive sur la ligne RETENUE (la coche d'un choix unique), en retrait sur une autre (un épisode vu). */
   trailingIcon?: IconName;
   chevron?: boolean;
   /** Ce qui est retenu, ou ouvert à côté : un fond léger. */
@@ -39,7 +39,7 @@ export interface ListRowProps {
   /** Un geste qui efface. */
   danger?: boolean;
   disabled?: boolean;
-  /** 84 par défaut. */
+  /** 84 par défaut ; 100,8 avec une précision (`.ln` : 14 + 39,76 + 2 + 31,05 + 14). */
   minHeight?: number;
   accessibilityLabel?: string;
   onPress?: () => void;
@@ -47,7 +47,7 @@ export interface ListRowProps {
   onFocusChange?: (focused: boolean) => void;
 }
 
-export const LIST_ROW = { minHeight: 84, radius: 26, padX: 26 } as const;
+export const LIST_ROW = { minHeight: 84, noteHeight: 100.8, radius: 26, padX: 26 } as const;
 
 export const ListRow = memo(function ListRow(props: ListRowProps) {
   const spoken = [props.title, props.value].filter(Boolean).join(", ");
@@ -68,7 +68,7 @@ export const ListRow = memo(function ListRow(props: ListRowProps) {
 
 function Body({
   title, note, icon, leading, value, valueActive = false, checked, trailingIcon, chevron = false, selected = false, danger = false, disabled = false,
-  minHeight = LIST_ROW.minHeight, focused,
+  minHeight = note ? LIST_ROW.noteHeight : LIST_ROW.minHeight, focused,
 }: ListRowProps & { focused: boolean }) {
   const skin = useSkin();
   const press = usePressProgress();
@@ -78,27 +78,38 @@ function Body({
   const side = focused ? FOCUS_INK_SOFT : valueActive || selected ? skin.key : skin.ink2;
   return (
     <Animated.View
+      // Une ligne estompée (`disabled`) : l'opacité passe à chaque dessin, sans surface hors écran.
+      needsOffscreenAlphaCompositing={false}
       style={[styles.row, { minHeight, backgroundColor: focused ? FOCUS_WHITE : selected ? skin.fill : undefined }, disabled && !focused && styles.disabled, sink]}
     >
-      {leading ?? (icon ? <View style={styles.icon}><Icon name={icon} size={35} color={main} /></View> : null)}
-      <View style={styles.texts}>
+      {leading ?? (icon ? <View style={styles.icon}><Icon name={icon} size={35} color={alpha(main, ICON_ALPHA)} /></View> : null)}
+      <View style={note ? styles.textsWithNote : styles.texts}>
         <Text style={[styles.title, { color: main }]} numberOfLines={1}>{title}</Text>
         {note ? <Text style={[styles.note, { color: soft }]}>{note}</Text> : null}
       </View>
       {value ? <Text style={[styles.value, { color: side }]} numberOfLines={1}>{value}</Text> : null}
-      {trailingIcon ? <Icon name={trailingIcon} size={30} color={focused ? FOCUS_INK_SOFT : skin.key} /> : null}
+      {trailingIcon ? <Icon name={trailingIcon} size={30} color={focused ? FOCUS_INK_SOFT : selected ? skin.key : skin.ink2} /> : null}
       {checked !== undefined ? <CheckMark checked={checked} /> : null}
-      {chevron ? <Icon name="chevronRight" size={26} color={focused ? FOCUS_INK_SOFT : skin.ink2} /> : null}
+      {chevron ? <Icon name="chevronRight" size={30} color={focused ? FOCUS_INK_SOFT : skin.ink2} /> : null}
     </Animated.View>
   );
 }
 
+/** L'icône, un ton sous le texte (`.ln > .i`) : dans sa COULEUR — une opacité posée sur sa vue coûtait une passe
+ *  hors écran par ligne, et une page n'en a que vingt. */
+export const ICON_ALPHA = 0.85;
+
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: LIST_ROW.padX, borderRadius: LIST_ROW.radius },
+  row: { flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: LIST_ROW.padX, borderRadius: LIST_ROW.radius, borderCurve: "circular" },
   disabled: { opacity: 0.5 },
-  icon: { opacity: 0.85 },
-  texts: { flex: 1 },
-  title: { ...fonts.semibold, fontSize: 28, lineHeight: 39 },
-  note: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 2.8 },
-  value: { ...fonts.semibold, fontSize: 25, lineHeight: 34, maxWidth: "46%" },
+  // Des boîtes PAIRES, d'un point plus hautes que leur contenu : centrées dans la ligne, elles tombent sur un
+  // point entier — à 24,5, l'icône et le texte descendaient d'un point.
+  icon: { height: 36 },
+  texts: { flex: 1, paddingBottom: 2 },
+  textsWithNote: { flex: 1, paddingBottom: 1 },
+  // Des interlignes ENTIERS : la boîte d'un texte s'arrondit au point supérieur, et les lignes d'une page
+  // dérivaient d'un point chacune. La hauteur exacte de l'artefact est celle de la ligne (`minHeight`).
+  title: { ...fonts.semibold, fontSize: 28, lineHeight: 38 },
+  note: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 3 },
+  value: { ...fonts.semibold, fontSize: 25, lineHeight: 35, paddingBottom: 1, maxWidth: "46%", textAlign: "right" },
 });

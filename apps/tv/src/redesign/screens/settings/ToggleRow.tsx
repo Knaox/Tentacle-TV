@@ -1,36 +1,32 @@
 import { memo } from "react";
-import type { IconName } from "../../icons/Icon";
+import { useTranslation } from "react-i18next";
+import { settingsRowKey } from "@tentacle-tv/tv-core";
 import { ListRow } from "../../list/ListRow";
+import type { SwitchKey } from "./settingsTypes";
 
 /**
- * Un réglage oui/non : LA ligne (`list/ListRow`), OK bascule. Le titre dit ce
- * qu'on règle, la phrase dessous ce que ça change, et à droite l'état en
- * toutes lettres — « Activé », à la couleur vive : à 3 m, la position d'un
- * pouce ne suffit pas à dire où on en est.
+ * Un réglage oui/non : LA ligne, OK bascule. À droite l'état en toutes lettres
+ * — « Activé », à la couleur vive : à 3 m, la position d'un pouce ne suffit pas
+ * à dire où on en est.
  */
-export interface ToggleRowProps {
-  icon?: IconName;
+export const ToggleRow = memo(function ToggleRow({ setting, title, note, value, onToggle }: {
+  setting: SwitchKey;
   title: string;
-  description?: string;
+  note?: string;
   value: boolean;
-  onLabel: string;
-  offLabel: string;
-  focusKey: string;
-  onToggle?: (next: boolean) => void;
-}
-
-export const ToggleRow = memo(function ToggleRow({ icon, title, description, value, onLabel, offLabel, focusKey, onToggle }: ToggleRowProps) {
-  const state = value ? onLabel : offLabel;
+  onToggle?: (setting: SwitchKey, next: boolean) => void;
+}) {
+  const { t } = useTranslation("settingsTv");
+  const state = t(value ? "on" : "off");
   return (
     <ListRow
-      focusKey={focusKey}
-      icon={icon}
+      focusKey={settingsRowKey(setting)}
       title={title}
-      note={description}
+      note={note}
       value={state}
       valueActive={value}
-      accessibilityLabel={`${title} : ${state}`}
-      onPress={onToggle ? () => onToggle(!value) : undefined}
+      accessibilityLabel={`${title}, ${state}`}
+      onPress={onToggle ? () => onToggle(setting, !value) : undefined}
     />
   );
 });

@@ -24,7 +24,6 @@ export default {
   heroFixedHint: "Toujours le même titre, choisi parmi vos favoris.",
   /** Le titre choisi, dit sous la source. */
   heroFixedCurrent: "Titre à l'affiche : {{title}}",
-  heroFixedChange: "Changer de titre",
   heroFixedPickTitle: "Titre à l'affiche",
   heroFixedPickContext: "Parmi vos favoris",
   heroFixedNoFavorites: "Ajoutez d'abord un titre à vos favoris pour l'afficher ici.",

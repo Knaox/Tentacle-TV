@@ -17,12 +17,14 @@ import type { FocusStore } from "../../platform/tvos/focus/focusStore";
  * d'entrée, s'efface d'un seul fondu avant que la Modal ne se retire
  * (`FadingModal`), et s'ouvre sur la valeur retenue (`useChoiceEntry`).
  */
-export function ChoiceModal({ list, focus, onChoose, onClose }: {
+export function ChoiceModal({ list, focus, onChoose, onClose, onExited }: {
   list: ChoiceListModel | null;
   /** Le magasin de focus de l'écran (le port passe la Modal). */
   focus: FocusStore;
   onChoose: (value: string) => void;
   onClose: () => void;
+  /** La feuille est retirée : ce qui ouvre un autre ÉCRAN attend ce moment. */
+  onExited?: () => void;
 }) {
   const keys = useMemo(() => (list ? list.options.map((_, index) => settingsChoiceKey(index)) : []), [list]);
   const selected = list ? settingsChoiceEntryIndex(list.options.map((option) => option.value), list.selected) : -1;
@@ -33,7 +35,7 @@ export function ChoiceModal({ list, focus, onChoose, onClose }: {
   const shown = useMemo(() => (list ? { ...list } : null), [list, releases]);
   useBackLayer("menu", list !== null, onClose);
   return (
-    <FadingModal value={shown} onRequestClose={withMenuIntent(onClose)}>
+    <FadingModal value={shown} onRequestClose={withMenuIntent(onClose)} onExited={onExited}>
       {(list, leaving) => <ChoiceSheet list={list} onChoose={leaving ? undefined : onChoose} />}
     </FadingModal>
   );

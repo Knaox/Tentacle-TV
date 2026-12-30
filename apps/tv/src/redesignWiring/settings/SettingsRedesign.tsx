@@ -3,11 +3,14 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SETTINGS_DEFAULT_TAB, settingsEntryKey } from "@tentacle-tv/tv-core";
 import type { RootStackParamList } from "../../navigation/types";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
-import { TabDestinationProvider, useActiveTabDestination, useSettingsGroups } from "../../platform/tvos/screens/settings";
+import { TabDestinationProvider, useActiveTabDestination, useSettingsGroups, useTabOnFocus } from "../../platform/tvos/screens/settings";
 import { SettingsView } from "../../redesign/screens/settings/SettingsView";
-import type { SettingsTab } from "../../redesign/screens/settings/settingsTypes";
+import { SETTINGS_TABS, type SettingsTab } from "../../redesign/screens/settings/settingsTypes";
 import { PLATFORM_TRAITS } from "../../platform/traits";
+import { useBootSoundEnabled } from "../../lib/bootSoundSetting";
+import { themeStore } from "../../lib/themeSetting";
 import { useBackLayer } from "../back/BackScope";
+import { useRailSetupTargets } from "../railSetup/useRailSetupTargets";
 import { RedesignScreen } from "../screen/RedesignScreen";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
 import { ChoiceModal } from "./ChoiceModal";
@@ -16,50 +19,42 @@ import { useHomeSettings } from "./useHomeSettings";
 import { useLicensesSettings } from "./useLicensesSettings";
 import { useNavigationSettings } from "./useNavigationSettings";
 import { useOwnPinReturn } from "./useOwnPinReturn";
-import { useRailSetupTargets } from "../railSetup/useRailSetupTargets";
 import { useProfileActions } from "./useProfileActions";
 import { useRenderTierSetting } from "./useRenderTierSetting";
+import { useSettingChoice } from "./useSettingChoice";
 import { useSettingsModel } from "./useSettingsModel";
-import { cardSizeStore } from "../../lib/cardSize";
-import { bootSoundStore, useBootSoundEnabled } from "../../lib/bootSoundSetting";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Settings">;
 
 /**
- * Les réglages refondus (Apple TV) : `SettingsView` dans le cadre du socle
- * (navigation, Menu, focus d'entrée et de retour), sur la logique partagée
- * avec les réglages d'Android TV (`useSettingsModel`).
+ * Les réglages des deux téléviseurs : `SettingsView` dans le cadre du socle
+ * (navigation, Menu, focus d'entrée et de retour).
  *
- * L'onglet est un état de l'ÉCRAN : l'arrivée focalise l'onglet affiché
+ * La rubrique est un état de l'ÉCRAN : l'arrivée focalise la rubrique affichée
  * (`tab` de la route : « Réglages de la navigation », depuis le menu d'une
- * entrée du rail), et Retour ne remonte pas les onglets parcourus — il annule
- * d'abord un déplacement en cours dans l'onglet Navigation. La liste de choix (un réglage de
- * bibliothèque, ou les favoris du bandeau de l'onglet Personnalisation) s'ouvre dans
- * une `Modal` (`ChoiceModal`), pas dans la vue. Le focus est
- * décidé par tv-core (`focus/settingsFocus.ts`, `nav/arrange.ts`) et posé par
- * l'applicateur `platform/tvos/screens/settings.tsx`.
+ * entrée du rail), passer sur une autre la montre (`useTabOnFocus`), et Retour
+ * ne remonte pas celles qu'on a parcourues — il annule d'abord un déplacement
+ * en cours dans Navigation. Un choix s'ouvre dans une `Modal` (`ChoiceModal`),
+ * pas dans la vue. Le focus est décidé par tv-core (`focus/settingsFocus.ts`,
+ * `nav/arrange.ts`) et posé par `platform/tvos/screens/settings.tsx`.
  */
 export function SettingsRedesign({ navigation, route }: Props) {
   const model = useSettingsModel();
-  // Famille (Apple TV) : le profil ouvert et ses gestes ; nul sur une TV d'avant les profils.
+  // Famille : le profil ouvert et ses gestes ; nul sur une TV d'avant les profils.
   const profiles = useProfileActions();
   const account = useMemo(() => ({ ...model.account, profile: profiles.profile }), [model.account, profiles.profile]);
   const [tab, setTab] = useState<SettingsTab>(route.params?.tab ?? SETTINGS_DEFAULT_TAB);
   const focus = useFocusStore();
   const nav = useNavigationSettings(focus);
-  // Android TV : le mode Lite, seul occupant de l'onglet Apparence ; rien sur l'Apple TV.
+  // Android TV : le mode Lite ; rien sur l'Apple TV.
   const lite = useRenderTierSetting();
   // « Son au démarrage » : là seulement où l'ouverture existe (trait `brandIntro`).
   const bootSoundEnabled = useBootSoundEnabled();
-  const bootSound = useMemo(
-    () => (PLATFORM_TRAITS.brandIntro ? { enabled: bootSoundEnabled, onToggle: bootSoundStore.set } : null),
-    [bootSoundEnabled],
-  );
-  // L'onglet « Licences » et son lecteur, communs aux deux téléviseurs.
   const legal = useLicensesSettings(model.about.version);
-  // « Personnalisation » : le bandeau principal de l'accueil (réglage du compte).
+  // Le bandeau principal de l'accueil (réglage du compte).
   const home = useHomeSettings(tab === "home");
-  // Au retour du pavé de son code PIN, le focus rejoint la section « Code PIN ».
+  const choice = useSettingChoice({ model, account, home, renderTier: lite.renderTier, onOwnPin: profiles.onOwnPin, onSelectLiteMode: lite.onSelectLiteMode });
+  // Au retour du pavé de son code PIN, le focus rejoint sa ligne.
   const onReturn = useOwnPinReturn(profiles.pinOpened);
   const screen = useRedesignScreen({ railKey: "Settings", entryKey: settingsEntryKey(tab), focus, onReturn });
   // Le propriétaire de la famille : sa barre, appliquée à d'autres profils de cette TV (la préconfiguration).
@@ -70,9 +65,10 @@ export function SettingsRedesign({ navigation, route }: Props) {
   );
   // La galerie des avatars : « Changer la photo », présent seulement face à un serveur qui le permet.
   const onChangePhoto = useCallback(() => navigation.navigate("AvatarGallery"), [navigation]);
-  // Retour annule d'abord un déplacement en cours dans l'onglet Navigation.
+  // Retour annule d'abord un déplacement en cours dans la rubrique Navigation.
   useBackLayer("menu", nav.navigation.movingKey !== null, nav.cancelNavMove);
   useSettingsGroups(screen.focus);
+  useTabOnFocus(screen.focus, tab, SETTINGS_TABS, setTab);
   const tabDestination = useActiveTabDestination(screen.focus, tab);
 
   return (
@@ -86,51 +82,30 @@ export function SettingsRedesign({ navigation, route }: Props) {
           about={model.about}
           navigation={nav.navigation}
           home={home.home}
-          onSelectHeroMode={home.onSelectHeroMode}
-          onChangeFixedTitle={home.onChangeFixedTitle}
-          onToggleTrendingNow={home.onToggleTrendingNow}
           licenses={legal.licenses}
-          onOpenLicense={legal.openLicense}
-          choiceList={null}
+          renderTier={lite.renderTier}
+          liquidGlass={PLATFORM_TRAITS.liquidGlass}
+          bootSound={PLATFORM_TRAITS.brandIntro ? bootSoundEnabled : undefined}
           onSelectTab={setTab}
+          onOpen={choice.onOpen}
+          onOpenLibrarySetting={choice.onOpenLibrarySetting}
+          onToggle={model.toggle}
+          onSelectTheme={themeStore.setTheme}
           onChangeServer={model.onChangeServer}
           onLogout={model.onLogout}
           onSwitchProfile={profiles.onSwitchProfile}
           onManageProfiles={profiles.onManageProfiles}
           onOwnPin={profiles.onOwnPin}
           onChangePhoto={onChangePhoto}
-          onSelectPreset={model.onSelectPreset}
-          onSelectLanguage={model.onSelectLanguage}
-          onOpenLibrarySetting={model.onOpenLibrarySetting}
-          onResetLibrary={model.onResetLibrary}
-          onToggleTunneling={model.onToggleTunneling}
-          onToggleMatchFrameRate={model.onToggleMatchFrameRate}
-          onSelectScrubOutcome={model.onSelectScrubOutcome}
-          onSelectScrubDelay={model.onSelectScrubDelay}
-          onChangeStillWatching={model.onChangeStillWatching}
-          onToggleTrailerPreviews={model.onToggleTrailerPreviews}
-          onToggleTrailerPreviewSound={model.onToggleTrailerPreviewSound}
-          onSelectTrailerPreviewDelay={model.onSelectTrailerPreviewDelay}
-          appearance={PLATFORM_TRAITS.liquidGlass}
-          onToggleLiquidGlass={PLATFORM_TRAITS.liquidGlass ? model.onToggleLiquidGlass : undefined}
-          renderTier={lite.renderTier}
-          onSelectLiteMode={lite.onSelectLiteMode}
-          onSelectCardSize={cardSizeStore.set}
-          bootSound={bootSound}
-          onMoveNavEntry={nav.onMoveNavEntry}
-          onToggleNavEntry={nav.onToggleNavEntry}
-          onShowAllNav={nav.onShowAllNav}
+          onPressNavEntry={nav.onPressNavEntry}
+          onHoldNavEntry={nav.onHoldNavEntry}
           onResetNavOrder={nav.onResetNavOrder}
+          onShowAllNav={nav.onShowAllNav}
           onApplyNavToProfiles={onApplyNavToProfiles}
+          onOpenLicense={legal.openLicense}
         />
       </TabDestinationProvider>
-      {/* Une seule liste de choix : celle d'un réglage de bibliothèque, ou les favoris du bandeau. */}
-      <ChoiceModal
-        list={model.choiceList ?? home.choiceList}
-        focus={screen.focus}
-        onChoose={model.choiceList ? model.onChoose : home.onChoose}
-        onClose={model.choiceList ? model.closeChoices : home.closeChoices}
-      />
+      <ChoiceModal list={choice.list} focus={screen.focus} onChoose={choice.onChoose} onClose={choice.onClose} onExited={choice.onExited} />
       <LicenseReaderModal reader={legal.reader} focus={screen.focus} onClose={legal.closeReader} />
     </RedesignScreen>
   );

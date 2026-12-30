@@ -36,6 +36,7 @@ const NAMESPACES = [
   "familyAdmin",
   "settingsMobile",
   "settingsWeb",
+  "settingsTv",
   "avatars",
   "userRights",
   "libraryDelete",
