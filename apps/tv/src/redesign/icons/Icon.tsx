@@ -1,35 +1,42 @@
 import { memo } from "react";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
-import { ICONS, type IconName, type IconShape } from "./iconPaths";
+import Svg, { Path } from "react-native-svg";
+import { DRAWN, GLYPHS, type IconName } from "./iconPaths";
 
 export type { IconName } from "./iconPaths";
 
-/** Un pictogramme de la refonte, à la couleur et à la taille voulues. */
+/** L'épaisseur du trait de Phosphor « regular » (16 / 256), à la grille 24. */
+const LINE = 1.7;
+
+/**
+ * Un pictogramme de l'app, à la couleur et à la taille voulues (Phosphor).
+ * `filled` : le dessin plein — l'état posé (signet, cœur, étoile, entrée
+ * courante de la barre).
+ */
 export const Icon = memo(function Icon({
   name,
   size = 28,
   color,
-  strokeWidth = 2,
-  filled,
+  filled = false,
 }: {
   name: IconName;
   size?: number;
   color: string;
+  /** Sans effet : la graisse est dans le dessin. Reste accepté pour les appels d'avant. */
   strokeWidth?: number;
-  /** Remplit un pictogramme au trait (cœur, signet) : l'état « posé ». */
   filled?: boolean;
 }) {
-  const shape: IconShape = ICONS[name];
-  const paint = shape.filled
-    ? { fill: color, stroke: "none" }
-    : filled
-      ? { fill: color, stroke: color, strokeWidth, strokeLinejoin: "round" as const }
-    : { fill: "none", stroke: color, strokeWidth, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  if (name in DRAWN) {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        {DRAWN[name as keyof typeof DRAWN].map((d) => (
+          <Path key={d} d={d} fill="none" stroke={color} strokeWidth={LINE} strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+      </Svg>
+    );
+  }
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      {shape.paths?.map((d) => <Path key={d} d={d} {...paint} />)}
-      {shape.circles?.map(([cx, cy, r]) => <Circle key={`${cx}-${cy}-${r}`} cx={cx} cy={cy} r={r} {...paint} />)}
-      {shape.rects?.map(([x, y, w, h, rx]) => <Rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx={rx} {...paint} />)}
+    <Svg width={size} height={size} viewBox="0 0 256 256">
+      <Path d={GLYPHS[name as keyof typeof GLYPHS][filled ? 1 : 0]} fill={color} />
     </Svg>
   );
 });

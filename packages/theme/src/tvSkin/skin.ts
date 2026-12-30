@@ -1,0 +1,120 @@
+import { withAlpha } from "../utils/color";
+import { oklch, oklchMiddle } from "./oklch";
+
+/**
+ * LA PEAU : cinq nombres, toutes les couleurs. Celles de `.skin` dans
+ * l'artefact « Mue TV » (`css/tv.css`), comme au bureau : le fond prend la
+ * teinte de l'œuvre à une clarté fixe, l'encre reste presque blanche, et la
+ * couleur vive (`key`) dit ce qui est posé, retenu, activé. Les clartés sont
+ * fixes : le contraste du texte est le même quel que soit le film
+ * (`skin.test.ts`).
+ *
+ * Trois règles : BLANC = le focus ; le DÉGRADÉ violet → rose = lire et
+ * mesurer ; la COULEUR DU FILM = le décor. PUR.
+ */
+export interface Skin {
+  /** Teinte du fond, en degrés OKLCH. */
+  hue: number;
+  /** Chroma du fond : 0 (gris) à 0,09. */
+  chroma: number;
+  keyHue: number;
+  keyChroma: number;
+  /** Clarté de la couleur vive : 0,67 à 0,93. */
+  keyLight: number;
+}
+
+export interface SkinColors {
+  /** Le fond de la page, puis trois surfaces de plus en plus claires. */
+  bg: string;
+  bg1: string;
+  bg2: string;
+  bg3: string;
+  /** Un trait, un remplissage léger, un remplissage appuyé (boutons au repos). */
+  line: string;
+  fill: string;
+  fill2: string;
+  /** Le texte : premier plan, courant, en retrait. */
+  ink: string;
+  ink2: string;
+  ink3: string;
+  /** La couleur vive, ce qui s'écrit dessus, et son voile. */
+  key: string;
+  onKey: string;
+  soft: string;
+  /** Le dégradé de la lecture, violet → couleur vive assombrie ; `playMiddle` :
+   *  son milieu en OKLCH (un dégradé en RVB passerait par un gris). */
+  play: [string, string];
+  playMiddle: string;
+}
+
+/** Le premier thème de l'artefact, « Encre » : la peau de l'app au repos. */
+export const BRAND_SKIN: Skin = { hue: 298, chroma: 0.068, keyHue: 330, keyChroma: 0.15, keyLight: 0.77 };
+
+/** Les pages calmes (pannes, démarrage) : la marque à demi-voix. */
+export const NEUTRAL_SKIN: Skin = {
+  hue: BRAND_SKIN.hue,
+  chroma: BRAND_SKIN.chroma * 0.55,
+  keyHue: BRAND_SKIN.keyHue,
+  keyChroma: BRAND_SKIN.keyChroma * 0.88,
+  keyLight: Math.min(0.93, BRAND_SKIN.keyLight + 0.02),
+};
+
+/** Le lecteur : du graphite, pour ne pas teinter le film. */
+export const GRAPHITE_SKIN: Skin = { hue: 285, chroma: 0.006, keyHue: 330, keyChroma: 0.15, keyLight: 0.8 };
+
+/** Le premier bout du dégradé de lecture : le violet de la marque, partout. */
+const PLAY_START = "#7c3aed";
+
+/** `color` (`#rrggbb` ou `rgb(a)`) à l'opacité `a`. */
+export function alpha(color: string, a: number): string {
+  if (color.startsWith("#")) return withAlpha(color, a, color);
+  const parts = /^rgba?\(([^)]+)\)$/.exec(color)?.[1].split(",").map((part) => part.trim());
+  return parts && parts.length >= 3 ? `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${a})` : color;
+}
+
+function compute({ hue, chroma, keyHue, keyChroma, keyLight }: Skin): SkinColors {
+  const veil = oklch(0.94, 0.03, hue);
+  const key = oklch(keyLight, keyChroma, keyHue);
+  const end = oklch(Math.min(0.56, keyLight - 0.14), keyChroma, keyHue);
+  return {
+    bg: oklch(0.188, chroma * 0.98, hue),
+    bg1: oklch(0.228, chroma * 1.02, hue),
+    bg2: oklch(0.276, chroma * 1.05, hue),
+    bg3: oklch(0.33, chroma * 1.1, hue),
+    line: alpha(veil, 0.13),
+    fill: alpha(veil, 0.08),
+    fill2: alpha(veil, 0.16),
+    ink: oklch(0.975, 0.012, hue),
+    ink2: oklch(0.86, 0.025, hue),
+    ink3: oklch(0.735, 0.035, hue),
+    key,
+    onKey: oklch(0.2, 0.05, keyHue),
+    soft: alpha(key, 0.17),
+    play: [PLAY_START, end],
+    playMiddle: oklchMiddle(PLAY_START, end),
+  };
+}
+
+const known = new Map<string, SkinColors>();
+const KNOWN_MAX = 200;
+
+/** Les couleurs d'une peau ; la même peau rend le MÊME objet (rien ne se redessine pour rien). */
+export function skinColors(skin: Skin): SkinColors {
+  const id = `${skin.hue}|${skin.chroma}|${skin.keyHue}|${skin.keyChroma}|${skin.keyLight}`;
+  const found = known.get(id);
+  if (found) return found;
+  const colors = compute(skin);
+  if (known.size >= KNOWN_MAX) known.delete(known.keys().next().value as string);
+  known.set(id, colors);
+  return colors;
+}
+
+/** Sur le blanc du focus : l'encre, et le texte en retrait. */
+export const FOCUS_INK = "#141018";
+export const FOCUS_INK_SOFT = "#4b4553";
+/** Le focus. */
+export const FOCUS_WHITE = "#ffffff";
+/** Le voile d'une surimpression, sous un volet. */
+export const OVERLAY_VEIL = "rgba(6, 4, 10, 0.6)";
+/** Un geste qui efface (« Déjumeler », « Supprimer »). */
+export const DANGER_INK = oklch(0.8, 0.12, 25);
