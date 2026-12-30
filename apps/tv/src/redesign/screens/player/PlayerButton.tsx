@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
@@ -35,12 +35,13 @@ export interface PlayerButtonProps {
   countdown?: Countdown | null;
   focusKey?: string;
   onPress?: () => void;
-  onFocusChange?: (focused: boolean) => void;
+  /** Suit l'habit BLANC, tel qu'il est dessiné : ce qui nomme le bouton ne peut pas en désigner un autre. */
+  onLit?: (lit: boolean) => void;
 }
 
 export const PlayerButton = memo(function PlayerButton(props: PlayerButtonProps) {
   return (
-    <FocusTarget focusKey={props.focusKey} onPress={props.onPress} onFocusChange={props.onFocusChange} accessibilityLabel={props.label}>
+    <FocusTarget focusKey={props.focusKey} onPress={props.onPress} accessibilityLabel={props.label}>
       {(focused) => <Body {...props} focused={focused} />}
     </FocusTarget>
   );
@@ -48,7 +49,12 @@ export const PlayerButton = memo(function PlayerButton(props: PlayerButtonProps)
 
 const LIFT = focusScale(TV_STAGE.focus.buttonScale) - 1;
 
-function Body({ icon, text, floating = false, countdown, focused }: PlayerButtonProps & { focused: boolean }) {
+function Body({ icon, text, floating = false, countdown, onLit, focused }: PlayerButtonProps & { focused: boolean }) {
+  useEffect(() => {
+    if (!focused || !onLit) return;
+    onLit(true);
+    return () => onLit(false);
+  }, [focused, onLit]);
   const p = useFocusProgress(focused);
   const press = usePressProgress();
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: (1 + LIFT * p.value) * pressScale(press ? press.value : 0) }] }));

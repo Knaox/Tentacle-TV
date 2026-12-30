@@ -35,8 +35,8 @@ export interface OsdControlsProps {
 
 type Named = "previous" | "seekBack" | "playPause" | "seekForward" | "seekMode" | "next";
 
-/** Le nom du dessin focalisé. Un focus qui passe au voisin l'annonce AVANT le
- *  départ de l'ancien (ou après) : un départ n'efface que son propre nom. */
+/** Le nom du dessin focalisé. Le voisin peut s'allumer AVANT que l'ancien ne
+ *  s'éteigne : un bouton qui s'éteint n'efface que son propre nom. */
 function useNamed() {
   const [named, setNamed] = useState<Named | null>(null);
   const [on] = useState(() => {
@@ -70,20 +70,20 @@ export const OsdControls = memo(function OsdControls({
   return (
     <View style={styles.row} pointerEvents="box-none">
       {transport.hasPrevious ? (
-        <PlayerButton icon="skipPrevious" label={labels.previous} focusKey="player:prev" onPress={onPrevious} onFocusChange={on.previous} />
+        <PlayerButton icon="skipPrevious" label={labels.previous} focusKey="player:prev" onPress={onPrevious} onLit={on.previous} />
       ) : null}
-      <PlayerButton icon="seekBack" label={labels.seekBack} focusKey="player:seekback" onPress={onSeekBack} onFocusChange={on.seekBack} />
+      <PlayerButton icon="seekBack" label={labels.seekBack} focusKey="player:seekback" onPress={onSeekBack} onLit={on.seekBack} />
       <PlayerButton
         icon={paused ? "play" : "pause"}
         label={playPause}
         focusKey="player:playpause"
         onPress={onPlayPause}
-        onFocusChange={on.playPause}
+        onLit={on.playPause}
       />
-      <PlayerButton icon="seekForward" label={labels.seekForward} focusKey="player:seekforward" onPress={onSeekForward} onFocusChange={on.seekForward} />
-      <PlayerButton icon="fastForward" label={labels.seekMode} focusKey="player:scrub" onPress={onScrub} onFocusChange={on.seekMode} />
+      <PlayerButton icon="seekForward" label={labels.seekForward} focusKey="player:seekforward" onPress={onSeekForward} onLit={on.seekForward} />
+      <PlayerButton icon="fastForward" label={labels.seekMode} focusKey="player:scrub" onPress={onScrub} onLit={on.seekMode} />
       {transport.hasNext ? (
-        <PlayerButton icon="skipNext" label={labels.next} focusKey="player:next" onPress={onNext} onFocusChange={on.next} />
+        <PlayerButton icon="skipNext" label={labels.next} focusKey="player:next" onPress={onNext} onLit={on.next} />
       ) : null}
       <View style={styles.name} pointerEvents="none">
         <Text style={styles.nameText} numberOfLines={1}>{nameOf(named)}</Text>
