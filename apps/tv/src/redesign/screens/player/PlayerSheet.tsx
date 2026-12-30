@@ -74,7 +74,7 @@ export const SheetColumn = memo(function SheetColumn({
           note={[option.detail, ...(option.badges ?? [])].filter(Boolean).join(" · ") || undefined}
           value={option.auto ? autoLabel : undefined}
           selected={option.selected}
-          checked={option.selected ? true : undefined}
+          trailingIcon={option.selected ? "check" : undefined}
           onPress={onSelect ? () => onSelect(option.key) : undefined}
         />
       ))}

@@ -41,7 +41,7 @@ export const EpisodeRow = memo(function EpisodeRow({
       title={episode.title}
       note={episode.current ? `${episode.kicker} · ${nowPlayingLabel}` : episode.kicker}
       selected={episode.current}
-      checked={episode.watched && !episode.current ? true : undefined}
+      trailingIcon={episode.watched && !episode.current ? "check" : undefined}
       onPress={onPress}
     />
   );
