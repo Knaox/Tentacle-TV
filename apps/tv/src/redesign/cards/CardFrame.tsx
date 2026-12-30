@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reani
 import { FocusFrame } from "../focus/FocusFrame";
 import { useFocusProgress } from "../focus/useFocusProgress";
 import { pressScale, usePressProgress } from "../motion/pressProgress";
+import { TILT_MARK } from "../motion/tilt";
 import type { RowPlace } from "../motion/useRowRecede";
 import { useSkin } from "../skin/SkinProvider";
 import { effectOff } from "../render/measuredEffects";
@@ -63,7 +64,7 @@ export const CardFrame = memo(function CardFrame({ width, height, radius, focuse
   const { bg2 } = useSkin();
   const shape = { width, height, borderRadius: radius };
   return (
-    <Animated.View style={[shape, lift]}>
+    <Animated.View nativeID={TILT_MARK} style={[shape, lift]}>
       <View style={[shape, styles.clip, { backgroundColor: bg2 }]}>
         {children}
         {focused ? focusLayer : null}
