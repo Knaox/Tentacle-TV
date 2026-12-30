@@ -86,7 +86,7 @@ export function FocusFill({ progress, focused, radius, onSettled, children }: {
     },
     [focused, onSettled],
   );
-  return <Animated.View style={[StyleSheet.absoluteFill, styles.focusFill, { borderRadius: radius }, whiteLayer]}>{children}</Animated.View>;
+  return <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, styles.focusFill, { borderRadius: radius }, whiteLayer]}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({

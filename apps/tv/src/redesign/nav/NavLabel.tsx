@@ -24,7 +24,7 @@ export const NavLabel = memo(function NavLabel({ rank, style, children }: { rank
     const at = springAt(clock.value - late, response, dampingFraction);
     return { opacity: opacity * at, transform: [{ translateX: FROM * (1 - at) }] };
   });
-  return <Animated.View style={[styles.label, style, arrive]}>{children}</Animated.View>;
+  return <Animated.View needsOffscreenAlphaCompositing={false} style={[styles.label, style, arrive]}>{children}</Animated.View>;
 });
 
 const styles = StyleSheet.create({
