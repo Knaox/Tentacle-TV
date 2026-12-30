@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 import { BrandGradient } from "../brand/BrandGradient";
 import { alpha, FOCUS_INK } from "../skin/skin";
 import { white } from "../theme/tokens";
@@ -7,7 +7,8 @@ import { white } from "../theme/tokens";
 /**
  * Le pourcentage lu : fin, au dégradé violet → rose — la seule autre place du
  * dégradé avec la lecture. `value` de 0 à 1. `onWhite` : posé sur l'aplat du
- * focus (une ligne focalisée), la piste devient sombre.
+ * focus (une ligne focalisée), la piste devient sombre. Rien n'y rogne : la piste
+ * et le dégradé portent chacun leur arrondi (deux passes de moins par barre).
  */
 export interface ProgressBarProps {
   value: number;
@@ -20,14 +21,12 @@ export const ProgressBar = memo(function ProgressBar({ value, height = 6, onWhit
   const round = { height, borderRadius: height / 2 };
   const part = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
   return (
-    <View style={[styles.track, round, { backgroundColor: onWhite ? alpha(FOCUS_INK, 0.18) : white(0.26) }, style]}>
+    <View style={[round, { backgroundColor: onWhite ? alpha(FOCUS_INK, 0.18) : white(0.26) }, style]}>
       {part > 0 ? (
-        <View style={[styles.track, round, { width: `${part * 100}%` }]}>
+        <View style={{ height, width: `${part * 100}%` }}>
           <BrandGradient style={round} />
         </View>
       ) : null}
     </View>
   );
 });
-
-const styles = StyleSheet.create({ track: { overflow: "hidden" } });
