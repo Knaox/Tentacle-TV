@@ -1,5 +1,5 @@
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View, type ImageStyle } from "react-native";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { artMark, flightPose, type FlightBox } from "@tentacle-tv/tv-core";
@@ -85,12 +85,14 @@ const FORGET_MS = 4000;
 
 const SCREEN: FlightBox = { x: 0, y: 0, width: 1920, height: 1080 };
 
-export function ArrivalPage({ ground, imageUri, art, drift = null, veil, children }: {
+export function ArrivalPage({ ground, imageUri, art, imagePlace, drift = null, veil, children }: {
   ground: string;
   /** L'image de la page, à l'adresse exacte où elle la demande : elle paraît en vol dès qu'elle est chargée. */
   imageUri?: string | null;
   /** La place de cette image ; tout l'écran par défaut. */
   art?: Partial<FlightBox>;
+  /** La place de l'image DANS ce cadre, quand elle le déborde (une affiche agrandie) ; il la coupe. */
+  imagePlace?: ImageStyle;
   /** La dérive de l'image, jouée une fois. */
   drift?: SceneDrift | null;
   /** Le voile de l'image, qui vole avec elle. */
@@ -121,7 +123,7 @@ export function ArrivalPage({ ground, imageUri, art, drift = null, veil, childre
   return (
     <View nativeID={flight ? "page:hold" : "page"} style={[styles.page, flight && !landed ? null : { backgroundColor: ground }]}>
       {flight && !landed ? <Ground color={ground} /> : null}
-      {flight && !gone ? <Flying flight={flight} imageUri={imageUri} art={{ ...SCREEN, ...art }} drift={drift} away={away} veil={veil} onLanded={onLanded} /> : null}
+      {flight && !gone ? <Flying flight={flight} imageUri={imageUri} art={{ ...SCREEN, ...art }} imagePlace={imagePlace} drift={drift} away={away} veil={veil} onLanded={onLanded} /> : null}
       <ArrivalContext.Provider value={state}>{children}</ArrivalContext.Provider>
     </View>
   );
@@ -203,10 +205,11 @@ function Ground({ color }: { color: string }) {
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color }, style]} />;
 }
 
-const Flying = memo(function Flying({ flight, imageUri, art, drift, away, veil, onLanded }: {
+const Flying = memo(function Flying({ flight, imageUri, art, imagePlace, drift, away, veil, onLanded }: {
   flight: Flight;
   imageUri?: string | null;
   art: FlightBox;
+  imagePlace?: ImageStyle;
   drift: SceneDrift | null;
   away: SharedValue<number>;
   veil?: ReactNode;
@@ -245,8 +248,8 @@ const Flying = memo(function Flying({ flight, imageUri, art, drift, away, veil, 
     <Animated.View pointerEvents="none" style={[styles.flying, { left: place.x, top: place.y, width, height }, frame]}>
       <Animated.View style={[StyleSheet.absoluteFill, inside]}>
         <Animated.View style={[StyleSheet.absoluteFill, drifting]}>
-          <Image source={{ uri: flight.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
-          {imageUri && imageUri !== flight.uri ? <Over uri={imageUri} /> : null}
+          <Image source={{ uri: flight.uri }} style={[StyleSheet.absoluteFill, imagePlace]} resizeMode="cover" fadeDuration={0} />
+          {imageUri && imageUri !== flight.uri ? <Over uri={imageUri} place={imagePlace} /> : null}
         </Animated.View>
         {veil ? <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, shaded]}>{veil}</Animated.View> : null}
       </Animated.View>
@@ -255,7 +258,7 @@ const Flying = memo(function Flying({ flight, imageUri, art, drift, away, veil, 
 });
 
 /** L'image de la page, sur celle de la carte : en fondu, une fois chargée. */
-function Over({ uri }: { uri: string }) {
+function Over({ uri, place }: { uri: string; place?: ImageStyle }) {
   const shown = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ opacity: shown.value }));
   const onLoad = useCallback(() => {
@@ -263,7 +266,7 @@ function Over({ uri }: { uri: string }) {
   }, [shown]);
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>
-      <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
+      <Image source={{ uri }} style={[StyleSheet.absoluteFill, place]} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
     </Animated.View>
   );
 }

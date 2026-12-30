@@ -46,15 +46,16 @@ const posterBox = (ratio: number) => ({ top: 84.5 - 125.3 * ratio, height: POSTE
 const FROM_LEFT = { start: { x: 0, y: 0.5 }, end: { x: 1, y: 0.5 } } as const;
 /** Éteinte à mi-chemin de la première section. */
 const GONE_AT = 520;
-/** Le bas de l'écran, sous la scène : ce que l'affiche en vol couvrirait. */
-const SCREEN = 1080;
 
 /** La place de l'image à l'écran, celle où se pose l'image en vol (`ArrivalPage`, `art`). */
 export function detailArtBox(tall: boolean, height: number) {
   return tall
-    ? { x: WIDTH - POSTER.frame + POSTER.left, y: posterBox(POSTER.ratio).top, width: POSTER.width, height: posterBox(POSTER.ratio).height }
+    ? { x: WIDTH - POSTER.frame, y: 0, width: POSTER.frame, height: height - FOOT }
     : { x: 0, y: 0, width: WIDTH, height: height - FOOT };
 }
+
+/** L'affiche dans ce cadre, qu'elle déborde. */
+export const DETAIL_POSTER_PLACE = { left: POSTER.left, right: undefined, bottom: undefined, width: POSTER.width, ...posterBox(POSTER.ratio) } as const;
 
 /** Les deux dégradés du voile : le pied, et le côté du texte — ce côté est à gauche, d'où l'affiche se fond aussi. */
 const SHADES = {
@@ -62,19 +63,16 @@ const SHADES = {
   tall: { foot: [[0, 0.56], [1, 0.98]], side: [[1, 0], [0.5, 0.38], [0, 0.74]] },
 } as const;
 
-/** Le voile de l'image. `flying` : posé dans le cadre de l'image qui vole (`ArrivalPage`, `veil`), au même endroit qu'à l'arrivée. */
-export const DetailVeil = memo(function DetailVeil({ tall, height, flying = false }: { tall: boolean; height: number; flying?: boolean }) {
+/** Le voile de l'image, dans son cadre — posée, ou en vol (`ArrivalPage`, `veil`). */
+export const DetailVeil = memo(function DetailVeil({ tall, height }: { tall: boolean; height: number }) {
   const { bg } = useSkin();
   const width = tall ? POSTER.frame : WIDTH;
   const { foot, side } = tall ? SHADES.tall : SHADES.wide;
   const shades = (stops: ReadonlyArray<readonly [number, number]>) => ({ colors: stops.map(([a]) => alpha(bg, a)), locations: stops.map(([, at]) => at) });
-  const place = flying && tall ? { left: -POSTER.left, top: -posterBox(POSTER.ratio).top } : { left: 0, top: 0 };
   return (
-    <View pointerEvents="none" style={[styles.veil, place, { width, height }]}>
+    <View pointerEvents="none" style={[styles.veil, { width, height }]}>
       <SoftGradient width={width} height={height} {...shades(side)} {...FROM_LEFT} />
       <SoftGradient width={width} height={height} {...shades(foot)} />
-      {/* L'affiche en vol descend sous la scène, jusqu'au bas de l'écran : la page se referme sur elle avec le voile. */}
-      {flying && tall ? <View style={[styles.below, { top: height - FOOT, height: SCREEN - height + FOOT, backgroundColor: bg }]} /> : null}
     </View>
   );
 });
@@ -133,6 +131,5 @@ const styles = StyleSheet.create({
   // Droit, sans arrondi : un simple rognage, aucune passe.
   clip: { position: "absolute", top: 0, overflow: "hidden" },
   poster: { position: "absolute", left: POSTER.left - POSTER.clipLeft, width: POSTER.width },
-  veil: { position: "absolute" },
-  below: { position: "absolute", left: POSTER.left, width: POSTER.width },
+  veil: { position: "absolute", left: 0, top: 0 },
 });
