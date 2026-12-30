@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { detailMove, type DetailTarget } from "@tentacle-tv/tv-core";
 import { detailPageOf } from "../../navigation/detailPage";
 import type { RootStackParamList } from "../../navigation/types";
+import { replaceTopPage } from "../../redesign/motion/flight";
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 type AnyRoute = { key: string; name: string; params?: object };
@@ -51,6 +52,8 @@ export function useOpenDetail(): OpenDetail {
         push(nav);
         return;
       case "replace":
+        // Son image rentrera dans la carte de la fiche remplacée : la sienne s'en va avec elle.
+        replaceTopPage();
         replace(nav);
         return;
       case "back":

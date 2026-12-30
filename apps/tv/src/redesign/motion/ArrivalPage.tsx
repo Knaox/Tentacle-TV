@@ -4,7 +4,7 @@ import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { artMark, flightPose, type FlightBox } from "@tentacle-tv/tv-core";
 import type { SceneDrift } from "../hero/sceneLayout";
-import { takeOff, type Flight } from "./flight";
+import { holdHome, takeOff, type Flight } from "./flight";
 import { useCalm } from "./calm";
 import { MOTION_ENABLED } from "./motion";
 import { springAt, springMs } from "./spring";
@@ -49,6 +49,8 @@ import { RENDER } from "../render/renderProfile";
 export interface ArrivalState {
   /** La page vient d'une carte : son image vole, puis se pose. */
   flight: Flight | null;
+  /** La carte où l'image rentrera quand on quittera la page ; nulle : la page s'en va en s'effaçant. */
+  home: FlightBox | null;
   /** L'image est posée (ou il n'y avait pas d'envol) : la page montre la sienne. */
   landed: boolean;
   /** La page a son image à l'écran : celle qui a volé peut s'en aller. */
@@ -61,7 +63,7 @@ export interface ArrivalState {
   veiled: boolean;
 }
 
-const HERE: ArrivalState = { flight: null, landed: true, onArtReady: () => undefined, away: null, shown: null, veiled: false };
+const HERE: ArrivalState = { flight: null, home: null, landed: true, onArtReady: () => undefined, away: null, shown: null, veiled: false };
 const ArrivalContext = createContext<ArrivalState>(HERE);
 
 export const useArrival = (): ArrivalState => useContext(ArrivalContext);
@@ -101,7 +103,8 @@ export function ArrivalPage({ ground, imageUri, art, imagePlace, drift = null, v
 }) {
   const calm = useCalm();
   const away = useDrift(drift, calm);
-  const [flight] = useState(() => (calm ? null : takeOff()));
+  const [{ flight, home }] = useState(() => (calm ? { flight: null, home: null } : takeOff()));
+  useEffect(() => holdHome(home), [home]);
   const [landed, setLanded] = useState(flight === null);
   const [gone, setGone] = useState(flight === null);
   const shown = useSharedValue(flight ? 0 : 1);
@@ -112,8 +115,8 @@ export function ArrivalPage({ ground, imageUri, art, imagePlace, drift = null, v
     setGone(true);
   }, [shown]);
   const state = useMemo<ArrivalState>(
-    () => (flight || drift ? { flight, landed, onArtReady, away: drift ? away : null, shown, veiled } : HERE),
-    [flight, landed, onArtReady, drift, away, shown, veiled],
+    () => (flight || home || drift ? { flight, home, landed, onArtReady, away: drift ? away : null, shown, veiled } : HERE),
+    [flight, home, landed, onArtReady, drift, away, shown, veiled],
   );
   useEffect(() => {
     if (!landed || gone) return undefined;
@@ -156,7 +159,7 @@ const SETTLE = { from: 1.07, ms: 1100 } as const;
  * `ready` : elle est chargée. Elle porte le repère du retour.
  */
 export const ArrivalArt = memo(function ArrivalArt({ ready = true, children }: { ready?: boolean; children: ReactNode }) {
-  const { flight, landed, onArtReady, shown } = useArrival();
+  const { flight, home, landed, onArtReady, shown } = useArrival();
   const covered = useStill();
   const still = useCalm() || covered || !MOTION_ENABLED || !RENDER.travel || flight !== null;
   const settled = useSharedValue(still ? 1 : 0);
@@ -176,7 +179,7 @@ export const ArrivalArt = memo(function ArrivalArt({ ready = true, children }: {
     return () => cancelAnimationFrame(frame);
   }, [flight, landed, ready, shown, onArtReady]);
   return (
-    <Animated.View pointerEvents="none" nativeID={flight ? artMark(flight) : undefined} style={[StyleSheet.absoluteFill, flight ? appear : null, still ? null : settle]}>
+    <Animated.View pointerEvents="none" nativeID={home ? artMark(home) : undefined} style={[StyleSheet.absoluteFill, flight ? appear : null, still ? null : settle]}>
       {children}
     </Animated.View>
   );
