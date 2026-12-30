@@ -23,7 +23,7 @@ describe("les étiquettes d'un titre", () => {
   it("les mots du salon, en français", () => {
     const spoken = (...tracks: Track[]) => tvTags(item(video(720), ...tracks), "fr-FR")[0];
     expect(spoken(audio("fra"), audio("jpn"))).toBe("VF · VO");
-    expect(spoken(audio("jpn"))).toBe("VO");
+    expect(spoken(audio("jpn"))).toBeUndefined();
     expect(spoken(audio("zxx"))).toBe("Sans dialogue");
     expect(spoken()).toBe("Sans dialogue");
     expect(spoken(audio(undefined))).toBeUndefined();
