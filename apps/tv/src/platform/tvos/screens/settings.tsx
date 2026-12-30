@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { StyleSheet, TVFocusGuideView, type View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import {
+  NAV_SETTINGS_AFTER_SHOW_ALL,
   NAV_SETTINGS_LOCKED_KEYS,
   SETTINGS_PANEL_GROUP,
   SETTINGS_TABS_GROUP,
@@ -107,5 +108,9 @@ export function useNavSettingsFocus(focus: FocusStore) {
   }, [focus]);
   /** Retour a annulé le déplacement : le focus revient à la case de départ. */
   const returnToRow = useCallback((slot: number) => claimAfterRestore(focus, navSettingsRowKey(slot)), [focus]);
-  return { lockOthers, returnToRow };
+  /** « Tout afficher » vient de disparaître : son voisin. */
+  const leaveShowAll = useCallback(() => {
+    focus.claim(NAV_SETTINGS_AFTER_SHOW_ALL);
+  }, [focus]);
+  return { lockOthers, returnToRow, leaveShowAll };
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  NAV_SETTINGS_AFTER_SHOW_ALL,
   NAV_SETTINGS_LOCKED_KEYS,
+  NAV_SETTINGS_SHOW_ALL_KEY,
   SETTINGS_DEFAULT_TAB,
   SETTINGS_PIN_KEY,
   navSettingsPress,
@@ -54,9 +56,14 @@ describe("liste de choix", () => {
 });
 
 describe("Réglages › Navigation", () => {
-  it("les lignes, et ce qui se verrouille pendant un déplacement : les deux boutons", () => {
+  it("les lignes, et ce qui se verrouille pendant un déplacement : les boutons sous la liste", () => {
     expect(navSettingsRowKey(3)).toBe("settings:nav:3");
-    expect(NAV_SETTINGS_LOCKED_KEYS).toEqual(["settings:nav:applyProfiles", "settings:nav:resetOrder"]);
+    expect(NAV_SETTINGS_LOCKED_KEYS).toEqual(["settings:nav:applyProfiles", "settings:nav:resetOrder", "settings:nav:showAll"]);
+  });
+
+  it("« Tout afficher » disparaît sous le doigt : le focus passe à un bouton qui reste", () => {
+    expect(NAV_SETTINGS_AFTER_SHOW_ALL).toBe("settings:nav:resetOrder");
+    expect(NAV_SETTINGS_AFTER_SHOW_ALL).not.toBe(NAV_SETTINGS_SHOW_ALL_KEY);
   });
 
   it("OK masque ou montre ; pendant un déplacement, il pose la ligne soulevée et ne masque rien", () => {

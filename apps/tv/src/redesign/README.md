@@ -57,7 +57,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `skin/skin` · `SkinProvider` · `artworkSkin` | La peau : `useSkin()` (sans fournisseur : le thème), `useSkinColors(skin)` pour une autre que celle de la page, `skinOfArtwork(blurHash)`, `skinOfPalette(palette)` ; `BRAND_SKIN`, `NEUTRAL_SKIN`, `GRAPHITE_SKIN` ; `alpha()`, `FOCUS_WHITE`, `FOCUS_INK`, `DANGER_INK` |
 | `theme/tokens.ts` | `colors` (ce qui ne suit pas le thème : focus, états, voiles ; ses noms de peau restent à « Encre », à remplacer par `useSkin()`), `fonts`, `text` (`d0` à `d3`, `body`, `meta`, `small`, `button`), `stage` |
 | `text/DisplayTitle` | UN titre en condensée, sur une ou plusieurs lignes : le plus grand corps qui tient, sans couper un mot. `text.d1`… ne servent que sur une ligne (iOS coupe les accents d'un interligne serré). `fitTitle(titre, max, largeur)` rend la taille seule |
-| `list/ListRow` | LA ligne, à la cote de l'artefact (84 points, 100,8 avec une précision) : réglages, listes, choix, profils, saisons (`icon` ou `leading`, `note`, `value`, `checked`, `chevron`, `danger`) |
+| `list/ListRow` | LA ligne : réglages, listes, choix, profils, saisons (`icon` ou `leading`, `note`, `value`, `checked`, `chevron`, `danger`) |
 | `panel/SidePanel` | LE volet, à droite : tout ce qui se pose par-dessus une page. Il dessine (voile, verre, glissement) ; `Modal`, focus piégé et Retour restent à qui le monte |
 | `scene/SceneArt` | L'image de fond d'une page et son seul voile (`uri`, sinon `posterUri` calée à droite) |
 | `state/StatePage` | Un vide, une panne : le texte à gauche, la mascotte à droite (`crying`) |

@@ -74,6 +74,5 @@ function RisingPart({ rise, index, style, children }: { rise: RiseClock; index: 
     const at = springAt(clock.value - from, response, dampingFraction);
     return { opacity: Math.max(SWAP_FLOOR, at), transform: [{ translateX: dx * (1 - at) }, { translateY: dy * (1 - at) }] };
   }, [from, dx, dy]);
-  // Sans surface hors écran (`allowsGroupOpacity` éteint) : une page qui arrive en demandait une par morceau.
-  return <Animated.View pointerEvents="box-none" needsOffscreenAlphaCompositing={false} style={[style, part]}>{children}</Animated.View>;
+  return <Animated.View pointerEvents="box-none" style={[style, part]}>{children}</Animated.View>;
 }

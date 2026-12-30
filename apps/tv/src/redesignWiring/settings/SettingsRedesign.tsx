@@ -100,6 +100,7 @@ export function SettingsRedesign({ navigation, route }: Props) {
           onPressNavEntry={nav.onPressNavEntry}
           onHoldNavEntry={nav.onHoldNavEntry}
           onResetNavOrder={nav.onResetNavOrder}
+          onShowAllNav={nav.onShowAllNav}
           onApplyNavToProfiles={onApplyNavToProfiles}
           onOpenLicense={legal.openLicense}
         />

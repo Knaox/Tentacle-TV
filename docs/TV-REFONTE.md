@@ -637,8 +637,8 @@ politique partagée dans `packages/tv-core/src/nav/`.
 - **Réglages › Navigation** (`NavigationPanel`, `useNavigationSettings`) :
   toutes les entrées organisables, masquées comprises ; OK affiche ou masque
   une ligne (sa coche), MAINTENIR OK la soulève (même mécanique) ; sous la
-  liste, « Appliquer à d'autres profils » et « Ordre par défaut ». « Tout
-  afficher » est au menu du rail.
+  liste, « Appliquer à d'autres profils », « Ordre par défaut », et « Tout
+  afficher » quand une entrée est masquée.
 - **Les réglages vite** (`RailShortcuts`, guides du câblage) : la navigation
   s'ARRÊTE à ses bouts (HAUT sur Rechercher, BAS sur le profil n'y font
   plus rien — elle bouclait jusqu'au 2026-10-04, décision de l'utilisateur)

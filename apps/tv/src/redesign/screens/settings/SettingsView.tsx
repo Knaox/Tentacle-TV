@@ -63,7 +63,7 @@ import {
  * (`SettingKey`, `SwitchKey`) ; `settings:switchProfile`, `:manageProfiles`,
  * `:avatar`, `:changeServer`, `:logout` ; `settings:theme:<id>` ;
  * `settings:lib:<i>:<audio|subtitles|subtitleMode>` ; `settings:nav:<case>`,
- * `settings:nav:applyProfiles`, `settings:nav:resetOrder` ; `settings:license:<i>`,
+ * `settings:nav:applyProfiles`, `:resetOrder`, `:showAll` ; `settings:license:<i>`,
  * `settings:licenseBlock:<i>` ; `settings:choice:<i>` (le volet). Groupes :
  * `settings:tabs` (la colonne) et `settings:panel` — GAUCHE depuis le panneau
  * revient à la rubrique affichée, DROITE y rentre là où on l'avait laissé.
@@ -103,6 +103,7 @@ export interface SettingsViewProps {
   onPressNavEntry?: (key: string) => void;
   onHoldNavEntry?: (key: string) => void;
   onResetNavOrder?: () => void;
+  onShowAllNav?: () => void;
   /** Le propriétaire de la famille : « Appliquer à d'autres profils » (absent : le bouton ne paraît pas). */
   onApplyNavToProfiles?: () => void;
   onChoose?: (value: string) => void;
@@ -188,6 +189,7 @@ function Panel({ source, ...props }: SettingsViewProps & { source: ChoiceSource 
           onPressEntry={props.onPressNavEntry}
           onHoldEntry={props.onHoldNavEntry}
           onResetOrder={props.onResetNavOrder}
+          onShowAll={props.onShowAllNav}
           onApplyToProfiles={props.onApplyNavToProfiles}
         />
       ) : null;

@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { NAV_SETTINGS_APPLY_KEY, NAV_SETTINGS_RESET_KEY, navSettingsRowKey } from "@tentacle-tv/tv-core";
+import { NAV_SETTINGS_APPLY_KEY, NAV_SETTINGS_RESET_KEY, NAV_SETTINGS_SHOW_ALL_KEY, navSettingsRowKey } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { ListRow } from "../../list/ListRow";
 import { useRemoteHints } from "../../remote/remoteHints";
@@ -13,9 +13,9 @@ import type { NavigationSettingsEntry, SettingsNavigation } from "./settingsType
  * entrées organisables sont là, masquées comprises, dans l'ordre de la barre :
  * OK montre ou masque (la coche), maintenir OK soulève — HAUT / BAS déplacent,
  * OK pose, Retour annule. Dessous, « Appliquer à d'autres profils » (le
- * propriétaire d'une famille dont d'autres profils vivent sur cette TV) et
- * « Ordre par défaut ». « Tout afficher » est au menu de la barre elle-même
- * (maintenir OK sur une entrée).
+ * propriétaire d'une famille dont d'autres profils vivent sur cette TV),
+ * « Ordre par défaut », et « Tout afficher » quand une entrée est masquée :
+ * c'est le seul endroit de l'app où tout réafficher d'un geste.
  *
  * Les lignes sont rendues par POSITION (`settings:nav:<case>`) : une entrée
  * déplacée change de case, pas de cible. Ce que fait OK : tv-core
@@ -28,10 +28,11 @@ export interface NavigationPanelProps {
   /** OK maintenu : soulever. */
   onHoldEntry?: (key: string) => void;
   onResetOrder?: () => void;
+  onShowAll?: () => void;
   onApplyToProfiles?: () => void;
 }
 
-export const NavigationPanel = memo(function NavigationPanel({ navigation, onPressEntry, onHoldEntry, onResetOrder, onApplyToProfiles }: NavigationPanelProps) {
+export const NavigationPanel = memo(function NavigationPanel({ navigation, onPressEntry, onHoldEntry, onResetOrder, onShowAll, onApplyToProfiles }: NavigationPanelProps) {
   const { t } = useTranslation("settingsTv");
   const { entries, movingKey } = navigation;
   return (
@@ -43,6 +44,7 @@ export const NavigationPanel = memo(function NavigationPanel({ navigation, onPre
       <View style={styles.actions}>
         {onApplyToProfiles ? <PillButton label={t("navigation.apply")} focusKey={NAV_SETTINGS_APPLY_KEY} onPress={onApplyToProfiles} /> : null}
         <PillButton label={t("navigation.resetOrder")} focusKey={NAV_SETTINGS_RESET_KEY} onPress={onResetOrder} />
+        {entries.some((entry) => entry.hidden) ? <PillButton label={t("navigation.showAll")} focusKey={NAV_SETTINGS_SHOW_ALL_KEY} onPress={onShowAll} /> : null}
       </View>
     </PanelBody>
   );

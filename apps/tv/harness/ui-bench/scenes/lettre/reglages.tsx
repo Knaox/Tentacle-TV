@@ -107,7 +107,7 @@ export const REGLAGES: BenchScene[] = [
   page("reglages-langues", "Langues", ["settings:tab:languages", "settings:lib:0:audio"], () => <Page tab="languages" />),
   page("reglages-accueil", "Accueil", ["settings:tab:home", "settings:hero"], () => <Page tab="home" />),
   page("reglages-apparence", "Apparence", ["settings:theme:ink", "settings:filmMode"], () => <Page tab="appearance" />),
-  page("reglages-navigation", "Navigation", ["settings:tab:navigation", "settings:nav:0", "settings:nav:resetOrder"], () => <Page tab="navigation" />),
+  page("reglages-navigation", "Navigation", ["settings:tab:navigation", "settings:nav:0", "settings:nav:showAll"], () => <Page tab="navigation" />),
   page("reglages-a-propos", "À propos", "settings:tab:about", () => <Page tab="about" />),
   page("reglages-licences", "Licences", ["settings:tab:licenses", "settings:license:1"], () => <Page tab="licenses" />),
   // Un choix ouvert dans son volet, puis cette page et l'accueil dans chaque thème. Leurs références
