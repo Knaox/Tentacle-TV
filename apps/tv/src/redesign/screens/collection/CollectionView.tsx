@@ -121,7 +121,7 @@ export const CollectionView = memo(function CollectionView(props: CollectionView
       <EmptyState
         title={noResults.title}
         message={noResults.message}
-        primary={{ label: noResults.actionLabel, icon: "refresh", onPress: onClearAll }}
+        action={{ label: noResults.actionLabel, icon: "refresh", onPress: onClearAll }}
       />
     </FocusGroup>
   ) : null;
