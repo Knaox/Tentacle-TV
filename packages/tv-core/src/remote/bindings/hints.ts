@@ -18,12 +18,6 @@
 export const REMOTE_HINT_IDS = [
   /** Sous une carte focalisée : l'appui maintenu ouvre le grand panneau. */
   "holdForOptions",
-  /** Le rail ouvert : l'appui maintenu organise les entrées. */
-  "railOrganize",
-  /** Le rail en déplacement d'une entrée : la croix déplace… */
-  "railMove",
-  /** … OK pose, Retour annule. */
-  "railDrop",
   /** Réglages, ordre de la navigation : OK déplace… */
   "navigationMove",
   /** … et en déplacement : haut, bas, OK pose. */
@@ -78,9 +72,6 @@ export const BASE_REMOTE_HINTS: RemoteHints = {
   previewResume: "cards:previewResume",
   previewMute: "cards:previewMute",
   previewUnmute: "cards:previewUnmute",
-  railOrganize: "nav:railHintOrganize",
-  railMove: "nav:railHintMove",
-  railDrop: "nav:railHintDrop",
   navigationMove: "preferences:navigationMoveHint",
   navigationMoving: "preferences:navigationMovingHint",
   seasonsShortcut: "requests:seasonsShortcut",

@@ -25,14 +25,19 @@ export interface RailScrollGeometry {
   padBottom: number;
   /** Distance minimale entre l'entrée visée et le bord de la liste. */
   comfort: number;
+  /** Un intitulé posé entre deux entrées : devant l'entrée `before`, haut de
+   *  `size` (son écart compris). Il ne compte pas parmi les entrées. */
+  insert?: { before: number; size: number };
 }
+
+const insertAbove = (index: number, { insert }: RailScrollGeometry) => (insert && index >= insert.before ? insert.size : 0);
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** La hauteur du contenu pour `count` entrées. */
 export function railContentHeight(count: number, geometry: RailScrollGeometry): number {
   const { padTop, padBottom, pitch, item } = geometry;
-  return count > 0 ? padTop + (count - 1) * pitch + item + padBottom : padTop + padBottom;
+  return count > 0 ? padTop + (count - 1) * pitch + insertAbove(count - 1, geometry) + item + padBottom : padTop + padBottom;
 }
 
 /** Le défilement maximal ; 0 quand tout tient. */
@@ -42,7 +47,7 @@ export function railMaxOffset(count: number, geometry: RailScrollGeometry): numb
 
 /** Le haut de l'entrée `index`, dans le repère du contenu. */
 export function railItemTop(index: number, geometry: RailScrollGeometry): number {
-  return geometry.padTop + index * geometry.pitch;
+  return geometry.padTop + index * geometry.pitch + insertAbove(index, geometry);
 }
 
 /**
@@ -61,21 +66,4 @@ export function railRevealOffset(index: number, offset: number, count: number, g
   if (top - next < geometry.comfort) next = top - geometry.comfort;
   else if (bottom - next > geometry.viewport - geometry.comfort) next = bottom - geometry.viewport + geometry.comfort;
   return clamp(next, 0, max);
-}
-
-/**
- * Le curseur de l'indicateur de position, sur une piste de `track` points :
- * sa taille (proportionnelle à la part visible, jamais sous `minSize`) et sa
- * course. `null` quand tout tient : pas d'indicateur.
- */
-export function railThumb(
-  count: number,
-  geometry: RailScrollGeometry,
-  track: number,
-  minSize = 36,
-): { size: number; travel: number } | null {
-  const content = railContentHeight(count, geometry);
-  if (content <= geometry.viewport) return null;
-  const size = clamp(Math.round((track * geometry.viewport) / content), Math.min(minSize, track), track);
-  return { size, travel: track - size };
 }

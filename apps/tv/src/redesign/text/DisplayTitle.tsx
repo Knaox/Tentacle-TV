@@ -33,12 +33,14 @@ const leadingOf = (size: number) => (size >= 150 ? 0.86 : size >= 90 ? 0.9 : siz
 export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 200, lines = 2, color, center = false, style }: DisplayTitleProps) {
   const skin = useSkin();
   const fitted = useMemo(() => fitTitleLines(children, max, width, lines), [children, max, width, lines]);
-  const box = Math.round(fitted.size * BOX);
+  const box = fitted.size * BOX;
   const line: TextStyle = {
     ...FACE[fitted.cut],
     fontSize: fitted.size,
     lineHeight: box,
-    marginVertical: Math.round((fitted.size * leadingOf(fitted.size) - box) / 2),
+    // Dite, sa hauteur n'est pas arrondie au pixel du dessus : les lignes gardent leur pas exact.
+    height: fitted.broken ? undefined : box,
+    marginVertical: (fitted.size * leadingOf(fitted.size) - box) / 2,
     color: color ?? skin.ink,
     textAlign: center ? "center" : "left",
   };

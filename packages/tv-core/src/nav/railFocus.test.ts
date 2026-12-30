@@ -5,7 +5,7 @@ import { RAIL_COLLAPSE_DELAY_MS, railBlurDelay, railCollapseAfterBlur, railExpan
 describe("railFocus — le rail ouvert ou replié selon le focus", () => {
   it("une clé de la navigation l'ouvre ; une clé de contenu le replie aussitôt", () => {
     expect(railFocusedAfterFocus("nav:Home")).toBe(true);
-    expect(railFocusedAfterFocus("nav:menu:move")).toBe(true);
+    expect(railFocusedAfterFocus("nav:menu:up")).toBe(true);
     expect(railFocusedAfterFocus("nav:Requests")).toBe(true);
     expect(railFocusedAfterFocus("hero:primary")).toBe(false);
   });
@@ -25,10 +25,9 @@ describe("railFocus — le rail ouvert ou replié selon le focus", () => {
     expect(railCollapseAfterBlur(null)).toBe(false);
   });
 
-  it("le menu d'une entrée ou un déplacement gardent le rail ouvert", () => {
-    expect(railExpanded({ railFocused: false, heldKey: null, movingKey: null })).toBe(false);
-    expect(railExpanded({ railFocused: true, heldKey: null, movingKey: null })).toBe(true);
-    expect(railExpanded({ railFocused: false, heldKey: "Library_a", movingKey: null })).toBe(true);
-    expect(railExpanded({ railFocused: false, heldKey: null, movingKey: "Library_a" })).toBe(true);
+  it("le menu d'une entrée garde le rail ouvert", () => {
+    expect(railExpanded({ railFocused: false, heldKey: null })).toBe(false);
+    expect(railExpanded({ railFocused: true, heldKey: null })).toBe(true);
+    expect(railExpanded({ railFocused: false, heldKey: "Library_a" })).toBe(true);
   });
 });

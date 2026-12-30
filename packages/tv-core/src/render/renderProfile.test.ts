@@ -6,6 +6,7 @@ describe("le profil de rendu", () => {
   it("garde à l'Apple TV son rendu de référence : ombres du système, verre natif, rien d'Android", () => {
     expect(renderProfileOf("tvos")).toEqual({
       motion: true,
+      travel: true,
       steadyMotion: false,
       nativeGlass: true,
       shadows: "layer",
@@ -33,9 +34,11 @@ describe("le profil de rendu", () => {
     });
   });
 
-  it("donne à Android TV le même mouvement, des ombres en masque et jamais le verre natif", () => {
+  it("donne à Android TV un mouvement sans déplacement, des ombres en masque et jamais le verre natif", () => {
     const android = renderProfileOf("androidtv");
     expect(android.motion).toBe(true);
+    // Un fondu, rien ne se déplace (« Mue TV »).
+    expect(android.travel).toBe(false);
     expect(android.steadyMotion).toBe(true);
     expect(android.shadows).toBe("mask");
     expect(android.nativeGlass).toBe(false);

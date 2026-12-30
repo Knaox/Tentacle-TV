@@ -36,7 +36,11 @@ export const BRIEF_MOTION: Readonly<Record<string, BriefLeg>> = {
   reveal: leg(100, 70),
   veil: leg(120, 100),
   panel: leg(140, 100),
-  unfold: leg(140, 100),
+  rail: leg(140, 100),
+  railVeil: leg(140, 100),
+  sidePanel: leg(150, 100),
+  sideVeil: leg(120, 100),
+  fill: leg(0, 0),
   /** L'appui : un cran, sans rebond au relâché. */
   press: leg(60, 80),
   /** La teinte du fond : UN fondu court quand l'œuvre change. */

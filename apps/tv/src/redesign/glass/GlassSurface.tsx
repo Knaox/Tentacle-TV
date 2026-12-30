@@ -49,10 +49,15 @@ export const GlassSurface = memo(function GlassSurface({ radius, tone = "regular
     return (
       <View style={[round, style]}>
         <NativeGlassView radius={radius} tone={tone} style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, round, { backgroundColor: alpha(skin.bg1, TINT[tone]) }]} />
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.rim, round, { backgroundColor: alpha(skin.bg1, TINT[tone]) }]} />
         {children}
       </View>
     );
   }
   return <View style={[round, { backgroundColor: skin.bg1 }, style]}>{children}</View>;
+});
+
+const styles = StyleSheet.create({
+  // Le liseré de l'artefact : un cheveu de lumière au bord, plus vif en haut.
+  rim: { borderWidth: 1, borderColor: "rgba(255, 255, 255, 0.1)", borderTopColor: "rgba(255, 255, 255, 0.36)" },
 });

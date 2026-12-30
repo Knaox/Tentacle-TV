@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { arrangeOnFocus, rowsSelectWhileArranging, startArrange } from "./arrange";
 import {
   RAIL_SETUP_ACTIONS_ENTRY,
   RAIL_SETUP_CONTINUE_KEY,
   RAIL_SETUP_SKIP_KEY,
-  railSetupArrangeReading,
   railSetupBackAction,
   isRailSetupActionKey,
   railSetupEntryKey,
   railSetupLibraryKeys,
-  railSetupLockedKeys,
-  railSetupMoveKey,
   railSetupRowKey,
 } from "./railSetupScreen";
 import {
@@ -35,36 +31,6 @@ describe("railSetupLibraryKeys — la liste ne montre que les bibliothèques", (
   });
 });
 
-describe("railSetupArrangeReading — le déplacement suit la colonne des pastilles", () => {
-  const libs = ["Library_a", "Library_b", "Library_c"];
-
-  it("la pastille d'une case porte la bibliothèque de cette case dans l'ordre EN COURS", () => {
-    expect(railSetupArrangeReading(railSetupMoveKey(2), libs)).toEqual({ kind: "entry", key: "Library_c" });
-  });
-
-  it("une ligne (verrouillée) ou une case vide : rien ne bouge", () => {
-    expect(railSetupArrangeReading(railSetupRowKey(1), libs)).toEqual({ kind: "inside" });
-    expect(railSetupArrangeReading(railSetupMoveKey(9), libs)).toEqual({ kind: "inside" });
-  });
-
-  it("hors de la liste (le pied) : l'entrée est posée", () => {
-    expect(railSetupArrangeReading(RAIL_SETUP_CONTINUE_KEY, libs)).toEqual({ kind: "outside" });
-  });
-
-  it("la machine commune déplace, et OK sur la pastille soulevée pose", () => {
-    const move = startArrange("Library_a", libs, 0);
-    const outcome = arrangeOnFocus(move, railSetupArrangeReading(railSetupMoveKey(1), libs));
-    expect(outcome).toEqual({ kind: "reorder", move: { key: "Library_a", order: ["Library_b", "Library_a", "Library_c"], from: 0 } });
-    expect(rowsSelectWhileArranging(move, "Library_a")).toBe("drop");
-  });
-});
-
-describe("railSetupLockedKeys — pendant un déplacement", () => {
-  it("les lignes et les deux actions du pied, jamais les pastilles", () => {
-    expect(railSetupLockedKeys(2)).toEqual([railSetupRowKey(0), railSetupRowKey(1), RAIL_SETUP_CONTINUE_KEY, RAIL_SETUP_SKIP_KEY]);
-  });
-});
-
 describe("railSetupEntryKey — le focus d'entrée", () => {
   it("la première bibliothèque, jamais « Passer »", () => {
     expect(railSetupEntryKey(3)).toBe(railSetupRowKey(0));
@@ -76,15 +42,14 @@ describe("le pied — « Continuer » d'abord", () => {
   it("BAS depuis la liste entre par l'action principale, jamais par « Passer »", () => {
     expect(RAIL_SETUP_ACTIONS_ENTRY).toBe(RAIL_SETUP_CONTINUE_KEY);
     expect(isRailSetupActionKey(RAIL_SETUP_SKIP_KEY)).toBe(true);
-    expect(isRailSetupActionKey(railSetupMoveKey(0))).toBe(false);
+    expect(isRailSetupActionKey(railSetupRowKey(0))).toBe(false);
   });
 });
 
 describe("railSetupBackAction — Retour", () => {
-  it("annule d'abord un déplacement, puis passe (liste) ou décline (étape du propriétaire)", () => {
-    expect(railSetupBackAction("libraries", true)).toBe("cancelMove");
-    expect(railSetupBackAction("libraries", false)).toBe("skip");
-    expect(railSetupBackAction("apply", false)).toBe("decline");
+  it("passe (liste) ou décline (étape du propriétaire)", () => {
+    expect(railSetupBackAction("libraries")).toBe("skip");
+    expect(railSetupBackAction("apply")).toBe("decline");
   });
 });
 
@@ -120,9 +85,9 @@ describe("l'étape du propriétaire", () => {
 });
 
 describe("railSetupGuardedKeys — le clic fantôme", () => {
-  it("garde chaque cible de la page, lignes, pastilles, pied et étape du propriétaire", () => {
+  it("garde chaque cible de la page, lignes, pied et étape du propriétaire", () => {
     const guarded = railSetupGuardedKeys();
-    for (const key of [railSetupRowKey(0), railSetupMoveKey(42), RAIL_SETUP_CONTINUE_KEY, RAIL_SETUP_SKIP_KEY, railSetupApplyTileKey(0), RAIL_SETUP_APPLY_DECLINE_KEY]) {
+    for (const key of [railSetupRowKey(0), railSetupRowKey(42), RAIL_SETUP_CONTINUE_KEY, RAIL_SETUP_SKIP_KEY, railSetupApplyTileKey(0), RAIL_SETUP_APPLY_DECLINE_KEY]) {
       expect(guarded).toContain(key);
     }
   });
