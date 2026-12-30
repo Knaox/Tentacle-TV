@@ -1,11 +1,13 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { StyleSheet, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { CardModel } from "../../cards/cardTypes";
 import { FocusSection } from "../../focus/FocusSection";
 import { MediaRow } from "../../rows/MediaRow";
-import { colors, fonts } from "../../theme/tokens";
-import { CastRow, CrewColumns } from "./CastRow";
+import { useSkin } from "../../skin/SkinProvider";
+import { text } from "../../theme/tokens";
+import { Billing, splitBilling } from "./Billing";
+import { CastRow } from "./CastRow";
 import { DETAIL_LEFT, DetailSection, SECTION_RANK } from "./DetailSection";
 import { EpisodeRail } from "./EpisodeRail";
 import { ExtrasRow } from "./ExtrasRow";
@@ -23,12 +25,17 @@ import type {
 
 /**
  * Ce que la fiche montre en descendant, dans l'ordre : le contenu d'une
- * collection, les saisons et leurs épisodes, le casting et l'équipe, les
- * extras, la saga, les titres similaires. Une section vide ne s'affiche pas.
+ * collection, les saisons et leurs épisodes, le générique, les extras, la saga, les titres similaires. Une section vide ne s'affiche pas.
  * Chaque ligne focalisable est une SECTION (`FocusSection`, clé `detail:*`) :
  * HAUT / BAS passe à la voisine, au plus proche ; la page s'ancre sur la
  * section qui la porte (`DetailSection`).
  */
+
+/** Plus d'une saison à montrer, présente ou manquante : la bande des saisons
+ *  tient lieu de titre à la section. Une seule : son nom suffit. */
+function hasTabs(episodes: EpisodesModel): boolean {
+  return episodes.seasons.length + (episodes.missing?.length ?? 0) > 1;
+}
 
 export interface DetailSectionsProps extends DetailCallbacks {
   episodes?: EpisodesModel | null;
@@ -63,6 +70,8 @@ export const DetailSections = memo(function DetailSections({
   onLongPressCard,
 }: DetailSectionsProps) {
   const { t } = useTranslation();
+  const { ink3 } = useSkin();
+  const billing = useMemo(() => splitBilling(crew ?? []), [crew]);
   return (
     <>
       {collection?.length ? (
@@ -82,8 +91,8 @@ export const DetailSections = memo(function DetailSections({
         </DetailSection>
       ) : null}
       {episodes ? (
-        <DetailSection sectionKey="episodes" title={t("common:seasonsEpisodes")} onLayout={onSectionLayout}>
-          {episodes.seasons.length + (episodes.missing?.length ?? 0) > 1 ? (
+        <DetailSection sectionKey="episodes" title={hasTabs(episodes) ? undefined : (episodes.seasons[0]?.label ?? t("common:seasonsEpisodes"))} onLayout={onSectionLayout}>
+          {hasTabs(episodes) ? (
             <SeasonTabs
               seasons={episodes.seasons}
               missing={episodes.missing}
@@ -103,9 +112,11 @@ export const DetailSections = memo(function DetailSections({
         </DetailSection>
       ) : null}
       {cast?.length || crew?.length ? (
-        <DetailSection sectionKey="cast" title={t("media:castAndCrew")} onLayout={onSectionLayout}>
+        <DetailSection sectionKey="cast" title={t("media:credits")} onLayout={onSectionLayout}>
+          {/* Du texte pur, en grand, comme sur une affiche ; seuls les portraits prennent le focus. */}
+          <Billing groups={billing.lead} />
           {cast?.length ? <CastRow people={cast} stageRank={SECTION_RANK.cast} onOpen={onOpenPerson} /> : null}
-          {crew?.length ? <CrewColumns groups={crew} /> : null}
+          <Billing groups={billing.rest} />
         </DetailSection>
       ) : null}
       {extras?.length ? (
@@ -117,7 +128,7 @@ export const DetailSections = memo(function DetailSections({
         <DetailSection
           sectionKey="saga"
           title={saga.title}
-          accessory={<Text style={styles.summary} numberOfLines={1}>{saga.summary}</Text>}
+          accessory={<Text style={[styles.summary, { color: ink3 }]} numberOfLines={1}>{saga.summary}</Text>}
           onLayout={onSectionLayout}
         >
           <SagaRow
@@ -149,5 +160,5 @@ export const DetailSections = memo(function DetailSections({
 });
 
 const styles = StyleSheet.create({
-  summary: { ...fonts.medium, fontSize: 24, color: colors.textTertiary, flexShrink: 1 },
+  summary: { ...text.small, flexShrink: 1 },
 });

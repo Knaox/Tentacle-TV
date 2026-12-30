@@ -2,7 +2,6 @@ import { useCallback, useMemo } from "react";
 import { useJellyfinClient, useSeasonBrowser } from "@tentacle-tv/api-client";
 import { formatDuration, type MediaItem, type NextEpisodeResult } from "@tentacle-tv/shared";
 import type { EpisodeBadge, EpisodeModel, EpisodesModel } from "../../redesign/screens/detail/detailTypes";
-import { paletteOfItem } from "../cards/cardModels";
 import { cardQualityOf } from "../cards/cardQuality";
 import { episodeStillUri } from "./detailImages";
 import { plainText, progressOf } from "./detailModels";
@@ -74,7 +73,6 @@ export function useDetailEpisodes(
       progress: progressOf(episode),
       watched: episode.UserData?.Played === true,
       badge: badgeOf(episode),
-      palette: paletteOfItem(episode),
       quality: cardQualityOf(episode),
     }));
   }, [episodes, client, highlightId, isEpisode]);

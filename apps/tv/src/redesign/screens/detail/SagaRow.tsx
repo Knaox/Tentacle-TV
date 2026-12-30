@@ -11,7 +11,8 @@ import { useForcedFocusKey } from "../../focus/focusPreview";
 import { useStagedRow } from "../../rows/rowStage";
 import { useFocusProgress } from "../../focus/useFocusProgress";
 import { useRowFocus } from "../../motion/useRowRecede";
-import { colors, fonts } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts } from "../../theme/tokens";
 import { DETAIL_LEFT } from "./DetailSection";
 import type { SagaEntryModel } from "./detailTypes";
 import { CARD_FOCUS_SCALE } from "../../cards/cardFocus";
@@ -22,7 +23,7 @@ import { CARD_FOCUS_SCALE } from "../../cards/cardFocus";
  * affiche TMDB grisée et un badge (`card.absent`, `AbsentArtwork`), ou, sans
  * affiche, un cadre qui écrit leur titre et leur année. Sous chaque carte, le
  * titre puis « Volet 2 · Cette fiche », la mention (Cette fiche, Reprendre,
- * À suivre) en rose. Le film ouvert reste focalisable, inerte.
+ * À suivre) à la couleur vive du titre. Le film ouvert reste focalisable, inerte.
  *
  * Contrat : `useSagaView` → `buildSagaView` (ordre, rangs, mentions),
  * `sagaTitle` / `sagaSummary` / `sagaLabel`. Les volets absents viennent des
@@ -39,17 +40,18 @@ function captionShift(posterHeight: number): number {
 function Caption({ entry, focused, hold = false }: { entry: SagaEntryModel; focused: boolean; hold?: boolean }) {
   const p = useFocusProgress(focused);
   const { poster } = useCardMetrics();
+  const { ink, ink2, ink3, key } = useSkin();
   const distance = captionShift(poster.height);
   const shift = useAnimatedStyle(() => ({ transform: [{ translateY: distance * p.value }] }));
   const rank = entry.rank ?? null;
   const cue = entry.cue ?? null;
   return (
     <Animated.View style={[styles.caption, shift]}>
-      <Text style={[styles.title, focused && styles.titleFocused]} numberOfLines={1}>{entry.card.title}</Text>
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={[styles.title, { color: focused ? ink : ink2 }]} numberOfLines={1}>{entry.card.title}</Text>
+      <Text style={[styles.label, { color: ink3 }]} numberOfLines={1}>
         {rank}
         {rank && cue ? " · " : ""}
-        {cue ? <Text style={styles.cue}>{cue}</Text> : null}
+        {cue ? <Text style={[styles.cue, { color: key }]}>{cue}</Text> : null}
       </Text>
       <CardFocusFooter note={focused ? entry.card.focusNote : undefined} hold={hold} width={Math.round(poster.width * 1.6)} />
     </Animated.View>
@@ -152,9 +154,8 @@ export const SagaRow = memo(function SagaRow({
 const styles = StyleSheet.create({
   track: { overflow: "visible" },
   content: { gap: TV_STAGE.row.gap, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x, paddingTop: 12, paddingBottom: 24 },
-  caption: { marginTop: 16, gap: 2 },
-  title: { ...fonts.semibold, fontSize: 24, color: colors.textSecondary },
-  titleFocused: { color: colors.text },
-  label: { ...fonts.medium, fontSize: 22, color: colors.textTertiary },
-  cue: { ...fonts.semibold, fontSize: 22, color: colors.accentLight },
+  caption: { marginTop: 20 },
+  title: { ...fonts.text[650], fontSize: 26, lineHeight: 34 },
+  label: { ...fonts.text[500], fontSize: 24, lineHeight: 32 },
+  cue: { ...fonts.text[650], fontSize: 24 },
 });

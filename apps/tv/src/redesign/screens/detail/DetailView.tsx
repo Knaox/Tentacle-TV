@@ -2,37 +2,38 @@ import { memo, useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { AmbientBackdrop } from "../../background/AmbientBackdrop";
 import { BACK_BUTTON_SIZE, BACK_TOP, BackButton } from "../../controls/BackButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
-import type { ArtworkPalette } from "../../color/artworkPalette";
 import { RowStageProvider } from "../../rows/rowStage";
+import { SceneArt } from "../../scene/SceneArt";
+import type { Skin } from "../../skin/skin";
+import { SkinProvider, useSkin } from "../../skin/SkinProvider";
 import { StatusPanel } from "../shared/StatusPanel";
-import { DetailBackdrop, DetailTopFade } from "./DetailBackdrop";
 import { DetailHeader } from "./DetailHeader";
 import { DETAIL_LEFT, SectionStage } from "./DetailSection";
 import { DetailSections, type DetailSectionsProps } from "./DetailSections";
 import { DetailSkeleton } from "./DetailSkeleton";
+import { DetailTopFade } from "./DetailTopFade";
 import type { DetailActionsModel, DetailHeaderModel } from "./detailTypes";
 import { useSectionAnchors } from "./useSectionAnchors";
 
 /**
- * La fiche d'un film, d'une série, d'un épisode ou d'une collection, façon
- * Apple TV : l'image de l'œuvre plein cadre sous ses voiles, sans barre de
- * navigation ni logo ; en bas à gauche du premier écran,
- * le logo, les métadonnées, les actions et le synopsis ; en descendant, les
- * sections — la page s'y ancre une à une, et l'image s'efface sur le fond
- * vivant teinté de ses couleurs.
+ * La fiche d'un film, d'une série, d'un épisode ou d'une collection : la page
+ * est dans la COULEUR du titre (`skin`). Au premier écran, son image plein
+ * cadre sous un seul voile (`SceneArt`) — sans image de fond, son affiche
+ * calée à droite —, et à son pied le logo ou le titre en géant, les faits, le
+ * résumé, les actions ; en descendant, les sections — la page s'y ancre une à
+ * une, et l'image s'en va avec le premier écran, fondue dans la page.
  *
  * États : chargement (`header` nul : squelette immobile), erreur (`error` :
  * le panneau, Réessayer), fiche. Dans les trois, la croix Retour (`onBack`)
  * en haut à gauche, sur la colonne du contenu — elle défile avec la page.
  *
  * Contrat — tout arrive résolu, et les hooks existants le fourniront :
- * - `header`, `backdropUri`, `palette` : `useMediaItem` (et la série d'un
- *   épisode), `extractMediaQuality`, `paletteFromBlurHash`, la note perso par
- *   `useCardRatingTarget` ;
+ * - `header`, `backdropUri`, `posterUri`, `skin` : `useMediaItem` (et la
+ *   série d'un épisode), `extractMediaQuality`, `skinOfArtwork`, la note
+ *   perso par `useCardRatingTarget` ;
  * - `actions` : `useCardToggles`, `useCardRatingTarget`,
  *   `useSeriesWatchState` (« Reprendre S2 · E5 »), `useItemTrailer` ;
  * - `showTrailerHint` : `useTrailerHint().show` ;
@@ -60,8 +61,10 @@ export interface DetailViewProps extends Omit<DetailSectionsProps, "onSectionLay
   actions?: DetailActionsModel;
   /** L'image plein cadre : le fond de l'œuvre (1920 × 1080), l'image d'un épisode. */
   backdropUri?: string;
-  /** La lumière de l'œuvre, pour le fond vivant sous l'image. */
-  palette: ArtworkPalette;
+  /** L'affiche, calée à droite quand le titre n'a aucune image de fond. */
+  posterUri?: string;
+  /** La couleur du titre, tirée de son empreinte (`skinOfArtwork`). */
+  skin: Skin;
   showTrailerHint?: boolean;
   /** Le titre manque de métadonnées (`lacksMetadata`) : la phrase de l'en-tête. */
   showMetadataHint?: boolean;
@@ -69,19 +72,30 @@ export interface DetailViewProps extends Omit<DetailSectionsProps, "onSectionLay
   error?: { title: string; message?: string } | null;
 }
 
-/** Ce que la section suivante montre d'elle au premier écran : son titre
- *  seul, au pied — jamais un bout de rangée coupé par le bord. */
-const PEEK = 112;
+/** Le premier écran, jusqu'à la section suivante : elle n'y montre que son
+ *  titre, au pied — jamais un bout de rangée coupé par le bord. */
+const SCENE_HEIGHT = 956;
+/** Sous les actions : la ligne où un rond dit ce qu'il fait. */
+const HERO_FOOT = 30;
 /** La bande de la croix, en haut de la page. */
 const BAR_HEIGHT = BACK_TOP + BACK_BUTTON_SIZE;
 /** L'en-tête se montre la page tout en haut. */
 const HEADER_REVEAL: FocusSectionReveal = { mode: "start" };
 
-export const DetailView = memo(function DetailView({
+export const DetailView = memo(function DetailView({ skin, ...page }: DetailViewProps) {
+  return (
+    <SkinProvider skin={skin}>
+      <DetailPage {...page} skin={skin} />
+    </SkinProvider>
+  );
+});
+
+function DetailPage({
   header,
   actions,
   backdropUri,
-  palette,
+  posterUri,
+  skin,
   showTrailerHint,
   showMetadataHint,
   error,
@@ -97,6 +111,7 @@ export const DetailView = memo(function DetailView({
   ...sections
 }: DetailViewProps) {
   const { t } = useTranslation();
+  const { bg } = useSkin();
   const scrollY = useSharedValue(0);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const onScroll = useAnimatedScrollHandler((event) => {
@@ -134,7 +149,6 @@ export const DetailView = memo(function DetailView({
   } else {
     body = (
       <>
-        <DetailBackdrop uri={backdropUri} scrollY={scrollY} />
         <Animated.ScrollView
           ref={scrollRef}
           onScroll={onScroll}
@@ -143,11 +157,16 @@ export const DetailView = memo(function DetailView({
           style={styles.fill}
           contentContainerStyle={{ paddingBottom: tail }}
         >
+          {/* L'image est DANS la page, sous le premier écran : elle s'en va avec lui. */}
+          <View pointerEvents="none" style={styles.scene}>
+            <SceneArt uri={backdropUri} posterUri={posterUri} skin={skin} height={SCENE_HEIGHT} />
+          </View>
           {backBar(false)}
           <FocusSection focusKey="detail:header" reveal={HEADER_REVEAL} style={onBack ? styles.heroUnderBar : styles.hero}>
             <DetailHeader
               header={header}
               actions={actions}
+              narrow={!backdropUri && !!posterUri}
               showTrailerHint={showTrailerHint}
               showMetadataHint={showMetadataHint}
               onPlay={onPlay}
@@ -173,27 +192,26 @@ export const DetailView = memo(function DetailView({
   }
 
   return (
-    <View style={styles.root}>
-      <AmbientBackdrop palette={palette} />
+    <View style={[styles.fill, { backgroundColor: bg }]}>
       {body}
       {header && !error ? null : backBar(true)}
     </View>
   );
-});
+}
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
   fill: { flex: 1 },
-  // Le premier écran : l'en-tête posé en bas à gauche de l'image, la section
-  // suivante qui affleure au pied.
-  hero: { minHeight: 1080 - PEEK, justifyContent: "flex-end", paddingLeft: DETAIL_LEFT, paddingTop: 140, paddingBottom: 12 },
+  scene: { position: "absolute", top: 0, left: 0, right: 0, height: SCENE_HEIGHT },
+  // Le premier écran : l'en-tête posé au pied de l'image. Sous les actions,
+  // la place de ce qu'un rond dit au focus.
+  hero: { minHeight: SCENE_HEIGHT, justifyContent: "flex-end", paddingLeft: DETAIL_LEFT, paddingTop: 140, paddingBottom: HERO_FOOT },
   // Le même premier écran, sous la bande de la croix : rien ne bouge.
   heroUnderBar: {
-    minHeight: 1080 - PEEK - BAR_HEIGHT,
+    minHeight: SCENE_HEIGHT - BAR_HEIGHT,
     justifyContent: "flex-end",
     paddingLeft: DETAIL_LEFT,
     paddingTop: 140 - BAR_HEIGHT,
-    paddingBottom: 12,
+    paddingBottom: HERO_FOOT,
   },
   backBar: { height: BAR_HEIGHT, paddingTop: BACK_TOP, paddingLeft: DETAIL_LEFT, flexDirection: "row", alignItems: "flex-start" },
   backBarFixed: { position: "absolute", top: 0, left: 0, right: 0 },

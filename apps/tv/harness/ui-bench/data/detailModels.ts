@@ -19,7 +19,7 @@ import type {
 import { cardQualityOf } from "../../../src/redesignWiring/cards/cardQuality";
 import { badgesOf } from "../../../src/redesignWiring/detail/detailModels";
 import type { BenchData } from "./benchData";
-import { paletteOf, progressOf, seriesOf } from "./models";
+import { progressOf, seriesOf } from "./models";
 
 /**
  * La fiche, en petit, comme l'intégration la tirera : l'en-tête et ses
@@ -183,7 +183,6 @@ export function episodesOf(data: BenchData, seriesId: string, options: EpisodesO
     progress: progressOf(episode),
     watched: episode.UserData?.Played === true,
     badge: badgeOf(episode),
-    palette: paletteOf(data, episode),
     quality: cardQualityOf(episode),
   }));
   return {

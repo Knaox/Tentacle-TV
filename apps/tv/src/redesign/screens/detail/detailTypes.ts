@@ -98,8 +98,6 @@ export interface EpisodeModel {
   progress?: number;
   watched?: boolean;
   badge?: EpisodeBadge | null;
-  /** La lumière de l'image : le halo de la vignette focalisée. */
-  palette?: ArtworkPalette;
   /** La qualité de l'épisode (4K, HDR10…), montrée au focus dans l'image —
    *  lue à ce moment-là : la saison se charge sans ses flux. */
   quality?: CardQuality;
@@ -126,11 +124,13 @@ export interface PersonModel {
   palette?: ArtworkPalette;
 }
 
-/** Une colonne de l'équipe : « Réalisation — Joe Wright ». */
+/** Une ligne du générique : « un film de » Joe Wright, « musique » Dario Marianelli. */
 export interface CrewGroupModel {
   key: string;
   label: string;
   names: string[];
+  /** La signature du titre : en tête du générique, plus grand que le reste. */
+  lead?: boolean;
 }
 
 export interface ExtraModel {

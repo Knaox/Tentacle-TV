@@ -3,11 +3,12 @@ import { StyleSheet, Text, View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
 import { useStagedMount } from "../../motion/useStagedMount";
+import { useSkin } from "../../skin/SkinProvider";
 import { text } from "../../theme/tokens";
 import type { DetailSectionKey } from "./detailTypes";
 
 /**
- * Une section de la fiche, sous l'en-tête : son titre de rangée (36 pt),
+ * Une section de la fiche, sous l'en-tête : son titre de rangée (42 pt),
  * un accessoire à sa droite (le résumé d'une saga), puis son contenu. Quand
  * le focus y entre, la page s'y ANCRE — son titre à `SECTION_ANCHOR_TOP` du
  * haut de l'écran —, en un seul mouvement (`FocusSection`) ; elle dit aussi
@@ -53,6 +54,7 @@ export const DetailSection = memo(function DetailSection({
   onLayout: (key: DetailSectionKey, y: number, height: number) => void;
   children: ReactNode;
 }) {
+  const { ink } = useSkin();
   const shown = SECTION_RANK[sectionKey] < useContext(SectionStageContext);
   return (
     <FocusSection
@@ -62,7 +64,7 @@ export const DetailSection = memo(function DetailSection({
     >
       {title ? (
         <View style={styles.header}>
-          <Text style={text.rowTitle} numberOfLines={1}>{title}</Text>
+          <Text style={[text.d3, { color: ink }]} numberOfLines={1}>{title}</Text>
           {accessory}
         </View>
       ) : null}
@@ -72,6 +74,6 @@ export const DetailSection = memo(function DetailSection({
 });
 
 const styles = StyleSheet.create({
-  section: { marginTop: TV_STAGE.row.spacing - 16 },
-  header: { flexDirection: "row", alignItems: "baseline", gap: 20, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x, marginBottom: TV_STAGE.row.titleGap - 8 },
+  section: { marginTop: 58 },
+  header: { flexDirection: "row", alignItems: "baseline", gap: 20, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x, marginBottom: 22 },
 });

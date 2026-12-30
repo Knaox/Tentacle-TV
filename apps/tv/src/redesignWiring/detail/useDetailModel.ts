@@ -18,8 +18,7 @@ import { useTVUserScore } from "../../components/cards/actions/useTVUserScore";
 import { useTrailerPreparation } from "../../screens/trailer/useTrailerPreparation";
 import type { DetailViewProps } from "../../redesign/screens/detail/DetailView";
 import type { DetailActionsModel } from "../../redesign/screens/detail/detailTypes";
-import { paletteOfItem } from "../cards/cardModels";
-import { detailBackdropUri, detailLogoUri } from "./detailImages";
+import { detailBackdropUri, detailLogoUri, detailPosterUri, detailSkin } from "./detailImages";
 import { headerModelOf, playModelOf } from "./detailModels";
 import { castOf, crewOf } from "./detailPeople";
 import type { VigieGate } from "../vigie/useVigieGate";
@@ -46,7 +45,8 @@ export type DetailModelProps = Pick<
   | "header"
   | "actions"
   | "backdropUri"
-  | "palette"
+  | "posterUri"
+  | "skin"
   | "showTrailerHint"
   | "showMetadataHint"
   | "error"
@@ -135,6 +135,10 @@ export function useDetailModel(itemId: string, gate: VigieGate | null, openSeaso
     [item, watch, t, trailer.visible, watchlist, favorite, watched, rateable, score],
   );
 
+  // La couleur de l'œuvre ; celle de sa série pour un épisode sans image.
+  const skin = useMemo(() => detailSkin(item, series), [item, series]);
+  const backdropUri = item ? detailBackdropUri(client, item) : undefined;
+
   const error = query.isError && !item ? { title: t("common:contentErrorTitle"), message: t("common:contentErrorMessage") } : null;
 
   return {
@@ -143,9 +147,9 @@ export function useDetailModel(itemId: string, gate: VigieGate | null, openSeaso
     props: {
       header,
       actions,
-      backdropUri: item ? detailBackdropUri(client, item) : undefined,
-      // La lumière de l'œuvre ; celle de sa série pour un épisode sans image.
-      palette: paletteOfItem(item, series),
+      backdropUri,
+      posterUri: item && !backdropUri ? detailPosterUri(client, item) : undefined,
+      skin,
       showTrailerHint: hint.show,
       showMetadataHint: lacksMetadata(item),
       error,

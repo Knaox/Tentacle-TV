@@ -12,6 +12,7 @@ import {
 import type { TFunction } from "i18next";
 import type { CardModel } from "../../../src/redesign/cards/cardTypes";
 import { absentCard, notInLibrary, tmdbPosterUri } from "../../../src/redesignWiring/cards/absentCards";
+import { crewOf as wiredCrewOf } from "../../../src/redesignWiring/detail/detailPeople";
 import { paletteFromBlurHash } from "../../../src/redesign/color/artworkPalette";
 import type { CrewGroupModel, ExtraModel, PersonModel, SagaModel } from "../../../src/redesign/screens/detail/detailTypes";
 import type { BenchData } from "./benchData";
@@ -48,24 +49,8 @@ export function castOf(data: BenchData, item: MediaItem, limit = 16): PersonMode
   return cast;
 }
 
-const CREW: Array<[type: string, key: string]> = [
-  ["Director", "media:crewDirector"],
-  ["Writer", "media:crewWriter"],
-  ["Producer", "media:crewProducer"],
-  ["Composer", "media:crewComposer"],
-];
-
-/** L'équipe en colonnes : réalisation, scénario, production, musique, studio. */
-export function crewOf(item: MediaItem): CrewGroupModel[] {
-  const groups: CrewGroupModel[] = [];
-  for (const [type, key] of CREW) {
-    const names = [...new Set((item.People ?? []).filter((p) => p.Type === type).map((p) => p.Name))];
-    if (names.length) groups.push({ key: type, label: t(key), names });
-  }
-  const studios = (item.Studios ?? []).map((s) => s.Name);
-  if (studios.length) groups.push({ key: "Studio", label: t("media:studioLabel"), names: studios });
-  return groups;
-}
+/** Le générique : la fonction de l'app, dans la langue du banc. */
+export const crewOf = (item: MediaItem): CrewGroupModel[] => wiredCrewOf(item, t);
 
 /**
  * La saga : la réponse RÉELLE de `/api/sagas`, les films de la bibliothèque,

@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { i18n, type MediaItem } from "@tentacle-tv/shared";
-import { NEUTRAL_PALETTE } from "../../../src/redesign/color/artworkPalette";
 import { DetailView, type DetailViewProps } from "../../../src/redesign/screens/detail/DetailView";
 import { ActionSheetView } from "../../../src/redesign/screens/sheet/ActionSheetView";
+import { detailSkin } from "../../../src/redesignWiring/detail/detailImages";
 import type { BenchData } from "../data/benchData";
 import { actionsOf, backdropOf, episodesOf, headerOf, watchStateOf } from "../data/detailModels";
 import { castOf, crewOf, extrasExample, sagaOf, similarOf } from "../data/detailSectionModels";
-import { cardOf, paletteOf, seriesOf, yearOf } from "../data/models";
+import { cardOf, seriesOf, yearOf } from "../data/models";
 import { librarySheet } from "../data/sheetModels";
 import type { BenchScene } from "./types";
 
@@ -46,7 +46,7 @@ interface Options {
 /** Tout ce que l'intégration tirera des hooks, tiré de l'instantané. */
 export function detailOf(data: BenchData, id: string, options: Options = {}): DetailViewProps {
   const found = data.item(id);
-  if (!found) return { header: null, palette: NEUTRAL_PALETTE, error: { title: `${id} : absent de l'instantané` } };
+  if (!found) return { header: null, skin: detailSkin(undefined), error: { title: `${id} : absent de l'instantané` } };
   const item = options.patch ? options.patch(found) : found;
   const series = item.Type === "Episode" ? seriesOf(data, item) : undefined;
   const seriesId = item.Type === "Series" ? item.Id : item.SeriesId ?? undefined;
@@ -58,7 +58,7 @@ export function detailOf(data: BenchData, id: string, options: Options = {}): De
     header: headerOf(data, item),
     actions: actionsOf(data, item, watch),
     backdropUri: backdropOf(data, item),
-    palette: paletteOf(data, item),
+    skin: detailSkin(item, series),
     episodes: seriesId
       ? episodesOf(data, seriesId, {
           watch,
@@ -139,6 +139,15 @@ export const DETAIL_SCENES: BenchScene[] = [
     detailOf(data, ID.pride)),
   scene("film-sans-logo", "Film sans logo (exemple)", ["detail:primary"], (data) =>
     detailOf(data, ID.avatar, { tweak: (props) => ({ ...props, header: props.header && { ...props.header, logoUri: undefined } }) })),
+  scene("film-sans-image", "Film sans image de fond : l'affiche à droite (exemple)", ["detail:primary"], (data) =>
+    detailOf(data, ID.avatar, {
+      tweak: (props) => ({
+        ...props,
+        backdropUri: undefined,
+        posterUri: data.image(ID.avatar, "Primary"),
+        header: props.header && { ...props.header, logoUri: undefined },
+      }),
+    })),
   scene("serie", "Série, reprise S11 · E58 (One Piece)", ["detail:primary", "season:11", "season:12", "episode:57", "episode:58", "cast:0"], (data, seasonId) =>
     detailOf(data, ID.onePiece, { seasonId })),
   scene("serie-saison-1", "Série, saison 1 : vus (One Piece)", ["season:1", "episode:0", "episode:2"], (data, seasonId) =>
@@ -204,11 +213,11 @@ export const DETAIL_SCENES: BenchScene[] = [
     })),
   scene("chargement", "Chargement", ["detail:back"], (data) => ({
     header: null,
-    palette: (data.item(ID.michael) && paletteOf(data, data.item(ID.michael)!)) || NEUTRAL_PALETTE,
+    skin: detailSkin(data.item(ID.michael)),
   })),
   scene("erreur", "Erreur", ["status:primary", "detail:back"], () => ({
     header: null,
-    palette: NEUTRAL_PALETTE,
+    skin: detailSkin(undefined),
     error: { title: t("common:contentErrorTitle"), message: t("common:contentErrorMessage") },
   })),
 ];

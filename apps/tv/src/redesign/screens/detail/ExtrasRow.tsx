@@ -12,7 +12,8 @@ import { useStagedRow } from "../../rows/rowStage";
 import { useFocusProgress } from "../../focus/useFocusProgress";
 import { Icon } from "../../icons/Icon";
 import { useRowFocus } from "../../motion/useRowRecede";
-import { colors, fonts, scrim, white } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts, scrim, white } from "../../theme/tokens";
 import { DETAIL_LEFT } from "./DetailSection";
 import type { ExtraModel } from "./detailTypes";
 import { CARD_FOCUS_SCALE } from "../../cards/cardFocus";
@@ -28,20 +29,33 @@ import { CARD_FOCUS_SCALE } from "../../cards/cardFocus";
  * Groupe de focus : `detail:extras` ; éléments `extra:<i>`.
  */
 
-const { width: W, height: H, radius: R } = TV_STAGE.card.landscape;
+/** La vignette d'un extra, et l'espace entre deux. */
+export const EXTRA_CARD = { width: 414, height: 233, radius: 16 } as const;
+const GAP = 24;
+const { width: W, height: H, radius: R } = EXTRA_CARD;
 const SHIFT = H * (CARD_FOCUS_SCALE - 1);
 
 function Caption({ extra, focused }: { extra: ExtraModel; focused: boolean }) {
   const { t } = useTranslation();
   const p = useFocusProgress(focused);
+  const { ink, ink2, ink3 } = useSkin();
   const shift = useAnimatedStyle(() => ({ transform: [{ translateY: SHIFT * p.value }] }));
   return (
     <Animated.View style={[styles.caption, shift]}>
-      <Text style={[styles.title, focused && styles.titleFocused]} numberOfLines={1}>{extra.title}</Text>
-      <Text style={styles.subtitle} numberOfLines={1}>
+      <Text style={[styles.title, { color: focused ? ink : ink2 }]} numberOfLines={1}>{extra.title}</Text>
+      <Text style={[styles.subtitle, { color: ink3 }]} numberOfLines={1}>
         {extra.unavailable ? t("common:trailerUnavailableShort") : extra.subtitle ?? ""}
       </Text>
     </Animated.View>
+  );
+}
+
+function MissingImage() {
+  const { bg2, ink3 } = useSkin();
+  return (
+    <View style={[styles.missing, { backgroundColor: bg2 }]}>
+      <Icon name="trailer" size={44} color={ink3} />
+    </View>
   );
 }
 
@@ -84,9 +98,7 @@ const ExtraCell = memo(function ExtraCell({
           {extra.imageUri ? (
             <Image source={{ uri: extra.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
           ) : (
-            <View style={styles.missing}>
-              <Icon name="trailer" size={44} color={white(0.3)} />
-            </View>
+            <MissingImage />
           )}
           {extra.unavailable ? (
             <View style={[StyleSheet.absoluteFill, styles.unavailable]}>
@@ -145,11 +157,10 @@ export const ExtrasRow = memo(function ExtrasRow({
 
 const styles = StyleSheet.create({
   track: { overflow: "visible" },
-  content: { gap: TV_STAGE.row.gap, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x, paddingTop: 12, paddingBottom: 24 },
-  missing: { flex: 1, justifyContent: "flex-end", padding: 20, backgroundColor: colors.surface3 },
+  content: { gap: GAP, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x, paddingTop: 12, paddingBottom: 24 },
+  missing: { flex: 1, justifyContent: "flex-end", padding: 20 },
   unavailable: { alignItems: "flex-end", justifyContent: "flex-start", padding: 16, backgroundColor: scrim(0.62) },
-  caption: { marginTop: 16, gap: 2 },
-  title: { ...fonts.semibold, fontSize: 24, color: colors.textSecondary },
-  titleFocused: { color: colors.text },
-  subtitle: { ...fonts.medium, fontSize: 22, color: colors.textTertiary },
+  caption: { marginTop: 20 },
+  title: { ...fonts.text[650], fontSize: 27, lineHeight: 36 },
+  subtitle: { ...fonts.text[500], fontSize: 24, lineHeight: 32 },
 });
