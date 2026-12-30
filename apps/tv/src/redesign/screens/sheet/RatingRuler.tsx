@@ -54,9 +54,7 @@ export const RatingRuler = memo(function RatingRuler({ current, pending = false,
     [onAim, onRate],
   );
   const aimRemove = useCallback((focused: boolean) => onAim("remove", focused), [onAim]);
-  const remove = useCallback(() => {
-    if (current !== null) onRate?.(null);
-  }, [current, onRate]);
+  const remove = useCallback(() => onRate?.(null), [onRate]);
 
   return (
     <FocusGroup focusKey={SHEET_SCALE_GROUP} style={[styles.window, { width }]}>

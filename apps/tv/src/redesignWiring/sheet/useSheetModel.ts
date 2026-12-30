@@ -46,10 +46,12 @@ export function useSheetModel({ target, providerFilterActive, onClose }: SheetMo
     else if (reco) showNotice({ kind: "success", title: t("cards:sheet.dismissed") });
     else say(t("cards:sheet.dismissed"));
   }, [act, say, t, states, reco]);
+  const current = rating?.current ?? null;
   const onRate = useCallback((score: number | null) => {
-    rate(score);
+    // « Retirer la note » est toujours là : sans note posée, rien ne part au serveur.
+    if (score !== null || current !== null) rate(score);
     say(score === null ? t("cards:sheet.ratingRemoved") : t("cards:sheet.rated", { score }));
-  }, [rate, say, t]);
+  }, [rate, current, say, t]);
 
   return { header, actions, rating, toast, onAction, onRate };
 }

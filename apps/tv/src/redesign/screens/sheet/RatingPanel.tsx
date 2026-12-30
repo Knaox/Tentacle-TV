@@ -1,7 +1,7 @@
 import { memo, useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { rulerAimAfter, rulerReading, scaleAimOf, type RulerAim } from "@tentacle-tv/tv-core";
+import { rulerAimAfter, rulerLabelAfter, rulerScore, scaleAimOf, type RulerAim, type RulerLabel } from "@tentacle-tv/tv-core";
 import { useForcedFocusKey } from "../../focus/focusPreview";
 import { RatingStars } from "../../rating/RatingStars";
 import { useSkin } from "../../skin/SkinProvider";
@@ -12,14 +12,14 @@ import type { SheetRatingModel } from "./sheetTypes";
 /**
  * La note, dans le volet (artefact « Mue TV », `panneau`) : « Votre note » et
  * sa valeur en grand, les cinq étoiles, puis l'échelle. Ce qui s'écrit est
- * toujours le cran du centre : la visée, sinon la note posée, sinon 5.
+ * toujours le cran du centre : la visée, sinon la note posée, sinon 5. Son nom,
+ * lui, dit le dernier OK (« Votre note, enregistrée », « Pas encore noté »).
  *
  * Vue pure : la visée vient du focus de l'échelle (natif, ou figé au banc) ; ce
  * qu'elle dit de la note est la règle de tv-core (`cards/ratingRuler`).
  */
 
-/** Ce qui nomme la note, selon tv-core. */
-const LABEL_KEYS: Record<ReturnType<typeof rulerReading>["label"], string> = {
+const LABEL_KEYS: Record<RulerLabel, string> = {
   yours: "reco:yourRating",
   saved: "cards:sheet.ratingSaved",
   unrated: "cards:notRatedYet",
@@ -43,8 +43,14 @@ export const RatingPanel = memo(function RatingPanel({ rating, width, onRate, on
     if (focused) onReached?.();
   }, [onReached]);
 
+  const [label, setLabel] = useState<RulerLabel>("yours");
+  const rate = useCallback((next: number | null) => {
+    setLabel(rulerLabelAfter(next));
+    onRate?.(next);
+  }, [onRate]);
+
   const { current, pending = false } = rating;
-  const { score, label } = rulerReading(aim, current, pending);
+  const score = rulerScore(aim, current, pending);
   return (
     <>
       <View style={styles.block}>
@@ -56,7 +62,7 @@ export const RatingPanel = memo(function RatingPanel({ rating, width, onRate, on
           <RatingStars score={score} />
         </View>
       </View>
-      <RatingRuler current={current} pending={pending} aim={aim} width={width} onAim={onAim} onRate={onRate} />
+      <RatingRuler current={current} pending={pending} aim={aim} width={width} onAim={onAim} onRate={rate} />
     </>
   );
 });
