@@ -1,0 +1,176 @@
+{
+  "domain": "recette",
+  "reference": "2567e33b4",
+  "defaults": {
+    "settleMs": 900
+  },
+  "scenarios": [
+    {
+      "id": "pour-vous-retour",
+      "title": "« Pour vous » : une carte lointaine, sa fiche, Retour sur la même carte",
+      "start": {
+        "keys": [
+          "left",
+          "wait:0.8",
+          "down",
+          "wait:0.6",
+          "select",
+          "wait:2"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": [
+            "right",
+            "right",
+            "right",
+            "right",
+            "right"
+          ],
+          "settleMs": 1200
+        },
+        {
+          "do": "select",
+          "settleMs": 3000
+        },
+        {
+          "do": "menu",
+          "settleMs": 2500
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "up",
+          "settleMs": 1200
+        },
+        {
+          "do": "down",
+          "settleMs": 1200
+        }
+      ]
+    },
+    {
+      "id": "pour-vous-presse",
+      "title": "« Pour vous » : BAS dès l'ouverture, avant la fin des étagères, puis retour en haut",
+      "start": {
+        "keys": [
+          "left",
+          "wait:0.8",
+          "down",
+          "wait:0.6"
+        ],
+        "focus": "nav:Recommendations"
+      },
+      "steps": [
+        {
+          "do": [
+            "select",
+            "down",
+            "down"
+          ],
+          "settleMs": 3000
+        },
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": "up",
+          "settleMs": 1200
+        },
+        {
+          "do": "up",
+          "settleMs": 1200
+        },
+        {
+          "do": "up",
+          "settleMs": 1200
+        },
+        {
+          "do": "menu",
+          "settleMs": 2500
+        }
+      ]
+    },
+    {
+      "id": "pour-vous-fiche",
+      "title": "« Pour vous » : une carte lointaine de la bibliothèque, sa fiche, Retour sur la même carte",
+      "start": {
+        "keys": [
+          "left",
+          "wait:0.8",
+          "down",
+          "wait:0.6",
+          "select",
+          "wait:2"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": [
+            "right",
+            "right",
+            "right",
+            "right",
+            "right",
+            "right"
+          ],
+          "settleMs": 1200
+        },
+        {
+          "do": "select",
+          "settleMs": 3500
+        },
+        {
+          "do": "menu",
+          "settleMs": 3000
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "up",
+          "settleMs": 1200
+        },
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": "menu",
+          "settleMs": 1500
+        }
+      ]
+    }
+  ]
+}

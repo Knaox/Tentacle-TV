@@ -1,0 +1,111 @@
+{
+  "domain": "recette",
+  "scenarios": [
+    {
+      "id": "hors-ligne-anglais",
+      "title": "Hors ligne en anglais : armé, GAUCHE revient à Réessayer, HAUT et BAS ne mènent nulle part",
+      "start": {
+        "focus": "hero:primary",
+        "storage": {
+          "tentacle_language": "en"
+        }
+      },
+      "steps": [
+        {
+          "do": [
+            "backend:health=down",
+            "home",
+            "activate"
+          ]
+        },
+        {
+          "do": "wait:14",
+          "settleMs": 1000
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "left"
+        }
+      ]
+    },
+    {
+      "id": "hors-ligne-francais",
+      "title": "Le même en français",
+      "start": {
+        "focus": "hero:primary",
+        "storage": {
+          "tentacle_language": "fr"
+        }
+      },
+      "steps": [
+        {
+          "do": [
+            "backend:health=down",
+            "home",
+            "activate"
+          ]
+        },
+        {
+          "do": "wait:14",
+          "settleMs": 1000
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "select"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "left"
+        }
+      ]
+    }
+  ]
+}

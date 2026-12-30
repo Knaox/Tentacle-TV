@@ -1,0 +1,218 @@
+{
+  "domain": "recette",
+  "defaults": {
+    "settleMs": 0
+  },
+  "scenarios": [
+    {
+      "id": "panne-accueil",
+      "title": "Serveur coupé puis revenu, sur l'Accueil : le focus revient au contenu",
+      "start": {
+        "fixtures": [
+          "base/vigie-off"
+        ],
+        "route": {
+          "name": "Home"
+        },
+        "keys": [
+          "wait:1",
+          "left",
+          "right"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": [
+            "backend:health=down",
+            "home",
+            "wait:2.5",
+            "activate",
+            "wait:1.5",
+            "activate"
+          ]
+        },
+        {
+          "do": "wait:15"
+        },
+        {
+          "do": [
+            "backend:health=up"
+          ]
+        },
+        {
+          "do": "wait:14",
+          "timeoutMs": 30000
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "left"
+        }
+      ]
+    },
+    {
+      "id": "panne-rangee",
+      "title": "Serveur coupé puis revenu, sur une carte de l'Accueil",
+      "start": {
+        "fixtures": [
+          "base/vigie-off"
+        ],
+        "route": {
+          "name": "Home"
+        },
+        "keys": [
+          "wait:1",
+          "left",
+          "right"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "down"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": [
+            "backend:health=down",
+            "home",
+            "wait:2.5",
+            "activate",
+            "wait:1.5",
+            "activate"
+          ]
+        },
+        {
+          "do": "wait:15"
+        },
+        {
+          "do": [
+            "backend:health=up"
+          ]
+        },
+        {
+          "do": "wait:14",
+          "timeoutMs": 30000
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "left"
+        }
+      ]
+    },
+    {
+      "id": "panne-bibliotheque",
+      "title": "Serveur coupé puis revenu, dans une bibliothèque",
+      "start": {
+        "route": {
+          "name": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          }
+        },
+        "fixtures": [
+          "base/vigie-off"
+        ],
+        "keys": [
+          "wait:6"
+        ]
+      },
+      "steps": [
+        {
+          "do": "right"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": [
+            "backend:health=down",
+            "home",
+            "wait:2.5",
+            "activate",
+            "wait:1.5",
+            "activate"
+          ]
+        },
+        {
+          "do": "wait:15"
+        },
+        {
+          "do": [
+            "backend:health=up"
+          ]
+        },
+        {
+          "do": "wait:14",
+          "timeoutMs": 30000
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "left"
+        }
+      ]
+    },
+    {
+      "id": "panne-demarrage",
+      "title": "Démarrage serveur coupé, puis revenu",
+      "start": {
+        "fixtures": [
+          "base/serveur-coupe"
+        ],
+        "route": {
+          "name": "Home"
+        },
+        "keys": [
+          "wait:15"
+        ]
+      },
+      "steps": [
+        {
+          "do": [
+            "backend:health=up"
+          ]
+        },
+        {
+          "do": "wait:14",
+          "timeoutMs": 30000
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "left"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "domain": "recette",
+  "reference": "2567e33b4",
+  "defaults": {
+    "settleMs": 900
+  },
+  "scenarios": [
+    {
+      "id": "chargement-barre",
+      "title": "La barre ouverte pendant le chargement de l'accueil : on y reste, puis DROITE mène au contenu",
+      "start": {
+        "fixtures": [
+          "recette/accueil-lent"
+        ],
+        "route": {
+          "name": "Home"
+        }
+      },
+      "steps": [
+        {
+          "do": "left"
+        },
+        {
+          "do": "wait:18",
+          "timeoutMs": 40000
+        },
+        {
+          "do": "right",
+          "settleMs": 1200
+        },
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": "up",
+          "settleMs": 1200
+        },
+        {
+          "do": "left"
+        }
+      ]
+    },
+    {
+      "id": "chargement-barre-bas",
+      "title": "La barre ouverte pendant le chargement, une entrée plus bas : on y reste, puis DROITE",
+      "start": {
+        "fixtures": [
+          "recette/accueil-lent"
+        ],
+        "route": {
+          "name": "Home"
+        }
+      },
+      "steps": [
+        {
+          "do": "left"
+        },
+        {
+          "do": [
+            "down",
+            "down"
+          ]
+        },
+        {
+          "do": "wait:18",
+          "timeoutMs": 40000
+        },
+        {
+          "do": "right",
+          "settleMs": 1200
+        },
+        {
+          "do": "left"
+        },
+        {
+          "do": "menu",
+          "settleMs": 1200
+        }
+      ]
+    },
+    {
+      "id": "chargement-aller-retour",
+      "title": "GAUCHE puis DROITE pendant le chargement, puis le contenu arrive",
+      "start": {
+        "fixtures": [
+          "recette/accueil-lent"
+        ],
+        "route": {
+          "name": "Home"
+        }
+      },
+      "steps": [
+        {
+          "do": "left"
+        },
+        {
+          "do": "right"
+        },
+        {
+          "do": "wait:18",
+          "timeoutMs": 40000
+        },
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": "up",
+          "settleMs": 1200
+        },
+        {
+          "do": "left"
+        }
+      ]
+    },
+    {
+      "id": "chargement-immobile",
+      "title": "Rien pressé pendant le chargement : le héros prend le focus en arrivant",
+      "start": {
+        "fixtures": [
+          "recette/accueil-lent"
+        ],
+        "route": {
+          "name": "Home"
+        }
+      },
+      "steps": [
+        {
+          "do": "wait:18",
+          "timeoutMs": 40000
+        },
+        {
+          "do": "down",
+          "settleMs": 1200
+        },
+        {
+          "do": "left"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,822 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "defaults": {
+  "settleMs": 300
+ },
+ "scenarios": [
+  {
+   "id": "charge-accueil",
+   "title": "accueil en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Home"
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-pour-vous",
+   "title": "pour-vous en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Recommendations"
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-bibliotheque",
+   "title": "bibliotheque en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Library",
+     "params": {
+      "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+      "libraryName": "Films"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-recherche",
+   "title": "recherche en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Search"
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-genre",
+   "title": "genre en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "ecrans/recherche",
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "SearchBrowse",
+     "params": {
+      "kind": "genre",
+      "name": "Action"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-ma-liste",
+   "title": "ma-liste en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Watchlist"
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-favoris",
+   "title": "favoris en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Favorites"
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-demandes",
+   "title": "demandes en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Requests"
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-film",
+   "title": "film en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-serie",
+   "title": "serie en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "MediaDetail",
+     "params": {
+      "itemId": "29ee5c86d39a9e0dc425acfa34609fa1"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-reglages",
+   "title": "reglages en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Settings"
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-lecteur",
+   "title": "lecteur en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Player",
+     "params": {
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-bande-annonce",
+   "title": "bande-annonce en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Trailer",
+     "params": {
+      "url": "https://www.youtube.com/watch?v=banc",
+      "name": "Banc",
+      "itemId": "8691fdd93af7c11da75013ecc6a67ac0"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-profils",
+   "title": "profils en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "Profiles",
+     "params": {
+      "intent": "switch"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-gerer",
+   "title": "gerer en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "ManageProfiles",
+     "params": {
+      "origin": "settings"
+     }
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  },
+  {
+   "id": "charge-avatars",
+   "title": "avatars en chargement : le focus tient, les quatre flèches n'y perdent rien, puis la page arrive, puis Retour recule",
+   "start": {
+    "fixtures": [
+     "recette/tout-lent"
+    ],
+    "route": {
+     "name": "AvatarGallery"
+    }
+   },
+   "steps": [
+    {
+     "do": "down"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "wait:26",
+     "timeoutMs": 45000
+    },
+    {
+     "do": "down",
+     "settleMs": 900
+    },
+    {
+     "do": "up",
+     "settleMs": 900
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    },
+    {
+     "do": "menu",
+     "settleMs": 1200
+    }
+   ]
+  }
+ ]
+}

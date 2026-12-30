@@ -1,0 +1,396 @@
+{
+ "domain": "recette",
+ "reference": "2567e33b4",
+ "scenarios": [
+  {
+   "id": "gestion-liste",
+   "title": "La gestion : de haut en bas, de gauche à droite, puis Retour",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "recette/famille-geree",
+     "base/famille-deux-profils"
+    ],
+    "route": {
+     "name": "ManageProfiles",
+     "params": {
+      "origin": "settings"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "right",
+     "settleMs": 800
+    },
+    {
+     "do": "left",
+     "settleMs": 800
+    },
+    {
+     "do": "up",
+     "settleMs": 800
+    },
+    {
+     "do": "up",
+     "settleMs": 800
+    },
+    {
+     "do": "up",
+     "settleMs": 800
+    },
+    {
+     "do": "up",
+     "settleMs": 800
+    },
+    {
+     "do": "up",
+     "settleMs": 800
+    },
+    {
+     "do": "up",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    }
+   ]
+  },
+  {
+   "id": "gestion-fiche",
+   "title": "La fiche d'un profil : ses lignes, Retour rend la liste sur la même ligne, puis Retour recule",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "recette/famille-geree",
+     "base/famille-deux-profils"
+    ],
+    "route": {
+     "name": "ManageProfiles",
+     "params": {
+      "origin": "settings"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "up",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "select",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    }
+   ]
+  },
+  {
+   "id": "gestion-gestes",
+   "title": "Les gestes de la fiche d'un invité : son code, puis Retour ; chaque page garde une cible",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "recette/famille-geree",
+     "base/famille-deux-profils"
+    ],
+    "route": {
+     "name": "ManageProfiles",
+     "params": {
+      "origin": "settings"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 800
+    },
+    {
+     "do": "select",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "select",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "select",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    }
+   ]
+  },
+  {
+   "id": "gestion-creer",
+   "title": "Créer un invité, puis inviter : une cible sur chaque page, Retour rend la liste",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "recette/famille-geree",
+     "base/famille-deux-profils"
+    ],
+    "route": {
+     "name": "ManageProfiles",
+     "params": {
+      "origin": "settings"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "holddown:2",
+     "settleMs": 800
+    },
+    {
+     "do": "select",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "right",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    },
+    {
+     "do": "right",
+     "settleMs": 800
+    },
+    {
+     "do": "select",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    }
+   ]
+  },
+  {
+   "id": "parental-page",
+   "title": "Le contrôle parental d'un invité : les paliers, les bibliothèques, Retour",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "recette/famille-geree",
+     "base/famille-deux-profils"
+    ],
+    "route": {
+     "name": "ParentalControls",
+     "params": {
+      "userId": "banc-guest"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "right",
+     "settleMs": 800
+    },
+    {
+     "do": "right",
+     "settleMs": 800
+    },
+    {
+     "do": "select",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "up",
+     "settleMs": 800
+    },
+    {
+     "do": "left",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    }
+   ]
+  },
+  {
+   "id": "parental-membre",
+   "title": "Le contrôle parental d'un membre mineur",
+   "start": {
+    "session": "paired",
+    "storage": {
+     "tentacle_tv_pairing": "banc-jumelage"
+    },
+    "fixtures": [
+     "recette/famille-geree",
+     "base/famille-deux-profils"
+    ],
+    "route": {
+     "name": "ParentalControls",
+     "params": {
+      "userId": "banc-membre"
+     }
+    },
+    "keys": [
+     "wait:4"
+    ]
+   },
+   "steps": [
+    {
+     "do": "right",
+     "settleMs": 800
+    },
+    {
+     "do": "down",
+     "settleMs": 800
+    },
+    {
+     "do": "up",
+     "settleMs": 800
+    },
+    {
+     "do": "menu",
+     "settleMs": 800
+    }
+   ]
+  }
+ ]
+}

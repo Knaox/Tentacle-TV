@@ -1,0 +1,149 @@
+{
+ "domain": "recette",
+ "scenarios": [
+  {
+   "id": "echec-left",
+   "title": "Ouverture en échec : LEFT d'abord",
+   "start": {
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right"
+    ],
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 4000
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "menu"
+    }
+   ]
+  },
+  {
+   "id": "echec-down",
+   "title": "Ouverture en échec : DOWN d'abord",
+   "start": {
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right"
+    ],
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 4000
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "down"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "menu"
+    }
+   ]
+  },
+  {
+   "id": "echec-right",
+   "title": "Ouverture en échec : RIGHT d'abord",
+   "start": {
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right"
+    ],
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 4000
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "right"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "menu"
+    }
+   ]
+  },
+  {
+   "id": "echec-up",
+   "title": "Ouverture en échec : UP d'abord",
+   "start": {
+    "route": {
+     "name": "Home"
+    },
+    "keys": [
+     "wait:1",
+     "left",
+     "right"
+    ],
+    "focus": "hero:primary"
+   },
+   "steps": [
+    {
+     "do": "select",
+     "settleMs": 4000
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "up"
+    },
+    {
+     "do": "left"
+    },
+    {
+     "do": "menu"
+    }
+   ]
+  }
+ ]
+}
