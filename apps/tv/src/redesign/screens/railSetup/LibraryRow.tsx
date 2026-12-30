@@ -91,11 +91,6 @@ function MainBody({ library, moving, focused }: { library: RailSetupLibrary; mov
   );
 }
 
-/** La coche des lignes d'avant (le contrôle parental la lit encore) : celle du socle. */
-export function CheckBox({ checked, dark }: { checked: boolean; dark: boolean }) {
-  return <CheckMark checked={checked} focused={dark} />;
-}
-
 function MoveBody({ label, focused }: { label: string; focused: boolean }) {
   const skin = useSkin();
   return (
