@@ -81,8 +81,10 @@ export const TV_STAGE = {
   },
   row: { gap: 24, titleGap: 22, spacing: 58 },
   card: {
-    landscape: { width: 380, height: 214, radius: 16 },
-    poster: { width: 240, height: 360, radius: 20 },
+    /** Une vignette 16:9 et une affiche qui ne s'ouvrent pas, en taille Normale : quatre vignettes par
+     *  rangée, huit affiches par ligne de grille. La carte qui s'ouvre : tv-core `cards/openCard`. */
+    landscape: { width: 414, height: 233, radius: 16 },
+    poster: { width: 186, height: 279, radius: 14 },
     person: { size: 176 },
   },
   focus: {

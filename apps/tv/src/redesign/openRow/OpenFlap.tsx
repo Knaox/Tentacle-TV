@@ -2,10 +2,10 @@ import { memo, useCallback, useState } from "react";
 import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import type { CardModel } from "../cards/cardTypes";
 import { Reveal } from "../motion/Reveal";
-import { ZoneSynopsis } from "../previewZone/ZoneSynopsis";
 import { useSkin } from "../skin/SkinProvider";
 import { DisplayTitle } from "../text/DisplayTitle";
 import { fonts } from "../theme/tokens";
+import { FlapSynopsis } from "./FlapSynopsis";
 import { flapLine, isActionHint } from "./flapText";
 import { OpenFlapFoot } from "./OpenFlapFoot";
 import { useCardDetails } from "./useCardDetails";
@@ -13,8 +13,7 @@ import { useCardDetails } from "./useCardDetails";
 /**
  * Le RABAT de la carte ouverte, à droite de l'affiche, dans la couleur du
  * film : le titre condensé, pourquoi il est là, l'année, la durée et le genre,
- * le résumé en phrases entières (jamais un « … » au milieu d'un mot), et au
- * pied son état (`OpenFlapFoot`).
+ * le résumé (jamais coupé dans un mot), et au pied son état (`OpenFlapFoot`).
  *
  * Le titre, la raison et la légende sont là dès l'ouverture ; les détails
  * arrivent quand le focus a tenu et complètent la ligne, le résumé entre en
@@ -28,6 +27,8 @@ const PAD = { x: 32, top: 32, bottom: 28 } as const;
 const MIN_TEXT = 22;
 /** L'interligne du texte courant. */
 const LEADING = 1.38;
+/** Le résumé, au plus : au-delà, le rabat n'est plus qu'un pavé. */
+const MAX_LINES = 4;
 
 export const OpenFlap = memo(function OpenFlap({ card, width, height, focused, okHint }: {
   card: CardModel;
@@ -46,10 +47,11 @@ export const OpenFlap = memo(function OpenFlap({ card, width, height, focused, o
   // Les lignes que le résumé peut prendre : la place entre la ligne et le pied.
   const [room, setRoom] = useState(0);
   const onRoom = useCallback((event: LayoutChangeEvent) => setRoom(Math.floor(event.nativeEvent.layout.height)), []);
-  const lines = Math.floor(room / line);
-  const synopsis = details?.synopsis ?? card.absent?.overview;
+  const lines = Math.min(MAX_LINES, Math.floor(room / line));
+  const synopsis = (details?.synopsis ?? card.absent?.overview)?.trim() || undefined;
   const reason = isActionHint(card.focusNote) ? undefined : card.focusNote;
-  const facts = flapLine(card.subtitle, card.remaining, details?.meta ?? []);
+  // Un titre absent : son année ; l'état de sa demande est au pied.
+  const facts = flapLine(card.subtitle, card.progress !== undefined, card.absent ? [] : details?.meta ?? []);
   return (
     <View style={[styles.flap, { width, height }]}>
       <DisplayTitle width={inner} max={Math.round(BASE.title * scale)} lines={2}>{card.title}</DisplayTitle>
@@ -59,7 +61,7 @@ export const OpenFlap = memo(function OpenFlap({ card, width, height, focused, o
       </View>
       <View style={styles.room} onLayout={onRoom}>
         <Reveal shown={synopsis !== undefined && lines > 0}>
-          {synopsis ? <ZoneSynopsis synopsis={synopsis} lines={lines} width={inner} textStyle={[styles.synopsis, { color: ink2, fontSize: size, lineHeight: line }]} /> : null}
+          {synopsis ? <FlapSynopsis synopsis={synopsis} lines={lines} width={inner} style={{ color: ink2, fontSize: size, lineHeight: line }} /> : null}
         </Reveal>
       </View>
       <OpenFlapFoot card={card} focused={focused} size={size} okHint={okHint} />
@@ -72,5 +74,4 @@ const styles = StyleSheet.create({
   reason: { ...fonts.text[650] },
   facts: { ...fonts.text[500] },
   room: { flex: 1, overflow: "hidden" },
-  synopsis: { ...fonts.text[500] },
 });

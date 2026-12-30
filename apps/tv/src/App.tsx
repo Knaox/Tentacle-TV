@@ -13,6 +13,7 @@ import {
 } from "@tentacle-tv/api-client";
 import { initI18n, detectLanguage, i18n } from "@tentacle-tv/shared";
 import type { BootIntroPlan } from "@tentacle-tv/tv-core/boot";
+import { BRAND_SKIN, skinColors } from "@tentacle-tv/theme";
 import { releaseHeldRevocations, resumeUnpair } from "@tentacle-tv/tv-core";
 import { RNUuidGenerator, IS_TVOS, tvStorage } from "./storage/RNStorageAdapter";
 import { rehydrateStores } from "./lib/stores";
@@ -151,15 +152,14 @@ function AppContent() {
   const offlineVeil = !isReachable && !playbackShown && migration.decision.offlineVeilAllowed && access.decision.offlineVeilAllowed;
   // L'ouverture du démarrage renonce devant ce qui doit se voir : hors ligne, migration, accès suspendu.
   useReportBlockedToBootIntro(offlineVeil || migration.decision.hideScreens || access.decision.hideScreens);
-  // Thème de React Navigation — `#0a0a0f`, `#12121a`, `#1e1e2e` n'ont pas de
-  // token équivalent dans `@tentacle-tv/theme` (couleurs TV-spécifiques OLED) :
-  // gardés en littéral ; les tokens qui MATCHENT sont lus via `useTheme()`.
+  // Thème de React Navigation : le fond des pages (la peau de la marque), qu'on
+  // voit entre deux écrans ; `#12121a` et `#1e1e2e` n'ont pas de jeton.
   const navTheme = useMemo(
     () => ({
       dark: true as const,
       colors: {
         primary: theme.tokens.color.brand.base,
-        background: "#0a0a0f",
+        background: skinColors(BRAND_SKIN).bg,
         card: "#12121a",
         text: theme.tokens.color.text.primary,
         border: "#1e1e2e",
