@@ -70,7 +70,7 @@ export const PROFILES_SCENES: BenchScene[] = [
   manage("liste-arme", "Une invitation à annuler, armée", () => manageList({ armedId: "theo", canCreateGuest: false, canInvite: false, blocked: "La famille est complète : six profils au plus." }), [manageRowKey(4), manageRowKey(1)]),
   manage("fiche", "La fiche d'un proche", () => manageSheet(), [manageSheetKey("photo"), manageSheetKey("requestTitles")]),
   manage("fiche-arme", "La suppression, armée", () => manageSheet(true), [manageSheetKey("delete"), manageSheetKey("photo")]),
-  manage("invite", "Un nouvel invité", () => ({ kind: "guest", name: "Lou", color: "teal", creating: false, error: null }), [GUEST_CREATE_KEY, guestColorKey("pink"), GUEST_NAME_KEY]),
+  manage("invite", "Un nouvel invité", () => ({ kind: "guest", name: "Lou", color: "teal", creating: false, error: null }), [GUEST_CREATE_KEY, guestColorKey("red"), GUEST_NAME_KEY]),
   manage("inviter", "Inviter un membre", invite, [inviteCandidateKey(0), INVITE_SEARCH_KEY]),
   {
     id: "parental/membre",

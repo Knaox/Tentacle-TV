@@ -104,7 +104,7 @@ export const PillButton = memo(function PillButton({
         veiled && !focused ? (
           // La place du bouton, sans rien de visible : son contenu, transparent.
           <View style={styles.veiled}>
-            <Content label={label} icon={icon} color={colors.text} size={s} progress={progress} track={white(0.3)} />
+            <Content label={label} icon={icon} color="transparent" size={s} progress={progress} track={white(0.3)} />
           </View>
         ) : (
           <Body focused={focused} brand={variant === "brand"} s={s} label={label} detail={detail} icon={icon} progress={progress} />

@@ -1,39 +1,24 @@
 import { StyleSheet, type TextStyle } from "react-native";
-import { alpha, BRAND_SKIN, DEFAULT_COLOR_TOKENS, FOCUS_INK, FOCUS_WHITE, OVERLAY_VEIL, skinColors, TV_ACCENT, TV_STAGE, TV_TYPE } from "@tentacle-tv/theme";
+import { DEFAULT_COLOR_TOKENS, FOCUS_INK, FOCUS_WHITE, OVERLAY_VEIL, TV_ACCENT, TV_STAGE, TV_TYPE } from "@tentacle-tv/theme";
 
 /**
- * Les jetons des vues : les couleurs de la PEAU DE LA MARQUE (`skin/skin.ts`,
- * « Mue TV »), l'échelle de la scène (`TV_STAGE`, `TV_TYPE`) et les polices.
- * `colors` est la peau au repos, pour une feuille de style écrite une fois ;
- * ce qui suit la couleur d'un film lit `useSkin()`. Aucune valeur n'est
- * recopiée ici : on nomme, on ne redéfinit pas.
+ * Les jetons des vues : ce qui ne change JAMAIS de couleur (le focus, le texte
+ * sur une image, les états), l'échelle de la scène (`TV_STAGE`, `TV_TYPE`) et
+ * les polices.
+ *
+ * Aucune couleur de PEAU ici, ni dans `text` : elle suit le thème du profil et
+ * le film à l'écran, donc elle se lit au rendu, par `useSkin()` ou
+ * `useSkinColors(skin)`. Un jeton lu une fois au démarrage restait à « Encre »
+ * dans tous les thèmes. Aucune valeur n'est recopiée : on nomme, on ne redéfinit
+ * pas.
  */
 
 const C = DEFAULT_COLOR_TOKENS;
-const B = skinColors(BRAND_SKIN);
 
 export const colors = {
-  bgTop: B.bg,
-  bgBottom: B.bg,
-  surface1: B.bg1,
-  surface2: B.bg2,
-  surface3: B.bg3,
-  text: B.ink,
-  textSecondary: B.ink2,
-  textTertiary: B.ink3,
-  textQuaternary: alpha(B.ink3, 0.62),
   /** Le focus : blanc, et ce qui s'écrit dessus. */
   ctaBg: FOCUS_WHITE,
   ctaFg: FOCUS_INK,
-  ghost: B.fill,
-  ghostStrong: B.fill2,
-  fillSoft: B.fill,
-  fillMedium: alpha(B.fill, 0.12),
-  fillStrong: alpha(B.fill, 0.28),
-  borderSubtle: B.line,
-  borderStrong: alpha(B.line, 0.22),
-  glassTint: alpha(B.bg1, 0.94),
-  glassTintStrong: B.bg1,
   backdrop: OVERLAY_VEIL,
   onMedia: C.onMedia.primary,
   onMediaSecondary: C.onMedia.secondary,
@@ -47,13 +32,6 @@ export const colors = {
   warningBg: C.status.warning.bg,
   successFg: C.status.success.fg,
   successBg: C.status.success.bg,
-  /** La couleur vive : ce qui est posé, retenu, activé (`useSkin().key`). */
-  accent: B.key,
-  accentLight: B.key,
-  /** La même idée sur le blanc du focus : le violet de la marque. */
-  accentDeep: B.play[0],
-  /** Ce qui s'écrit sur un aplat de couleur vive : sombre. */
-  onAccent: B.onKey,
   /** Ce qui s'écrit sur le dégradé de lecture : blanc. */
   onPlay: "#ffffff",
 } as const;
@@ -65,16 +43,8 @@ export const brandGradient: string[] = [...TV_ACCENT.gradient];
 /** Voile noir à l'alpha voulu — les dégradés de lisibilité sur une image. */
 export const scrim = (alpha: number) => `rgba(${C.onMedia.scrimRgb}, ${alpha})`;
 
-/** Le fond de la scène à l'alpha voulu — un voile qui s'y fond (le haut d'une
- *  page qui défile), là où un voile noir ferait une bande. */
-export const ink = (a: number) => alpha(B.bg, a);
-
 /** Blanc à l'alpha voulu — reflets, liserés, remplissages du verre. */
 export const white = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
-
-/** Le violet de la marque à l'alpha voulu — une touche à peine teintée (le 4K
- *  des badges de qualité, comme sa puce au bureau). */
-export const brandTint = (alpha: number) => `rgba(${C.brand.rgb}, ${alpha})`;
 
 /**
  * Figtree pour ce qui se lit, Bricolage Grotesque condensée pour les titres :
@@ -143,7 +113,6 @@ const title = (font: ReturnType<typeof face>, fontSize: number, leading: number)
   lineHeight: Math.round(fontSize * 1.2),
   letterSpacing: midTracking(fontSize),
   marginVertical: Math.round((fontSize * (leading - 1.2)) / 2),
-  color: colors.text,
 });
 
 const d0 = title(fonts.display, 200, 0.86);
@@ -151,7 +120,7 @@ const d1 = title(fonts.display, TV_TYPE.display, 0.9);
 const d2 = title(fonts.displayMid, TV_TYPE.title, 0.98);
 const d3 = title(fonts.displayHeading, TV_TYPE.heading, 1.05);
 
-/** Les styles de texte de la scène. */
+/** Les styles de texte de la scène, SANS couleur : à dire à chaque usage (`{ color: useSkin().ink }`). */
 export const text = StyleSheet.create({
   /** Le titre géant d'une scène (taille calculée : `fitTitle`, `DisplayTitle`). */
   d0,
@@ -161,16 +130,16 @@ export const text = StyleSheet.create({
   d2,
   /** Le titre d'une rangée, d'une carte. */
   d3,
-  body: { ...FIGTREE[500], fontSize: TV_TYPE.body, lineHeight: TV_TYPE.bodyLineHeight, color: colors.textSecondary },
-  meta: { ...FIGTREE[500], fontSize: TV_TYPE.meta, lineHeight: Math.round(TV_TYPE.meta * 1.3), color: colors.textSecondary },
+  body: { ...FIGTREE[500], fontSize: TV_TYPE.body, lineHeight: TV_TYPE.bodyLineHeight },
+  meta: { ...FIGTREE[500], fontSize: TV_TYPE.meta, lineHeight: Math.round(TV_TYPE.meta * 1.3) },
   /** Une précision, en retrait. */
-  small: { ...FIGTREE[500], fontSize: TV_TYPE.caption, lineHeight: Math.round(TV_TYPE.caption * 1.35), color: colors.textTertiary },
+  small: { ...FIGTREE[500], fontSize: TV_TYPE.caption, lineHeight: Math.round(TV_TYPE.caption * 1.35) },
   button: { ...FIGTREE[650], fontSize: TV_TYPE.button },
   // Les noms d'avant.
   display: d1,
   title: d2,
   heading: d3,
   rowTitle: d3,
-  kicker: { ...FIGTREE[650], fontSize: TV_TYPE.kicker, color: colors.accent },
-  caption: { ...FIGTREE[500], fontSize: TV_TYPE.caption, lineHeight: Math.round(TV_TYPE.caption * 1.35), color: colors.textTertiary },
+  kicker: { ...FIGTREE[650], fontSize: TV_TYPE.kicker },
+  caption: { ...FIGTREE[500], fontSize: TV_TYPE.caption, lineHeight: Math.round(TV_TYPE.caption * 1.35) },
 });

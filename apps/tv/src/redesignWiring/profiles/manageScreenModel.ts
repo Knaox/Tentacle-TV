@@ -22,6 +22,8 @@ export function buildManageModel(input: {
   sheet: ManageSheet;
   serverUrl: string | null;
   owner: { userId: string; name: string; color: FamilyProfileColor; imageTag: string | null };
+  /** Le personnage proposé au nouvel invité (`useGuestCharacter`) : son adresse ; `null`, il se tire ; `undefined`, aucun. */
+  guestPortrait: string | null | undefined;
   candidates: InviteCandidateView[] | null;
   more: boolean;
   language: string;
@@ -47,7 +49,7 @@ export function buildManageModel(input: {
   }
   if (overview.error && !overview.data) return { kind: "error", message: refusalMessage(refusalOfError(overview.error), t) };
   if (!list) return { kind: "loading" };
-  if (actions.view === "guest") return { kind: "guest", ...actions.guest };
+  if (actions.view === "guest") return { kind: "guest", ...actions.guest, portraitUri: input.guestPortrait };
   // La fiche dont le profil a disparu (retiré ailleurs) : la liste.
   if (actions.view === "profile" && input.sheetRow) {
     const state = { armedKey: input.sheet.armedKey, pending: input.sheet.pending, notice: actions.notice };

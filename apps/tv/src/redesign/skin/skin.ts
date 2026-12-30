@@ -3,8 +3,10 @@
  * `tvSkin/` : le calcul, les thèmes et leurs essais). Trois règles : BLANC = le
  * focus ; le DÉGRADÉ = lire et mesurer ; la COULEUR DU FILM = le décor.
  * `BRAND_SKIN` et `NEUTRAL_SKIN` se donnent à `SkinProvider` ou à
- * `useSkinColors`, jamais à `skinColors` : ce sont les repères du THÈME du
- * profil (`SkinProvider.tsx`).
+ * `useSkinColors` : ce sont les repères du THÈME du profil (`SkinProvider.tsx`).
+ * `skinColors` n'est donc pas ici. Trois endroits ont besoin d'une peau qui ne
+ * suit pas le thème et le prennent dans `@tentacle-tv/theme` : les vignettes des
+ * thèmes, le graphite du lecteur, le spectre d'un mur rangé par couleur.
  */
 export {
   alpha,
@@ -16,7 +18,6 @@ export {
   GRAPHITE_SKIN,
   NEUTRAL_SKIN,
   OVERLAY_VEIL,
-  skinColors,
   type Skin,
   type SkinColors,
 } from "@tentacle-tv/theme";

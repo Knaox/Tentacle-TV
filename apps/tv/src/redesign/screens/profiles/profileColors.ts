@@ -29,17 +29,17 @@ export function initialOf(name: string): string {
 }
 
 /**
- * Le nuancier d'un nouvel invité, dans l'ordre où on le lit : chaque couleur en
- * aplat, à la même clarté — assez clair pour la coche sombre de celle qui est
- * retenue.
+ * Le nuancier d'un nouvel invité (tv-core `GUEST_COLORS` : lesquelles, et dans
+ * quel ordre) : chaque couleur en aplat, à la même clarté — assez clair pour la
+ * coche sombre de celle qui est retenue.
  */
-export const PROFILE_SWATCHES: ReadonlyArray<{ color: FamilyProfileColor; tint: string }> = [
-  { color: "violet", tint: "#a57fed" },
-  { color: "teal", tint: "#00afd4" },
-  { color: "green", tint: "#32b364" },
-  { color: "amber", tint: "#c48f00" },
-  { color: "orange", tint: "#ea6e52" },
-  { color: "red", tint: "#e86885" },
-  { color: "pink", tint: "#d76cb7" },
-  { color: "blue", tint: "#6095fa" },
-];
+export const PROFILE_SWATCHES: Record<FamilyProfileColor, string> = {
+  violet: "#a57fed",
+  teal: "#00afd4",
+  green: "#32b364",
+  amber: "#c48f00",
+  orange: "#ea6e52",
+  red: "#e86885",
+  pink: "#d76cb7",
+  blue: "#6095fa",
+};

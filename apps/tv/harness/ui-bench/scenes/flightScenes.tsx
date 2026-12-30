@@ -21,6 +21,7 @@ import { DEMO, DEMO_LISTS, demoImage, demoPoster, demoTitle } from "../data/demo
 import { demoNav } from "../data/demo/demoNav";
 import { ACCUEIL } from "./lettre/accueil";
 import type { BenchScene } from "./types";
+import { ENCRE } from "../data/encre";
 
 /**
  * Les PASSAGES d'une page à l'autre, joués seuls et en boucle sur la vraie pile
@@ -71,8 +72,8 @@ function List({ vanishing = false }: { vanishing?: boolean }) {
   }, [open]);
   return (
     <View style={[styles.fill, { backgroundColor: bg }]}>
-      <Text style={[text.d3, styles.heading]}>Derniers courts métrages</Text>
-      <Text style={[text.d3, styles.heading, { top: 643 }]}>Ma liste</Text>
+      <Text style={[text.d3, { color: ENCRE.ink }, styles.heading]}>Derniers courts métrages</Text>
+      <Text style={[text.d3, { color: ENCRE.ink }, styles.heading, { top: 643 }]}>Ma liste</Text>
       <View style={[styles.row, { top: 715 }]}>
         {DEMO_LISTS.homeList.map((id) => (
           <View key={id} style={CARD}><CardFrame {...CARD} focused={false}><Poster id={id} /></CardFrame></View>
@@ -222,7 +223,7 @@ function Focusing() {
   return (
     <View style={styles.fill}>
       <Ground />
-      <Text style={[text.d3, styles.heading]}>Derniers courts métrages</Text>
+      <Text style={[text.d3, { color: ENCRE.ink }, styles.heading]}>Derniers courts métrages</Text>
       <View style={styles.row}>
         {IDS.slice(0, 6).map((id, index) => (
           <View key={id} style={CARD}><CardFrame {...CARD} focused={index === at}><Poster id={id} /></CardFrame></View>

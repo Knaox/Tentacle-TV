@@ -48,10 +48,9 @@ export interface GlassSurfaceProps {
 /** Le voile de la peau posé SUR le verre natif, par ton (`.rail::before`, `.volet`). */
 const TINT: Record<Exclude<GlassTone, "clear">, number> = { regular: 0.62, strong: 0.66 };
 
-/** Ce que le verre montrerait, sans lui : la page sous son voile, à peu près. */
-const STAND_IN = "#0b0714";
-
 function CoveredGlass({ radius, cover }: { radius: number; cover: SharedValue<number> }) {
+  // Ce que le verre montrerait, sans lui : la page sous son voile, à peu près.
+  const { shaded } = useSkin();
   // Éteint sous l'aplat, allumé d'un coup dès qu'il commence à partir : le verre n'est jamais à demi transparent.
   const lit = useAnimatedStyle(() => ({ opacity: cover.value < 1 ? 1 : 0 }));
   const leaving = useAnimatedStyle(() => ({ opacity: cover.value }));
@@ -60,7 +59,7 @@ function CoveredGlass({ radius, cover }: { radius: number; cover: SharedValue<nu
       <Animated.View style={[StyleSheet.absoluteFill, lit]}>
         <NativeGlass radius={radius} />
       </Animated.View>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.standIn, { borderRadius: radius }, leaving]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: shaded }, leaving]} />
     </>
   );
 }
@@ -86,7 +85,6 @@ export const GlassSurface = memo(function GlassSurface({ radius, tone = "regular
 });
 
 const styles = StyleSheet.create({
-  standIn: { backgroundColor: STAND_IN },
   // Le liseré de l'artefact : un cheveu de lumière au bord, plus vif en haut.
   rim: { borderWidth: 1, borderColor: "rgba(255, 255, 255, 0.1)", borderTopColor: "rgba(255, 255, 255, 0.36)" },
 });

@@ -139,8 +139,8 @@ export const ENTRER: BenchScene[] = [
   }),
   manage("profils-gerer", "Gérer les profils", manageRowKey(1), LIST, FACES),
   manage("profil", "Le profil d'un proche", manageSheetKey("photo"), SHEET, [demoFace("gigi")]),
-  // L'artefact y montre un personnage ; l'app, l'initiale de l'invité sur sa couleur : il n'a pas encore de photo.
-  manage("profil-invite", "Nouvel invité", GUEST_CREATE_KEY, { kind: "guest", name: "Lou", color: "violet", creating: false, error: null }, []),
+  // Le personnage proposé d'office, tiré au sort dans l'app : ici, celui de l'artefact.
+  manage("profil-invite", "Nouvel invité", GUEST_CREATE_KEY, { kind: "guest", name: "Lou", color: "violet", creating: false, error: null, portraitUri: demoFace("paillette") }, [demoFace("paillette")]),
   manage("profil-inviter", "Inviter un membre", inviteCandidateKey(0), INVITE, ["ada", "sam", "yan"].map(demoFace)),
   lettre("profil-parental", "Contrôle parental", {
     focus: parentalAgeOptionKey("2"),
