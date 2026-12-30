@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio, minContrastOnGradient } from "../utils/contrast";
-import { oklch, oklchMiddle, toOklch } from "./oklch";
+import { oklch, oklchRamp, toOklch } from "./oklch";
 import { alpha, BRAND_SKIN, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE, GRAPHITE_SKIN, NEUTRAL_SKIN, skinColors, type Skin } from "./skin";
 
 const ratio = (a: string, b: string) => contrastRatio(a, b) ?? 0;
@@ -34,7 +34,7 @@ describe("oklch en hexadécimal", () => {
   });
 
   it("prend le plus court chemin entre deux teintes", () => {
-    const middle = toOklch(oklchMiddle(oklch(0.6, 0.1, 350), oklch(0.6, 0.1, 30)));
+    const middle = toOklch(oklchRamp({ l: 0.6, c: 0.1, h: 350 }, { l: 0.6, c: 0.1, h: 30 }, 3)[1]);
     expect(Math.min(middle.h, 360 - middle.h)).toBeLessThan(12);
   });
 });
@@ -42,6 +42,12 @@ describe("oklch en hexadécimal", () => {
 describe("la peau", () => {
   it("rend le même objet pour la même peau", () => {
     expect(skinColors({ ...BRAND_SKIN })).toBe(skinColors(BRAND_SKIN));
+  });
+
+  it("dessine le bouton de lecture comme l'artefact : le rose ne ternit pas entre le violet et l'orange", () => {
+    // Relevé sur la planche de la page de fin (Caminandes), dessinée par un navigateur.
+    const drawn = ["#7c3aed", "#9730d6", "#ab28b9", "#bb229a", "#c52079", "#ca2658", "#ca3234", "#c54100", "#bb5100"];
+    expect(skinColors({ hue: 236, chroma: 0.058, keyHue: 56, keyChroma: 0.17, keyLight: 0.78 }).playStops).toEqual(drawn);
   });
 
   it("garde un fond sombre et une encre presque blanche", () => {
@@ -62,8 +68,7 @@ describe("la peau", () => {
       expect(ratio(c.key, c.bg)).toBeGreaterThan(4.5);
       expect(ratio(c.onKey, c.key)).toBeGreaterThan(4.5);
       // Le libellé blanc et gras de « Lire » : un grand texte.
-      expect(minContrastOnGradient("#ffffff", c.play[0], c.playMiddle)).toBeGreaterThan(3);
-      expect(minContrastOnGradient("#ffffff", c.playMiddle, c.play[1])).toBeGreaterThan(3);
+      c.playStops.slice(1).forEach((stop, i) => expect(minContrastOnGradient("#ffffff", c.playStops[i], stop)).toBeGreaterThan(3));
     }
   });
 

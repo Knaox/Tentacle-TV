@@ -1,5 +1,5 @@
 import { withAlpha } from "../utils/color";
-import { oklch, oklchMiddle } from "./oklch";
+import { oklch, oklchRamp, toOklch } from "./oklch";
 
 /**
  * LA PEAU : cinq nombres, toutes les couleurs. Celles de `.skin` dans
@@ -43,10 +43,10 @@ export interface SkinColors {
   key: string;
   onKey: string;
   soft: string;
-  /** Le dégradé de la lecture, du thème à la couleur vive assombrie ; `playMiddle` :
-   *  son milieu en OKLCH (un dégradé en RVB passerait par un gris). */
+  /** Le dégradé de la lecture, du thème à la couleur vive assombrie : ses deux bouts ; `playStops` : ses arrêts
+   *  réguliers, calculés en OKLCH (un mélange en RVB ternirait le rose). */
   play: [string, string];
-  playMiddle: string;
+  playStops: string[];
   /** Les deux couleurs du thème porté (violet et rose pour « Encre ») : l'entrée courante de la barre. */
   brand: [string, string];
 }
@@ -83,11 +83,14 @@ export function alpha(color: string, a: number): string {
   return parts && parts.length >= 3 ? `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${a})` : color;
 }
 
+/** Neuf arrêts : à six valeurs près par canal de ce que dessine un navigateur ; trois en manquaient trente-six. */
+const PLAY_STOPS = 9;
+
 function compute({ hue, chroma, keyHue, keyChroma, keyLight }: Skin, lead: Skin): SkinColors {
   const veil = oklch(0.94, 0.03, hue);
   const key = oklch(keyLight, keyChroma, keyHue);
-  const end = oklch(Math.min(0.56, keyLight - 0.14), keyChroma, keyHue);
   const brand = brandOf(lead);
+  const playStops = oklchRamp(toOklch(brand[0]), { l: Math.min(0.56, keyLight - 0.14), c: keyChroma, h: keyHue }, PLAY_STOPS);
   return {
     bg: oklch(0.188, chroma * 0.98, hue),
     bg1: oklch(0.228, chroma * 1.02, hue),
@@ -103,8 +106,8 @@ function compute({ hue, chroma, keyHue, keyChroma, keyLight }: Skin, lead: Skin)
     key,
     onKey: oklch(0.2, 0.05, keyHue),
     soft: alpha(key, 0.17),
-    play: [brand[0], end],
-    playMiddle: oklchMiddle(brand[0], end),
+    play: [brand[0], playStops[PLAY_STOPS - 1]],
+    playStops,
     brand,
   };
 }
