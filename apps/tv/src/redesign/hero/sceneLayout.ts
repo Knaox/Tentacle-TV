@@ -26,6 +26,9 @@ export const SCENE = {
   bottomGap: 56,
 } as const;
 
+/** Le logo du titre, au plus grand. */
+export const SCENE_LOGO = { width: 760, height: 230 } as const;
+
 /** La hauteur de la cible (`HeroBanner`). */
 export const SCENE_TARGET_HEIGHT = SCENE.height - SCENE.targetTop;
 
