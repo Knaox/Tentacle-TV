@@ -1,39 +1,40 @@
 import { StyleSheet, type TextStyle } from "react-native";
-import { DEFAULT_COLOR_TOKENS, TV_ACCENT, TV_LIGHT, TV_STAGE, TV_TYPE } from "@tentacle-tv/theme";
+import { alpha, BRAND_SKIN, DEFAULT_COLOR_TOKENS, FOCUS_INK, FOCUS_WHITE, OVERLAY_VEIL, skinColors, TV_ACCENT, TV_STAGE, TV_TYPE } from "@tentacle-tv/theme";
 
 /**
- * Les jetons des vues de la refonte : les couleurs du BUREAU
- * (`DEFAULT_COLOR_TOKENS`), la scène TV (`TV_STAGE`, `TV_TYPE`), sa lumière
- * (`TV_LIGHT`) et l'accent, la marque violet → rose (`TV_ACCENT`). Aucune
- * valeur de couleur n'est recopiée ici : on nomme, on ne redéfinit pas.
+ * Les jetons des vues : les couleurs de la PEAU DE LA MARQUE (`skin/skin.ts`,
+ * « Mue TV »), l'échelle de la scène (`TV_STAGE`, `TV_TYPE`) et les polices.
+ * `colors` est la peau au repos, pour une feuille de style écrite une fois ;
+ * ce qui suit la couleur d'un film lit `useSkin()`. Aucune valeur n'est
+ * recopiée ici : on nomme, on ne redéfinit pas.
  */
 
 const C = DEFAULT_COLOR_TOKENS;
+const B = skinColors(BRAND_SKIN);
 
 export const colors = {
-  /** Le fond de la scène : l'encre de `TV_LIGHT`, plus claire en haut — pas
-   *  le noir pur du bureau (« un grand noir derrière » la carte focalisée). */
-  bgTop: TV_LIGHT.ink.top,
-  bgBottom: TV_LIGHT.ink.bottom,
-  surface1: C.surface.s1,
-  surface2: C.surface.s2,
-  surface3: C.surface.s3,
-  text: C.text.primary,
-  textSecondary: C.text.secondary,
-  textTertiary: C.text.tertiary,
-  textQuaternary: C.text.quaternary,
-  ctaBg: C.cta.primaryBg,
-  ctaFg: C.cta.primaryFg,
-  ghost: C.cta.ghostBg,
-  ghostStrong: C.cta.ghostBgHover,
-  fillSoft: C.fill.soft,
-  fillMedium: C.fill.medium,
-  fillStrong: C.fill.strong,
-  borderSubtle: C.border.subtle,
-  borderStrong: C.border.strong,
-  glassTint: C.glass.tint,
-  glassTintStrong: C.glass.tintStrong,
-  backdrop: C.glass.backdrop,
+  bgTop: B.bg,
+  bgBottom: B.bg,
+  surface1: B.bg1,
+  surface2: B.bg2,
+  surface3: B.bg3,
+  text: B.ink,
+  textSecondary: B.ink2,
+  textTertiary: B.ink3,
+  textQuaternary: alpha(B.ink3, 0.62),
+  /** Le focus : blanc, et ce qui s'écrit dessus. */
+  ctaBg: FOCUS_WHITE,
+  ctaFg: FOCUS_INK,
+  ghost: B.fill,
+  ghostStrong: B.fill2,
+  fillSoft: B.fill,
+  fillMedium: alpha(B.fill, 0.12),
+  fillStrong: alpha(B.fill, 0.28),
+  borderSubtle: B.line,
+  borderStrong: alpha(B.line, 0.22),
+  glassTint: alpha(B.bg1, 0.94),
+  glassTintStrong: B.bg1,
+  backdrop: OVERLAY_VEIL,
   onMedia: C.onMedia.primary,
   onMediaSecondary: C.onMedia.secondary,
   scrimRgb: C.onMedia.scrimRgb,
@@ -46,23 +47,27 @@ export const colors = {
   warningBg: C.status.warning.bg,
   successFg: C.status.success.fg,
   successBg: C.status.success.bg,
-  accent: TV_ACCENT.base,
-  accentLight: TV_ACCENT.light,
-  accentDeep: TV_ACCENT.deep,
-  onAccent: TV_ACCENT.onAccent,
-  /** La lueur rose d'un élément de marque. */
-  brandGlow: TV_ACCENT.glow,
+  /** La couleur vive : ce qui est posé, retenu, activé (`useSkin().key`). */
+  accent: B.key,
+  accentLight: B.key,
+  /** La même idée sur le blanc du focus : le violet de la marque. */
+  accentDeep: B.play[0],
+  /** Ce qui s'écrit sur un aplat de couleur vive : sombre. */
+  onAccent: B.onKey,
+  /** Ce qui s'écrit sur le dégradé de lecture : blanc. */
+  onPlay: "#ffffff",
 } as const;
 
-/** Le dégradé de marque, violet → rose (`BrandGradient` le pose). */
+/** Le dégradé qui MESURE, violet → rose : progression, camembert (`BrandGradient`).
+ *  Celui de la lecture suit la peau (`PlayGradient`). */
 export const brandGradient: string[] = [...TV_ACCENT.gradient];
 
 /** Voile noir à l'alpha voulu — les dégradés de lisibilité sur une image. */
 export const scrim = (alpha: number) => `rgba(${C.onMedia.scrimRgb}, ${alpha})`;
 
-/** L'encre du haut de la scène à l'alpha voulu — un voile qui s'y fond (le
- *  haut d'une page qui défile), là où un voile noir ferait une bande. */
-export const ink = (alpha: number) => `rgba(${TV_LIGHT.ink.topRgb}, ${alpha})`;
+/** Le fond de la scène à l'alpha voulu — un voile qui s'y fond (le haut d'une
+ *  page qui défile), là où un voile noir ferait une bande. */
+export const ink = (a: number) => alpha(B.bg, a);
 
 /** Blanc à l'alpha voulu — reflets, liserés, remplissages du verre. */
 export const white = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
@@ -71,34 +76,84 @@ export const white = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
  *  des badges de qualité, comme sa puce au bureau). */
 export const brandTint = (alpha: number) => `rgba(${C.brand.rgb}, ${alpha})`;
 
-/** Inter, comme le bureau — embarquée dans l'app tvOS (`UIAppFonts`) comme
- *  sur Android. La graisse posée à côté garde le bon poids en police système
- *  sur une build qui ne l'aurait pas. `includeFontPadding` (Android seul,
- *  ignoré sur tvOS) : sans lui, Android ajoute au-dessus et au-dessous de
- *  chaque texte la marge de la police — les libellés descendaient de
- *  quelques points par rapport à l'Apple TV. */
-const PAD = { includeFontPadding: false } as const;
+/**
+ * Figtree pour ce qui se lit, Bricolage Grotesque condensée pour les titres :
+ * les polices du bureau et du mobile, un fichier par graisse, embarqué dans
+ * l'app (`UIAppFonts` sur tvOS, `assets/fonts` sur Android). La famille EST la
+ * graisse : jamais de `fontWeight` à côté — iOS choisirait un autre fichier de
+ * la famille, Android un gras synthétique. `includeFontPadding` (Android
+ * seul) : sans lui, la marge de la police descendait les libellés de quelques
+ * points par rapport à l'Apple TV.
+ */
+const face = (fontFamily: string) => ({ fontFamily, includeFontPadding: false }) satisfies TextStyle;
+
+const FIGTREE = {
+  400: face("Figtree-W400"),
+  500: face("Figtree-W500"),
+  600: face("Figtree-W600"),
+  650: face("Figtree-W650"),
+  700: face("Figtree-W700"),
+} as const;
 
 export const fonts = {
-  regular: { fontFamily: "Inter-Regular", fontWeight: "400", ...PAD },
-  medium: { fontFamily: "Inter-Medium", fontWeight: "500", ...PAD },
-  semibold: { fontFamily: "Inter-SemiBold", fontWeight: "600", ...PAD },
-  bold: { fontFamily: "Inter-Bold", fontWeight: "700", ...PAD },
-  extrabold: { fontFamily: "Inter-ExtraBold", fontWeight: "800", ...PAD },
-} as const satisfies Record<string, TextStyle>;
+  /** Figtree par graisse : `fonts.text[600]`. */
+  text: FIGTREE,
+  /** Les titres, selon leur corps (l'axe optique de la police) : dès 70 points… */
+  display: face("BricolageCondensed-W800"),
+  /** …de 38 à 70… */
+  displayMid: face("BricolageCondensedMid-W800"),
+  /** …et les petits, en 700. */
+  displayText: face("BricolageCondensedText-W700"),
+  // Les noms d'avant.
+  regular: FIGTREE[400],
+  medium: FIGTREE[500],
+  semibold: FIGTREE[600],
+  bold: FIGTREE[650],
+  extrabold: FIGTREE[700],
+} as const;
 
 export const type = TV_TYPE;
 export const stage = TV_STAGE;
 
+/**
+ * Un titre d'UNE ligne. Sa boîte garde la hauteur de la police (1,2 corps :
+ * plus basse, iOS coupe l'accent d'un « É » et la jambe d'un « g »), et des
+ * marges négatives lui rendent l'interligne serré de l'artefact. Sur
+ * plusieurs lignes : `text/DisplayTitle`.
+ */
+const title = (font: ReturnType<typeof face>, fontSize: number, leading: number) => ({
+  ...font,
+  fontSize,
+  lineHeight: Math.round(fontSize * 1.2),
+  marginVertical: Math.round((fontSize * (leading - 1.2)) / 2),
+  color: colors.text,
+});
+
+const d0 = title(fonts.display, 200, 0.86);
+const d1 = title(fonts.display, TV_TYPE.display, 0.9);
+const d2 = title(fonts.displayMid, TV_TYPE.title, 0.98);
+const d3 = title(fonts.displayText, TV_TYPE.heading, 1.05);
+
 /** Les styles de texte de la scène. */
 export const text = StyleSheet.create({
-  display: { ...fonts.extrabold, fontSize: TV_TYPE.display, lineHeight: TV_TYPE.displayLineHeight, letterSpacing: -1.9, color: colors.text },
-  title: { ...fonts.extrabold, fontSize: TV_TYPE.title, lineHeight: TV_TYPE.title * 1.08, letterSpacing: -1, color: colors.text },
-  heading: { ...fonts.bold, fontSize: TV_TYPE.heading, lineHeight: TV_TYPE.heading * 1.15, letterSpacing: -0.4, color: colors.text },
-  rowTitle: { ...fonts.bold, fontSize: TV_TYPE.rowTitle, lineHeight: TV_TYPE.rowTitle * 1.2, letterSpacing: -0.3, color: colors.text },
-  body: { ...fonts.regular, fontSize: TV_TYPE.body, lineHeight: TV_TYPE.bodyLineHeight, color: colors.textSecondary },
-  meta: { ...fonts.medium, fontSize: TV_TYPE.meta, lineHeight: TV_TYPE.meta * 1.3, color: colors.textSecondary },
-  kicker: { ...fonts.bold, fontSize: TV_TYPE.kicker, letterSpacing: 4.4, textTransform: "uppercase", color: colors.accentLight },
-  caption: { ...fonts.medium, fontSize: TV_TYPE.caption, lineHeight: TV_TYPE.caption * 1.3, color: colors.textTertiary },
-  button: { ...fonts.bold, fontSize: TV_TYPE.button },
+  /** Le titre géant d'une scène (taille calculée : `fitTitle`, `DisplayTitle`). */
+  d0,
+  /** Le titre d'une page. */
+  d1,
+  /** Le titre d'un volet, d'un panneau. */
+  d2,
+  /** Le titre d'une rangée, d'une carte. */
+  d3,
+  body: { ...FIGTREE[500], fontSize: TV_TYPE.body, lineHeight: TV_TYPE.bodyLineHeight, color: colors.textSecondary },
+  meta: { ...FIGTREE[500], fontSize: TV_TYPE.meta, lineHeight: Math.round(TV_TYPE.meta * 1.3), color: colors.textSecondary },
+  /** Une précision, en retrait. */
+  small: { ...FIGTREE[500], fontSize: TV_TYPE.caption, lineHeight: Math.round(TV_TYPE.caption * 1.35), color: colors.textTertiary },
+  button: { ...FIGTREE[650], fontSize: TV_TYPE.button },
+  // Les noms d'avant.
+  display: d1,
+  title: d2,
+  heading: d3,
+  rowTitle: d3,
+  kicker: { ...FIGTREE[650], fontSize: TV_TYPE.kicker, color: colors.accent },
+  caption: { ...FIGTREE[500], fontSize: TV_TYPE.caption, lineHeight: Math.round(TV_TYPE.caption * 1.35), color: colors.textTertiary },
 });

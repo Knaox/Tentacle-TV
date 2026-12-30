@@ -62,5 +62,7 @@ citée par JellyDV / VoidTV (VoidTV : GPL-3.0), sans code copié.
 react-native-tvos 0.80 (MIT), Hermes (MIT), react-native-video (MIT), FlashList,
 Reanimated, react-native-svg (MIT), folly (Apache-2.0), boost (BSL-1.0), glog,
 double-conversion, SocketRocket (BSD-3), {fmt} (MIT) ; police **Inter** v4.001 (OFL-1.1,
-`assets/Inter-OFL.txt`) ; pictogrammes : tracés de **Lucide** (ISC, avec des portions
-de Feather sous MIT) recopiés dans `src/redesign/icons/iconPaths.ts`.
+`assets/Inter-OFL.txt`), polices **Figtree** et **Bricolage Grotesque** condensée
+(OFL-1.1, `assets/fonts/OFL.txt`) ; pictogrammes **Phosphor** 2.1 (MIT, Copyright (c) 2020
+Phosphor Icons), recopiés dans `src/redesign/icons/glyphs.generated.ts` par
+`scripts/generate-icons.mjs`.

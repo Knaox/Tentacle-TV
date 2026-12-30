@@ -145,5 +145,22 @@ export {
 
 // La scène de la refonte TV (échelle, gabarits, focus, accent).
 export { TV_ACCENT, TV_LIGHT, TV_STAGE, TV_TYPE } from "./tokens/tvStage";
+// Sa peau (refonte « Mue TV ») : cinq nombres, toutes les couleurs.
+export {
+  alpha,
+  BRAND_SKIN,
+  DANGER_INK,
+  FOCUS_INK,
+  FOCUS_INK_SOFT,
+  FOCUS_WHITE,
+  GRAPHITE_SKIN,
+  NEUTRAL_SKIN,
+  OVERLAY_VEIL,
+  skinColors,
+  type Skin,
+  type SkinColors,
+} from "./tvSkin/skin";
+export { skinOfSamples } from "./tvSkin/artwork";
+export { oklab, oklch, toOklch, type Oklch } from "./tvSkin/oklch";
 // Son mouvement — Apple TV seulement (courbes, ressorts, durées).
 export { TV_MOTION, type TvSpring } from "./tokens/tvMotion";

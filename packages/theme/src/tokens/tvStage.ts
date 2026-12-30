@@ -35,18 +35,18 @@ export const TV_ACCENT = {
 
 /** Échelle des textes, en points 1080p. Plancher : 22. */
 export const TV_TYPE = {
-  display: 96,
-  displayLineHeight: 96,
-  title: 56,
-  heading: 40,
-  rowTitle: 36,
-  body: 27,
-  bodyLineHeight: 38,
-  meta: 24,
-  button: 26,
-  nav: 26,
-  kicker: 22,
-  caption: 22,
+  display: 116,
+  displayLineHeight: 104,
+  title: 62,
+  heading: 42,
+  rowTitle: 42,
+  body: 28,
+  bodyLineHeight: 40,
+  meta: 28,
+  button: 28,
+  nav: 28,
+  kicker: 24,
+  caption: 24,
 } as const;
 
 /** Les gabarits de la scène. */
@@ -69,7 +69,7 @@ export const TV_STAGE = {
     icon: 28,
   },
   /** Où commence le contenu : après la navigation repliée. */
-  contentLeft: 176,
+  contentLeft: 168,
   hero: {
     top: 56,
     height: 640,
@@ -79,20 +79,23 @@ export const TV_STAGE = {
      *  0,3 est un plafond (retours du 2026-10-01). Une ligne pour le régler. */
     haloOpacity: 0.28,
   },
-  row: { gap: 36, titleGap: 22, spacing: 64 },
+  row: { gap: 24, titleGap: 22, spacing: 58 },
   card: {
-    landscape: { width: 380, height: 214, radius: 22 },
-    poster: { width: 240, height: 360, radius: 20 },
+    /** Une vignette 16:9 et une affiche qui ne s'ouvrent pas, en taille Normale : quatre vignettes par
+     *  rangée, huit affiches par ligne de grille. La carte qui s'ouvre : tv-core `cards/openCard`. */
+    landscape: { width: 414, height: 233, radius: 16 },
+    poster: { width: 186, height: 279, radius: 14 },
     person: { size: 176 },
   },
   focus: {
-    cardScale: 1.08,
+    /** Apple TV seulement (`render/focusScale`) : rien ne grossit sur Android TV. */
+    cardScale: 1.07,
     buttonScale: 1.06,
-    /** Ce qui n'a pas le focus recule, sans disparaître. */
-    recede: 0.72,
+    /** Ce qui n'a pas le focus garde toute sa lumière : le blanc suffit à dire où l'on est. */
+    recede: 1,
     durationMs: 220,
   },
-  radius: { chip: 999, sheet: 36, panel: 32, button: 999 },
+  radius: { chip: 999, sheet: 44, panel: 44, button: 999 },
 } as const;
 
 /**

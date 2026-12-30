@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { StyleSheet } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import {
   RATING_SCORES,
@@ -12,6 +12,7 @@ import {
   type RulerAim,
 } from "@tentacle-tv/tv-core";
 import { FocusGroup } from "../../focus/FocusGroup";
+import { motionTo } from "../../motion/motion";
 import { RULER_CELL, RulerCell } from "./RulerCell";
 
 /**
@@ -32,7 +33,8 @@ import { RULER_CELL, RulerCell } from "./RulerCell";
  */
 
 const STEP = RULER_CELL.width + RULER_CELL.gap;
-const HEIGHT = RULER_CELL.height + 24;
+const HEIGHT = RULER_CELL.height + 28;
+const SLIDE_MS = 220;
 
 /** Le milieu du cran `index` dans la règle. */
 function middleOf(index: number): number {
@@ -69,7 +71,7 @@ export const RatingRuler = memo(function RatingRuler({
   const target = width / 2 - middleOf(center);
   const x = useSharedValue(target);
   useEffect(() => {
-    x.value = withTiming(target, { duration: reduced ? 0 : 220, easing: Easing.out(Easing.cubic) });
+    x.value = motionTo(target, SLIDE_MS, reduced);
   }, [target, reduced, x]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 

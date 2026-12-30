@@ -1,74 +1,41 @@
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
-import { STAR_PATH, STAR_VIEWBOX, formatCommunityRating, formatUserScore, type CardMarkers } from "@tentacle-tv/shared";
-import { BrandGradient } from "../brand/BrandGradient";
-import { colors, fonts, scrim } from "../theme/tokens";
-import { MARKER_INSET, RATING_PILL, showsRating } from "./cardMarkerGeometry";
-import { ToggleGlyph } from "./ToggleGlyph";
+import { StyleSheet, View } from "react-native";
+import type { CardMarkers } from "@tentacle-tv/shared";
+import { ProgressBar } from "../controls/ProgressBar";
+import { Icon } from "../icons/Icon";
+import { FOCUS_WHITE } from "../skin/skin";
+import { MARK_BG, MARKER_INSET, PROGRESS_BAR, SEEN_MARK } from "./cardMarkerGeometry";
 
 /**
- * Les marqueurs AU REPOS d'une carte, comme sur toutes les plateformes : note
- * globale et note perso en bas à gauche, pastille Ma liste · favori · vu en
- * haut à droite, barre de progression commune. Tracés du modèle partagé
- * (`cardMarkerGlyphs`), voile noir des pastilles du bureau (0,72). Au focus,
- * rien ne change : sur Apple TV, la carte n'a pas d'autre face — ses actions
- * vivent dans le grand panneau de l'appui maintenu.
+ * Les marques AU REPOS d'une carte, dans son image : la coche « vu » en haut à
+ * droite, et ce qui est lu, au dégradé, au pied. Rien d'autre — une page porte
+ * des dizaines de cartes, et leur affiche doit rester une affiche. La note,
+ * Ma liste, le favori et la qualité paraissent au focus : dans la carte
+ * ouverte (`openRow/OpenFlap`), ou dans l'image d'une carte qui ne s'ouvre pas
+ * (`CardFocusMarks`).
  */
-
-function Star({ size, color }: { size: number; color: string }) {
-  return (
-    <Svg width={size} height={size} viewBox={STAR_VIEWBOX}>
-      <Path d={STAR_PATH} fill={color} />
-    </Svg>
-  );
-}
-
-export const CardMarkerLayer = memo(function CardMarkerLayer({
-  markers,
-  progress,
-  compact = false,
-  hideRating = false,
-}: {
+export const CardMarkerLayer = memo(function CardMarkerLayer({ markers, progress, compact = false }: {
   markers: CardMarkers;
+  /** 0 à 1. */
   progress?: number;
+  /** Une petite image (une affiche de grille, une ligne d'épisode) : des marques plus petites. */
   compact?: boolean;
-  hideRating?: boolean;
 }) {
-  const glyph = compact ? RATING_PILL.glyphCompact : RATING_PILL.glyph;
-  const showRating = showsRating(markers, hideRating);
+  const seen = markers.statuses.includes("watched");
+  const read = progress !== undefined && progress > 0.01;
+  if (!seen && !read) return null;
+  const size = compact ? SEEN_MARK.sizeCompact : SEEN_MARK.size;
+  const inset = compact ? PROGRESS_BAR.insetCompact : PROGRESS_BAR.inset;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {markers.statuses.length > 0 ? (
-        <View style={[styles.pill, styles.statuses, compact && styles.pillCompact]}>
-          {markers.statuses.map((kind) => (
-            <ToggleGlyph key={kind} kind={kind} active color={kind === "favorite" ? colors.accentLight : colors.onMedia} size={glyph} />
-          ))}
+      {seen ? (
+        <View style={[styles.seen, { width: size, height: size, borderRadius: size / 2 }]}>
+          <Icon name="check" size={compact ? SEEN_MARK.glyphCompact : SEEN_MARK.glyph} color={FOCUS_WHITE} strokeWidth={3} />
         </View>
       ) : null}
-      {showRating ? (
-        <View style={[styles.pill, styles.rating, compact && styles.pillCompact, progress !== undefined && styles.ratingAboveBar]}>
-          {markers.communityRating !== null ? (
-            <>
-              <Star size={glyph - 2} color={colors.accentLight} />
-              <Text style={[styles.value, compact && styles.valueCompact]}>{formatCommunityRating(markers.communityRating)}</Text>
-            </>
-          ) : null}
-          {markers.userScore !== null ? (
-            <View style={styles.userScore}>
-              {/* Le dégradé de la marque, comme la note perso du bureau (`CardRatingBadge`). */}
-              <BrandGradient style={styles.userScoreFill} />
-              <Star size={glyph - RATING_PILL.user.starInset} color={colors.onAccent} />
-              <Text style={[styles.userValue, compact && styles.valueCompact]}>{formatUserScore(markers.userScore)}</Text>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-      {progress !== undefined && progress > 0.01 ? (
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${Math.round(Math.min(1, progress) * 100)}%` }]}>
-            <BrandGradient />
-          </View>
+      {read ? (
+        <View style={[styles.bar, { left: inset, right: inset, bottom: inset }]}>
+          <ProgressBar value={Math.min(1, progress)} />
         </View>
       ) : null}
     </View>
@@ -76,34 +43,6 @@ export const CardMarkerLayer = memo(function CardMarkerLayer({
 });
 
 const styles = StyleSheet.create({
-  pill: {
-    position: "absolute",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: RATING_PILL.gap,
-    height: RATING_PILL.height,
-    paddingHorizontal: RATING_PILL.padding,
-    borderRadius: 20,
-    backgroundColor: scrim(0.72),
-  },
-  pillCompact: { height: RATING_PILL.heightCompact, paddingHorizontal: RATING_PILL.paddingCompact, borderRadius: 17, gap: RATING_PILL.gapCompact },
-  statuses: { top: MARKER_INSET, right: MARKER_INSET },
-  rating: { left: MARKER_INSET, bottom: RATING_PILL.bottom },
-  ratingAboveBar: { bottom: RATING_PILL.bottomAboveBar },
-  value: { ...fonts.bold, fontSize: RATING_PILL.fontSize, color: colors.onMedia },
-  valueCompact: { fontSize: RATING_PILL.fontSize },
-  userScore: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: RATING_PILL.user.gap,
-    paddingHorizontal: RATING_PILL.user.padding,
-    height: RATING_PILL.user.height,
-    borderRadius: RATING_PILL.user.height / 2,
-    overflow: "hidden",
-  },
-  // Android ne rogne pas un dégradé enfant d'un parent arrondi sans fond : il prend l'arrondi lui-même.
-  userScoreFill: { borderRadius: RATING_PILL.user.height / 2 },
-  userValue: { ...fonts.extrabold, fontSize: RATING_PILL.fontSize, color: colors.onAccent },
-  track: { position: "absolute", left: 0, right: 0, bottom: 0, height: 6, backgroundColor: "rgba(255, 255, 255, 0.22)" },
-  fill: { height: 6, overflow: "hidden" },
+  seen: { position: "absolute", top: MARKER_INSET, right: MARKER_INSET, alignItems: "center", justifyContent: "center", backgroundColor: MARK_BG },
+  bar: { position: "absolute" },
 });

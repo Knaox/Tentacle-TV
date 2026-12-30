@@ -1,7 +1,7 @@
 /** Tentacle TV — Premium Cinematic Design System */
 
 import { BRAND, SURFACE, TEXT, STATUS, BORDER } from "@tentacle-tv/shared";
-import { TV_BANNER_CARD, TV_RADIUS, withAlpha } from "@tentacle-tv/theme";
+import { BRAND_SKIN, skinColors, TV_BANNER_CARD, TV_RADIUS, withAlpha } from "@tentacle-tv/theme";
 
 // ─── Color Palette ───────────────────────────────────────────────────────────
 // Brand + surface + text now come from packages/shared so web/TV/mobile
@@ -12,8 +12,8 @@ import { TV_BANNER_CARD, TV_RADIUS, withAlpha } from "@tentacle-tv/theme";
  * Les couleurs de la TV : des accesseurs sur les jetons de `@tentacle-tv/shared`
  * (`BRAND`, `SURFACE`, `TEXT`, `STATUS`, `BORDER`), lus au rendu — la marque n'a
  * qu'une source, et la TV ne reçoit plus aucune surcharge du serveur (les
- * presets de l'administrateur sont retirés). Les valeurs propres à la TV (noir
- * OLED `bgDeep`, `bgCard`, teintes du verre) restent écrites ici.
+ * presets de l'administrateur sont retirés). Les valeurs propres à la TV (fond
+ * des pages `bgDeep`, `bgCard`, teintes du verre) restent écrites ici.
  */
 interface TvColors {
   readonly bgDeep: string;
@@ -51,9 +51,10 @@ interface TvColors {
 }
 
 export const Colors: TvColors = {
-  // Backgrounds — alignés sur tokens.css web : surface-0 noir pur (OLED),
-  // surface-1 pour les cartes. Même rendu que le desktop.
-  bgDeep: "#000000",
+  // Backgrounds — alignés sur tokens.css web : surface-1 pour les cartes.
+  // `bgDeep` : le fond des pages de la refonte (la peau de la marque) — ce qu'on
+  // voit entre deux écrans de la pile. Le lecteur garde son noir, écrit chez lui.
+  bgDeep: skinColors(BRAND_SKIN).bg,
   get bgSurface() { return SURFACE.s1; },
   get bgElevated() { return SURFACE.s3; },
   bgCard: "#0a0a0a",

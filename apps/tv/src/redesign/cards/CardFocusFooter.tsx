@@ -8,8 +8,8 @@ import { CardHoldHint } from "./CardHoldHint";
 const FOOTER_MARGIN_TOP = 6;
 const FOOTER_GAP = 8;
 
-/** Ce que « Maintenir OK : plus d'options » occupe sous la légende : son écart et sa ligne (`CardHoldHint`, 26). */
-export const CARD_HOLD_FOOTER_HEIGHT = FOOTER_MARGIN_TOP + 26;
+/** Ce que « Maintenir OK : plus d'options » occupe sous la légende : son écart et sa ligne (`CardHoldHint`, 28). */
+export const CARD_HOLD_FOOTER_HEIGHT = FOOTER_MARGIN_TOP + 28;
 
 /**
  * Ce qui paraît SOUS la légende d'une carte focalisée : la phrase de focus
@@ -17,8 +17,8 @@ export const CARD_HOLD_FOOTER_HEIGHT = FOOTER_MARGIN_TOP + 26;
  * l'appui maintenu (`CardHoldHint`). Ce que Lecture/Pause fait de l'aperçu,
  * c'est la zone d'aperçu qui le dit (`PreviewZoneView`).
  *
- * Posé en ABSOLU sous le bloc qui le porte — la légende, qu'il suit quand la
- * carte grandit au focus : il n'agrandit rien, la rangée ne bouge pas. Plus
+ * Posé en ABSOLU sous le bloc qui le porte, la légende : il n'agrandit rien,
+ * la rangée ne bouge pas. Plus
  * large que la carte (`width`) : la raison y tient en deux lignes,
  * l'indication en une.
  *

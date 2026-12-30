@@ -3,8 +3,9 @@ import { OPEN_CARD_HEIGHT, OPEN_PAGE, OPEN_ROW, openCardIsPast, openCardLeft, op
 import { CARD_SIZES, DEFAULT_CARD_SIZE } from "./cardSize";
 
 describe("la carte qui s'ouvre", () => {
-  it("une seule hauteur par préréglage ; Grande (le défaut) est celle du banc validé", () => {
-    expect(DEFAULT_CARD_SIZE).toBe("large");
+  it("une seule hauteur par préréglage ; Normale (le défaut) porte les cotes de l'artefact", () => {
+    expect(DEFAULT_CARD_SIZE).toBe("normal");
+    expect(openCardMetricsOf("normal")).toMatchObject({ height: 420, posterWidth: 280, openWidth: 747, posterRadius: 20, openRadius: 20, gap: 24 });
     expect(openCardMetricsOf("large")).toMatchObject({ height: 500, posterWidth: 333, openWidth: 889 });
     expect(openCardMetricsOf("small")).toMatchObject({ height: 360, posterWidth: 240, openWidth: 640 });
     // Les trois préréglages vont du plus petit au plus grand.
@@ -20,17 +21,19 @@ describe("la carte qui s'ouvre", () => {
     }
   });
 
-  it("la rangée a une hauteur FIXE : les détails ont leur place, rien ne se remet en page", () => {
-    const m = openCardMetricsOf("large");
-    expect(m.rowHeight).toBe(OPEN_ROW.titleHeight + 500 + OPEN_ROW.belowGap + OPEN_ROW.detailsHeight + OPEN_ROW.rowGap);
-    // La rangée focalisée tient sous son ancrage (56), et la suivante pointe son titre.
-    expect(56 + m.rowHeight).toBeLessThan(1080 - 44);
+  it("la rangée a une hauteur FIXE, et la suivante se montre dessous", () => {
+    expect(openCardMetricsOf("normal").rowHeight).toBe(72 + 420 + 58);
+    for (const size of CARD_SIZES) {
+      const m = openCardMetricsOf(size);
+      // Sous la rangée focalisée, posée à l'ancrage : le titre de la suivante et un bon tiers de ses affiches.
+      expect(OPEN_PAGE.anchorTop + m.rowHeight + OPEN_ROW.titleHeight + m.height / 3).toBeLessThan(1080);
+    }
   });
 
   it("la scène : la carte ouverte toujours au même endroit, la bannière en haut", () => {
-    const m = openCardMetricsOf("large");
+    const m = openCardMetricsOf("normal");
     const { card, hero } = openStageRects(m, 176);
-    expect(card).toEqual({ x: 176, y: OPEN_PAGE.anchorTop + OPEN_ROW.titleHeight, width: 889, height: 500, radius: 22 });
+    expect(card).toEqual({ x: 176, y: OPEN_PAGE.anchorTop + OPEN_ROW.titleHeight, width: 747, height: 420, radius: 20 });
     expect(hero).toMatchObject({ x: 176, y: 48, width: 1920 - 176 - 96, height: 520 });
     // La bande-annonce de la bannière : du 16:9 entier sur sa hauteur, jamais recadré.
     expect(hero.mediaWidth).toBe(924);
@@ -40,9 +43,9 @@ describe("la carte qui s'ouvre", () => {
   });
 
   it("la carte focalisée se pose au bord gauche ; celles d'avant sont passées", () => {
-    const m = openCardMetricsOf("large");
+    const m = openCardMetricsOf("normal");
     expect(openRowShift(0, m)).toBe(0);
-    expect(openRowShift(3, m)).toBe(3 * (333 + 36));
+    expect(openRowShift(3, m)).toBe(3 * (280 + 24));
     expect(openCardLeft(3, m) - openRowShift(3, m)).toBe(0);
     expect(openCardIsPast(1, 3)).toBe(true);
     expect(openCardIsPast(3, 3)).toBe(false);
@@ -69,7 +72,7 @@ describe("la carte qui s'ouvre", () => {
     expect(openRowMounted(14, 6, 20, 24)).toBe(24);
     // Ce qui est monté le reste.
     expect(openRowMounted(14, 6, 0, 24)).toBe(14);
-    // La tête : ce qui tient à l'écran depuis le retrait (Grande : 333 + 36), et la suivante.
-    expect(openRowHead(openCardMetricsOf("large"), 176)).toBe(6);
+    // La tête : ce qui tient à l'écran depuis le retrait (Normale : 280 + 24), et la suivante.
+    expect(openRowHead(openCardMetricsOf("normal"), 168)).toBe(7);
   });
 });

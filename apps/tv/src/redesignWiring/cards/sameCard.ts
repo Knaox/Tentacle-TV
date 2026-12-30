@@ -38,6 +38,7 @@ export function sameCard(a: CardModel, b: CardModel): boolean {
     a.progress === b.progress &&
     a.badge === b.badge &&
     a.focusNote === b.focusNote &&
+    a.remaining === b.remaining &&
     a.palette === b.palette &&
     sameQuality(a.quality, b.quality) &&
     sameTrailer(a.trailer, b.trailer) &&

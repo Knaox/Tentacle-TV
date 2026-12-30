@@ -122,7 +122,7 @@ const scene = (id: string, label: string, variant: Variant, focusKeys: string[] 
 });
 
 export const FOR_YOU_SCENES: BenchScene[] = [
-  scene("defaut", "Héros et étagères (page réelle)", "default", ["hero:primary", "hero:list", "forYou:0", "forYou:3", "inLibrary:1"]),
+  scene("defaut", "Héros et étagères (page réelle)", "default", ["hero:primary", "forYou:0", "forYou:3", "inLibrary:1"]),
   scene("a-demander", "Titres hors bibliothèque, à demander (garde Vigie ouverte)", "absent", ["forYou:0", "forYou:1", "forYou:2"]),
   scene("filtre", "Filtre de plateformes (exemple)", "filter", ["filter:remove", "forYou:0"]),
   scene("decouverte", "Découverte en tête (exemple)", "discovery", ["exploration:0", "exploration:2"]),

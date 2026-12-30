@@ -1,7 +1,8 @@
 import { memo, useCallback, useState } from "react";
 import { StyleSheet, Text, View, type NativeSyntheticEvent, type StyleProp, type TextLayoutEventData, type TextStyle } from "react-native";
 import { fitPreviewZoneSynopsis, synopsisBudget } from "@tentacle-tv/tv-core";
-import { text, white } from "../theme/tokens";
+import { useSkin } from "../skin/SkinProvider";
+import { text } from "../theme/tokens";
 
 /**
  * Le SYNOPSIS de la zone d'aperçu, jamais coupé au milieu d'un mot : le texte
@@ -34,14 +35,15 @@ export const ZoneSynopsis = memo(function ZoneSynopsis({ synopsis, lines, width 
     },
     [synopsis],
   );
+  const skin = useSkin();
   const fitted = measured?.synopsis === synopsis ? fitPreviewZoneSynopsis(synopsis, synopsisBudget(measured.lengths, lines), { clauses }) : null;
   return (
     <View style={{ width }}>
-      <Text style={[text.body, styles.synopsis, textStyle, { width }, styles.measure]} onTextLayout={onTextLayout} accessible={false}>
+      <Text style={[text.body, textStyle, { width }, styles.measure]} onTextLayout={onTextLayout} accessible={false}>
         {synopsis}
       </Text>
       {fitted ? (
-        <Text style={[text.body, styles.synopsis, textStyle, { width }]} numberOfLines={lines}>
+        <Text style={[text.body, { color: skin.ink2 }, textStyle, { width }]} numberOfLines={lines}>
           {fitted}
         </Text>
       ) : null}
@@ -54,7 +56,6 @@ function sameLengths(a: readonly number[], b: readonly number[]): boolean {
 }
 
 const styles = StyleSheet.create({
-  synopsis: { color: white(0.86) },
   // Hors du flux, invisible : seule sa mise en page compte.
   measure: { position: "absolute", top: 0, left: 0, opacity: 0 },
 });
