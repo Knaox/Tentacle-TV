@@ -828,6 +828,9 @@ et ce que la refonte y ajoute — Apple TV seulement.
   la carte entière à l'écran —, la légende est dessinée avant elle, dessous,
   hors de son sous-arbre : seule l'image suit le pouce, le texte ne
   s'incline jamais.
+- *(Remplacé le 30/12 par la « Mue TV » : la scène ne tourne plus, une bande de
+  cinq vignettes la commande, chacune une cible — tv-core `hero/heroStrip.ts`.
+  Le point suivant raconte la bannière d'avant.)*
 - **Le héros tourne seul**, en fondu, toutes les 8 s — même focalisé : les
   boutons ne se remontent pas, le focus ne bouge pas (`useHeroRotation`). Le
   minuteur repart à zéro à chaque geste (appui, glisser, pan, pas du focus) ;
