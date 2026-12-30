@@ -57,5 +57,5 @@ export const ArrivalSign = memo(function ArrivalSign({ state, percent, size, dis
 
 const styles = StyleSheet.create({
   sign: { alignItems: "center", justifyContent: "center" },
-  disc: { backgroundColor: scrim(0.58) },
+  disc: { backgroundColor: scrim(0.66) },
 });

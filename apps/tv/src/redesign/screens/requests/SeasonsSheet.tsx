@@ -3,26 +3,28 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { MY_TITLE_PERCENT_KEY } from "@tentacle-tv/shared";
 import { SEASONS_ALL_KEY, seasonFocusKey } from "@tentacle-tv/tv-core";
+import { PillButton } from "../../controls/PillButton";
+import { FocusGroup } from "../../focus/FocusGroup";
 import { Icon, type IconName } from "../../icons/Icon";
+import { ListRow } from "../../list/ListRow";
+import { SidePanel } from "../../panel/SidePanel";
 import { ArrivalSign } from "../../requests/ArrivalSign";
 import type { ArrivalModel, ArrivalState } from "../../requests/arrivalTypes";
 import { useArrivalPercent } from "../../requests/useArrivalPercent";
-import { colors, fonts, white } from "../../theme/tokens";
-import { FilterSheet } from "../library/FilterSheet";
-import { OPTION_ROW_HEIGHT, OptionRow } from "../library/OptionRow";
+import type { SkinColors } from "../../skin/skin";
+import { useSkin } from "../../skin/SkinProvider";
+import { colors, fonts, text } from "../../theme/tokens";
 
 /**
- * La feuille des SAISONS d'une série à demander : la grande liste en
- * surimpression des filtres (`FilterSheet`), une ligne par saison. Celles qui
- * se demandent encore se cochent (`OptionRow`, le nombre d'épisodes à
- * droite) — en tête, dès deux, « Toutes les saisons manquantes » (`all`), qui
+ * La feuille des SAISONS d'une série à demander : le volet de droite
+ * (`SidePanel`), une ligne par saison. Celles qui se demandent encore se
+ * cochent (`ListRow`, le nombre d'épisodes dessous) — en tête, dès deux, « Toutes les saisons manquantes » (`all`), qui
  * les coche toutes ; les autres disent où elles en sont (« Disponible »,
  * « Demandée ») et ne prennent pas le focus — celles de la demande du compte,
  * son camembert et son avancement à l'instant (`status.arrival`). En bas,
  * « Demander N saisons » au dégradé de la marque dès qu'une saison est cochée
- * — avant, « Fermer », en verre —, et à sa gauche le RACCOURCI, lisible de
- * loin (`shortcut` : la touche Lecture/Pause dessinée, « Lecture/Pause :
- * demander »).
+ * — avant, « Fermer », en verre —, et dessous le RACCOURCI, lisible de loin
+ * (`shortcut` : la touche Lecture/Pause, « demander »).
  *
  * Vue pure. Clés de focus (tv-core `titles/seasonsSheet`) : `sheet:season:all`,
  * `sheet:season:<numéro>`, puis `sheet:apply` (groupe `sheet:footer`).
@@ -59,61 +61,66 @@ export interface SeasonsSheetModel {
   submit: { label: string; kind: "request" | "close" };
 }
 
-const WIDTH = 900;
-const INNER = WIDTH - 96;
-const ROW_GAP = 10;
+/** Au-delà, la liste défile dans sa hauteur : le pied du volet ne bouge pas. */
 const VISIBLE_ROWS = 6;
+const LIST_HEIGHT = 624;
+const ROW_HEIGHT = 84;
+const ROW_GAP = 4;
 
-const STATUS: Record<SeasonStatusTone, { color: string; icon: IconName }> = {
-  pending: { color: colors.accentLight, icon: "clock" },
-  ready: { color: colors.successFg, icon: "check" },
-  neutral: { color: colors.textTertiary, icon: "lock" },
-};
+/** Le signe d'une saison qui ne se coche pas, et sa couleur : jamais la couleur seule. */
+const STATUS_ICON: Record<SeasonStatusTone, IconName> = { pending: "clock", ready: "check", neutral: "lock" };
 
-const ARRIVAL_COLOR: Record<ArrivalState, string> = {
-  pending: colors.accentLight,
-  arriving: colors.text,
-  importing: colors.accentLight,
-  blocked: colors.warningFg,
-  arrived: colors.successFg,
-};
+function statusColor(tone: SeasonStatusTone, skin: SkinColors): string {
+  if (tone === "pending") return skin.key;
+  return tone === "ready" ? colors.successFg : skin.ink3;
+}
+
+function arrivalColor(state: ArrivalState, skin: SkinColors): string {
+  if (state === "blocked") return colors.warningFg;
+  if (state === "arrived") return colors.successFg;
+  return state === "arriving" ? skin.ink : skin.key;
+}
 
 /** Une saison de la demande du compte : son camembert, son mot, son avancement à l'instant. */
 function ArrivingRow({ row, arrival, label }: { row: SeasonRowModel; arrival: ArrivalModel; label: string }) {
   const { t } = useTranslation();
+  const skin = useSkin();
   const percent = useArrivalPercent(arrival);
   const value = arrival.state === "arriving" && percent !== null ? t(MY_TITLE_PERCENT_KEY, { percent: Math.floor(percent) }) : null;
   return (
     <View style={styles.settled}>
       <ArrivalSign state={arrival.state} percent={percent} size={28} disc={false} />
-      <Text style={styles.settledLabel} numberOfLines={1}>{row.label}</Text>
-      <Text style={[styles.settledStatus, styles.tabular, { color: ARRIVAL_COLOR[arrival.state] }]}>{value ? `${label} · ${value}` : label}</Text>
+      <Text style={[styles.settledLabel, { color: skin.ink2 }]} numberOfLines={1}>{row.label}</Text>
+      <Text style={[styles.settledStatus, styles.tabular, { color: arrivalColor(arrival.state, skin) }]}>{value ? `${label} · ${value}` : label}</Text>
     </View>
   );
 }
 
 /** Une saison qui ne se coche pas : son nom, et où elle en est. */
 function SettledRow({ row }: { row: SeasonRowModel }) {
+  const skin = useSkin();
   if (row.status?.arrival) return <ArrivingRow row={row} arrival={row.status.arrival} label={row.status.label} />;
-  const status = row.status ? STATUS[row.status.tone] : STATUS.neutral;
+  const tone = row.status?.tone ?? "neutral";
+  const color = statusColor(tone, skin);
   return (
     <View style={styles.settled}>
-      <Icon name={status.icon} size={26} color={status.color} strokeWidth={2.4} />
-      <Text style={styles.settledLabel} numberOfLines={1}>{row.label}</Text>
-      {row.status ? <Text style={[styles.settledStatus, { color: status.color }]}>{row.status.label}</Text> : null}
+      <Icon name={STATUS_ICON[tone]} size={28} color={color} />
+      <Text style={[styles.settledLabel, { color: skin.ink3 }]} numberOfLines={1}>{row.label}</Text>
+      {row.status ? <Text style={[styles.settledStatus, { color }]}>{row.status.label}</Text> : null}
     </View>
   );
 }
 
-/** Le raccourci, au pied de la feuille : la touche Lecture/Pause dessinée, et ce qu'elle fait. */
+/** Le raccourci, au pied du volet : la touche Lecture/Pause dessinée, et ce qu'elle fait. */
 function ShortcutHint({ label }: { label: string }) {
+  const { ink, ink2, fill2 } = useSkin();
   return (
     <View style={styles.hint}>
-      <View style={styles.hintKey}>
-        <Icon name="play" size={18} color={colors.text} strokeWidth={2.6} />
-        <Icon name="pause" size={18} color={colors.text} strokeWidth={2.6} />
+      <View style={[styles.hintKey, { backgroundColor: fill2 }]}>
+        <Icon name="play" size={18} color={ink} filled />
+        <Icon name="pause" size={18} color={ink} filled />
       </View>
-      <Text style={styles.hintText} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.hintText, { color: ink2 }]} numberOfLines={1}>{label}</Text>
     </View>
   );
 }
@@ -131,36 +138,25 @@ export const SeasonsSheet = memo(function SeasonsSheet({
   onSubmit?: () => void;
   onClose?: () => void;
 }) {
+  const { ink2 } = useSkin();
   const request = sheet.submit.kind === "request";
   const seasons = sheet.seasons ?? [];
-  const rows = seasons.length + (sheet.all ? 1 : 0);
-  const scrolls = rows > VISIBLE_ROWS;
-  const height = VISIBLE_ROWS * OPTION_ROW_HEIGHT + (VISIBLE_ROWS - 1) * ROW_GAP;
+  const scrolls = seasons.length + (sheet.all ? 1 : 0) > VISIBLE_ROWS;
   const list = (
     <View style={styles.list}>
       {sheet.all ? (
-        <OptionRow
-          label={sheet.all.label}
-          detail={sheet.all.detail}
-          selected={sheet.all.selected}
-          mode="check"
-          width={INNER}
-          focusKey={SEASONS_ALL_KEY}
-          onPress={onToggleAll}
-        />
+        <ListRow focusKey={SEASONS_ALL_KEY} title={sheet.all.label} note={sheet.all.detail} checked={sheet.all.selected} onPress={onToggleAll} />
       ) : null}
       {seasons.map((row) =>
         row.status ? (
           <SettledRow key={row.number} row={row} />
         ) : (
-          <OptionRow
+          <ListRow
             key={row.number}
-            label={row.label}
-            detail={row.detail}
-            selected={row.selected}
-            mode="check"
-            width={INNER}
             focusKey={seasonFocusKey(row.number)}
+            title={row.label}
+            note={row.detail}
+            checked={row.selected}
             onPress={onToggle ? () => onToggle(row.number) : undefined}
           />
         ),
@@ -168,47 +164,40 @@ export const SeasonsSheet = memo(function SeasonsSheet({
     </View>
   );
   return (
-    <FilterSheet
-      title={sheet.title}
-      subtitle={sheet.subtitle}
-      width={WIDTH}
-      applyLabel={sheet.submit.label}
-      applyVariant={request ? "brand" : "glass"}
-      applyIcon={request ? "check" : "close"}
-      onApply={request ? onSubmit : onClose}
-      footerNote={sheet.shortcut ? <ShortcutHint label={sheet.shortcut} /> : undefined}
-    >
-      {sheet.message ? <Text style={styles.message}>{sheet.message}</Text> : null}
+    <SidePanel title={sheet.title} note={sheet.subtitle}>
+      {sheet.message ? <Text style={[styles.message, { color: ink2 }]}>{sheet.message}</Text> : null}
       {seasons.length === 0 ? null : scrolls ? (
-        // Le débord laisse la place à l'agrandissement de la ligne focalisée.
-        <ScrollView style={[styles.scroll, { height }]} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
           {list}
         </ScrollView>
       ) : (
         list
       )}
-    </FilterSheet>
+      {/* Sur toute la largeur du volet : BAS y mène depuis n'importe quelle ligne. */}
+      <FocusGroup focusKey="sheet:footer" style={styles.footer}>
+        <PillButton
+          variant={request ? "brand" : "glass"}
+          icon={request ? "plus" : "close"}
+          label={sheet.submit.label}
+          focusKey="sheet:apply"
+          onPress={request ? onSubmit : onClose}
+        />
+      </FocusGroup>
+      {sheet.shortcut ? <ShortcutHint label={sheet.shortcut} /> : null}
+    </SidePanel>
   );
 });
 
 const styles = StyleSheet.create({
   list: { gap: ROW_GAP },
-  scroll: { marginHorizontal: -12 },
-  scrollContent: { paddingHorizontal: 12, paddingBottom: 2 },
-  message: { ...fonts.medium, fontSize: 26, lineHeight: 36, color: colors.textSecondary },
-  settled: {
-    height: OPTION_ROW_HEIGHT,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 20,
-    paddingHorizontal: 22,
-    borderRadius: 22,
-    backgroundColor: white(0.04),
-  },
-  settledLabel: { ...fonts.medium, fontSize: 28, color: white(0.6), flexShrink: 1, flexGrow: 1 },
-  settledStatus: { ...fonts.semibold, fontSize: 24 },
-  hint: { flexDirection: "row", alignItems: "center", gap: 14 },
-  hintKey: { flexDirection: "row", alignItems: "center", gap: 1, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: white(0.16) },
-  hintText: { ...fonts.medium, fontSize: 24, color: white(0.82) },
+  scroll: { height: LIST_HEIGHT },
+  message: { ...text.body, paddingHorizontal: 20 },
+  settled: { minHeight: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 22, paddingHorizontal: 26 },
+  settledLabel: { ...fonts.text[600], fontSize: 28, flexShrink: 1, flexGrow: 1 },
+  settledStatus: { ...fonts.text[600], fontSize: 24 },
+  footer: { flexDirection: "row", marginTop: 34, paddingHorizontal: 20 },
+  hint: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 26, paddingHorizontal: 20 },
+  hintKey: { flexDirection: "row", alignItems: "center", gap: 2, height: 38, paddingHorizontal: 14, borderRadius: 12 },
+  hintText: { ...fonts.text[500], fontSize: 24 },
   tabular: { fontVariant: ["tabular-nums"] },
 });
