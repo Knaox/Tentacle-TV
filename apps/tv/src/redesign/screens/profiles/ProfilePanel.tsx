@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
@@ -47,7 +47,10 @@ export const ProfilePanel = memo(function ProfilePanel({ model, index, count, ed
     return { transform: [{ translateX: (width - PORTRAIT) / 2 }, { scale: Math.max(1, width / PORTRAIT) }] };
   });
   const shade = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - light.value) }));
-  const width = whole ? STAGE_WIDTH : Math.min(STAGE_WIDTH, panelWidths(count).lit + SPARE);
+  // Choisi une fois, il garde sa pleine largeur : refusé, il se retire sans découvrir le fond à sa droite.
+  const [wide, setWide] = useState(whole);
+  if (whole && !wide) setWide(true);
+  const width = wide ? STAGE_WIDTH : Math.min(STAGE_WIDTH, panelWidths(count).lit + SPARE);
   return (
     <Animated.View pointerEvents="none" style={[styles.panel, { width, backgroundColor: skin.bg }, place]}>
       <Animated.View style={[styles.image, image]}>
