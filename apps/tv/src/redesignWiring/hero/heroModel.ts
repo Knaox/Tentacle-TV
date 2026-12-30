@@ -74,6 +74,7 @@ export function stripItemOf(client: ImageClient, item: MediaItem, started: boole
     title: (item.Type === "Episode" ? item.SeriesName : null) ?? item.Name ?? "",
     imageUri: wide ?? landscapeOf(client, item, TILE_WIDTH).uri,
     progress: started ? progressOf(item) : undefined,
+    palette: started ? undefined : paletteOfItem(item),
     note: started ? tvTimeLeft(item.RunTimeTicks, item.UserData?.PlayedPercentage) ?? undefined : undefined,
   };
 }

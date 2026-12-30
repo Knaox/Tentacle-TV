@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { railEntryTarget, railExpanded } from "@tentacle-tv/tv-core";
+import { railEntryTarget, railExpanded, type TitleFollow } from "@tentacle-tv/tv-core";
 import type { NavRailProps } from "../../redesign/nav/NavRail";
 import { sameRailGeometry, type NavRailGeometry } from "../../redesign/nav/navGeometry";
 import { useFocusStore, type FocusStore } from "../../platform/tvos/focus/focusStore";
@@ -48,6 +48,8 @@ export interface RedesignScreenOptions {
   /** Au RETOUR sur l'écran (la pile redescend), la clé à viser à la place de
    *  la dernière de contenu — les réglages, au retour du pavé de son code PIN. */
   onReturn?: (contentKey: string | null) => string | null;
+  /** Ses listes changent d'ordre pendant qu'on regarde : le focus y suit un titre, jamais une place (`useTitleFollow`). */
+  follow?: TitleFollow;
 }
 
 export interface RedesignScreenModel {
@@ -79,6 +81,7 @@ export function useRedesignScreen({
   focus: given,
   rewindRows = false,
   onReturn,
+  follow,
 }: RedesignScreenOptions): RedesignScreenModel {
   const own = useFocusStore();
   const focus = given ?? own;
@@ -94,15 +97,15 @@ export function useRedesignScreen({
     const kept = rowsResume ? rowsResume(key) : key;
     return onReturn ? onReturn(kept) : kept;
   }, [rowsResume, onReturn]);
-  const { contentKey, railHeld, resume } = useEntryFocus(focus, entryKey, aim);
+  const { contentKey, railHeld, resume } = useEntryFocus(focus, entryKey, aim, follow);
   remembered.current = contentKey;
   // Une bibliothèque focalisée dans la navigation : sa grille se prépare.
   useLibraryPrefetch(focus);
 
   const focusContent = useCallback(() => {
     const key = contentKey();
-    if (key) focus.claim(key);
-  }, [focus, contentKey]);
+    if (key) focus.claim(key, follow?.aim(key));
+  }, [focus, contentKey, follow]);
   useContentAfterOutage(focus, resume);
 
   const focusRail = useCallback(() => {

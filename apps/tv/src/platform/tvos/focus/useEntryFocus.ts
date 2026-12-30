@@ -16,6 +16,7 @@ import {
   startArrival,
   type FocusHolder,
   type ScreenArrival,
+  type TitleFollow,
 } from "@tentacle-tv/tv-core";
 import type { FocusExtras, FocusStore } from "./focusStore";
 import { isNavKey } from "../../../redesignWiring/nav/useRailState";
@@ -39,7 +40,9 @@ import { isNavKey } from "../../../redesignWiring/nav/useRailState";
  * - au RETOUR (la pile redescend sur l'écran), le focus revient au dernier
  *   élément de contenu qui l'avait, s'il est encore là ; sinon à l'entrée.
  *   `onReturn` peut lui en substituer une autre — le début de sa rangée, quand
- *   on revient sur l'accueil par le rail (`useRowRewind`).
+ *   on revient sur l'accueil par le rail (`useRowRewind`) ;
+ * - `follow` (une page dont les listes changent d'ordre) : cet élément est un
+ *   TITRE, sa clé se relit à chaque usage (tv-core `focus/titleFollow`).
  */
 
 const PREFERRED: FocusExtras = { native: { hasTVPreferredFocus: true } };
@@ -63,6 +66,7 @@ export function useEntryFocus(
   focus: FocusStore,
   entryKey: string | null,
   onReturn?: (contentKey: string | null) => string | null,
+  follow?: TitleFollow,
 ): EntryFocus {
   const entryRef = useRef(entryKey);
   entryRef.current = entryKey;
@@ -103,8 +107,8 @@ export function useEntryFocus(
   }, [focus, entryKey]);
 
   const contentKey = useCallback(
-    () => contentKeyOf(lastContent.current, entryRef.current, (key) => focus.node(key) !== null),
-    [focus],
+    () => contentKeyOf(follow ? follow.keyNow(lastContent.current) : lastContent.current, entryRef.current, (key) => focus.node(key) !== null),
+    [focus, follow],
   );
 
   // Qui a tenu le focus en dernier : disparu, la plateforme le pose seule dans la navigation, et l'arrivée se rouvre (tv-core `railTakenByLoss`).
@@ -156,15 +160,15 @@ export function useEntryFocus(
       first.current = false;
       const remembered = contentKey();
       const key = returnClaim(firstPassage, firstPassage || !onReturnRef.current ? remembered : onReturnRef.current(remembered));
-      return key ? focus.claim(key) : undefined;
-    }, [focus, contentKey]),
+      return key ? focus.claim(key, follow?.aim(key)) : undefined;
+    }, [focus, contentKey, follow]),
   );
 
   const resume = useCallback(() => {
     holder.current = focusHolderGone(Date.now());
     const key = contentKey();
-    if (key) focus.claim(key);
-  }, [focus, contentKey]);
+    if (key) focus.claim(key, follow?.aim(key));
+  }, [focus, contentKey, follow]);
 
   return { contentKey, railHeld, resume };
 }

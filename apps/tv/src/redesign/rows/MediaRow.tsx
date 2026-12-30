@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { ROW_STAGING, belowZoneFrameCap, rowHeadCards } from "@tentacle-tv/tv-core";
 import { CARD_FOCUS_SCALE } from "../cards/cardFocus";
@@ -9,6 +10,7 @@ import { mountProfile } from "../render/mountProfile";
 import { useCardMetrics } from "../cards/cardSizeMode";
 import { useInPreviewZone } from "./BelowZonePage";
 import { CullingTrack } from "./CullingTrack";
+import { PassingCell } from "./PassingCell";
 import { ROW_HEADER_HEIGHT, RowHeader } from "./RowHeader";
 import { useRowRewindPort } from "./rowRewindPort";
 import { useStagedRow } from "./rowStage";
@@ -63,6 +65,8 @@ export interface MediaRowProps {
   cardWidth?: number;
   /** Retrait gauche du titre et de la première carte (la colonne de contenu). */
   inset: number;
+  /** Elle défile sous la barre repliée : ce qui y passe s'efface (`PassingCell`). */
+  underRail?: boolean;
   accessory?: React.ReactNode;
   /** Sa place dans une page échelonnée (`rowStage`), de haut en bas. */
   stageRank?: number;
@@ -83,6 +87,7 @@ export const MediaRow = memo(function MediaRow({
   variant,
   cardWidth,
   inset,
+  underRail = false,
   accessory,
   stageRank,
   recycleCards = false,
@@ -90,7 +95,12 @@ export const MediaRow = memo(function MediaRow({
   onLongPressCard,
   onFocusCard,
 }: MediaRowProps) {
-  const track = useRef<ScrollView>(null);
+  const track = useRef<Animated.ScrollView>(null);
+  // Où en est la rangée : ses cartes s'effacent en passant sous la barre.
+  const scrollX = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollX.value = event.contentOffset.x;
+  });
   // La largeur des cartes de la variante : celle de `MediaCard`, à la taille réglée — plafonnée
   // dans une page à zone, pour que la rangée focalisée y tienne entière (`frameCapOf`).
   const metrics = useCardMetrics();
@@ -139,29 +149,36 @@ export const MediaRow = memo(function MediaRow({
   return (
     <View style={styles.row}>
       <RowHeader title={title} note={note} inset={inset} accessory={accessory} />
-      <ScrollView
+      <Animated.ScrollView
         ref={track}
         horizontal
+        onScroll={underRail ? onScroll : undefined}
+        scrollEventThrottle={16}
         showsHorizontalScrollIndicator={false}
         style={styles.track}
         contentContainerStyle={[styles.content, { paddingLeft: inset, paddingRight: TV_STAGE.safe.x }]}
       >
         <CullingTrack gap={TV_STAGE.row.gap}>
-          {cards.slice(0, shown).map((card, index) => (
-            <RowCard
-              key={recycleCards ? index : card.id}
-              card={card}
-              index={index}
-              rowKey={rowKey}
-              variant={variant}
-              width={width}
-              onPressCard={onPressCard}
-              onLongPressCard={onLongPressCard}
-              onItemFocus={onItemFocus}
-            />
-          ))}
+          {cards.slice(0, shown).map((card, index) => {
+            const key = recycleCards ? index : card.id;
+            const cell = (
+              <RowCard
+                key={key}
+                card={card}
+                index={index}
+                rowKey={rowKey}
+                variant={variant}
+                width={width}
+                onPressCard={onPressCard}
+                onLongPressCard={onLongPressCard}
+                onItemFocus={onItemFocus}
+              />
+            );
+            if (!underRail) return cell;
+            return <PassingCell key={key} scrollX={scrollX} left={inset + index * (width + TV_STAGE.row.gap)}>{cell}</PassingCell>;
+          })}
         </CullingTrack>
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 });

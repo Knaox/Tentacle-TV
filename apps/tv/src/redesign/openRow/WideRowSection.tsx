@@ -14,7 +14,8 @@ import { PassedSection, useSectionFocus } from "./pageSections";
  * Une rangée de vignettes 16:9 dans une page en rangées (« Déjà vu », « Prochains
  * épisodes » ; artefact « Mue TV », `wide`) : elle se pose au même ancrage que les
  * autres, ses cartes ne s'ouvrent pas, et la rangée ne défile que pour garder la
- * vignette focalisée à l'écran (`rowReveal`).
+ * vignette focalisée à l'écran (`rowReveal`) ; ce qui passe alors sous la barre
+ * repliée s'efface.
  */
 export const WideRowSection = memo(function WideRowSection({ rowKey, title, cards, rank, stageRank, accessory, onLayout, onPressCard, onLongPressCard, onFocusCard }: {
   rowKey: string;
@@ -51,7 +52,7 @@ export const WideRowSection = memo(function WideRowSection({ rowKey, title, card
     <FocusSection focusKey={`section:${rowKey}`} reveal={reveal} rowReveal onLayout={layout}>
       <PassedSection rank={rank}>
         <View style={{ height }}>
-          <MediaRow rowKey={rowKey} title={title} cards={cards} variant="landscape" inset={TV_STAGE.contentLeft} stageRank={stageRank} accessory={accessory} onPressCard={onPressCard} onLongPressCard={onLongPressCard} onFocusCard={focus} />
+          <MediaRow rowKey={rowKey} title={title} cards={cards} variant="landscape" inset={TV_STAGE.contentLeft} underRail stageRank={stageRank} accessory={accessory} onPressCard={onPressCard} onLongPressCard={onLongPressCard} onFocusCard={focus} />
         </View>
       </PassedSection>
     </FocusSection>

@@ -1,13 +1,14 @@
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
-import { Image, StyleSheet, View, type ImageStyle } from "react-native";
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
-import { TV_MOTION } from "@tentacle-tv/theme";
-import { artMark, flightPose, type FlightBox } from "@tentacle-tv/tv-core";
-import type { SceneDrift as DriftPace } from "../hero/sceneLayout";
+import { StyleSheet, View, type ImageStyle } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import { artMark, type FlightBox } from "@tentacle-tv/tv-core";
 import { holdHome, takeOff, type Flight } from "./flight";
 import { useCalm } from "./calm";
 import { MOTION_ENABLED } from "./motion";
-import { springAt, springMs } from "./spring";
+import type { SceneDrift } from "../hero/sceneLayout";
+import { FLY, FLY_MS, thicken } from "./arrivalCurves";
+import { Flying } from "./FlyingArt";
+import { springAt } from "./spring";
 import { useStill } from "./stillness";
 import { RENDER } from "../render/renderProfile";
 
@@ -46,12 +47,6 @@ import { RENDER } from "../render/renderProfile";
  * découpe arrondie dont la taille change a fait tomber le rendu de l'Apple TV.
  */
 
-/** La dérive d'une image : son rythme, et d'où elle part — plus grande, décalée d'une part de sa largeur. */
-interface SceneDrift extends DriftPace {
-  scale: number;
-  shift: number;
-}
-
 export interface ArrivalState {
   /** La page vient d'une carte : son image vole, puis se pose. */
   flight: Flight | null;
@@ -81,8 +76,6 @@ export function useRiseDelay(): number {
 
 /** Le fond se ferme sur la page d'avant. */
 const GROUND_MS = 340;
-const FLY = TV_MOTION.spring.fly;
-const FLY_MS = springMs(FLY);
 /** Le même ressort, en courbe d'une durée quelconque. */
 const flyEase = (t: number) => {
   "worklet";
@@ -150,12 +143,6 @@ function useDrift(drift: SceneDrift | null, reduced: boolean): SharedValue<numbe
   return away;
 }
 
-/** Où la dérive en est, pour une image de cette largeur. */
-export function driftAt(away: number, drift: SceneDrift, width: number) {
-  "worklet";
-  return [{ translateX: away * width * drift.shift }, { scale: 1 + away * (drift.scale - 1) }];
-}
-
 /** Sans envol, l'image d'une page qui arrive recule lentement à sa place. */
 const SETTLE = { from: 1.07, ms: 1100 } as const;
 
@@ -191,8 +178,6 @@ export const ArrivalArt = memo(function ArrivalArt({ ready = true, children }: {
   );
 });
 
-/** Le voile s'épaissit pendant le vol. */
-const thicken = () => withTiming(1, { duration: 520, easing: Easing.bezier(0, 0, 0.58, 1) });
 
 /** Le voile POSÉ d'une page, 0 → 1 : là d'emblée ; venue d'une carte, il paraît pendant le vol — ou, s'il vole avec l'image (`ArrivalPage veil`), en même temps qu'elle. */
 export function useVeilArrival(): SharedValue<number> {
@@ -214,73 +199,6 @@ function Ground({ color }: { color: string }) {
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color }, style]} />;
 }
 
-const Flying = memo(function Flying({ flight, imageUri, art, imagePlace, drift, away, veil, onLanded }: {
-  flight: Flight;
-  imageUri?: string | null;
-  art: FlightBox;
-  imagePlace?: ImageStyle;
-  drift: SceneDrift | null;
-  away: SharedValue<number>;
-  veil?: ReactNode;
-  onLanded: () => void;
-}) {
-  const at = useSharedValue(0);
-  // Le départ et l'arrivée sont ceux du décollage : rien ne les change en vol.
-  const [{ pose, place }] = useState(() => ({ pose: flightPose(flight, art), place: art }));
-  useLayoutEffect(() => {
-    at.value = withTiming(FLY_MS, { duration: FLY_MS, easing: Easing.linear }, (finished) => {
-      "worklet";
-      if (finished) runOnJS(onLanded)();
-    });
-  }, [at, onLanded]);
-  const { width, height } = place;
-  // Le cadre qui coupe, à la taille de ce qu'on voit…
-  const frame = useAnimatedStyle(() => {
-    const p = springAt(at.value, FLY.response, FLY.dampingFraction);
-    const scale = pose.scale + (1 - pose.scale) * p;
-    const [cx, cy] = [(scale * (width - 2 * pose.cutX * (1 - p))) / width, (scale * (height - 2 * pose.cutY * (1 - p))) / height];
-    return { transform: [{ translateX: pose.dx * (1 - p) }, { translateY: pose.dy * (1 - p) }, { scaleX: cx }, { scaleY: cy }] };
-  });
-  // …et l'image, qui défait son étirement : elle ne garde que l'agrandissement.
-  const inside = useAnimatedStyle(() => {
-    const p = springAt(at.value, FLY.response, FLY.dampingFraction);
-    return { transform: [{ scaleX: width / (width - 2 * pose.cutX * (1 - p)) }, { scaleY: height / (height - 2 * pose.cutY * (1 - p)) }] };
-  });
-  // La dérive est celle de l'image seule : son voile ne dérive pas.
-  const drifting = useAnimatedStyle(() => ({ transform: drift ? driftAt(away.value, drift, width) : [] }));
-  const shade = useSharedValue(0);
-  useLayoutEffect(() => {
-    shade.value = thicken();
-  }, [shade]);
-  const shaded = useAnimatedStyle(() => ({ opacity: shade.value }));
-  return (
-    <Animated.View pointerEvents="none" style={[styles.flying, { left: place.x, top: place.y, width, height }, frame]}>
-      <Animated.View style={[StyleSheet.absoluteFill, inside]}>
-        <Animated.View style={[StyleSheet.absoluteFill, drifting]}>
-          <Image source={{ uri: flight.uri }} style={[StyleSheet.absoluteFill, imagePlace]} resizeMode="cover" fadeDuration={0} />
-          {imageUri && imageUri !== flight.uri ? <Over uri={imageUri} place={imagePlace} /> : null}
-        </Animated.View>
-        {veil ? <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, shaded]}>{veil}</Animated.View> : null}
-      </Animated.View>
-    </Animated.View>
-  );
-});
-
-/** L'image de la page, sur celle de la carte : en fondu, une fois chargée. */
-function Over({ uri, place }: { uri: string; place?: ImageStyle }) {
-  const shown = useSharedValue(0);
-  const style = useAnimatedStyle(() => ({ opacity: shown.value }));
-  const onLoad = useCallback(() => {
-    shown.value = withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) });
-  }, [shown]);
-  return (
-    <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, style]}>
-      <Image source={{ uri }} style={[StyleSheet.absoluteFill, place]} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  flying: { position: "absolute", overflow: "hidden" },
 });

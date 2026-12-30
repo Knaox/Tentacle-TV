@@ -37,6 +37,8 @@ export interface RowRewindHandle {
    * place, tvOS n'a rien à faire défiler. Null hors d'une rangée défilée.
    */
   back(focusKey: string | null): string | null;
+  /** La rangée revient au début, d'un coup : son titre focalisé vient d'y passer (`useTitleFollow`). */
+  toStart(rowKey: string): void;
 }
 
 export interface RowRewindOptions {
@@ -92,6 +94,7 @@ export function useRowRewind(focus: FocusStore, { enabled, remembered }: RowRewi
         return key;
       },
       backTarget: model.backTarget,
+      toStart: (rowKey) => rewind([rowKey]),
       back(key) {
         const target = model.back(key);
         if (!target) return null;

@@ -16,6 +16,8 @@ export interface HeroStripItem {
   progress?: number;
   /** Ce qu'il en reste (« 42 min »), une reprise seulement. */
   note?: string;
+  /** Ses couleurs : la fiche que OK ouvre les porte aussitôt (une suggestion). */
+  palette?: ArtworkPalette;
 }
 
 /** Ce que fait OK sur la vignette (tv-core `cards/cardPress`, surface `hero`). */
@@ -33,7 +35,7 @@ export interface HeroModel {
   /** Sa couleur : celle de toute la page. */
   palette: ArtworkPalette;
   press: HeroPress;
-  /** Les titres de la bande, cinq au plus — un seul, une bande d'une vignette. */
+  /** Les titres de la bande : toutes les reprises, ou cinq suggestions — un seul, une bande d'une vignette. */
   strip: readonly HeroStripItem[];
   /** La vignette montrée. */
   index: number;

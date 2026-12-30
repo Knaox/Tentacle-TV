@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { openRowReveal, timeBudgetFirstShown } from "@tentacle-tv/tv-core";
 import { CardFrame } from "../../cards/CardFrame";
@@ -12,6 +13,7 @@ import { FocusSection } from "../../focus/FocusSection";
 import { FocusTarget } from "../../focus/FocusTarget";
 import { useOpenPageAnchor } from "../../openRow/OpenCardPage";
 import { PassedSection, useSectionFocus } from "../../openRow/pageSections";
+import { PassingCell } from "../../rows/PassingCell";
 import { RowHeader } from "../../rows/RowHeader";
 import { alpha, FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
@@ -123,7 +125,12 @@ const Posters = memo(function Posters({ picks, fits, onFocus, onPress, onLongPre
   onPress?: (index: number) => void;
   onLongPress?: (index: number) => void;
 }) {
-  const track = useRef<ScrollView>(null);
+  const track = useRef<Animated.ScrollView>(null);
+  // Passées sous la barre repliée, les affiches s'effacent (`PassingCell`).
+  const scrollX = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollX.value = event.contentOffset.x;
+  });
   const first = timeBudgetFirstShown(fits, picks.length, VISIBLE);
   const shownFirst = useRef(0);
   useEffect(() => {
@@ -132,11 +139,13 @@ const Posters = memo(function Posters({ picks, fits, onFocus, onPress, onLongPre
     track.current?.scrollTo({ x: first * STEP, animated: true });
   }, [first]);
   return (
-    <ScrollView ref={track} horizontal showsHorizontalScrollIndicator={false} style={styles.track} contentContainerStyle={styles.line}>
+    <Animated.ScrollView ref={track} horizontal onScroll={onScroll} scrollEventThrottle={16} showsHorizontalScrollIndicator={false} style={styles.track} contentContainerStyle={styles.line}>
       {picks.map((pick, index) => (
-        <Poster key={pick.id} pick={pick} index={index} off={index >= fits} onFocus={onFocus} onPress={onPress} onLongPress={onLongPress} />
+        <PassingCell key={pick.id} scrollX={scrollX} left={LEFT + index * STEP}>
+          <Poster pick={pick} index={index} off={index >= fits} onFocus={onFocus} onPress={onPress} onLongPress={onLongPress} />
+        </PassingCell>
       ))}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 });
 

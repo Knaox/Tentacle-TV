@@ -55,7 +55,7 @@ function latestTitle(name: string): string {
 
 export function heroItems(data: BenchData): MediaItem[] {
   const resume = data.list("resume");
-  return (resume.length ? resume : data.list("movies")).slice(0, 5);
+  return resume.length ? resume : data.list("movies").slice(0, 5);
 }
 
 type HomeVariant = "default" | "second" | "nav" | "noHero" | "random" | "one" | "many" | "loading" | "error" | "empty" | "uneven" | "panel";
@@ -123,7 +123,7 @@ function HomeScene({ data, variant }: { data: BenchData; variant: HomeVariant })
 }
 
 export const HOME_SCENES: BenchScene[] = [
-  { id: "accueil/defaut", group: "Accueil", label: "La scène, la bande des reprises et les rangées", focusKeys: ["hero:primary", "hero:3", "watchlist:0", "watchlist:1", "watched:0"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="default" /> },
+  { id: "accueil/defaut", group: "Accueil", label: "La scène, la bande des reprises et les rangées", focusKeys: ["hero:primary", "hero:3", "hero:5", "hero:11", "watchlist:0", "watchlist:1", "watched:0"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="default" /> },
   { id: "accueil/deuxieme-titre", group: "Accueil", label: "La scène à la deuxième vignette", focusKeys: ["hero:1"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="second" /> },
   { id: "accueil/hasard", group: "Accueil", label: "Bandeau principal au hasard : la bande de cette source, Reprendre en rangée", focusKeys: ["hero:primary"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="random" /> },
   { id: "accueil/un-titre", group: "Accueil", label: "Un titre choisi : une bande d'une vignette", focusKeys: ["hero:primary"], settleMs: 1600, render: (data) => <HomeScene data={data} variant="one" /> },

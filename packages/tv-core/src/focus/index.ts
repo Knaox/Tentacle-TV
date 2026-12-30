@@ -12,6 +12,7 @@
  *   ressort) — la spécification de la vue native d'Apple TV ; `burstFollow.ts`
  *   la rafale d'une plateforme qui défile elle-même (Android TV) et la rangée ;
  * - `focusTrack.ts` : le suivi de la clé focalisée ;
+ * - `titleFollow.ts` : le focus suit un titre quand une liste change d'ordre ;
  * - `screenEntry.ts`, `homeEntry.ts` : l'entrée d'un écran et le retour ;
  * - `groupEntry.ts` : l'entrée d'un groupe (le dernier visité, sinon le défaut) ;
  * - `restoreClaim.ts`, `keepWithin.ts` : la reprise après une restauration de
@@ -35,6 +36,7 @@ export * from "./reveal";
 export * from "./revealMotion";
 export * from "./burstFollow";
 export * from "./focusTrack";
+export * from "./titleFollow";
 export * from "./screenEntry";
 export * from "./homeEntry";
 export * from "./groupEntry";

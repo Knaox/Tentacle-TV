@@ -3,6 +3,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { NavigationContainer, NavigationIndependentTree, useNavigation, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { TV_MOTION } from "@tentacle-tv/theme";
+import { CARD_FOCUS_SCALE } from "../../../src/redesign/cards/cardFocus";
 import { CardFrame } from "../../../src/redesign/cards/CardFrame";
 import { PillButton } from "../../../src/redesign/controls/PillButton";
 import { FocusTarget } from "../../../src/redesign/focus/FocusTarget";
@@ -27,6 +28,8 @@ import { ENCRE } from "../data/encre";
  * Les PASSAGES d'une page à l'autre, joués seuls et en boucle sur la vraie pile
  * native, aux données de l'artefact — à filmer (`film.sh`) à côté de lui :
  * - `passage/envol` : une affiche s'ouvre en fiche, puis la fiche y retourne ;
+ * - `passage/envol-sans-carte` : la même, mais la carte a disparu entre-temps — la
+ *   fiche descend et s'efface, aucune image ne part vers un cadre vide ;
  * - `passage/barre` : la barre s'ouvre et pousse la page, puis se referme ;
  * - `passage/volet` : un volet arrive, la page recule, puis il s'en va ;
  * - `passage/accueil-volet` : le même, sur l'accueil PLEIN — ce que coûte une page
@@ -45,16 +48,21 @@ const STEP_MS = 2_400;
 type Routes = { List: undefined; Page: undefined };
 const Stack = createNativeStackNavigator<Routes>();
 
-function List() {
+/** `vanishing` : la rangée se vide pendant que la fiche est ouverte ; au retour, la carte n'est plus là. */
+function List({ vanishing = false }: { vanishing?: boolean }) {
   const { bg } = useSkin();
   const nav = useNavigation<{ navigate: (name: "Page") => void }>();
   const card = useRef<View>(null);
   const [focused, setFocused] = useState(true);
+  const [there, setThere] = useState(true);
   const open = useCallback(() => {
     // Ce que fait la cible quand OK s'enfonce, puis se relâche.
-    noteTakeoff(card.current, { uri: demoPoster(IDS[AT]) });
+    noteTakeoff(card.current, { uri: demoPoster(IDS[AT]), scale: CARD_FOCUS_SCALE });
     setTimeout(() => nav.navigate("Page"), 90);
-  }, [nav]);
+    if (!vanishing) return;
+    setTimeout(() => setThere(false), STEP_MS / 2);
+    setTimeout(() => setThere(true), 1.7 * STEP_MS);
+  }, [nav, vanishing]);
   useEffect(() => {
     const timer = setInterval(open, 2 * STEP_MS);
     const first = setTimeout(open, STEP_MS / 2);
@@ -73,7 +81,7 @@ function List() {
         ))}
       </View>
       <View style={styles.row}>
-        {IDS.slice(0, 6).map((id, index) => (
+        {(there ? IDS.slice(0, 6) : []).map((id, index) => (
           <View key={id} ref={index === AT ? card : undefined} style={CARD}>
             <CardFrame {...CARD} focused={focused && index === AT}>
               <Poster id={id} />
@@ -138,13 +146,15 @@ function Poster({ id }: { id: string }) {
   return <Image source={{ uri: demoPoster(id) }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />;
 }
 
-function Flight() {
+const VanishingList = () => <List vanishing />;
+
+function Flight({ vanishing = false }: { vanishing?: boolean }) {
   const ref = useNavigationContainerRef<Routes>();
   return (
     <NavigationIndependentTree>
       <NavigationContainer ref={ref}>
         <Stack.Navigator screenOptions={{ headerShown: false, animation: "fade", animationDuration: TV_MOTION.page.fadeMs, gestureEnabled: false, contentStyle: styles.screen }}>
-          <Stack.Screen name="List" component={List} />
+          <Stack.Screen name="List" component={vanishing ? VanishingList : List} />
           <Stack.Screen name="Page" component={Page} />
         </Stack.Navigator>
       </NavigationContainer>
@@ -233,6 +243,7 @@ function Ground() {
 const group = "Passages";
 export const FLIGHT_SCENES: BenchScene[] = [
   { id: "passage/envol", group, label: "Une affiche devient la fiche, et y retourne (en boucle)", settleMs: 600, images: () => [...IDS.slice(0, 6).map(demoPoster), ...DEMO_LISTS.homeList.map(demoPoster), demoImage(demoTitle(IDS[AT]).backdrops[0])], render: () => <Flight /> },
+  { id: "passage/envol-sans-carte", group, label: "La carte n'est plus là au retour : la page s'efface (en boucle)", settleMs: 600, images: () => [...IDS.slice(0, 6).map(demoPoster), ...DEMO_LISTS.homeList.map(demoPoster), demoImage(demoTitle(IDS[AT]).backdrops[0])], render: () => <Flight vanishing /> },
   { id: "passage/barre", group, label: "La barre s'ouvre et pousse la page (en boucle)", settleMs: 600, images: () => [demoImage("spring")], render: () => <Toggling kind="rail" /> },
   { id: "passage/volet", group, label: "Un volet arrive, la page recule (en boucle)", settleMs: 600, images: () => [demoImage("spring")], render: () => <Toggling kind="panel" /> },
   { id: "passage/accueil-volet", group, label: "Un volet sur l'accueil plein (en boucle)", settleMs: 600, images: HOME_SCENE?.images, render: () => <HomeUnderPanel /> },

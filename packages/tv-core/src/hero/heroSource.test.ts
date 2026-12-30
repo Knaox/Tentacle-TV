@@ -14,6 +14,13 @@ describe("la source du héros, selon le mode gardé par le serveur", () => {
     expect(heroItemsFrom("fixed", ALL)).toEqual(["x"]);
   });
 
+  it("cinq titres pour une mise en avant, toutes les reprises pour la bande", () => {
+    const resume = Array.from({ length: 12 }, (_, i) => `r${i}`);
+    expect(heroItemsFrom("resume", { ...ALL, resume })).toEqual(resume);
+    expect(heroItemsFrom("reco", { ...ALL, reco: resume })).toHaveLength(5);
+    expect(heroItemsFrom(null, ALL)).toEqual([]);
+  });
+
   it("retombe sur la reprise, sinon la sélection, quand le mode n'a rien", () => {
     expect(heroSourceFor("reco", { ...ALL, reco: [] })).toBe("resume");
     expect(heroSourceFor("fixed", { ...ALL, fixed: null })).toBe("resume");
