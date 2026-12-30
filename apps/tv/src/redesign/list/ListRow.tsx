@@ -13,7 +13,7 @@ import { fonts } from "../theme/tokens";
  * LA ligne : une seule pour les réglages, les listes, les choix, les profils et
  * les saisons. Un signe à gauche (`icon`, ou `leading` : un avatar, une
  * vignette), un titre et sa précision, une valeur à droite — un texte
- * (`value`), une coche (`checked`), un chevron.
+ * (`value`), une case (`checked`), une coche nue (`trailingIcon`), un chevron.
  *
  * Au focus : un aplat blanc, tout le texte passe au sombre, d'un coup. Elle ne
  * grossit pas ; seul l'appui l'enfonce d'un cran. `form="row"` : sur Apple TV,
@@ -29,8 +29,10 @@ export interface ListRowProps {
   value?: string;
   /** La valeur dit un état posé (« Activé ») : à la couleur vive. */
   valueActive?: boolean;
-  /** Une coche à droite ; absent : aucune. */
+  /** Une case à droite, cochée ou vide (plusieurs choix à la fois) ; absent : aucune. */
   checked?: boolean;
+  /** Un signe nu à droite, à la couleur vive : la coche du choix UNIQUE qui est retenu. */
+  trailingIcon?: IconName;
   chevron?: boolean;
   /** Ce qui est retenu, ou ouvert à côté : un fond léger. */
   selected?: boolean;
@@ -65,7 +67,7 @@ export const ListRow = memo(function ListRow(props: ListRowProps) {
 });
 
 function Body({
-  title, note, icon, leading, value, valueActive = false, checked, chevron = false, selected = false, danger = false, disabled = false,
+  title, note, icon, leading, value, valueActive = false, checked, trailingIcon, chevron = false, selected = false, danger = false, disabled = false,
   minHeight = LIST_ROW.minHeight, focused,
 }: ListRowProps & { focused: boolean }) {
   const skin = useSkin();
@@ -84,6 +86,7 @@ function Body({
         {note ? <Text style={[styles.note, { color: soft }]}>{note}</Text> : null}
       </View>
       {value ? <Text style={[styles.value, { color: side }]} numberOfLines={1}>{value}</Text> : null}
+      {trailingIcon ? <Icon name={trailingIcon} size={30} color={focused ? FOCUS_INK_SOFT : skin.key} /> : null}
       {checked !== undefined ? <CheckMark checked={checked} focused={focused} /> : null}
       {chevron ? <Icon name="chevronRight" size={26} color={focused ? FOCUS_INK_SOFT : skin.ink2} /> : null}
     </Animated.View>
