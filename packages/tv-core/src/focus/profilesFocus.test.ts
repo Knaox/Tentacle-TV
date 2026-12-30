@@ -15,13 +15,16 @@ import {
   manageEntryKey,
   manageFocusAfterRemoval,
   PROFILES_MANAGE_KEY,
+  PROFILES_STAY_KEY,
   manageGuardedKeys,
   manageRowKey,
   pinDigitKey,
   profilesGuardedKeys,
   profileTileKey,
+  isPickerEntry,
   profilesEntryKey,
   profilesEntryRound,
+  profilesHeldKeys,
 } from "./profilesFocus";
 import { manageBackAction, profilesBackAction } from "../nav/profilesBack";
 
@@ -50,6 +53,21 @@ describe("le focus de « Qui regarde ? »", () => {
     expect(profilesEntryKey({ phase: "error" })).toBe("status:primary");
     // Une page a toujours une cible : sans elle, Retour quitterait l'app.
     expect(profilesEntryKey({ phase: "loading" })).toBe("status:anchor");
+  });
+});
+
+describe("l'arrivée sur « Qui regarde ? »", () => {
+  it("les boutons du haut ne se prennent pas : la case n'est jamais une entrée", () => {
+    expect(profilesHeldKeys(profileTileKey(0))).toEqual([PROFILES_MANAGE_KEY, PROFILES_STAY_KEY]);
+    // De retour de « Gérer les profils », le focus y retourne — la case, elle, attend toujours.
+    expect(profilesHeldKeys(PROFILES_MANAGE_KEY)).toEqual([PROFILES_STAY_KEY]);
+  });
+
+  it("ne retient rien hors de la rangée : le pavé, une erreur, un chargement", () => {
+    for (const entry of [pinDigitKey("5"), PROFILES_BACK_KEY, "status:primary", "status:anchor", null]) {
+      expect(isPickerEntry(entry)).toBe(false);
+      expect(profilesHeldKeys(entry)).toEqual([]);
+    }
   });
 });
 

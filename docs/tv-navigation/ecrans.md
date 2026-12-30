@@ -604,6 +604,13 @@ refus, PIN, son code PIN) ; applicateur
   `pin:digit:5` (son milieu), ou sur « Retour » (`profiles:back`, à la place
   des touches) quand il est bloqué ; une erreur sur `status:primary`. Aucune
   de ces pages n'a de croix.
+  La case « Ne plus proposer à l'ouverture » n'est JAMAIS une entrée : tant
+  que la rangée arrive (`profilesHeldKeys`, et `PROFILES_ARRIVAL_MS`, 600 ms,
+  après la prise du portrait), les boutons du haut ne se prennent pas, et
+  l'entrée porte la préférence dès son montage. tvOS donnait sinon le focus à la case, en haut à gauche, à chaque
+  arrivée ; la réclamation le lui reprenait 100 ms après — sauf quand elle se
+  perdait (après un jumelage par mot de passe, 2026-12-30), et OK cochait la
+  case. Preuve au banc : scène `focus/qui-regarde`.
 - **PR-2** HAUT / BAS : comme sur les autres pages, chaque rangée est une
   SECTION de voisinage (`FocusSection`, § focus R — au plus proche) :
   `profiles:tiles` (des colonnes égales et immobiles : les portraits qui
