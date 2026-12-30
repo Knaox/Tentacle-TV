@@ -5,8 +5,8 @@
  * Module pur : la plateforme pose le focus, ouvre le clavier, navigue.
  *
  * La page, façon Netflix : à gauche la SAISIE (le champ, qui ouvre le clavier
- * système et sa dictée, puis le clavier à l'écran en grille, puis les
- * suggestions), à droite les RÉSULTATS en rangées. Chaque colonne garde sa
+ * système et sa dictée, puis le clavier à l'écran en grille), à droite les
+ * RÉSULTATS : deux grandes lignes, puis des rangées. Chaque colonne garde sa
  * place : aller aux résultats rend le dernier visité, revenir à la saisie la
  * dernière touche (deux groupes qui mémorisent).
  */
@@ -17,7 +17,7 @@ export const SEARCH_FIELD_KEY = "search:field";
 /** La première touche du clavier à l'écran. */
 export const SEARCH_FIRST_KEY = "key:A";
 
-/** La colonne de la saisie (champ, clavier, suggestions), qui mémorise. */
+/** La colonne de la saisie (champ, clavier), qui mémorise. */
 export const SEARCH_INPUT_GROUP = "search:input";
 
 /** La colonne des résultats, qui mémorise. */
@@ -38,25 +38,31 @@ export const SEARCH_KEYBOARD_CLOSED_KEY = SEARCH_FIRST_KEY;
  */
 export const SEARCH_KEYBOARD_CLOSED_LANDING = SEARCH_FIELD_KEY;
 
+/** Les sections d'UNE grande ligne, sur toute la largeur : leur clé est celle de leur seul élément. */
+const LINE_SECTIONS: readonly string[] = ["top", "person"];
+
+/** Une section d'une seule grande ligne : le meilleur résultat, la personne. */
+export const isSearchLine = (sectionKey: string): boolean => LINE_SECTIONS.includes(sectionKey);
+
 /**
- * Le PREMIER résultat d'une page de rangées, dans leur ordre d'affichage : le
- * meilleur résultat (`top`), sinon la première carte de la première rangée —
- * la rangée « À demander » comprise quand elle est seule (RE-5).
+ * Le PREMIER résultat d'une page, dans l'ordre d'affichage : le meilleur
+ * résultat (`top`), la personne, sinon la première carte de la première
+ * rangée — la rangée « À demander » comprise quand elle est seule (RE-5).
  */
 export function searchFirstResultKey(sectionKeys: readonly string[]): string | null {
   const first = sectionKeys[0];
   if (first === undefined) return null;
-  return first === "top" ? "top" : `${first}:0`;
+  return isSearchLine(first) ? first : `${first}:0`;
 }
 
-/** OK sur le meilleur résultat : une personne → sa filmographie, un titre → sa fiche. */
+/** OK sur une grande ligne : une personne → sa filmographie, un titre → sa fiche. */
 export function searchTopPress(kind: string): "browse" | "detail" {
   return kind === "person" ? "browse" : "detail";
 }
 
 /** Le geste qui choisit quelque chose dans la recherche. */
 export type SearchPick =
-  /** Une carte, le meilleur résultat, une personne, un genre ou un studio TROUVÉS. */
+  /** Une carte, une grande ligne, une personne, un genre ou un studio TROUVÉS. */
   | "result"
   /** Un genre de la page de découverte (rien de tapé, ou rien trouvé). */
   | "discoverGenre"

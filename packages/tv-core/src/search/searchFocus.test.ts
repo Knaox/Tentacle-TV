@@ -22,6 +22,10 @@ describe("premier résultat", () => {
     expect(searchFirstResultKey(["top", "movies", "people"])).toBe("top");
   });
 
+  it("la ligne de la personne, quand aucun titre ne répond", () => {
+    expect(searchFirstResultKey(["person", "people"])).toBe("person");
+  });
+
   it("sinon la première carte de la première rangée, quelle qu'elle soit", () => {
     expect(searchFirstResultKey(["movies", "series"])).toBe("movies:0");
     expect(searchFirstResultKey(["people"])).toBe("people:0");
