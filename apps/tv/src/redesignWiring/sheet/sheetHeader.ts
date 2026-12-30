@@ -1,6 +1,7 @@
 import type { JellyfinClient, RecoRowItem } from "@tentacle-tv/api-client";
 import { formatEpisodeCode, latestAdditionsLine, resolveBannerImage, resolvePosterImage, type MediaItem } from "@tentacle-tv/shared";
 import type { SheetHeaderModel } from "../../redesign/screens/sheet/ActionSheetView";
+import { paletteOfItem } from "../cards/cardArtwork";
 import { imagePixels } from "../cards/imagePixels";
 
 /**
@@ -40,10 +41,13 @@ export function mediaSheetHeader(
   // La ligne de la légende de la carte (modèle partagé), sinon l'année.
   const context = latestAdditionsLine(t, item) ?? (item.ProductionYear ? String(item.ProductionYear) : null);
 
+  const palette = paletteOfItem(item);
+
   if (shape === "landscape") {
     const image = resolveBannerImage(item);
     return {
       shape,
+      palette,
       title: item.Name,
       subtitle: episode ? [item.SeriesName, code].filter(Boolean).join(" · ") || null : context,
       imageUri: image
@@ -54,6 +58,7 @@ export function mediaSheetHeader(
   const image = resolvePosterImage(item, "series");
   return {
     shape,
+    palette,
     title: episode ? item.SeriesName ?? item.Name : item.Name,
     subtitle: episode && lot <= 1 ? [code, item.Name].filter(Boolean).join(" — ") || null : context,
     imageUri: image

@@ -5,6 +5,7 @@ import { TV_STAGE } from "@tentacle-tv/theme";
 import { useCardMetrics } from "../cards/cardSizeMode";
 import { PreviewZoneScope, PreviewZoneSlot } from "../cards/trailerPreviewPort";
 import type { HeroModel } from "../hero/heroTypes";
+import { SCENE_STAGE_RECT } from "../hero/sceneLayout";
 
 /**
  * Le cadre d'une page à cartes qui S'OUVRENT (tv-core `cards/openCard.ts`) :
@@ -18,7 +19,7 @@ import type { HeroModel } from "../hero/heroTypes";
  */
 export const OpenCardPage = memo(function OpenCardPage({ hero = null, children }: { hero?: HeroModel | null; children: ReactNode }) {
   const metrics = useOpenCardMetrics();
-  const stage = useMemo(() => openStageRects(metrics, TV_STAGE.contentLeft), [metrics]);
+  const stage = useMemo(() => ({ card: openStageRects(metrics, TV_STAGE.contentLeft).card, hero: SCENE_STAGE_RECT }), [metrics]);
   return (
     <PreviewZoneScope>
       <View style={styles.page} pointerEvents="box-none">
