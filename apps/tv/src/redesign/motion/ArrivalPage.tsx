@@ -189,7 +189,7 @@ function Over({ uri }: { uri: string }) {
   const shown = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ opacity: shown.value }));
   const onLoad = useCallback(() => {
-    shown.value = withTiming(1, { duration: 200, easing: Easing.out(Easing.quad) });
+    shown.value = withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) });
   }, [shown]);
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>
