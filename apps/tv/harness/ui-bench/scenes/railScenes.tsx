@@ -57,7 +57,9 @@ function RailScene(props: RailSceneProps) {
 }
 
 function RailSceneBody({ data, libraries, expanded, requests, family }: RailSceneProps) {
-  const nav = { ...benchNav(data, "Home", { libraries, expanded, family }), accessory: requests ? ACCESSORY : null };
+  // TV de famille : la scène montre aussi les deux astuces du rail ouvert.
+  const tips = family ? { organizeHint: { entryKey: "Favorites", label: t("nav:railHintOrganize") }, settingsHint: { label: t("nav:railProfile") } } : null;
+  const nav = { ...benchNav(data, "Home", { libraries, expanded, family }), accessory: requests ? ACCESSORY : null, ...tips };
   const rows = useMemo(() => rowsOf(data), [data]);
   const hero = useMemo(() => {
     const items = heroItems(data);
