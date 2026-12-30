@@ -72,6 +72,7 @@ const styles = StyleSheet.create({
   // 62 × 0,98 : la boîte du chiffre, que React Native arrondit.
   head: { height: 60.8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   label: { ...fonts.text[700], fontSize: 28, lineHeight: 40 },
-  value: { fontVariant: ["tabular-nums"] },
+  // Calé à droite, le chiffre s'arrête deux points trop tôt : l'espace serré des lettres vaut aussi après la dernière.
+  value: { fontVariant: ["tabular-nums"], left: 2 },
   stars: { marginTop: 10, marginBottom: 16 },
 });
