@@ -10,6 +10,7 @@ import { HeroBanner } from "../../hero/HeroBanner";
 import type { HeroModel } from "../../hero/heroTypes";
 import { SCENE } from "../../hero/sceneLayout";
 import { SceneBackground, SceneProvider } from "../../hero/SceneProvider";
+import { useRowsAfterScene } from "../../hero/useRowsAfterScene";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenCardPage, useOpenCardMetrics } from "../../openRow/OpenCardPage";
 import { OpenRowSection } from "../../openRow/OpenRowSection";
@@ -80,6 +81,8 @@ export const ForYouView = memo(function ForYouView({
   const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal();
   const rewind = useRowRewindPort();
   const metrics = useOpenCardMetrics();
+  // La scène d'abord, puis les étagères, une par image.
+  const shown = useRowsAfterScene({ shown: !status, scene: hero !== null, rows: shelves.length });
   const scrollContent = useMemo(() => ({ paddingTop: hero ? 0 : SCENE.targetTop, paddingBottom: openPageBottomRoom(metrics) }), [hero, metrics]);
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -112,7 +115,7 @@ export const ForYouView = memo(function ForYouView({
                     <ForYouNotice notice={notice} width={NOTICE_WIDTH} />
                   </View>
                 ) : null}
-                {shelves.map((shelf, index) => (
+                {shelves.slice(0, shown).map((shelf, index) => (
                   <Shelf
                     key={shelf.key}
                     shelf={shelf}
