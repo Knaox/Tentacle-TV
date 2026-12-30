@@ -12,10 +12,6 @@ import { effectOff } from "../render/measuredEffects";
 import { FocusSheen } from "./CardFocusDressing";
 import { CARD_FOCUS_SCALE } from "./cardFocus";
 
-/** Ce que l'image gagne de chaque côté, au plus : une grande image ne pousse pas
- *  son cadre blanc (10 points) sur sa voisine, à 24. */
-const MAX_GROWTH = 10;
-
 // Interrupteur de MESURE (lot Lite) : l'app de mesure seulement, jamais l'app livrée.
 const FOCUS_SCALE_OFF = effectOff("focusScale");
 
@@ -48,32 +44,33 @@ export interface CardFrameProps {
   /** Le ressort du focus, quand la carte le partage avec ce qu'elle dessine
    *  hors du cadre. Sans lui, le cadre a le sien. */
   focusProgress?: SharedValue<number>;
-  /** Ce qui ne paraît qu'au focus, DANS l'image (la note, la qualité) :
-   *  monté avec le focus — rien au repos. */
+  /** Ce qui ne paraît qu'au focus, DANS l'image : monté avec le focus — rien au repos. */
   focusLayer?: ReactNode;
+  /** Sans fond ni reflet : une image qu'on éteint laisse voir la page. */
+  bare?: boolean;
   /** La couleur derrière la carte, quand c'est un aplat : au repos, l'image ne se rogne pas, ses coins
    *  se peignent (`CornerCover`), et la carte ne coûte aucune surface au rendu. Au focus, elle se rogne. */
   ground?: string;
   children: ReactNode;
 }
 
-export const CardFrame = memo(function CardFrame({ width, height, radius, focused, press, focusProgress, focusLayer, ground, children }: CardFrameProps) {
+export const CardFrame = memo(function CardFrame({ width, height, radius, focused, press, focusProgress, focusLayer, bare = false, ground, children }: CardFrameProps) {
   // Partagé, le ressort propre reste au repos (jamais lancé).
   const own = useFocusProgress(focusProgress === undefined && focused);
   const p = focusProgress ?? own;
   const enclosing = usePressProgress();
   const pressed = press ?? enclosing;
-  const growth = FOCUS_SCALE_OFF ? 0 : Math.min(CARD_FOCUS_SCALE - 1, (2 * MAX_GROWTH) / width);
+  const growth = FOCUS_SCALE_OFF ? 0 : CARD_FOCUS_SCALE - 1;
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: (1 + growth * p.value) * pressScale(pressed ? pressed.value : 0) }] }));
   const { bg2 } = useSkin();
-  const shape = { width, height, borderRadius: radius };
+  const shape = { width, height, borderRadius: radius, borderCurve: "circular" as const };
   const painted = ground !== undefined && !focused;
   return (
     <Animated.View nativeID={TILT_MARK} style={[shape, lift]}>
-      <View style={[painted ? { width, height } : [shape, styles.clip], { backgroundColor: bg2 }]}>
+      <View style={[painted ? { width, height } : [shape, styles.clip], bare ? null : { backgroundColor: bg2 }]}>
         {children}
         {focused ? focusLayer : null}
-        {focused ? <FocusSheen width={width} height={height} /> : null}
+        {focused && !bare ? <FocusSheen width={width} height={height} /> : null}
         {painted ? <CornerCover radius={radius} color={ground} /> : null}
       </View>
       {focused ? <FocusFrame radius={radius} progress={p} /> : null}
