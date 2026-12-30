@@ -494,31 +494,25 @@ NON modifiés : `hooks/usePairingFlow.ts`, `hooks/usePairingCode.ts`.
 
 ### Entrée
 
-- **JU-1** Entrée par étape (`entryKeyOf`), RÉCLAMÉE à chaque changement :
+- **JU-1** Entrée par étape (`pairingEntryKey`), RÉCLAMÉE à chaque changement
+  d'étape ou de refus. L'app arrive droit sur le code : il n'y a plus
+  d'accueil du jumelage.
 
   | Étape | Entrée |
   |---|---|
-  | accueil | `pairing:showCode` |
-  | code du relais : chargement ou actif | `pairing:manual` (« Utiliser un mot de passe », gardé du clic fantôme) ; HAUT : la croix |
-  | code (relais ou serveur) en erreur | `pairing:retry` |
-  | code expiré | `pairing:regenerate` |
-  | code du serveur actif ou en chargement | `pairing:changeServer` |
-  | serveur saisi à la main | `pairing:url` |
-  | identifiants | `pairing:username` ; après un refus : `pairing:password` |
-  | succès | aucune (l'accueil de l'app s'ouvre seul, `replace("Home")`) |
+  | code (relais ou serveur), dans TOUS ses états | `pairing:regenerate` (« Nouveau code », qui reste monté : le focus n'y bouge jamais) |
+  | serveur saisi à la main | `pairing:url` ; déjà rempli en arrivant : `pairing:check` |
+  | identifiants | `pairing:username` ; déjà remplis : `pairing:signIn` ; après un refus : `pairing:password` |
+  | « Bonsoir … » | `pairing:continue` (elle attend OK) |
 
-- **JU-2** Croix : `useBackFocus(store, { backKey: "pairing:back", barKey:
-  "pairing:top", entryKey, arrival: step.kind })` (T4) — reverrouillée à
-  chaque nouvelle étape.
-- **JU-3** Groupes qui mémorisent (`AutoFocusGuide`) : `pairing:card`
-  (Réessayer, nouveau code, « Utiliser un mot de passe ») et `pairing:side`
-  (« Changer de serveur »), côte à côte au pied de l'écran du code depuis la
-  1.30.0, `pairing:actions` (BAS depuis le mot de passe entre par « Se
-  connecter », `pairing:signIn`, pas par le recours `pairing:useCode`).
-- **JU-3 bis** L'accueil a deux sections (`FocusSection`) : `pairing:start`
-  (les deux actions) et `pairing:languages`, qui entre TOUJOURS par la langue
-  choisie (`usePairingLanguagesEntry`, l'entrée déclarée des onglets de
-  saisons). GAUCHE / DROITE passent d'une langue à l'autre.
+- **JU-2** Aucune croix, à aucune étape : le bouton Retour recule (JU-7).
+- **JU-3** L'écran du code a deux sections (`FocusSection`), l'une sous
+  l'autre : `pairing:code` (« Nouveau code ») et `pairing:ways` (« Utiliser un
+  mot de passe », puis l'autre langue, `pairing:language` : une seule pastille,
+  dont la clé ne change pas quand on l'appuie). `pairing:actions` (BAS depuis
+  le mot de passe) entre par « Se connecter », pas par `pairing:useCode`.
+- **JU-3 bis** Clic fantôme (`PAIRING_GUARDED_KEYS`) : ces cibles paraissent
+  sous l'OK qui a ouvert leur étape ; seul un OK commencé sur elles y vaut.
 - **JU-4** Refus de connexion (`useLoginErrorFocus`) : si `pairing:username`
   reprend le focus dans les 1,2 s qui suivent (tvOS rend le focus au champ
   dont le clavier se retire), `pairing:password` est réclamé UNE fois.
@@ -537,12 +531,13 @@ NON modifiés : `hooks/usePairingFlow.ts`, `hooks/usePairingCode.ts`.
 
 ### Retour
 
-- **JU-7** Couche « page » (`exitOf`) : `relayCode`, `manualServer` →
-  l'accueil ; `manualLogin` → le serveur ; `manualCode` → les identifiants.
-  Accueil et succès : aucune couche — UIKit QUITTE l'application (règle
-  tvOS). Le jumelage n'est JAMAIS une page poussée : tout chemin qui y mène
-  remet la pile à `PairCode` seul (`auth/unpair.ts` : déjumelage depuis les
-  réglages ou le voile hors ligne ; `AppNavigator` au démarrage).
+- **JU-7** Couche « page » (`pairingBackAction`) : le serveur → le code ;
+  les identifiants → le serveur ; le code du serveur → les identifiants. Le
+  code du relais et « Bonsoir … » : aucune couche — UIKit QUITTE
+  l'application (règle tvOS). Le jumelage n'est JAMAIS une page poussée : tout
+  chemin qui y mène remet la pile à `PairCode` seul (`auth/unpair.ts` :
+  déjumelage depuis les réglages ou le voile hors ligne ; `AppNavigator` au
+  démarrage).
 
 ---
 
@@ -557,24 +552,24 @@ refus, PIN, son code PIN) ; applicateur
   regarde ? » sur le profil qu'on vient de quitter (sinon le premier — le
   compte de la TV, `pickerOrder`) ; de retour de « Gérer les profils », sur
   `profiles:manage`, jusqu'au premier geste dans la rangée ; le pavé sur
-  `pin:digit:1`, ou sur la croix `profiles:back` quand il est bloqué ; une
-  erreur sur `status:primary`.
+  `pin:digit:5` (son milieu), ou sur « Retour » (`profiles:back`, à la place
+  des touches) quand il est bloqué ; une erreur sur `status:primary`. Aucune
+  de ces pages n'a de croix.
 - **PR-2** HAUT / BAS : comme sur les autres pages, chaque rangée est une
   SECTION de voisinage (`FocusSection`, § focus R — au plus proche) :
   `profiles:tiles` (des colonnes égales et immobiles : les portraits qui
   s'élargissent derrière elles sont un décor), `profiles:actions`, `pin:pad`
   (pavé rond depuis la 1.30.0 : trois touches par ligne, UNE section — BAS va
-  à la ligne suivante, HAUT à l'aplomb, puis à la croix) ; dans la gestion
+  à la ligne suivante, HAUT à l'aplomb) ; dans la gestion
   `manage:actions`, `manage:rows` (liste), `guest:nameBar`, `guest:colors`
   (entrée déclarée : la couleur choisie, `guestColorsEntryKey`),
   `guest:actions`, `invite:searchBar`, `invite:results` (liste). Plus de
   guides qui mémorisent (retours d'essai du 2026-10-04 : on ne remontait
   plus à la recherche d'invitation).
 - **PR-3** Clic fantôme : chaque geste change la page sous un OK enfoncé
-  (profil → pavé, croix → rangée). Profils, touches du pavé, actions et
+  (profil → pavé, ligne → fiche). Profils, touches du pavé, actions et
   cibles de la gestion sont gardés (`profilesGuardedKeys`,
-  `manageGuardedKeys`) ; la croix ne l'est pas (son verrou passe par la
-  même liaison, et elle ne s'ouvre jamais sous un OK). Vécu au simulateur :
+  `manageGuardedKeys`). Vécu au simulateur :
   le pavé rouvert avec un chiffre tapé.
 - **PR-4** Retour (`profilesBackAction`) : le pavé recule vers la rangée
   (couche « page ») ; la rangée est la RACINE — aucune couche, UIKit quitte
