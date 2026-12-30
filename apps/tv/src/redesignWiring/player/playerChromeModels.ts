@@ -108,11 +108,14 @@ export function buildUpNext(args: {
   };
 }
 
-/** La vraie fin d'un épisode : la même suite, dite en grand, et la note de celui qu'on quitte. */
+/**
+ * La vraie fin d'un épisode : la même suite, dite en grand, et la note de celui
+ * qu'on quitte. `film` : dans une soirée, on quitte aussi un film.
+ */
 export function buildEndScreen(
-  upNext: UpNextModel, next: MediaItem, t: Translate, extra: { skin: Skin; rating: number | null | undefined },
+  upNext: UpNextModel, next: MediaItem, t: Translate, { film = false, ...extra }: { skin: Skin; rating: number | null | undefined; film?: boolean },
 ): EndScreenModel {
-  return { ...upNext, kicker: endKicker(t, numbersOf(next)), overview: plainText(next.Overview), ...extra };
+  return { ...upNext, kicker: endKicker(t, numbersOf(next)), overview: plainText(next.Overview), ask: t(film ? "player:tv.rateFilm" : "player:tv.rateEpisode"), ...extra };
 }
 
 /**

@@ -12,6 +12,7 @@ export default {
   upNextLong: "Up next, season {{season}}, episode {{episode}}",
   leaveEnd: "Back to details",
   rateEpisode: "Rate the episode you just watched",
+  rateFilm: "Rate the movie you just watched",
   rate: "Rate",
   /** The episodes panel: where you are, and the running time. */
   episodeTitle: "{{number}}. {{title}}",

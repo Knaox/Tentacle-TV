@@ -12,6 +12,7 @@ export default {
   upNextLong: "À suivre, saison {{season}}, épisode {{episode}}",
   leaveEnd: "Retour à la fiche",
   rateEpisode: "Notez l’épisode que vous venez de voir",
+  rateFilm: "Notez le film que vous venez de voir",
   rate: "Noter",
   /** Le volet des épisodes : où l'on en est, et la durée. */
   episodeTitle: "{{number}}. {{title}}",

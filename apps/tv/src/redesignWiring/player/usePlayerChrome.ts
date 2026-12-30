@@ -145,11 +145,12 @@ export function usePlayerChrome(p: PlayerRedesignStageProps, store: FocusStore, 
   const ended = card?.final === true;
   const rating = useEndCardRating(p.item, { enabled: ended });
   const rated = rating ? rating.value : undefined;
+  const film = p.item?.Type === "Movie";
   const endScreen = useMemo(() => (next && ended ? buildEndScreen(buildUpNext({
     next, imageUri: image(next.Id, "Primary", { width: 1920, quality: 85 }) ?? backdropUriOf(image, next), countdownSeconds: seconds,
     autoPlay: autoPlayOn, t: translate,
-  }), next, translate, { skin: skinOfPalette(paletteOf(series, next)), rating: rated }) : null),
-  [ended, next, image, seconds, autoPlayOn, translate, series, rated]);
+  }), next, translate, { skin: skinOfPalette(paletteOf(series, next)), rating: rated, film }) : null),
+  [ended, next, image, seconds, autoPlayOn, translate, series, rated, film]);
 
   const episodes = usePlayerEpisodesPanel({
     item, open: !!p.showEpisodes, store, image, t: translate,

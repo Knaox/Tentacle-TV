@@ -33,7 +33,7 @@ const TEXT_WIDTH = 1100;
 
 export interface EndScreenProps {
   model: EndScreenModel;
-  labels: Pick<PlayerLabels, "playNow" | "leaveEnd" | "rateEpisode" | "rate">;
+  labels: Pick<PlayerLabels, "playNow" | "leaveEnd" | "rate">;
   onPlayNext?: () => void;
   onLeave?: () => void;
   onRate?: () => void;
@@ -67,7 +67,7 @@ function Scene({ model, labels, onPlayNext, onLeave, onRate }: EndScreenProps) {
             {model.rating !== undefined ? (
               <Rise index={4}>
                 <FocusGroup focusKey="end:rating" style={styles.rating}>
-                  <Text style={[styles.ask, { color: skin.ink2 }]} numberOfLines={1}>{labels.rateEpisode}</Text>
+                  <Text style={[styles.ask, { color: skin.ink2 }]} numberOfLines={1}>{model.ask}</Text>
                   <FocusTarget focusKey="end:rate" onPress={onRate} accessibilityLabel={labels.rate}>
                     {(focused) => <Stars focused={focused} score={model.rating ?? 0} />}
                   </FocusTarget>

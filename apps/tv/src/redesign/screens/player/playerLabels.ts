@@ -33,7 +33,6 @@ export function playerChromeLabels(t: Translate, seek: { back: number; forward: 
     auto: t("player:qualityAutoBadge"),
     qualityNote: t("player:tv.qualityNote"),
     leaveEnd: t("player:tv.leaveEnd"),
-    rateEpisode: t("player:tv.rateEpisode"),
     rate: t("player:tv.rate"),
   };
 }
