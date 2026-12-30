@@ -26,6 +26,9 @@ export interface DisplayTitleProps {
 }
 
 const FACE: Record<TitleCut, TextStyle> = { large: fonts.display, mid: fonts.displayMid, text: fonts.displayText };
+/** Un titre de rangée ou de carte (`.d3`) est en 700 ; un titre de volet (`.d2`, 62) reste en 800, même rapetissé. */
+const HEADING_MAX = 54;
+const faceOf = (cut: TitleCut, max: number) => (cut === "mid" && max <= HEADING_MAX ? fonts.displayHeading : FACE[cut]);
 /** La hauteur de la police, en corps ; et l'interligne de l'artefact selon le corps. */
 const BOX = 1.2;
 const leadingOf = (size: number) => (size >= 150 ? 0.86 : size >= 90 ? 0.9 : size >= 50 ? 0.98 : 1.05);
@@ -35,7 +38,7 @@ export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 
   const fitted = useMemo(() => fitTitleLines(children, max, width, lines), [children, max, width, lines]);
   const box = fitted.size * BOX;
   const line: TextStyle = {
-    ...FACE[fitted.cut],
+    ...faceOf(fitted.cut, max),
     fontSize: fitted.size,
     lineHeight: box,
     // Dite, sa hauteur n'est pas arrondie au pixel du dessus : les lignes gardent leur pas exact.

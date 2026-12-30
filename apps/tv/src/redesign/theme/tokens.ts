@@ -102,8 +102,12 @@ export const fonts = {
   display: face("BricolageCondensed-W800"),
   /** …de 38 à 70… */
   displayMid: face("BricolageCondensedMid-W800"),
+  /** …la même coupe en 700, pour un titre de rangée ou de carte (42, 46) et les noms du générique… */
+  displayHeading: face("BricolageCondensedMid-W700"),
   /** …et les petits, en 700. */
   displayText: face("BricolageCondensedText-W700"),
+  /** Maigre : les petits mots du générique (« un film de », « avec »). */
+  displayThin: face("BricolageCondensedText-W300"),
   // Les noms d'avant.
   regular: FIGTREE[400],
   medium: FIGTREE[500],
@@ -132,7 +136,7 @@ const title = (font: ReturnType<typeof face>, fontSize: number, leading: number)
 const d0 = title(fonts.display, 200, 0.86);
 const d1 = title(fonts.display, TV_TYPE.display, 0.9);
 const d2 = title(fonts.displayMid, TV_TYPE.title, 0.98);
-const d3 = title(fonts.displayText, TV_TYPE.heading, 1.05);
+const d3 = title(fonts.displayHeading, TV_TYPE.heading, 1.05);
 
 /** Les styles de texte de la scène. */
 export const text = StyleSheet.create({

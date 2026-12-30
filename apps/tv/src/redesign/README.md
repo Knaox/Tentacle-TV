@@ -35,7 +35,9 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 - **Aucune ombre, aucun halo.** Les surfaces se distinguent par leur clarté
   (`bg`, `bg1`, `bg2`). Un seul voile sur l'image de fond (`SceneArt`).
 - **Deux polices** : Figtree pour ce qui se lit, Bricolage condensée pour les
-  titres. La famille est la graisse : jamais de `fontWeight` à côté.
+  titres. La famille est la graisse : jamais de `fontWeight` à côté. Le dessin des
+  titres suit leur corps (axe optique) : `display` dès 70, `displayMid` de 38 à 70,
+  `displayHeading` pour un titre de rangée (42), `displayText` en dessous.
 - **Très grand** : rien sous 20 points, texte courant 28, titre de rangée 42, de
   page 116, d'une scène jusqu'à 200.
 - **Aucun logo dans l'interface** (choix du 2026-10-02) : la mascotte vit dans

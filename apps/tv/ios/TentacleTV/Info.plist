@@ -66,6 +66,8 @@
 		<string>BricolageCondensed-W800.ttf</string>
 		<string>BricolageCondensedMid-W800.ttf</string>
 		<string>BricolageCondensedText-W700.ttf</string>
+		<string>BricolageCondensedMid-W700.ttf</string>
+		<string>BricolageCondensedText-W300.ttf</string>
 	</array>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
