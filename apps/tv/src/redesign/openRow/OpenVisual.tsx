@@ -104,10 +104,10 @@ const TrailerCaption = memo(function TrailerCaption({ title, width, radius }: { 
 });
 
 const styles = StyleSheet.create({
-  clip: { overflow: "hidden" },
+  clip: { overflow: "hidden", borderCurve: "circular" },
   poster: { position: "absolute", left: 0, top: 0, overflow: "hidden" },
   flap: { position: "absolute", top: 0 },
-  veil: { position: "absolute", left: 0, bottom: 0, height: WATCH.height, overflow: "hidden" },
+  veil: { position: "absolute", left: 0, bottom: 0, height: WATCH.height, overflow: "hidden", borderCurve: "circular" },
   caption: { position: "absolute", left: WATCH.side, bottom: WATCH.bottom, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 20 },
   title: { color: FOCUS_WHITE, flexShrink: 1 },
 });

@@ -20,6 +20,7 @@ import { useWideRowHeight, WideRowSection } from "../../openRow/WideRowSection";
 import { useRowRewindPort } from "../../rows/rowRewindPort";
 import { RowStageProvider } from "../../rows/rowStage";
 import { ScreenReveal } from "../../motion/ScreenReveal";
+import { useRowsUnderOpening } from "../../motion/useRowsUnderOpening";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 import { useForcedFocusReveal } from "../shared/useForcedFocusReveal";
 
@@ -59,8 +60,6 @@ export interface HomeViewProps {
   rows: HomeRowModel[];
   status?: StatusPanelProps | null;
   holdFocus?: boolean;
-  /** La page est là mais ne bouge pas encore (l'ouverture du démarrage la couvre) : ni dérive, ni rangées hors de l'écran. */
-  still?: boolean;
   filter?: { label: string } | null;
   filterRowKey?: string | null;
   onRemoveFilter?: () => void;
@@ -75,7 +74,7 @@ export interface HomeViewProps {
 const FIRST_ROW = SCENE_RANK + 1;
 
 export const HomeView = memo(function HomeView({
-  nav, hero, rows, status, holdFocus = false, still = false, filter, filterRowKey, onRemoveFilter, onPressHero, onLongPressHero, onPressCard, onLongPressCard,
+  nav, hero, rows, status, holdFocus = false, filter, filterRowKey, onRemoveFilter, onPressHero, onLongPressHero, onPressCard, onLongPressCard,
 }: HomeViewProps) {
   const { t } = useTranslation();
   const loadingLabel = t("common:loading");
@@ -85,7 +84,8 @@ export const HomeView = memo(function HomeView({
   const wideHeight = useWideRowHeight();
   // La scène d'abord, puis les rangées, une par image.
   const released = useRowsAfterScene({ shown: !status && !holdFocus, scene: hero !== null, rows: rows.length });
-  const limit = still ? Math.min(released, 1) : released;
+  // Sous l'ouverture du démarrage, celle qui affleure seulement ; les autres une fois l'ouverture partie.
+  const limit = Math.min(released, useRowsUnderOpening(rows.length));
   const scrollContent = useMemo(() => ({ paddingTop: hero ? 0 : SCENE.bareTop, paddingBottom: openPageBottomRoom(metrics) }), [hero, metrics]);
   const heightOf = useCallback((row: HomeRowModel) => (row.variant === "poster" ? metrics.rowHeight : wideHeight), [metrics, wideHeight]);
   const handleScroll = useCallback(
@@ -96,7 +96,7 @@ export const HomeView = memo(function HomeView({
     [rewind],
   );
   return (
-    <SceneProvider hero={hero} still={still}>
+    <SceneProvider hero={hero}>
       <View style={styles.root}>
         <SceneBackground />
         {holdFocus && status ? <StatusPanel {...status} /> : null}

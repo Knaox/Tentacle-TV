@@ -158,6 +158,6 @@ function useOpened(focused: boolean, focusKey: string, opened: SharedValue<numbe
 
 const styles = StyleSheet.create({
   front: { zIndex: 10 },
-  poster: { overflow: "hidden", transformOrigin: "0% 50%" },
+  poster: { overflow: "hidden", borderCurve: "circular", transformOrigin: "0% 50%" },
   body: { position: "absolute", left: 0, top: 0, transformOrigin: "0% 50%" },
 });

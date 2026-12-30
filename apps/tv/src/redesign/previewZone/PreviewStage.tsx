@@ -85,6 +85,6 @@ export const PreviewStage = memo(function PreviewStage({ rect, subjectKey, video
 
 const styles = StyleSheet.create({
   stage: { position: "absolute" },
-  clip: { overflow: "hidden", backgroundColor: "#0e0e10" },
+  clip: { overflow: "hidden", borderCurve: "circular", backgroundColor: "#0e0e10" },
   cut: { opacity: 0 },
 });

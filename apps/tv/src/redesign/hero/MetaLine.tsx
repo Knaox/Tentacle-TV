@@ -135,6 +135,6 @@ const styles = StyleSheet.create({
   cut: { opacity: 0 },
   text: { ...fonts.medium },
   strong: { ...fonts.bold },
-  badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 9 },
+  badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 9, borderCurve: "circular" },
   rating: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

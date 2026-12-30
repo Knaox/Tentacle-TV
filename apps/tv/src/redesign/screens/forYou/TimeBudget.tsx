@@ -178,7 +178,7 @@ const Poster = memo(function Poster({ pick, index, off, onFocus, onPress, onLong
 const styles = StyleSheet.create({
   section: { height: TIME_BUDGET_HEIGHT },
   inset: { paddingLeft: LEFT },
-  slider: { width: WIDTH, height: SLIDER.height, borderRadius: SLIDER.radius, paddingHorizontal: SLIDER.padX, flexDirection: "row", alignItems: "center", gap: SLIDER.gap },
+  slider: { width: WIDTH, height: SLIDER.height, borderRadius: SLIDER.radius, borderCurve: "circular", paddingHorizontal: SLIDER.padX, flexDirection: "row", alignItems: "center", gap: SLIDER.gap },
   // Chiffres de même largeur : la barre ne bouge pas d'un cran à l'autre.
   time: { ...fonts.display, width: SLIDER.time, fontSize: 84, lineHeight: 101, letterSpacing: 1, fontVariant: ["tabular-nums"] },
   bar: { flex: 1, height: SLIDER.bar, borderRadius: SLIDER.bar / 2, overflow: "hidden" },

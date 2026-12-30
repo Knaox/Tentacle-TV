@@ -19,18 +19,12 @@ import { useSceneLayers, type SceneItem, type SceneLayers } from "./useSceneLaye
 const FIXED = RENDER.ambientFollow === "fixed";
 
 const SceneContext = createContext<SceneLayers | null>(null);
-const StillContext = createContext(false);
 
 export function useScene(): SceneLayers | null {
   return useContext(SceneContext);
 }
 
-/** L'image ne dérive pas encore. */
-export function useSceneStill(): boolean {
-  return useContext(StillContext);
-}
-
-export function SceneProvider({ hero, still = false, children }: { hero: HeroModel | null; still?: boolean; children: ReactNode }) {
+export function SceneProvider({ hero, children }: { hero: HeroModel | null; children: ReactNode }) {
   const skin = hero && !FIXED ? skinOfPalette(hero.palette) : BRAND_SKIN;
   const colors = useSkinColors(skin);
   const uri = hero?.backdropUri ?? null;
@@ -39,9 +33,7 @@ export function SceneProvider({ hero, still = false, children }: { hero: HeroMod
   const layers = useSceneLayers(item);
   return (
     <SkinProvider skin={skin}>
-      <SceneContext.Provider value={layers}>
-        <StillContext.Provider value={still}>{children}</StillContext.Provider>
-      </SceneContext.Provider>
+      <SceneContext.Provider value={layers}>{children}</SceneContext.Provider>
     </SkinProvider>
   );
 }
