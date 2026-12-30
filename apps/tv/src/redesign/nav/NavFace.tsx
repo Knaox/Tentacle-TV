@@ -66,7 +66,7 @@ export function NavFace({ icon, label, badge, ink, filled = false, width, labels
 export function ActiveFill({ radius, width }: { radius: number; width: number }) {
   const skin = useSkin();
   const line = useMemo(() => cssAngle(ACTIVE_ANGLE, width, ITEM), [width]);
-  return <LinearGradient colors={activeGradient(skin)} {...line} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />;
+  return <LinearGradient colors={activeGradient(skin)} {...line} style={[StyleSheet.absoluteFill, styles.round, { borderRadius: radius }]} />;
 }
 
 /** Le blanc du focus, en fondu ; il dit quand il s'est éteint, focus parti
@@ -93,6 +93,8 @@ const styles = StyleSheet.create({
   row: { height: ITEM, flexDirection: "row", alignItems: "center", paddingLeft: ICON_PAD },
   texts: { left: LABEL_LEFT, width: EXPANDED_ITEM_WIDTH - LABEL_LEFT - LABEL_TAIL, gap: 22 },
   label: { flex: 1 },
-  badge: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 3 },
-  focusFill: { backgroundColor: FOCUS_WHITE },
+  // Sans elle, tvOS 26 arrondit en superellipse ; l'artefact est circulaire.
+  round: { borderCurve: "circular" },
+  badge: { borderRadius: 16, borderCurve: "circular", paddingHorizontal: 12, paddingVertical: 3 },
+  focusFill: { backgroundColor: FOCUS_WHITE, borderCurve: "circular" },
 });

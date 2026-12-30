@@ -27,6 +27,8 @@ export interface SkinColors {
   /** Le fond de la page, puis trois surfaces de plus en plus claires. */
   bg: string;
   bg1: string;
+  /** Le voile posé sur le verre : la barre, un volet. */
+  pane: string;
   bg2: string;
   bg3: string;
   /** Un trait, un remplissage léger, un remplissage appuyé (boutons au repos). */
@@ -89,6 +91,7 @@ function compute({ hue, chroma, keyHue, keyChroma, keyLight }: Skin, lead: Skin)
   return {
     bg: oklch(0.188, chroma * 0.98, hue),
     bg1: oklch(0.228, chroma * 1.02, hue),
+    pane: oklch(0.24, chroma * 0.95, hue),
     bg2: oklch(0.276, chroma * 1.05, hue),
     bg3: oklch(0.33, chroma * 1.1, hue),
     line: alpha(veil, 0.13),
