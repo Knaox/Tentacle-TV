@@ -30,6 +30,8 @@ export interface OsdStillProps {
   labels: PlayerLabels;
   /** Où l'on vise pendant l'avance : la barre, les durées et l'heure de fin le suivent. */
   aim?: number;
+  /** La place de la vignette de l'avance, le long de la barre (`OsdTitle`). */
+  clear?: { from: number; to: number };
   /** 0 → 1 : son fondu, posé sur chaque morceau (jamais sur l'écran entier). Absent : là d'un coup. */
   appear?: SharedValue<number>;
 }
@@ -37,13 +39,13 @@ export interface OsdStillProps {
 /** Ce qui reste à lire depuis `position` ; `null` : durée inconnue. */
 export const remainingFrom = (position: number, duration: number) => (duration > 0 ? Math.max(0, duration - position) : null);
 
-export const OsdStill = memo(function OsdStill({ media, timeline, transport, paused, labels, aim, appear }: OsdStillProps) {
+export const OsdStill = memo(function OsdStill({ media, timeline, transport, paused, labels, aim, clear, appear }: OsdStillProps) {
   const position = aim ?? timeline.position;
   const fade = useAnimatedStyle(() => ({ opacity: appear ? appear.value : 1 }));
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Animated.View style={[OSD_PLACES.title, fade]}>
-        <OsdTitle media={media} remaining={remainingFrom(position, timeline.duration)} shown />
+        <OsdTitle media={media} remaining={remainingFrom(position, timeline.duration)} shown clear={clear} />
       </Animated.View>
       <Animated.View style={[OSD_PLACES.bar, fade]}>
         <OsdTimeline {...timeline} position={position} focused={aim !== undefined} />

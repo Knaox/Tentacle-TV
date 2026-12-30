@@ -1,17 +1,23 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
+import { useMotion } from "../../motion/useMotion";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
 import { wallClock } from "./formatClock";
 import { TIMELINE_WIDTH } from "./playerLayout";
 import type { PlayerMedia } from "./playerTypes";
-import { PLAYER } from "./surfaces";
+import { PLAYER, shade } from "./surfaces";
 
 /**
  * Ce qu'on regarde, au-dessus de la barre : à gauche le titre (la série d'un
  * épisode, « Saison 1, épisode 3 · Llamigos » au-dessus) ; à droite l'heure de
  * fin. Rien d'autre, et rien n'y est focalisable.
+ *
+ * `clear` : la place qu'il faut laisser libre, d'un bord à l'autre de la barre
+ * — la vignette de l'avance, qui suit la cible. Ce qu'elle recouvrirait
+ * s'efface devant elle.
  */
 
 /** En pause, l'heure de fin recule avec l'horloge : relue à cette cadence. */
@@ -32,6 +38,13 @@ export function clockTime(at: number, locale: string): string {
  *  arrivant par à-coups : l'heure ne bouge que si elle change vraiment. */
 const SETTLED_MS = 10_000;
 
+/** Un des deux côtés, qui s'efface quand la vignette vient sur lui. */
+function Side({ hidden, onWidth, children }: { hidden: boolean; onWidth: (width: number) => void; children: ReactNode }) {
+  const p = useMotion(!hidden, "reveal");
+  const fade = useAnimatedStyle(() => ({ opacity: p.value }));
+  return <Animated.View style={fade} onLayout={(event) => onWidth(event.nativeEvent.layout.width)}>{children}</Animated.View>;
+}
+
 /** L'instant où la lecture finira, stable tant qu'elle avance d'elle-même. */
 function useEnd(remaining: number | null, shown: boolean): number | null {
   const [, tick] = useState(0);
@@ -48,29 +61,37 @@ function useEnd(remaining: number | null, shown: boolean): number | null {
   return settled.current;
 }
 
-export const OsdTitle = memo(function OsdTitle({ media, remaining, shown }: {
+export const OsdTitle = memo(function OsdTitle({ media, remaining, shown, clear }: {
   media: PlayerMedia;
   /** Ce qui reste à lire, en secondes ; `null` : durée inconnue. */
   remaining: number | null;
   /** L'habillage est à l'écran : sans lui, l'horloge ne tourne pas. */
   shown: boolean;
+  clear?: { from: number; to: number };
 }) {
   const { t, i18n } = useTranslation("mueDiscover");
   const end = useEnd(remaining, shown);
+  const [widths, setWidths] = useState({ title: 0, end: 0 });
+  const measure = (side: "title" | "end") => (width: number) => setWidths((was) => (was[side] === width ? was : { ...was, [side]: width }));
+  const overTitle = clear !== undefined && clear.from < widths.title;
+  const overEnd = clear !== undefined && clear.to > TIMELINE_WIDTH - widths.end;
   return (
     <View style={styles.row} pointerEvents="none">
-      <View>
+      <Side hidden={overTitle} onWidth={measure("title")}>
         {media.subtitle ? <Text style={[styles.line, styles.subtitle]} numberOfLines={1}>{media.subtitle}</Text> : null}
         <DisplayTitle max={62} width={TIMELINE_WIDTH - END_WIDTH}>{media.title}</DisplayTitle>
-      </View>
-      {end !== null ? <Text style={[styles.line, styles.end]}>{t("timeEnd", { time: clockTime(end, i18n.language) })}</Text> : null}
+      </Side>
+      <Side hidden={overEnd} onWidth={measure("end")}>
+        {end !== null ? <Text style={[styles.line, styles.end]}>{t("timeEnd", { time: clockTime(end, i18n.language) })}</Text> : null}
+      </Side>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   row: { width: TIMELINE_WIDTH, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  line: { ...fonts.text[500], fontSize: 28, lineHeight: LINE, color: PLAYER.ink3 },
+  // Le halo ne se voit que sur une image claire, où cette teinte se perdrait.
+  line: { ...fonts.text[500], fontSize: 28, lineHeight: LINE, color: PLAYER.ink3, textShadowColor: shade(0.6), textShadowRadius: 12, textShadowOffset: { width: 0, height: 0 } },
   end: { fontVariant: ["tabular-nums"], textAlign: "right" },
   subtitle: { maxWidth: TIMELINE_WIDTH - END_WIDTH },
 });

@@ -57,7 +57,7 @@ function Scene({ model, labels, onPlayNext, onLeave, onRate }: EndScreenProps) {
           <RiseGroup>
             <Rise index={0}><Text style={[styles.kicker, { color: skin.key }]} numberOfLines={1}>{model.kicker}</Text></Rise>
             <Rise index={1}><DisplayTitle width={TEXT_WIDTH}>{model.title}</DisplayTitle></Rise>
-            <Rise index={2}><Text style={[styles.overview, { color: skin.ink2 }]} numberOfLines={3}>{model.overview ?? ""}</Text></Rise>
+            {model.overview ? <Rise index={2}><Text style={[styles.overview, { color: skin.ink2 }]} numberOfLines={3}>{model.overview}</Text></Rise> : null}
             <Rise index={3}>
               <FocusGroup focusKey="end:actions" style={styles.actions}>
                 <PillButton variant="brand" icon="play" label={model.countdownLabel ?? labels.playNow} focusKey="end:play" onPress={onPlayNext} />

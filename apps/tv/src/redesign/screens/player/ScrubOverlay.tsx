@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { FOCUS_WHITE } from "../../skin/skin";
@@ -15,7 +15,8 @@ import { PLAYER } from "./surfaces";
  * dégradé, son rond, les durées, l'heure de fin. Au-dessus du rond, et qui le
  * suit : la vignette de l'image visée (trickplay), cernée de blanc, l'heure
  * visée en condensé, et ce qui va se passer — « Lecture dans 5 s · OK : lire
- * ici ».
+ * ici ». Près d'un bout de la barre, ce qu'elle recouvrirait — le titre,
+ * l'heure de fin — s'efface devant elle.
  *
  * Rien n'y est focalisable : les entrées restent au lecteur. La vue paraît et
  * s'efface en fondu (`appear`) ; elle suit la cible sans délai (un
@@ -27,22 +28,25 @@ const PEEK = { width: 420, height: 236, radius: 18, line: 4 };
 const REACH = { from: 0.13, to: 0.87 };
 /** Une phrase longue (« Retour à 1:12:34 dans 5 s · OK : lire ici ») déborde de la vignette sans se couper. */
 const SAY_WIDTH = PEEK.width + 220;
+/** Ce qu'on garde libre de chaque côté de la vignette. */
+const ROOM = 24;
 
 /** Le bord gauche de la vignette : centrée sur la cible, gardée entre les deux bouts de la barre. */
 export function bubbleLeft(aim: number): number {
   return PLAYER_EDGE + Math.min(REACH.to, Math.max(REACH.from, aim)) * TIMELINE_WIDTH - PEEK.width / 2;
 }
 
-export interface ScrubOverlayProps extends Omit<OsdStillProps, "aim"> {
+export interface ScrubOverlayProps extends Omit<OsdStillProps, "aim" | "clear"> {
   scrub: ScrubModel;
 }
 
 export const ScrubOverlay = memo(function ScrubOverlay({ scrub, appear, ...osd }: ScrubOverlayProps) {
   const fade = useAnimatedStyle(() => ({ opacity: appear ? appear.value : 1 }));
   const left = bubbleLeft(fractionOf(scrub.target, osd.timeline.duration));
+  const clear = useMemo(() => ({ from: left - PLAYER_EDGE - ROOM, to: left - PLAYER_EDGE + PEEK.width + ROOM }), [left]);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <OsdStill {...osd} aim={scrub.target} appear={appear} />
+      <OsdStill {...osd} aim={scrub.target} clear={clear} appear={appear} />
       <Animated.View style={[styles.peek, { transform: [{ translateX: left }] }, fade]}>
         {scrub.frame ? (
           <View style={styles.frame}>

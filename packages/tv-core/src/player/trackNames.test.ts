@@ -44,9 +44,12 @@ describe("des sous-titres", () => {
       .toEqual(["Français", "Français, forcés", "Anglais, malentendants"]);
   });
 
-  it("deux jumeaux reprennent ce qui les distingue dans le fichier", () => {
-    expect(names(sub({ Language: "fre", DisplayTitle: "Français - SUBRIP" }), sub({ Language: "fre", DisplayTitle: "Français - PGSSUB" }, 4)))
-      .toEqual(["Français | SRT", "Français | PGS"]);
+  it("deux jumelles disent leur format, s'il suffit ; sinon ce que le fichier en dit", () => {
+    expect(names(sub({ Language: "fre", Codec: "subrip" }), sub({ Language: "fre", Codec: "pgssub" }, 4))).toEqual(["Français | SRT", "Français | PGS"]);
+    expect(names(track({ Language: "fre", Channels: 6, Codec: "ac3" }), track({ Language: "fre", Channels: 6, Codec: "dts" }, 2)))
+      .toEqual(["Français | 5.1 · Dolby Digital", "Français | 5.1 · DTS"]);
+    expect(names(sub({ Language: "fre", DisplayTitle: "Complets - SUBRIP" }), sub({ Language: "fre", DisplayTitle: "Chansons - SUBRIP" }, 4)))
+      .toEqual(["Français | Complets · SRT", "Français | Chansons · SRT"]);
   });
 });
 

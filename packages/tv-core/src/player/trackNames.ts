@@ -8,8 +8,9 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
  * VFF »), ce qu'elle a de particulier (« Français, forcés »), et ce qu'on
  * entend (« Dolby Atmos », « 5.1 »). Pas de codec, pas de code : Jellyfin les
  * écrit dans `DisplayTitle` (« ENG VO : DDP 5.1 - Dolby Digital+ »), et
- * personne ne choisit là-dessus. Deux pistes que ces mots confondraient
- * reprennent, sous leur nom, ce qui les distingue dans le fichier.
+ * personne ne choisit là-dessus. Deux pistes que ces mots confondraient disent
+ * leur format, s'il suffit à les distinguer (« SRT », « PGS ») ; sinon, tout ce
+ * que le fichier en dit.
  */
 
 export interface TrackSource {
@@ -87,14 +88,22 @@ const wordsFor = (t: Translate) => ({
   default: t("player:panels.trackDefault"), forced: t("player:panels.trackForced"), external: t("player:panels.trackExternal"),
 });
 
+/** Le format d'une piste, en clair : « SRT », « Dolby Digital ». */
+const formatOf = ({ stream }: TrackSource, t: Translate) => (stream?.Codec ? describeTrack(`- - ${stream.Codec.toUpperCase()}`, wordsFor(t)).detail : undefined);
+
 /** Les noms d'une liste de pistes, dans l'ordre : jamais deux lignes identiques. */
 export function trackNames(tracks: readonly TrackSource[], t: Translate, locale: string): TrackName[] {
   const names = tracks.map((track) => nameOf(track, t, locale));
   const keyOf = (name: TrackName) => `${name.label}\n${name.detail ?? ""}`;
-  const count = new Map<string, number>();
-  for (const name of names) count.set(keyOf(name), (count.get(keyOf(name)) ?? 0) + 1);
+  const twins = new Map<string, number[]>();
+  names.forEach((name, i) => twins.set(keyOf(name), [...(twins.get(keyOf(name)) ?? []), i]));
   return names.map((name, i) => {
-    if ((count.get(keyOf(name)) ?? 0) < 2) return name;
+    const same = twins.get(keyOf(name)) ?? [];
+    if (same.length < 2) return name;
+    const formats = same.map((at) => formatOf(tracks[at], t));
+    if (new Set(formats).size === same.length) {
+      return { label: name.label, detail: [name.detail, formatOf(tracks[i], t)].filter(Boolean).join(" · ") };
+    }
     const own = describeTrack(tracks[i].label, wordsFor(t));
     const words = [own.title === name.label ? undefined : own.title, own.detail].filter(Boolean).join(" · ");
     return { label: name.label, detail: words || name.detail };
