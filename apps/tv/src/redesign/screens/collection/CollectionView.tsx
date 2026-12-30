@@ -1,168 +1,103 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { EVENING_KEY } from "@tentacle-tv/tv-core";
 import { AmbientBackdrop } from "../../background/AmbientBackdrop";
-import type { CardModel } from "../../cards/cardTypes";
-import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
+import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../color/artworkPalette";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
+import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenRowsBody } from "../../openRow/OpenRowsBody";
-import { useSkin } from "../../skin/SkinProvider";
+import { skinOfPalette } from "../../skin/artworkSkin";
+import { skinColors } from "../../skin/skin";
+import { SkinProvider } from "../../skin/SkinProvider";
 import { StatePage } from "../../state/StatePage";
-import { EmptyState } from "../library/EmptyState";
-import { FilterBar } from "../library/FilterBar";
 import { FilterSheetLayer, type FilterSheetLayerProps } from "../library/FilterSheetLayer";
-import { GridSkeleton } from "../library/GridSkeleton";
-import type { ActiveFilterModel, FilterPillModel, LibraryFilterKey } from "../library/libraryTypes";
 import { PageHeading } from "../library/PageHeading";
-import { PosterGrid, useGridColumns } from "../library/PosterGrid";
 import { RowsSkeleton } from "../library/RowsSkeleton";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 
 /**
- * Ma liste, Favoris : une page de collection — le nom en très grand
- * (`PageHeading`), ce que c'est et combien de titres dessous, puis TOUTE la
- * collection en rangées. Vide, une page d'état (`StatePage`, la mascotte) dit
- * comment la remplir et offre une sortie (« Parcourir les bibliothèques ») :
- * sans rien de focalisable, la télécommande serait muette.
+ * Ma liste et Mes favoris (artefact « Mue TV », `listp` et `favoris`) : le nom
+ * en très grand, une phrase dessous, puis toute la liste en rangées.
  *
- * Contrat — tout arrive résolu :
- * - `useWatchlistAll()` (Ma liste, `Filters=Likes`) ou `useFavoritesAll()`
- *   (Favoris, `Filters=IsFavorite`) : `data` → `cards` et `count`,
- *   `isLoading` → `loading`, `isError` → `status` ;
- * - `useCardMarkers` (marqueurs) ;
- * - `onEmptyAction` : la navigation vers l'accueil (ou les bibliothèques),
- *   `onPressCard` vers la fiche, `onLongPressCard` vers la feuille
- *   (`useTVCardActions`). Le fond reste à Tentacle (cf. `LibraryView`).
- * L'entrée du focus (première affiche, sinon l'action du vide) reste à
- * l'intégration (`useTVContentEntry`).
+ * Ma liste a deux boutons : « Lancer la soirée » — ses titres se lisent à la
+ * suite, l'entrée de la page — et « Ranger par ». Mes favoris n'en a pas. Ma
+ * liste porte les couleurs du titre qu'elle lirait d'abord (`palette`) ; la
+ * barre et le volet restent à Tentacle.
  *
- * Sous le titre, avec des titres seulement, la barre de la bibliothèque
- * réduite au TYPE et au TRI (`pills`, `activeFilters`, CO-3) — mêmes
- * pastilles, mêmes listes en Modal (`FilterSheetLayer`), mêmes clés de
- * focus ; un type sans titre : « Aucun titre ne correspond » (`noResults`,
- * groupe `library:empty`, CO-4).
+ * Vide, une page d'état (`StatePage`, la mascotte) dit comment la remplir, et
+ * offre deux sorties : l'accueil, la recherche.
+ *
+ * Clés de focus : `pill:evening`, `pill:group` (groupe `filters`, section
+ * `filters:pills`, comme une bibliothèque) ; `empty:primary`,
+ * `empty:secondary`. Contrat : `redesignWiring/collection/CollectionRedesign`.
  */
-
-export interface CollectionEmptyModel {
-  title: string;
-  message: string;
-  actionLabel: string;
-}
-
 export interface CollectionViewProps extends FilterSheetLayerProps {
   nav: NavRailProps;
-  /** « À regarder », « Vos coups de cœur » : avant le compte, sous le nom. */
-  kicker?: string;
   title: string;
-  /** « 12 titres ». */
-  count?: string;
-  cards: CardModel[];
-  /** Colonnes de la grille ; absentes : celles de la taille des cartes réglée (`useCardMetrics`). */
-  columns?: number;
+  /** « 7 titres, 7 h 26. « Lancer la soirée » les lit à la suite. », ou « 4 titres ». */
+  note: string;
+  /** Les couleurs de la page ; absentes : celles de Tentacle. */
+  palette?: ArtworkPalette | null;
+  /** Les deux boutons de Ma liste ; absents : Mes favoris. */
+  tools?: { evening: string; group: string; groupValue: string } | null;
+  rows: ReactNode;
   loading?: boolean;
-  /** La collection est vide : titre, indice, action. */
-  empty?: CollectionEmptyModel | null;
-  /** Erreur de chargement : le panneau remplace la grille. */
+  empty?: { title: string; message: string; explore: string; find: string } | null;
+  /** Erreur de chargement : le panneau remplace la page. */
   status?: StatusPanelProps | null;
-  onEmptyAction?: () => void;
-  /** La barre (Type, Trier par) ; absente, la page n'en a pas. */
-  pills?: FilterPillModel[];
-  activeFilters?: ActiveFilterModel[];
-  filterLabels?: { activeFilters: string; clearAll: string };
-  /** Le type retenu ne garde aucun titre : de quoi l'effacer. */
-  noResults?: { title: string; message: string; actionLabel: string } | null;
-  onPressPill?: (key: LibraryFilterKey) => void;
-  onRemoveFilter?: (id: string) => void;
-  onClearAll?: () => void;
-  onPressCard?: (card: CardModel) => void;
-  onLongPressCard?: (card: CardModel) => void;
-  onFocusCard?: (card: CardModel) => void;
-  /** EN RANGÉES (la carte qui s'ouvre, « Ranger par ») : les rangées, à la place de la grille. */
-  rows?: ReactNode;
+  onStartEvening?: () => void;
+  onOpenGroup?: () => void;
+  onExplore?: () => void;
+  onFind?: () => void;
 }
 
-const NO_CARDS: CardModel[] = [];
-const NO_ACTIVE: ActiveFilterModel[] = [];
+const TOOLS_REVEAL: FocusSectionReveal = { mode: "start" };
 
-export const CollectionView = memo(function CollectionView(props: CollectionViewProps) {
-  const { nav, kicker, title, count, cards, loading, empty, status, noResults, onEmptyAction, pills, filterLabels } = props;
-  const { onPressPill, onRemoveFilter, onClearAll } = props;
-  const { bg } = useSkin();
-  const activeFilters = props.activeFilters ?? NO_ACTIVE;
-  const inRows = props.rows !== undefined;
-  const columns = useGridColumns(props.columns);
-  // La barre ne vaut qu'avec des titres : ni chargement, ni vide (CO-3).
-  const showBar = !loading && !empty;
-  const note = [kicker, loading || empty ? undefined : count].filter(Boolean).join(" · ");
-  // Stable : un en-tête neuf redessinait la page entière (cf. `LibraryView`).
+export const CollectionView = memo(function CollectionView({ nav, title, note, palette, tools, rows, loading = false, empty, status, onStartEvening, onOpenGroup, onExplore, onFind, ...sheets }: CollectionViewProps) {
+  const skin = skinOfPalette(palette);
+  // Stable : un en-tête neuf redessinait la page entière.
   const header = useMemo(
     () => (
       <View style={styles.header}>
-        <PageHeading below title={title} note={note || undefined} />
-        {showBar && pills && filterLabels ? (
-          <FilterBar
-            pills={pills}
-            active={activeFilters}
-            labels={filterLabels}
-            onPressPill={onPressPill}
-            onRemoveFilter={onRemoveFilter}
-            onClearAll={onClearAll}
-          />
+        <PageHeading title={title} below={note} />
+        {tools ? (
+          <FocusGroup focusKey="filters">
+            <FocusSection focusKey="filters:pills" reveal={TOOLS_REVEAL} style={styles.tools}>
+              <PillButton variant="brand" icon="play" label={tools.evening} focusKey={EVENING_KEY} onPress={onStartEvening} />
+              <PillButton icon="layers" label={tools.group} detail={tools.groupValue} focusKey="pill:group" onPress={onOpenGroup} />
+            </FocusSection>
+          </FocusGroup>
         ) : null}
       </View>
     ),
-    [title, note, showBar, pills, filterLabels, activeFilters, onPressPill, onRemoveFilter, onClearAll],
+    [title, note, tools, onStartEvening, onOpenGroup],
   );
-  const placeholder = loading ? (
-    inRows ? <RowsSkeleton /> : <GridSkeleton columns={columns} rows={2} />
-  ) : noResults ? (
-    <FocusGroup focusKey="library:empty" style={styles.noResults}>
-      <EmptyState
-        title={noResults.title}
-        message={noResults.message}
-        action={{ label: noResults.actionLabel, icon: "refresh", onPress: onClearAll }}
-      />
-    </FocusGroup>
-  ) : null;
   return (
-    <View style={[styles.root, { backgroundColor: bg }]}>
-      <AmbientBackdrop palette={NEUTRAL_PALETTE} />
-      {status ? (
-        <StatusPanel {...status} />
-      ) : empty ? (
-        <StatePage title={empty.title} note={empty.message}>
-          <PillButton variant="primary" label={empty.actionLabel} focusKey="empty:primary" onPress={onEmptyAction} />
-        </StatePage>
-      ) : inRows ? (
-        <OpenRowsBody header={header} empty={placeholder}>{props.rows}</OpenRowsBody>
-      ) : (
-        <PosterGrid
-          cards={loading ? NO_CARDS : cards}
-          columns={columns}
-          header={header}
-          empty={placeholder}
-          onPressCard={props.onPressCard}
-          onLongPressCard={props.onLongPressCard}
-          onFocusCard={props.onFocusCard}
-        />
-      )}
-      <NavRail {...nav} />
-      <FilterSheetLayer
-        sheet={props.sheet}
-        onSheetClose={props.onSheetClose}
-        onSheetExited={props.onSheetExited}
-        onSheetOption={props.onSheetOption}
-        onSheetClear={props.onSheetClear}
-        onSheetApply={props.onSheetApply}
-      />
-    </View>
+    <SkinProvider skin={skin}>
+      <View style={[styles.root, { backgroundColor: skinColors(skin).bg }]}>
+        <AmbientBackdrop palette={palette ?? NEUTRAL_PALETTE} />
+        {status ? (
+          <StatusPanel {...status} />
+        ) : empty ? (
+          <StatePage title={empty.title} note={empty.message}>
+            <PillButton label={empty.explore} focusKey="empty:primary" onPress={onExplore} />
+            <PillButton icon="search" label={empty.find} focusKey="empty:secondary" onPress={onFind} />
+          </StatePage>
+        ) : (
+          <OpenRowsBody header={header} empty={loading ? <RowsSkeleton /> : null}>{rows}</OpenRowsBody>
+        )}
+        <NavRail {...nav} />
+        <FilterSheetLayer {...sheets} />
+      </View>
+    </SkinProvider>
   );
 });
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  // Le nom commence à 84 du haut : la page en laisse 54 (`TV_STAGE.safe.y`).
-  header: { gap: 30, paddingTop: 30, marginBottom: 32 },
-  noResults: { paddingTop: 20 },
+  // Le nom commence à 84 du haut (la page en laisse 54, `TV_STAGE.safe.y`) ; la première rangée, à 58 de ce qui la précède.
+  header: { gap: 30, paddingTop: 30, marginBottom: 46 },
+  tools: { flexDirection: "row", gap: 16 },
 });

@@ -19,16 +19,24 @@ const GridSettleContext = createContext<GridSettle | null>(null);
 
 export const GridSettleProvider = GridSettleContext.Provider;
 
+/** Où sont les lignes dans la fenêtre d'un mur à tête fixe : la première, et la hauteur de la fenêtre. */
+export interface GridWindow {
+  firstLineTop: number;
+  viewport: number;
+}
+
 /**
  * Branche la grille sur le port : posée, puis ralentie (avec ses lignes à
- * l'écran, d'après `stride` et la hauteur de son en-tête). Rend ce que
- * l'en-tête appelle à sa mise en page.
+ * l'écran, d'après `stride` et la hauteur de son en-tête — ou `window`, quand
+ * la tête ne défile pas). Rend ce que l'en-tête appelle à sa mise en page.
  */
-export function useGridSettleSignals(motion: GridMotion, stride: number): (event: LayoutChangeEvent) => void {
+export function useGridSettleSignals(motion: GridMotion, stride: number, window?: GridWindow): (event: LayoutChangeEvent) => void {
   const settled = useContext(GridSettleContext);
   const headerHeight = useRef(0);
   const liveStride = useRef(stride);
   liveStride.current = stride;
+  const liveWindow = useRef(window);
+  liveWindow.current = window;
   useEffect(() => {
     if (!settled) return undefined;
     const stopSettled = motion.onSettled(() => settled());
@@ -37,9 +45,9 @@ export function useGridSettleSignals(motion: GridMotion, stride: number): (event
         gridVisibleLines({
           scrollY: motion.position(),
           // La marge du haut de la liste (`PosterGrid`), puis l'en-tête.
-          firstLineTop: TV_STAGE.safe.y + headerHeight.current,
+          firstLineTop: liveWindow.current?.firstLineTop ?? TV_STAGE.safe.y + headerHeight.current,
           stride: liveStride.current,
-          viewport: BELOW_ZONE_VIEWPORT,
+          viewport: liveWindow.current?.viewport ?? BELOW_ZONE_VIEWPORT,
         }),
       ),
     );
