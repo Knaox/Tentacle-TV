@@ -1,12 +1,13 @@
 /**
- * Le focus de la FICHE d'un titre (film, série, épisode, collection) — ses
- * clés, son entrée, et les deux entrées de section qui lui sont propres. Module
- * pur : la plateforme pose le focus, déclare les entrées, piège les bouts.
+ * Le focus de la FICHE d'un titre (film, série, épisode) — ses clés, son
+ * entrée, l'ordre de ses sections, et les deux entrées de section qui lui sont
+ * propres. Module pur : la plateforme pose le focus et déclare les entrées.
  *
- * La fiche n'a pas de navigation latérale : une page poussée, la croix Retour
- * en haut à gauche — jamais l'entrée —, l'en-tête (logo, actions), puis les
- * rangées. HAUT / BAS d'une section à l'autre suivent la règle commune
- * (`sections.ts`), avec deux exceptions déclarées par la fiche :
+ * La fiche est une page poussée AVEC la barre (« Mue TV », 30/12) : GAUCHE au
+ * bout d'une rangée ou de l'en-tête y mène, aucune de ses entrées n'est allumée
+ * (`DETAIL_RAIL_KEY`), et la touche Retour recule — il n'y a plus de croix.
+ * HAUT / BAS d'une section à l'autre suivent la règle commune (`sections.ts`),
+ * avec deux exceptions déclarées par la fiche :
  * - les ONGLETS des saisons entrent toujours par la saison AFFICHÉE (un
  *   sélecteur entre par sa sélection ; le focus d'un onglet ne change pas la
  *   saison, seul OK le fait) ;
@@ -14,11 +15,8 @@
  *   visite seulement (la primitive « première visite » de `sectionEntry`).
  */
 
-/** La croix Retour de la fiche. */
-export const DETAIL_BACK_KEY = "detail:back";
-
-/** La bande pleine largeur de la croix : HAUT depuis toute la page y mène. */
-export const DETAIL_BACK_BAR_KEY = "detail:top";
+/** L'entrée de la barre que la fiche dirait active : aucune ne porte ce nom, rien ne s'allume. */
+export const DETAIL_RAIL_KEY = "MediaDetail";
 
 /** La pilule de lecture. */
 export const DETAIL_PRIMARY_KEY = "detail:primary";
@@ -28,20 +26,51 @@ export const DETAIL_SEASONS_SECTION = "detail:seasons";
 export const DETAIL_EPISODES_SECTION = "detail:episodes";
 
 /**
- * Les rangées de la fiche. Leurs BOUTS retiennent le focus : de côté, rien à
- * atteindre — la fiche n'a pas de rail (FI-7).
+ * Les rangées de la fiche. Leur bout DROIT retient le focus : rien à atteindre
+ * de ce côté. Le gauche laisse passer : la barre est là (`railBridge`).
  */
 export const DETAIL_ROWS: readonly string[] = [
   DETAIL_SEASONS_SECTION,
   DETAIL_EPISODES_SECTION,
-  "detail:cast",
   "detail:extras",
   "detail:saga",
-  "detail:collection",
   "detail:similar",
 ];
 
-export const DETAIL_ROW_EDGES = { trapLeft: true, trapRight: true } as const;
+export const DETAIL_ROW_EDGES = { trapLeft: false, trapRight: true } as const;
+
+/** Où se pose le haut de la section qui prend le focus. */
+export const DETAIL_ANCHOR_TOP = 92;
+
+/** Les sections focalisables de la fiche, dans l'ordre de la page. */
+export type DetailSection = "episodes" | "extras" | "saga" | "similar";
+
+export interface DetailBlock {
+  section: DetailSection;
+  /** Le générique s'écrit au-dessus d'elle, dans le même bloc. */
+  credits: boolean;
+}
+
+export interface DetailPlan {
+  blocks: DetailBlock[];
+  /** Le générique n'a aucune section sous lui : il suit la page, sans bloc à lui. */
+  creditsLast: boolean;
+}
+
+/**
+ * L'ordre de la fiche, et la place du GÉNÉRIQUE : du texte, donc sans focus
+ * (décision de Damien, 29/12 : « on ne focus pas du texte sur une TV »). Il
+ * vient après les épisodes et fait corps avec la section suivante : quand le
+ * focus y entre, la page s'ancre sur le générique, et l'on lit les noms en
+ * passant. Sans section dessous, il ferme la page : la fiche le garde alors
+ * entier à l'écran, puisque rien ne l'y amènerait (`creditsLast`).
+ */
+export function detailPlan(state: { credits: boolean } & Record<DetailSection, boolean>): DetailPlan {
+  const rest = (["extras", "saga", "similar"] as const).filter((section) => state[section]);
+  const blocks: DetailBlock[] = state.episodes ? [{ section: "episodes", credits: false }] : [];
+  rest.forEach((section, index) => blocks.push({ section, credits: state.credits && index === 0 }));
+  return { blocks, creditsLast: state.credits && rest.length === 0 };
+}
 
 export interface DetailEntryState {
   /** La fiche n'a rien pu montrer. */
@@ -57,7 +86,7 @@ export interface DetailEntryState {
 /**
  * L'entrée de la fiche (FI-1) : « Réessayer » sur une fiche en erreur ;
  * aucune tant qu'elle se charge ; Lecture, sinon la bande-annonce, sinon Ma
- * liste. Jamais la croix.
+ * liste.
  */
 export function detailEntryKey(state: DetailEntryState): string | null {
   if (state.error) return "status:primary";

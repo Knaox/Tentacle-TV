@@ -35,7 +35,7 @@ describe("OK sur un titre absent, son état lu", () => {
 
 describe("saisons manquantes", () => {
   it("l'onglet grisé : demander la saison seule, sinon son état", () => {
-    expect(gapTabPress({ requestable: true })).toBe("requestSeason");
+    expect(gapTabPress({ requestable: true })).toBe("seasonsSheet");
     expect(gapTabPress({ requestable: false })).toBe("noticeState");
   });
   it("la série incomplète de « À demander » : la feuille, sinon la demande en cours, sinon rien", () => {

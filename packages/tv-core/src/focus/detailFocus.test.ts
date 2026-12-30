@@ -6,6 +6,7 @@ import {
   detailEntryAfterPlayLost,
   detailEntryKey,
   detailEpisodeAnchorKey,
+  detailPlan,
   detailSeasonEntryKey,
   isDetailEpisodeKey,
 } from "./detailFocus";
@@ -13,7 +14,7 @@ import {
 const READY = { error: false, ready: true, play: true, trailer: true };
 
 describe("entrée de la fiche", () => {
-  it("Lecture d'abord, sinon la bande-annonce, sinon Ma liste — jamais la croix", () => {
+  it("Lecture d'abord, sinon la bande-annonce, sinon Ma liste", () => {
     expect(detailEntryKey(READY)).toBe("detail:primary");
     expect(detailEntryKey({ ...READY, play: false })).toBe("detail:trailer");
     expect(detailEntryKey({ ...READY, play: false, trailer: false })).toBe("detail:list");
@@ -80,11 +81,50 @@ describe("entrées des sections de la fiche", () => {
 });
 
 describe("bouts des rangées", () => {
-  it("toutes les rangées de la fiche retiennent le focus de côté — l'en-tête non", () => {
-    expect(DETAIL_ROWS).toEqual([
-      "detail:seasons", "detail:episodes", "detail:cast", "detail:extras", "detail:saga", "detail:collection", "detail:similar",
-    ]);
+  it("le bout droit retient le focus ; le gauche mène à la barre", () => {
+    expect(DETAIL_ROWS).toEqual(["detail:seasons", "detail:episodes", "detail:extras", "detail:saga", "detail:similar"]);
     expect(DETAIL_ROWS).not.toContain("detail:header");
-    expect(DETAIL_ROW_EDGES).toEqual({ trapLeft: true, trapRight: true });
+    expect(DETAIL_ROW_EDGES).toEqual({ trapLeft: false, trapRight: true });
+  });
+
+  it("le générique n'est la section de personne : du texte ne prend pas le focus", () => {
+    expect(DETAIL_ROWS).not.toContain("detail:cast");
+    expect(DETAIL_ROWS).not.toContain("detail:credits");
+  });
+});
+
+describe("l'ordre de la fiche et la place du générique", () => {
+  const FILM = { credits: true, episodes: false, extras: true, saga: true, similar: true };
+
+  it("un film : le générique fait corps avec la première rangée, l'ancre le montre en passant", () => {
+    expect(detailPlan(FILM)).toEqual({
+      blocks: [
+        { section: "extras", credits: true },
+        { section: "saga", credits: false },
+        { section: "similar", credits: false },
+      ],
+      creditsLast: false,
+    });
+    expect(detailPlan({ ...FILM, extras: false }).blocks[0]).toEqual({ section: "saga", credits: true });
+  });
+
+  it("une série : les épisodes d'abord, le générique avec ce qui les suit", () => {
+    expect(detailPlan({ ...FILM, episodes: true, extras: false, saga: false })).toEqual({
+      blocks: [{ section: "episodes", credits: false }, { section: "similar", credits: true }],
+      creditsLast: false,
+    });
+  });
+
+  it("rien sous le générique : il ferme la page", () => {
+    const alone = { ...FILM, extras: false, saga: false, similar: false };
+    expect(detailPlan(alone)).toEqual({ blocks: [], creditsLast: true });
+    expect(detailPlan({ ...alone, episodes: true })).toEqual({ blocks: [{ section: "episodes", credits: false }], creditsLast: true });
+  });
+
+  it("un épisode : ses épisodes, et rien d'autre", () => {
+    expect(detailPlan({ credits: false, episodes: true, extras: false, saga: false, similar: false })).toEqual({
+      blocks: [{ section: "episodes", credits: false }],
+      creditsLast: false,
+    });
   });
 });

@@ -53,5 +53,6 @@ export * from "./settingsFocus";
 export * from "./pairingFocus";
 export * from "./profilesFocus";
 export * from "./parentalFocus";
+export * from "./personFocus";
 export * from "./manageSheetFocus";
 export * from "./focusLockTiming";
