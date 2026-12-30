@@ -1,6 +1,7 @@
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { PREVIEW_ZONE_HEIGHT, PREVIEW_ZONE_MEDIA, PREVIEW_ZONE_MEDIA_LEFT, PREVIEW_ZONE_TEXT } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../cards/cardTypes";
+import type { ArtworkPalette } from "../color/artworkPalette";
 import type { HeroModel } from "../hero/heroTypes";
 import type { MetaItem } from "../hero/MetaLine";
 
@@ -21,6 +22,8 @@ export interface PreviewZoneModel {
   reason?: string;
   meta: MetaItem[];
   synopsis?: string;
+  /** Les couleurs de l'œuvre : les voiles de la zone prennent celle de la page, qui la suit. */
+  palette?: ArtworkPalette;
 }
 
 /** Les détails lus quand le focus d'une carte a tenu. */
@@ -68,6 +71,7 @@ export function zoneModelOfCard(card: CardModel, details: PreviewZoneDetails | n
     reason: card.focusNote,
     meta,
     synopsis: details?.synopsis ?? card.absent?.overview,
+    palette: card.palette,
   };
 }
 
@@ -82,5 +86,6 @@ export function zoneModelOfHero(hero: HeroModel): PreviewZoneModel {
     reason: hero.reason,
     meta: hero.meta,
     synopsis: hero.synopsis,
+    palette: hero.palette,
   };
 }

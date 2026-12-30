@@ -30,10 +30,10 @@ import { ZoneRemoteHint } from "./ZoneRemoteHint";
  * à droite et fondue sur sa gauche vers la couleur de la page — le voile de la
  * scène, devant elle, reste celui de l'image qu'elle remplace.
  *
- * Dans ses coins, l'état : les raccourcis en bas à gauche (au départ, à chaque
- * geste, toujours en pause : `useZoneHint`), les pictos pause et muet en bas à
- * droite tant que l'état dure ; dans la scène, dont le bas écrit le titre et la
- * bande, tout se lit en haut à droite. Rien de focalisable ; seules les opacités
+ * En haut, l'état — le bas écrit le titre : les raccourcis à gauche (au départ,
+ * à chaque geste, toujours en pause : `useZoneHint`), les pictos pause et muet à
+ * droite tant que l'état dure ; dans la scène, dont la gauche est à la barre,
+ * tout se lit en haut à droite. Rien de focalisable ; seules les opacités
  * s'animent, et le cadre change de place sans remonter le lecteur.
  *
  * Le focus passe à un autre sujet (`subjectKey`) : la vidéo se COUPE (tv-core
@@ -145,9 +145,9 @@ const styles = StyleSheet.create({
   clip: { overflow: "hidden" },
   cut: { opacity: 0 },
   media: { position: "absolute", top: 0, bottom: 0 },
-  hint: { position: "absolute", left: CORNER, bottom: CORNER },
+  hint: { position: "absolute", left: CORNER, top: CORNER },
   corner: { position: "absolute", right: TV_STAGE.safe.x, top: TV_STAGE.safe.y, flexDirection: "row", alignItems: "center", gap: 12 },
-  status: { position: "absolute", right: CORNER, bottom: CORNER, flexDirection: "row", gap: 12 },
+  status: { position: "absolute", right: CORNER, top: CORNER, flexDirection: "row", gap: 12 },
   chip: {
     width: CHIP,
     height: CHIP,

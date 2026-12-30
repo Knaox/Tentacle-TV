@@ -36,7 +36,7 @@ export const ZoneRemoteHint = memo(function ZoneRemoteHint({ paused, muted }: { 
 const styles = StyleSheet.create({
   // Sur le noir de la colonne : pas de pastille, la voix basse suffit.
   line: { flexDirection: "row", alignItems: "center", gap: 8 },
-  text: { ...fonts.medium, flexShrink: 1, fontSize: 23, lineHeight: 30, color: colors.text },
+  text: { ...fonts.medium, flexShrink: 1, fontSize: 21, lineHeight: 26, color: colors.text },
   // Sous le premier geste, aligné sur son texte (le pictogramme et l'écart).
   hold: { paddingLeft: 22 + 8 },
 });
