@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { Icon, type IconName } from "../icons/Icon";
 import { useEntrance } from "../motion/useMotion";
-import { colors } from "../theme/tokens";
+import { RAIL_COLORS } from "./navSkin";
 import { navText } from "./navText";
 
 /**
@@ -16,7 +16,7 @@ import { navText } from "./navText";
  * chaque entrée qu'elle accompagne.
  */
 
-const HEIGHT = 40;
+const HEIGHT = 52;
 const SLIDE = 8;
 
 export const NavHintLine = memo(function NavHintLine({ icon, label, center, left, scrollY }: {
@@ -37,14 +37,14 @@ export const NavHintLine = memo(function NavHintLine({ icon, label, center, left
     <Animated.View pointerEvents="none" style={[styles.pill, { left }, style]}>
       {/* Elle passe sur le contenu : un fond dense la garde lisible. */}
       <View style={[StyleSheet.absoluteFill, styles.base]} />
-      <Icon name={icon} size={20} color={colors.textTertiary} strokeWidth={2.2} />
+      <Icon name={icon} size={26} color={RAIL_COLORS.ink2} />
       <Text style={[navText.hint, styles.label]} numberOfLines={1}>{label}</Text>
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
-  pill: { position: "absolute", top: 0, height: HEIGHT, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 },
-  base: { borderRadius: HEIGHT / 2, backgroundColor: "rgba(10, 10, 14, 0.82)" },
-  label: { color: colors.textSecondary },
+  pill: { position: "absolute", top: 0, height: HEIGHT, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20 },
+  base: { borderRadius: HEIGHT / 2, backgroundColor: RAIL_COLORS.bg2 },
+  label: { color: RAIL_COLORS.ink },
 });

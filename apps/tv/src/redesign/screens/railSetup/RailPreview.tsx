@@ -1,114 +1,115 @@
-import { memo, useEffect } from "react";
+import { Fragment, memo, useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
+import { RAIL_HOME_KEY } from "@tentacle-tv/tv-core";
 import { GlassSurface } from "../../glass/GlassSurface";
-import { Icon } from "../../icons/Icon";
+import { useNativeGlassBacking } from "../../glass/glassBacking";
 import { EASE, MOTION_ENABLED } from "../../motion/motion";
-import { colors, fonts, text, white } from "../../theme/tokens";
+import { ActiveFill, NavFace } from "../../nav/NavFace";
+import {
+  ITEM, ITEM_GAP, LIST_TOP, MARGIN_BOTTOM, MIN_EXPANDED_WIDTH, PAD_X, PANEL_RADIUS, PANEL_TOP, PITCH, RAIL_LEFT, SEARCH_TOP,
+  captionIndex, expandedItemWidth, ICON_PAD, labelWidthOf, slotCount, slotOf,
+} from "../../nav/navGeometry";
+import { RAIL_COLORS } from "../../nav/navSkin";
+import { navText } from "../../nav/navText";
 import type { RailPreviewEntry } from "./railSetupTypes";
 
 /**
- * L'APERÇU de la barre, à la place exacte où elle vivra — la capsule des pages
- * telle qu'elle s'ouvre : Rechercher, le filet, Accueil, puis ce qui sera
- * affiché, dans l'ordre. Aucune page n'y est « courante » : seule la
- * bibliothèque visée s'y allume. Il suit la liste en
- * direct : une bibliothèque épinglée y entre en fondu, celle qu'on survole s'y
- * éclaire, celle qu'on déplace y porte le liseré de la marque.
+ * La barre, OUVERTE, à sa place exacte et dans son dessin (`nav/NavFace`,
+ * `nav/navGeometry`) : Rechercher, Accueil, puis ce qui sera affiché, dans
+ * l'ordre. Elle suit la liste en direct : une bibliothèque épinglée y entre en
+ * fondu, celle qu'on survole s'y éclaire, celle qu'on déplace y porte le
+ * liseré de la couleur vive.
  *
  * Rien n'y est focalisable : c'est un dessin. Avec beaucoup d'entrées, la
- * capsule garde la hauteur de la vraie barre et suit l'entrée éclairée.
+ * liste suit l'entrée éclairée.
  */
 
-const N = TV_STAGE.nav;
-const WIDTH = N.expandedWidth;
-const INSET = (N.collapsedWidth - N.itemHeight) / 2;
-const GAP = 8;
-const PITCH = N.itemHeight + GAP;
-/** La hauteur visible de la liste : celle de la vraie barre, moins Rechercher et le filet. */
-const LIST_MAX = 720;
+const ITEM_WIDTH = expandedItemWidth(MIN_EXPANDED_WIDTH);
+const LABEL_WIDTH = labelWidthOf(ITEM_WIDTH);
+const RADIUS = TV_STAGE.nav.itemRadius;
+/** La hauteur visible de la liste : du haut de la vraie, au bas du panneau. */
+const LIST_MAX = 1080 - MARGIN_BOTTOM - (SEARCH_TOP - PANEL_TOP) - LIST_TOP;
 const SCROLL_MS = 240;
 
 /** Le décalage qui garde l'entrée éclairée au milieu de la liste visible, sans dépasser ses bords. */
 function listOffset(index: number, count: number): number {
-  const content = count * PITCH - GAP;
+  const content = count * PITCH - ITEM_GAP;
   if (index < 0 || content <= LIST_MAX) return 0;
-  const centered = index * PITCH - (LIST_MAX - N.itemHeight) / 2;
+  const centered = index * PITCH - (LIST_MAX - ITEM) / 2;
   return Math.min(Math.max(0, centered), content - LIST_MAX);
 }
 
-export const RailPreview = memo(function RailPreview({ caption, entries, focusedKey, movingKey }: {
-  caption: string;
+export const RailPreview = memo(function RailPreview({ entries, focusedKey, movingKey }: {
   /** Rechercher en tête, puis Accueil et ce qui sera affiché. */
   entries: RailPreviewEntry[];
   /** La bibliothèque que le focus vise dans la liste : éclairée ici. */
   focusedKey: string | null;
   movingKey: string | null;
 }) {
+  const { t } = useTranslation("nav");
   const [search, ...list] = entries;
+  const captionAt = captionIndex(list.map((entry) => entry.key));
+  const backing = useNativeGlassBacking("strong");
   const lit = movingKey ?? focusedKey;
-  const offset = listOffset(list.findIndex((entry) => entry.key === lit), list.length);
+  const offset = listOffset(slotOf(list.findIndex((entry) => entry.key === lit), captionAt), slotCount(list.length, captionAt));
   const scroll = useSharedValue(offset);
   useEffect(() => {
     scroll.value = MOTION_ENABLED ? withTiming(offset, { duration: SCROLL_MS, easing: EASE.out }) : offset;
   }, [offset, scroll]);
   const listStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -scroll.value }] }));
-  const visible = Math.min(LIST_MAX, list.length * PITCH - GAP);
 
   return (
-    <View style={styles.column} pointerEvents="none">
-      <Text style={styles.caption}>{caption}</Text>
-      <GlassSurface radius={N.radius} tone="regular" style={styles.capsule}>
-        {search ? <PreviewItem entry={search} /> : null}
-        <View style={styles.separator} />
-        <View style={[styles.window, { height: Math.max(visible, 0) }]}>
-          <Animated.View style={listStyle}>
-            {list.map((entry) => (
-              <PreviewItem
-                key={entry.key}
-                entry={entry}
-                lit={entry.key === focusedKey && movingKey === null}
-                moving={entry.key === movingKey}
-              />
-            ))}
-          </Animated.View>
-        </View>
-      </GlassSurface>
+    <View style={styles.panel} pointerEvents="none">
+      <View style={[StyleSheet.absoluteFill, styles.base, backing]} />
+      <GlassSurface radius={PANEL_RADIUS} tone="strong" style={StyleSheet.absoluteFill} />
+      {search ? <View style={styles.search}><PreviewItem entry={search} /></View> : null}
+      <View style={styles.window}>
+        <Animated.View style={listStyle}>
+          {list.map((entry, index) => (
+            <Fragment key={entry.key}>
+              {index === captionAt ? (
+                <View style={styles.caption}>
+                  <Text style={[navText.section, { color: RAIL_COLORS.ink3 }]} numberOfLines={1}>{t("libraries")}</Text>
+                </View>
+              ) : null}
+              <PreviewItem entry={entry} lit={entry.key === focusedKey && movingKey === null} moving={entry.key === movingKey} />
+            </Fragment>
+          ))}
+        </Animated.View>
+      </View>
     </View>
   );
 });
 
-function PreviewItem({ entry, lit, moving }: { entry: RailPreviewEntry; lit?: boolean; moving?: boolean }) {
-  const color = lit || moving ? colors.text : colors.textSecondary;
+function PreviewItem({ entry, lit = false, moving = false }: { entry: RailPreviewEntry; lit?: boolean; moving?: boolean }) {
+  const active = entry.key === RAIL_HOME_KEY;
   return (
     <Animated.View entering={MOTION_ENABLED ? FadeIn.duration(220) : undefined} style={styles.item}>
-      {lit ? <View style={[StyleSheet.absoluteFill, styles.lit]} /> : null}
-      {moving ? <View style={[StyleSheet.absoluteFill, styles.moving]} /> : null}
-      <Icon name={moving ? "moveVertical" : entry.icon} size={N.icon} color={color} strokeWidth={2.2} />
-      <Text style={[styles.label, { color }]} numberOfLines={1}>
-        {entry.label}
-      </Text>
+      {active ? <ActiveFill radius={RADIUS} /> : null}
+      {lit || moving ? <View style={[StyleSheet.absoluteFill, styles.lit, moving && styles.moving]} /> : null}
+      <NavFace
+        icon={moving ? "moveVertical" : entry.icon}
+        label={entry.label}
+        ink={active || lit || moving ? "active" : "rest"}
+        filled={active}
+        width={ITEM_WIDTH}
+        labels
+        labelWidth={LABEL_WIDTH}
+      />
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  // La colonne de la vraie barre : son bord gauche, sa largeur ouverte, centrée en hauteur.
-  column: { position: "absolute", left: N.left, top: 0, bottom: 0, width: WIDTH, justifyContent: "center" },
-  caption: { ...text.kicker, marginLeft: INSET + 8, marginBottom: 20 },
-  capsule: { width: WIDTH, padding: INSET, overflow: "hidden" },
-  separator: { height: 1, marginVertical: 12, marginHorizontal: 16, backgroundColor: white(0.12) },
-  window: { overflow: "hidden" },
-  item: {
-    height: N.itemHeight,
-    marginBottom: GAP,
-    borderRadius: N.itemRadius,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 18,
-    paddingHorizontal: (N.itemHeight - N.icon) / 2,
-  },
-  lit: { borderRadius: N.itemRadius, backgroundColor: white(0.14) },
-  moving: { borderRadius: N.itemRadius, borderWidth: 2, borderColor: colors.accent, backgroundColor: white(0.08) },
-  label: { ...fonts.semibold, fontSize: 26, flex: 1 },
+  panel: { position: "absolute", left: RAIL_LEFT, top: PANEL_TOP, bottom: MARGIN_BOTTOM, width: MIN_EXPANDED_WIDTH },
+  base: { borderRadius: PANEL_RADIUS, backgroundColor: RAIL_COLORS.bg1 },
+  search: { position: "absolute", left: PAD_X, top: SEARCH_TOP - PANEL_TOP },
+  window: { position: "absolute", left: PAD_X, top: LIST_TOP - PANEL_TOP, width: ITEM_WIDTH, height: LIST_MAX, overflow: "hidden" },
+  item: { width: ITEM_WIDTH, height: ITEM, marginBottom: ITEM_GAP },
+  caption: { height: ITEM, marginBottom: ITEM_GAP, justifyContent: "flex-end", paddingBottom: 10, paddingLeft: ICON_PAD },
+  lit: { borderRadius: RADIUS, backgroundColor: RAIL_COLORS.fill2 },
+  moving: { borderWidth: 4, borderColor: RAIL_COLORS.key },
 });

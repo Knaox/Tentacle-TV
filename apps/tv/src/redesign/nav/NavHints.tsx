@@ -5,7 +5,7 @@ import { NavLegend, type NavHint } from "./NavLegend";
 import { MARGIN_BOTTOM, listEntryCenter, profileCenter, type NavLayout } from "./navGeometry";
 
 /**
- * Les ASTUCES du rail ouvert, à droite des capsules — jamais focalisables,
+ * Les ASTUCES du rail ouvert, à droite du panneau — jamais focalisables,
  * aucune place prise dans la colonne :
  *
  * - pendant un DÉPLACEMENT, la bulle de ses touches (`NavLegend`) ;
@@ -16,15 +16,15 @@ import { MARGIN_BOTTOM, listEntryCenter, profileCenter, type NavLayout } from ".
  */
 
 /** L'écart entre le rail ouvert et ce qui se pose à sa droite. */
-export const HINTS_GAP = 20;
+export const HINTS_GAP = 24;
 
 export interface NavHintsProps {
   /** Les touches du déplacement en cours. */
   moveHints?: NavHint[];
   organize?: { entryKey: string; label: string } | null;
   settings?: { label: string } | null;
-  /** L'index, dans la liste, de l'entrée qu'accompagne « organiser » (-1 : aucune). */
-  organizeIndex: number;
+  /** La case, dans la liste, de l'entrée qu'accompagne « organiser » (-1 : aucune). */
+  organizeSlot: number;
   layout: NavLayout;
   /** Le bord gauche : après le rail ouvert. */
   left: number;
@@ -36,18 +36,18 @@ export interface NavHintsProps {
 }
 
 export const NavHints = memo(function NavHints(props: NavHintsProps) {
-  const { moveHints, organize, settings, organizeIndex, layout, left, openness, listScroll, expanded, labels } = props;
+  const { moveHints, organize, settings, organizeSlot, layout, left, openness, listScroll, expanded, labels } = props;
   return (
     <>
       {/* Rail ouvert, et le temps qu'il se replie : elle passe sur le contenu,
           jamais pendant que le focus y navigue. */}
       {moveHints?.length && labels ? <NavLegend hints={moveHints} openness={openness} left={left} bottom={MARGIN_BOTTOM} /> : null}
-      {organize && organizeIndex >= 0 && expanded ? (
+      {organize && organizeSlot >= 0 && expanded ? (
         <NavHintLine
           key={organize.entryKey}
           icon="circleDot"
           label={organize.label}
-          center={listEntryCenter(layout, organizeIndex)}
+          center={listEntryCenter(organizeSlot)}
           left={left}
           scrollY={listScroll}
         />
