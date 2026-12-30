@@ -15,6 +15,7 @@ import { HOME_SCENES } from "./homeScenes";
 import { HOME_TRAILER_SCENE } from "./homeTrailerScene";
 import { INTRO_SCENES } from "./introScenes";
 import { LEGIBILITY_SCENES } from "./legibilityScenes";
+import { LETTRE_SCENES } from "./lettre";
 import { LIBRARY_SCENES } from "./libraryScenes";
 import { LIGHT_MEASURE_SCENES } from "./lightMeasureScenes";
 import { MEASURE_SCENES } from "./measureScenes";
@@ -50,6 +51,8 @@ import type { BenchScene } from "./types";
  * `bench.mjs next` et les planches les voient aussitôt.
  */
 export const SCENES: BenchScene[] = [
+  // Les pages de l'artefact « Mue TV », avec ses données : à poser côte à côte (`cabine.sh --compare`).
+  ...LETTRE_SCENES,
   // L'ouverture du démarrage, avant tout (Apple TV) : figée étape par étape.
   ...INTRO_SCENES,
   ...PAIRING_SCENES,
