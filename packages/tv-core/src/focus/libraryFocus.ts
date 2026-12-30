@@ -2,9 +2,9 @@ import { libraryIdOf, navEntryOf } from "../nav/railKeys";
 import { GRID_FIRST_KEY } from "./gridFocus";
 
 /**
- * Le focus de la BIBLIOTHÈQUE d'un téléviseur — sa barre de filtres façon
- * Netflix (une pastille par critère, les filtres actifs dessous, « Tout
- * effacer »), ses grandes listes de choix, sa grille. Module pur : la
+ * Le focus de la BIBLIOTHÈQUE d'un téléviseur (« Mue TV ») — ses quatre
+ * pastilles (Ranger par, Filtrer, Trier, Au hasard), le volet « Filtrer » et la
+ * liste qu'il ouvre par-dessus, ses rangées ou son mur. Module pur : la
  * plateforme pose le focus, verrouille, réclame.
  */
 
@@ -12,7 +12,7 @@ import { GRID_FIRST_KEY } from "./gridFocus";
  *  s'ouvre) : elle tient le focus pendant un premier chargement. */
 export const LIBRARY_LOADING_ENTRY = "pill:group";
 
-/** La barre de filtres (un groupe qui mémorise) et le vide des filtres trop serrés. */
+/** Les pastilles (un groupe qui mémorise) et le vide des filtres trop serrés. */
 export const LIBRARY_FILTERS_GROUP = "filters";
 export const LIBRARY_EMPTY_GROUP = "library:empty";
 export const LIBRARY_EMPTY_ACTION = "empty:primary";
@@ -44,98 +44,52 @@ export function libraryClaimAfterLoad(state: { loading: boolean; items: number; 
   return first;
 }
 
-/** OK sur une pastille (BI-5) : Favoris bascule, les autres ouvrent leur liste. */
-export function filterPillPress(pill: string): "toggleFavorites" | "openSheet" {
-  return pill === "favorites" ? "toggleFavorites" : "openSheet";
-}
-
-/** Le critère d'un filtre actif : sa pastille (un genre → « genres », une plateforme → « platforms »). */
-export function filterCriterionOf(filterId: string): string {
-  if (filterId.startsWith("genre:")) return "genres";
-  if (filterId.startsWith("platform:")) return "platforms";
-  return filterId;
+/** OK sur une pastille (BI-5) : « Au hasard » ouvre une fiche, les autres leur volet. */
+export function filterPillPress(pill: string): "random" | "openSheet" {
+  return pill === "random" ? "random" : "openSheet";
 }
 
 /**
- * Le focus après le retrait d'un filtre actif (BI-5) : le filtre qui prend sa
- * place (sinon le précédent) ; la rangée vidée, la pastille de son critère.
- * Retirer démonte ce qu'on vient d'actionner : sans réclamation, le focus
- * tomberait où la plateforme veut — la navigation, souvent.
+ * « Tout effacer » (BI-5) : depuis le vide des filtres trop serrés, la première
+ * carte revenue ; dans le volet, le focus ne bouge pas (`null`) — rien ne se
+ * démonte, on voit les lignes revenir à leur défaut.
  */
-export function filterFocusAfterRemove(activeIds: readonly string[], removedId: string): string {
-  const index = activeIds.indexOf(removedId);
-  const remaining = activeIds.length - 1;
-  return remaining > 0 ? `active:${Math.min(Math.max(0, index), remaining - 1)}` : `pill:${filterCriterionOf(removedId)}`;
+export function filterFocusAfterClearAll(focusedKey: string | null, first: string = GRID_FIRST_KEY): string | null {
+  return focusedKey === LIBRARY_EMPTY_ACTION ? first : null;
 }
 
-/** « Tout effacer » (BI-5) : la pastille de tête ; depuis le vide des filtres trop serrés, la première affiche revenue. */
-export function filterFocusAfterClearAll(focusedKey: string | null, first: string = GRID_FIRST_KEY): string {
-  return focusedKey === LIBRARY_EMPTY_ACTION ? first : LIBRARY_LOADING_ENTRY;
-}
-
-/** Une grande liste, vue d'ici : ce qui y est retenu. */
-type Choice = { readonly selected: boolean };
+/** Un volet, vu d'ici : le volet « Filtrer » et ses lignes, ou une liste de choix. */
 export type FilterSheetShape =
-  | { kind: "choice"; options: readonly Choice[]; clearLabel?: string }
-  | { kind: "sort"; criteria: readonly Choice[]; orders: readonly unknown[]; clearLabel?: string }
-  | { kind: "years"; presets: readonly Choice[]; clearLabel?: string }
-  | { kind: "rating"; stops: readonly Choice[]; clearLabel?: string };
+  | { kind: "menu"; rows: readonly { readonly key: string }[] }
+  | { kind: "choice"; options: readonly { readonly selected: boolean }[] };
 
-/** Le pied d'une liste (un guide d'entrée) : « Voir N titres », BAS depuis n'importe quelle colonne (BI-8). */
+/** Le pied du volet « Filtrer » (un guide d'entrée) : « Voir N titres », BAS depuis la dernière ligne (BI-8). */
 export const SHEET_FOOTER_GROUP = "sheet:footer";
 export const SHEET_APPLY_KEY = "sheet:apply";
 export const SHEET_CLEAR_KEY = "sheet:clear";
 export const isSheetFooterKey = (key: string): boolean => key === SHEET_APPLY_KEY || key === SHEET_CLEAR_KEY;
 
+/** Une ligne du volet « Filtrer ». */
+export const sheetRowKey = (criterion: string): string => `sheet:row:${criterion}`;
+
 /**
- * L'entrée d'une liste à son ouverture (BI-7) : ce qui est retenu — l'option
- * cochée, le critère de tri, la décennie, le palier —, sinon le premier ; un
- * intervalle d'années sur mesure : ses flèches.
+ * L'entrée d'un volet à son ouverture (BI-7) : une liste, ce qui est retenu,
+ * sinon le premier choix ; « Filtrer », sa première ligne — ou celle dont on
+ * referme la liste (`returning`).
  */
-export function filterSheetEntryKey(sheet: FilterSheetShape): string {
-  const first = (index: number) => Math.max(0, index);
-  switch (sheet.kind) {
-    case "choice":
-      return `sheet:option:${first(sheet.options.findIndex((o) => o.selected))}`;
-    case "sort":
-      return `sheet:option:${first(sheet.criteria.findIndex((o) => o.selected))}`;
-    case "years": {
-      const preset = sheet.presets.findIndex((o) => o.selected);
-      return preset >= 0 ? `sheet:preset:${preset}` : "sheet:from:prev";
-    }
-    case "rating":
-      return `sheet:stop:${first(sheet.stops.findIndex((s) => s.selected))}`;
-  }
+export function filterSheetEntryKey(sheet: FilterSheetShape, returning: string | null = null): string {
+  if (sheet.kind === "choice") return `sheet:option:${Math.max(0, sheet.options.findIndex((option) => option.selected))}`;
+  const row = sheet.rows.find((r) => r.key === returning) ?? sheet.rows[0];
+  return row ? sheetRowKey(row.key) : SHEET_APPLY_KEY;
 }
 
-/** Tous les éléments focalisables d'une liste (BI-6), dans leur ordre. */
+/** Tous les éléments focalisables d'un volet (BI-6), dans leur ordre. */
 export function filterSheetFocusKeys(sheet: FilterSheetShape): string[] {
-  const keys: string[] = [];
-  const add = (prefix: string, count: number) => {
-    for (let index = 0; index < count; index++) keys.push(`${prefix}:${index}`);
-  };
-  switch (sheet.kind) {
-    case "choice":
-      add("sheet:option", sheet.options.length);
-      break;
-    case "sort":
-      add("sheet:option", sheet.criteria.length);
-      add("sheet:order", sheet.orders.length);
-      break;
-    case "years":
-      keys.push("sheet:from:prev", "sheet:from:next", "sheet:to:prev", "sheet:to:next");
-      add("sheet:preset", sheet.presets.length);
-      break;
-    case "rating":
-      add("sheet:stop", sheet.stops.length);
-      break;
-  }
-  if (sheet.clearLabel) keys.push(SHEET_CLEAR_KEY);
-  keys.push(SHEET_APPLY_KEY);
-  return keys;
+  if (sheet.kind === "choice") return sheet.options.map((_, index) => `sheet:option:${index}`);
+  return [...sheet.rows.map((row) => sheetRowKey(row.key)), SHEET_APPLY_KEY, SHEET_CLEAR_KEY];
 }
 
-/** La liste effacée, sa Modal retirée : la pastille qui l'avait ouverte reprend le focus (BI-10). */
+/** Le volet effacé, sa Modal retirée : la pastille qui l'avait ouvert reprend le focus (BI-10). */
 export const filterPillKey = (filter: string): string => `pill:${filter}`;
 
 /** Le focus qui TIENT sur une bibliothèque, dans la navigation, la prépare (BI-11). */
