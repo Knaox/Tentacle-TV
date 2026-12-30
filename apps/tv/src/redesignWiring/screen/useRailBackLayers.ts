@@ -11,8 +11,8 @@ import type { RedesignScreenModel } from "./useRedesignScreen";
  * est dans tv-core (`railScreenBackLayers`) — dans une rangée défilée de
  * l'accueil ou de « Pour vous », la première carte ; puis, sur une page du
  * rail, le rail s'ouvre, puis le profil, puis la sortie ; sur tout écran à
- * rail, Retour annule un déplacement et ferme le menu d'une entrée. On inscrit
- * ses couches et on y branche les gestes.
+ * rail, Retour ferme le menu d'une entrée. On inscrit ses couches et on y
+ * branche les gestes.
  */
 export function useRailBackLayers(screen: RedesignScreenModel): void {
   const { focus, railFocused, focusRail, arrange, rows } = screen;
@@ -27,11 +27,10 @@ export function useRailBackLayers(screen: RedesignScreenModel): void {
     const key = rows?.back(focus.focusedKey());
     if (key && !focus.focusNow(key)) focus.claim(key);
   }, [focus, rows]);
-  const { cancelIfMoving, closeMenu } = arrange;
-  const cancelMove = useCallback(() => void cancelIfMoving(), [cancelIfMoving]);
+  const { closeMenu } = arrange;
 
   useBackLayers(
-    railScreenBackLayers({ railPage, railFocused, onProfile, moving: arrange.movingKey !== null, menuOpen: arrange.menu !== null, awayFromRowStart }),
-    { rowStart: toRowStart, openRail: focusRail, toProfile, cancelMove, closeMenu },
+    railScreenBackLayers({ railPage, railFocused, onProfile, menuOpen: arrange.menu !== null, awayFromRowStart }),
+    { rowStart: toRowStart, openRail: focusRail, toProfile, closeMenu },
   );
 }

@@ -20,11 +20,10 @@ import { RAIL_HOME_KEY, RAIL_PROFILE_KEY, navKeyOf } from "./railKeys";
  * Une page POUSSÉE qui montre le rail (l'étagère d'une personne) n'en relève
  * pas : sans couche, elle recule, rail ouvert ou non.
  *
- * Et sur tout écran à rail, l'organisation : Retour annule un déplacement et
- * ferme le menu d'une entrée (couches « menu »).
+ * Et sur tout écran à rail, Retour ferme le menu d'une entrée (couche « menu »).
  */
 
-export type RailBackAction = "rowStart" | "openRail" | "toProfile" | "cancelMove" | "closeMenu";
+export type RailBackAction = "rowStart" | "openRail" | "toProfile" | "closeMenu";
 
 export interface RailBackState {
   /** L'écran est une page du rail (`isRailPage`). */
@@ -33,7 +32,6 @@ export interface RailBackState {
   railFocused: boolean;
   /** Le focus est sur le profil. */
   onProfile: boolean;
-  moving: boolean;
   menuOpen: boolean;
   /** Le focus est sur une carte d'une rangée déclarée, pas sur sa première (`rowBackTarget`). */
   awayFromRowStart?: boolean;
@@ -47,7 +45,6 @@ export function railScreenBackLayers(state: RailBackState): BackLayerSpec<RailBa
     { id: "rowStart", kind: "page", active: rowStart, action: "rowStart" },
     { id: "openRail", kind: "page", active: state.railPage && step === "openRail" && !rowStart, action: "openRail" },
     { id: "toProfile", kind: "rail", active: state.railPage && step === "toSettings", action: "toProfile" },
-    { id: "cancelMove", kind: "menu", active: state.moving, action: "cancelMove" },
     { id: "closeMenu", kind: "menu", active: state.menuOpen, action: "closeMenu" },
   ];
 }
