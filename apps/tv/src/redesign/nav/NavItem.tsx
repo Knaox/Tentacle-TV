@@ -73,9 +73,11 @@ function Body({ active, outlined = false, fade, focused, label, badge, icon, ran
   const [dressed, settle] = useFocusDressing(focused);
   const face = { icon, label, badge, filled: active && !outlined, width: itemWidth, rank };
   return (
-    <Animated.View style={[{ width: itemWidth, height: ITEM }, fade]}>
+    // Sans opacité de GROUPE : elle demande une surface au rendu par pictogramme, à chaque image, et la barre en a douze.
+    // Rien ne s'y recouvre au repos : le dessin est le même.
+    <Animated.View needsOffscreenAlphaCompositing={false} style={[{ width: itemWidth, height: ITEM }, fade]}>
       {active ? <ActiveFill radius={NAV_RADIUS} width={itemWidth} /> : null}
-      <Animated.View style={active ? null : rest}>
+      <Animated.View needsOffscreenAlphaCompositing={false} style={active ? null : rest}>
         <NavFace {...face} ink={active ? "active" : "rest"} labels={labels} />
       </Animated.View>
       {/* Le texte noir n'existe que barre ouverte : au repli, le blanc est
