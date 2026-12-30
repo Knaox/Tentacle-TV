@@ -12,11 +12,12 @@ import { EndScreen } from "./EndScreen";
 import { EpisodesPanel } from "./EpisodesPanel";
 import { FrameView } from "./FrameView";
 import { OsdControls, type OsdControlsProps } from "./OsdControls";
-import { OsdTimeline, TIMELINE_TOP } from "./OsdTimeline";
+import { OsdTimeline } from "./OsdTimeline";
 import { OsdTopBar } from "./OsdTopBar";
 import { BufferingBadge, ErrorBanner, QualityNotice } from "./PlaybackStatus";
 import { PlaybackTrouble } from "./PlaybackTrouble";
 import type { PlaybackTroubleModel, TroubleActionKey } from "./playbackTroubleTypes";
+import { CONTROLS_TOP, TIMELINE_TOP } from "./playerLayout";
 import { PlayerLoading } from "./PlayerLoading";
 import type {
   EndScreenModel, FrameImage, PlayerLabels, PlayerMedia, PlayerPanel, PlayerPhase, PlayerTimeline, ScrubModel,
@@ -268,5 +269,5 @@ const styles = StyleSheet.create({
   pauseDim: { backgroundColor: scrim(0.28) },
   bottomScrim: { top: STAGE_SIZE.height - BOTTOM_SCRIM },
   timeline: { position: "absolute", left: SAFE.x, right: SAFE.x, top: TIMELINE_TOP },
-  controls: { position: "absolute", left: SAFE.x, right: SAFE.x, top: TIMELINE_TOP + 70 },
+  controls: { position: "absolute", left: SAFE.x, right: SAFE.x, top: CONTROLS_TOP - 24 },
 });

@@ -10,7 +10,8 @@ import { Presented } from "../../motion/Presented";
 import { colors, fonts, scrim, white } from "../../theme/tokens";
 import { formatClock, formatDelta, fractionOf } from "./formatClock";
 import { FrameView } from "./FrameView";
-import { AIM_HEIGHT, OsdTimeline, TIMELINE_ROW, TIMELINE_TOP, TRACK_LEFT, TRACK_WIDTH } from "./OsdTimeline";
+import { OsdTimeline } from "./OsdTimeline";
+import { CONTROLS_TOP, TIMELINE_TOP, TIMELINE_WIDTH, TITLE_BOTTOM } from "./playerLayout";
 import type { PlayerTimeline, ScrubModel } from "./playerTypes";
 import { ScrubCountdown } from "./ScrubCountdown";
 import { SOFT_BASE } from "./surfaces";
@@ -42,13 +43,13 @@ const THUMB_RADIUS = 18;
 const TIME_ROW = 64;
 const GAP = 12;
 /** Le bas de la bulle : au-dessus du trait visé, à distance. */
-const BUBBLE_BOTTOM = TIMELINE_TOP + TIMELINE_ROW / 2 - AIM_HEIGHT / 2 - 14;
+const BUBBLE_BOTTOM = TITLE_BOTTOM;
 /** Ce que la bulle monte en paraissant. */
 const RISE = 16;
 
 /** Le bord gauche de la bulle : centrée sur le trait visé, gardée dans la zone sûre. */
 export function bubbleLeft(aim: number): number {
-  const center = TRACK_LEFT + aim * TRACK_WIDTH;
+  const center = SAFE.x + aim * TIMELINE_WIDTH;
   return Math.min(STAGE_SIZE.width - SAFE.x - THUMB_W, Math.max(SAFE.x, center - THUMB_W / 2));
 }
 
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
   delta: { height: 46, paddingHorizontal: 18, justifyContent: "center", backgroundColor: SOFT_BASE },
   deltaText: { ...fonts.bold, fontSize: 28, color: colors.text, fontVariant: ["tabular-nums"] },
   timeline: { position: "absolute", left: SAFE.x, right: SAFE.x, top: TIMELINE_TOP },
-  hints: { position: "absolute", left: 0, right: 0, top: TIMELINE_TOP + 86, flexDirection: "row", justifyContent: "center", gap: 18 },
+  hints: { position: "absolute", left: 0, right: 0, top: CONTROLS_TOP + 10, flexDirection: "row", justifyContent: "center", gap: 18 },
   hint: { height: 52, paddingHorizontal: 26, justifyContent: "center", backgroundColor: SOFT_BASE },
   hintText: { ...fonts.semibold, fontSize: 24, color: colors.textSecondary },
 });
