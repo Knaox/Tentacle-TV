@@ -8,11 +8,13 @@ import { Image, StyleSheet, View } from "react-native";
  * vingt passes à la fois, tout compris). Sur Apple TV, `TentacleRoundImage.m`
  * porte cet arrondi jusqu'à la vue qui a les pixels.
  *
- * Clée par son adresse chez l'appelant ou ici : une carte RECYCLÉE (grille) qui
+ * Clée par son adresse : une carte RECYCLÉE (grille) qui
  * change de titre ne garde pas l'affiche précédente le temps que la sienne
  * arrive — une Image d'iOS la garderait.
  *
- * `opacity` : une image éteinte, posée sans composer un groupe à part.
+ * `opacity` : une image qui peut s'éteindre, sans composer un groupe à part.
+ * Donnée, elle l'est pour la vie de la carte, à 1 aussi : l'arbre ne change pas,
+ * l'image ne se recharge pas quand elle s'éteint ou se rallume.
  */
 export const CardPicture = memo(function CardPicture({ uri, radius = 0, opacity }: { uri: string; radius?: number; opacity?: number }) {
   const image = (
@@ -24,7 +26,7 @@ export const CardPicture = memo(function CardPicture({ uri, radius = 0, opacity 
       fadeDuration={0}
     />
   );
-  if (opacity === undefined || opacity >= 1) return image;
+  if (opacity === undefined) return image;
   return <View needsOffscreenAlphaCompositing={false} style={[styles.fill, { opacity }]}>{image}</View>;
 });
 
