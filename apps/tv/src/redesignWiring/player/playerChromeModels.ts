@@ -1,7 +1,7 @@
 import {
   extractMediaQuality, formatEpisodeCode, type MediaItem, type PlayerOverlay, type ResolvedSegment,
 } from "@tentacle-tv/shared";
-import type { ScrubCountdownState } from "@tentacle-tv/tv-core";
+import { playerOpened, type ScrubCountdownState } from "@tentacle-tv/tv-core";
 import type { MetaItem } from "../../redesign/hero/MetaLine";
 import {
   nextCountdownLabel, scrubCountdownLabels, skipPillLabel, type Translate,
@@ -82,16 +82,17 @@ export function buildPhase(args: {
   /** Les droits de lecture du compte refusent : le message, son aide, et Retour seul. */
   refused?: { message: string; hint: string } | null;
 }): PlayerPhase {
+  // Une erreur avant la première image n'enferme pas sous l'écran de
+  // chargement : le bandeau la dit, par-dessus l'habillage (comme avant).
+  const { failed, hasStarted } = args;
+  if (playerOpened({ hasStream: !!args.streamUrl, hasStarted, hasError: !!args.videoError, failed })) return { kind: "playing" };
   // Échouée : jamais résolue, ou refusée par le lecteur avant la première image.
-  if (!args.streamUrl || (args.failed && !args.hasStarted)) {
+  if (!args.streamUrl || failed) {
     if (args.refused) return { kind: "failed", message: args.refused.message, refused: { hint: args.refused.hint } };
     if (!args.failed) return { kind: "resolving", step: args.step };
     return { kind: "failed", message: args.failedMessage ?? args.t("player:loadFailed") };
   }
-  // Une erreur avant la première image n'enferme pas sous l'écran de
-  // chargement : le bandeau la dit, par-dessus l'habillage (comme avant).
-  if (!args.hasStarted && !args.videoError) return { kind: "starting", hint: args.startHint ?? null };
-  return { kind: "playing" };
+  return { kind: "starting", hint: args.startHint ?? null };
 }
 
 /**

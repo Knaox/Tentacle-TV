@@ -3,7 +3,7 @@ import {
   episodesEntryKey, exitLocked, panelOpener, panelReturnTarget, playerFocusClaims, preferredFocusOf, sheetEntryKey,
   skipIslandGuides, skipPillFocus, timelineBridgeTarget, troubleBridgeTarget,
 } from "./playerFocus";
-import { playerBackgroundFocus, playerChromeVisibility, type PlayerChromeState } from "./playerStage";
+import { playerBackgroundFocus, playerChromeVisibility, playerOpened, type PlayerChromeState } from "./playerStage";
 import { activatesTroublePanel, troubleLeaveReturnsToOsd } from "./troublePanel";
 
 describe("la pilule de saut et le focus", () => {
@@ -80,6 +80,23 @@ describe("le retour d'un panneau", () => {
     expect(panelReturnTarget(opener, true)).toBe("player:settings");
     expect(panelReturnTarget(opener, false)).toBeNull();
     expect(panelOpener({ showSettings: false, showEpisodes: true, sheetOpener: "player:tracks", previous: null })).toBe("player:episodes");
+  });
+});
+
+describe("l'écran d'ouverture", () => {
+  const opening = { hasStream: true, hasStarted: false, hasError: false, failed: false };
+
+  it("se retire à la première image, ou devant une erreur qui se dit sur l'habillage", () => {
+    expect(playerOpened(opening)).toBe(false);
+    expect(playerOpened({ ...opening, hasStarted: true })).toBe(true);
+    expect(playerOpened({ ...opening, hasError: true })).toBe(true);
+    expect(playerOpened({ ...opening, hasStream: false, hasError: true })).toBe(false);
+  });
+
+  it("reste devant une ouverture échouée : l'erreur ne rend pas le focus à l'habillage caché dessous", () => {
+    expect(playerOpened({ ...opening, hasError: true, failed: true })).toBe(false);
+    // Une erreur en pleine lecture n'est pas un échec d'ouverture.
+    expect(playerOpened({ ...opening, hasStarted: true, hasError: true, failed: true })).toBe(true);
   });
 });
 
