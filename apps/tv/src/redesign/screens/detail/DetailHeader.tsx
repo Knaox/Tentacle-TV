@@ -10,7 +10,7 @@ import { text } from "../../theme/tokens";
 import { DetailActions } from "./DetailActions";
 import { DETAIL_WIDTH } from "./detailLayout";
 import { usePageFocus } from "./DetailStage";
-import { GiantTitle } from "./GiantTitle";
+import { giantSize, GiantTitle } from "./GiantTitle";
 import type { DetailActionsModel, DetailCallbacks, DetailHeaderModel } from "./detailTypes";
 
 /**
@@ -60,6 +60,8 @@ export const DetailHeader = memo(function DetailHeader({ header, actions, narrow
   const { ink2, ink3 } = useSkin();
   const onFocusChange = usePageFocus();
   const { column, title } = narrow ? NARROW : WIDE;
+  // 30 dans l'artefact, au demi-point près : iOS pose le plus grand corps un point plus haut que les autres.
+  const gap = giantSize(header.title, TITLE_MAX, title) < TITLE_MAX ? 30.5 : 29.5;
   return (
     <RiseGroup delayMs={useRiseDelay()}>
       <View style={{ width: column }}>
@@ -72,7 +74,7 @@ export const DetailHeader = memo(function DetailHeader({ header, actions, narrow
           <GiantTitle title={header.title} max={TITLE_MAX} width={title} />
         </Rise>
         {/* Les infos courent jusqu'à la marge plutôt que de passer à la ligne ; une affiche à droite les tient dans la colonne. */}
-        <Rise index={2} style={[styles.meta, { width: narrow ? column : DETAIL_WIDTH }]}>
+        <Rise index={2} style={{ marginTop: gap, width: narrow ? column : DETAIL_WIDTH }}>
           <MetaLine items={header.meta} singleLine />
         </Rise>
         <Rise index={3}>
@@ -93,7 +95,6 @@ export const DetailHeader = memo(function DetailHeader({ header, actions, narrow
 
 const styles = StyleSheet.create({
   seriesLink: { flexDirection: "row", marginBottom: 26 },
-  meta: { marginTop: 29.5 },
   synopsis: { ...text.body, lineHeight: SYNOPSIS.line, maxWidth: SYNOPSIS.width },
   hint: { ...text.small, maxWidth: 1008, marginTop: 12 },
   actions: { marginTop: 36 },

@@ -91,7 +91,7 @@ export const DetailScene = memo(function DetailScene({ uri, posterUri, height, s
       <ArrivalArt ready={ready}>
         <View style={[styles.clip, tall ? { left: POSTER.clipLeft, right: 0, height: image * POSTER.clip } : { left: 0, right: 0, height: image }]}>
           {tall ? (
-            <Animated.View style={[styles.poster, posterBox(ratio), face]}>
+            <Animated.View needsOffscreenAlphaCompositing={false} style={[styles.poster, posterBox(ratio), face]}>
               <Image source={{ uri: posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
             </Animated.View>
           ) : (
@@ -101,10 +101,10 @@ export const DetailScene = memo(function DetailScene({ uri, posterUri, height, s
       </ArrivalArt>
       {/* L'affiche en vol descend sous la scène : le bas de la page se referme sur elle avec le voile. */}
       {tall && flight && !landed ? <Animated.View style={[styles.below, { top: image, height: SCREEN - image, backgroundColor: bg }, veiled]} /> : null}
-      <Animated.View style={[StyleSheet.absoluteFill, veiled]}>
+      <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, veiled]}>
         <SoftGradient width={width} height={height} {...shades(side)} {...FROM_LEFT} />
       </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, veiled]}>
+      <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, veiled]}>
         <SoftGradient width={width} height={height} {...shades(foot)} />
       </Animated.View>
     </Animated.View>

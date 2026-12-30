@@ -22,6 +22,6 @@ const styles = StyleSheet.create({
   // Dans l'artefact, 20 ; iOS pose le texte un demi-point plus bas.
   caption: { marginTop: 19.4 },
   title: { ...fonts.text[650], fontSize: 27, lineHeight: 38 },
-  detail: { ...fonts.text[500], fontSize: 24, lineHeight: 34, fontVariant: ["tabular-nums"] },
+  detail: { ...fonts.text[500], fontSize: 24, lineHeight: 34 },
   overview: { ...fonts.text[500], fontSize: 24, lineHeight: 34, marginTop: 8 },
 });

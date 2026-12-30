@@ -58,7 +58,7 @@ export const SeasonTabs = memo(function SeasonTabs({
 
   return (
     <FocusSection focusKey="detail:seasons">
-      <Animated.View style={appear}>
+      <Animated.View needsOffscreenAlphaCompositing={false} style={appear}>
         <ScrollView
           ref={scroll}
           horizontal

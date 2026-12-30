@@ -120,12 +120,16 @@ export const type = TV_TYPE;
 export const stage = TV_STAGE;
 
 /**
- * La coupe moyenne est dessinée pour 48 points ; plus grande, l'axe optique de
- * l'artefact la resserre d'un cheveu à chaque point (mesuré : 7 points de moins
- * sur « Caminandes » à 62). Ce qu'il faut retirer entre deux lettres ; ailleurs, rien
- * d'écrit : un écart de zéro couperait le crénage d'iOS (« Te », « Vo »).
+ * La coupe moyenne est dessinée pour 48 points ; l'axe optique de l'artefact la
+ * resserre au-dessus et l'espace au-dessous (mesuré : 7 points de moins sur
+ * « Caminandes » à 62, 5 de plus sur « Dans les mêmes eaux » à 42). L'écart à
+ * poser entre deux lettres ; ailleurs, rien d'écrit : un écart de zéro couperait
+ * le crénage d'iOS (« Te », « Vo »).
  */
-export const midTracking = (fontSize: number) => (fontSize > 48 && fontSize < 70 ? -0.0008 * fontSize * (fontSize - 48) : undefined);
+export const midTracking = (fontSize: number) => {
+  if (fontSize > 48 && fontSize < 70) return -0.0008 * fontSize * (fontSize - 48);
+  return fontSize >= 38 && fontSize < 47 ? 0.001 * fontSize * (48 - fontSize) : undefined;
+};
 
 /**
  * Un titre d'UNE ligne. Sa boîte garde la hauteur de la police (1,2 corps :

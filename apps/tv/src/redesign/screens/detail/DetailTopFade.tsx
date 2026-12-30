@@ -19,7 +19,7 @@ export const DetailTopFade = memo(function DetailTopFade({ scrollY, color }: { s
   }));
   const stops = useMemo(() => [color, color, alpha(color, 0)], [color]);
   return (
-    <Animated.View pointerEvents="none" style={[styles.fade, shown]}>
+    <Animated.View pointerEvents="none" needsOffscreenAlphaCompositing={false} style={[styles.fade, shown]}>
       <SoftGradient width={STAGE_SIZE.width} height={HEIGHT} colors={stops} locations={[0, 0.72, 1]} />
     </Animated.View>
   );
