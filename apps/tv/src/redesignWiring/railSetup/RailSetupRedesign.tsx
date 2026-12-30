@@ -54,7 +54,7 @@ export function RailSetupRedesign({ navigation, route }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
   const store = useFocusStore();
   useRailSetupGroups(store, railSetupApplyEnabled(selected));
-  const editor = useRailSetupEditor(store, gate.layout);
+  const editor = useRailSetupEditor(gate.layout);
 
   // Une seule sortie : la page part une fois, quel que soit le geste.
   const left = useRef(false);
@@ -95,26 +95,11 @@ export function RailSetupRedesign({ navigation, route }: Props) {
     finish();
   }, [apply, selected, finish]);
 
-  const { cancelMove } = editor;
-  const moving = editor.movingKey !== null;
   const onBack = useCallback(() => {
-    switch (railSetupBackAction(step, moving)) {
-      case "cancelMove":
-        cancelMove();
-        return;
-      case "skip":
-        onSkip();
-        return;
-      case "decline":
-        finish();
-    }
-  }, [step, moving, cancelMove, onSkip, finish]);
+    if (railSetupBackAction(step) === "skip") onSkip();
+    else finish();
+  }, [step, onSkip, finish]);
   useBackLayer("page", true, onBack);
-
-  const profileName = useMemo(() => {
-    const profiles = listing?.profiles ?? [];
-    return profiles.length > 1 ? (profiles.find((profile) => profile.userId === gate.identity)?.name ?? null) : null;
-  }, [listing, gate.identity]);
 
   const model = useMemo<RailSetupModel>(() => {
     if (step === "apply") {
@@ -128,8 +113,8 @@ export function RailSetupRedesign({ navigation, route }: Props) {
       };
     }
     if (gate.status !== "show") return { kind: "waiting" };
-    return { kind: "libraries", profileName, libraries: editor.libraries, movingKey: editor.movingKey, preview: editor.preview };
-  }, [step, origin, targets, selected, gate.status, profileName, editor.libraries, editor.movingKey, editor.preview]);
+    return { kind: "libraries", libraries: editor.libraries, preview: editor.preview };
+  }, [step, origin, targets, selected, gate.status, editor.libraries, editor.preview]);
 
   const entryKey =
     model.kind === "libraries" ? railSetupEntryKey(model.libraries.length) : model.kind === "apply" ? railSetupApplyEntryKey(model.targets.length) : null;
@@ -141,7 +126,6 @@ export function RailSetupRedesign({ navigation, route }: Props) {
         <RailSetupView
           model={model}
           onTogglePin={editor.togglePin}
-          onMove={editor.move}
           onContinue={onContinue}
           onSkip={onSkip}
           onToggleTarget={onToggleTarget}

@@ -17,7 +17,7 @@ const row = (key: string, title: string, ids: readonly string[]): HomeRowModel =
   cards: ids.map((id) => cardOf(DEMO, demoItem(id))),
 });
 
-const ROWS: HomeRowModel[] = [
+export const ROWS: HomeRowModel[] = [
   row("library:films", "Derniers films", DEMO_LISTS.latestFilms),
   row("library:courts", "Derniers courts métrages", DEMO_LISTS.latestShorts),
   row("watchlist", "Ma liste", DEMO_LISTS.homeList),
@@ -25,7 +25,7 @@ const ROWS: HomeRowModel[] = [
 ];
 
 const RESUME: MediaItem[] = DEMO.list("resume");
-const HERO = { ...heroOf(DEMO, RESUME[0], undefined, { index: 0, count: RESUME.length }), strip: stripOf(DEMO, RESUME) };
+export const HERO = { ...heroOf(DEMO, RESUME[0], undefined, { index: 0, count: RESUME.length }), strip: stripOf(DEMO, RESUME) };
 
 function Home() {
   return <HomeView nav={demoNav("Home")} hero={HERO} rows={ROWS} palette={HERO.palette} onLongPressCard={() => undefined} />;

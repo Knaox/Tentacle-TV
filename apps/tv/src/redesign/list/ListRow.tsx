@@ -87,7 +87,7 @@ function Body({
       </View>
       {value ? <Text style={[styles.value, { color: side }]} numberOfLines={1}>{value}</Text> : null}
       {trailingIcon ? <Icon name={trailingIcon} size={30} color={focused ? FOCUS_INK_SOFT : skin.key} /> : null}
-      {checked !== undefined ? <CheckMark checked={checked} focused={focused} /> : null}
+      {checked !== undefined ? <CheckMark checked={checked} /> : null}
       {chevron ? <Icon name="chevronRight" size={30} color={focused ? FOCUS_INK_SOFT : skin.ink2} /> : null}
     </Animated.View>
   );

@@ -54,15 +54,13 @@ export const TV_STAGE = {
   /** Marge de sécurité : texte et éléments focalisables seulement. */
   safe: { x: 96, y: 54 },
   /** La barre (« Mue TV », `.rail` de l'artefact) : repliée, la colonne des
-   *  icônes nues ; ouverte, un panneau haut comme l'écran, à la largeur du texte
-   *  le plus long, entre `minExpandedWidth` et `expandedWidth`. */
+   *  icônes nues ; ouverte, un panneau haut comme l'écran. */
   nav: {
     left: 24,
     top: 24,
     bottom: 24,
     collapsedWidth: 120,
-    minExpandedWidth: 420,
-    expandedWidth: 500,
+    expandedWidth: 420,
     radius: 40,
     itemHeight: 64,
     itemRadius: 24,

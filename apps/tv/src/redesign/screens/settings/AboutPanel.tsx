@@ -2,7 +2,7 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { BrandMark } from "../../brand/BrandMark";
-import { hostOf, InfoLine, PanelTitle } from "./settingsParts";
+import { hostOf, InfoLine, PanelBody, PanelTitle } from "./settingsParts";
 import type { SettingsAbout } from "./settingsTypes";
 
 /**
@@ -15,16 +15,15 @@ import type { SettingsAbout } from "./settingsTypes";
 export const AboutPanel = memo(function AboutPanel({ about }: { about: SettingsAbout }) {
   const { t } = useTranslation("settingsTv");
   return (
-    <>
+    <PanelBody>
       <View style={styles.mark}><BrandMark size={MARK} /></View>
       <PanelTitle title="Tentacle TV" lead={t("about.lead")} gap={10} leadWidth={LEAD_WIDTH} />
-      <View style={styles.lines}>
-        <InfoLine label={t("about.server")} value={hostOf(about.serverUrl)} />
-        <InfoLine label={t("about.device")} value={about.deviceLabel} />
-        <InfoLine label={t("about.license")} value="AGPL 3.0" />
-        <InfoLine label={t("about.version")} value={about.version} />
-      </View>
-    </>
+      <View style={styles.gap} />
+      <InfoLine label={t("about.server")} value={hostOf(about.serverUrl)} />
+      <InfoLine label={t("about.device")} value={about.deviceLabel} />
+      <InfoLine label={t("about.license")} value="AGPL 3.0" />
+      <InfoLine label={t("about.version")} value={about.version} />
+    </PanelBody>
   );
 });
 
@@ -34,5 +33,6 @@ export const LEAD_WIDTH = 824;
 
 const styles = StyleSheet.create({
   mark: { width: MARK, height: MARK, marginHorizontal: 26, marginBottom: 20 },
-  lines: { marginTop: 30 },
+  /** 30 après la phrase, au lieu des 26 d'une page de lignes. */
+  gap: { height: 4 },
 });

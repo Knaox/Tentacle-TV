@@ -2,7 +2,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { ListRow } from "../../list/ListRow";
 import { settingChoices, type ChoiceSource } from "./settingsChoices";
-import { GroupTitle, PanelTitle, ValueRow } from "./settingsParts";
+import { GroupTitle, PanelBody, PanelTitle, ValueRow } from "./settingsParts";
 import type { LibrarySettingKey, SettingKey } from "./settingsTypes";
 
 /**
@@ -20,7 +20,7 @@ export const LanguagesPanel = memo(function LanguagesPanel({ source, onOpen, onO
   const { t } = useTranslation("settingsTv");
   const { libraries } = source.playback;
   return (
-    <>
+    <PanelBody>
       <PanelTitle title={t("tabs.languages")} />
       <ValueRow setting="language" title={t("languages.interface")} list={settingChoices("language", source, t)} onOpen={onOpen} />
       {libraries.map((library, index) => (
@@ -35,7 +35,7 @@ export const LanguagesPanel = memo(function LanguagesPanel({ source, onOpen, onO
           onPress={onOpen ? () => onOpen("languageReset") : undefined}
         />
       ) : null}
-    </>
+    </PanelBody>
   );
 });
 

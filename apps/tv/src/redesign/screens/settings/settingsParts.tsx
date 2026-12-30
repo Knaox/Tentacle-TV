@@ -1,8 +1,9 @@
-import { memo } from "react";
+import { Children, createContext, Fragment, isValidElement, memo, useContext, type ReactElement, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { settingsRowKey } from "@tentacle-tv/tv-core";
 import { Icon, type IconName } from "../../icons/Icon";
 import { LIST_ROW, ListRow } from "../../list/ListRow";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts, text } from "../../theme/tokens";
 import { chosenLabel } from "./settingsChoices";
@@ -21,7 +22,46 @@ export const LINES_WIDTH = 998;
 /** Un titre `text.d1` : sa boîte (139, la hauteur de la police) rentre dans les 104,4 de l'artefact. */
 export const TITLE_BOX = { marginTop: -18, marginBottom: -16.6 } as const;
 
-/** Le titre d'un panneau, et la phrase qui le suit sur deux pages. `gap` : l'espace avant la suite. */
+/** Le panneau arrive-t-il avec la page (`false`), ou parce qu'on a changé de rubrique (`true`) ? */
+const TabChangeContext = createContext(false);
+
+/**
+ * Un panneau change : ses morceaux montent l'un après l'autre (`ON.tab` de
+ * l'artefact : 18 points, 18 ms d'écart). À l'arrivée de la page, il monte d'un
+ * bloc avec elle, un pas après la colonne des rubriques.
+ */
+export function PanelArrival({ changed, children }: { changed: boolean; children: ReactNode }) {
+  const inner = <TabChangeContext.Provider value={changed}>{children}</TabChangeContext.Provider>;
+  return changed ? <RiseGroup delayMs={0} dy={18} stepMs={18}>{inner}</RiseGroup> : inner;
+}
+
+/** Un morceau plus large que les lignes (les vignettes des thèmes). */
+export function Wide({ children }: { children: ReactNode }) {
+  return <>{children}</>;
+}
+
+/** Les morceaux d'un panneau, fragments dépliés, chacun avec une clé qui ne change pas quand un voisin paraît. */
+function piecesOf(children: ReactNode, path = ""): { key: string; piece: ReactElement }[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ children?: ReactNode }>(child)) return [];
+    const key = `${path}${child.key}`;
+    return child.type === Fragment ? piecesOf(child.props.children, key) : [{ key, piece: child }];
+  });
+}
+
+/** Le corps d'un panneau : chaque morceau monte à son tour. Un fondu par ligne, jamais un seul de la taille du panneau. */
+export function PanelBody({ children }: { children: ReactNode }) {
+  const changed = useContext(TabChangeContext);
+  return (
+    <>
+      {piecesOf(children).map(({ key, piece }, index) => (
+        <Rise key={key} index={changed ? index : 1} style={piece.type === Wide ? undefined : styles.piece}>{piece}</Rise>
+      ))}
+    </>
+  );
+}
+
+/** Le titre d'un panneau, et la phrase qui le suit sur trois pages. `gap` : l'espace avant la suite. */
 export const PanelTitle = memo(function PanelTitle({ title, lead, gap = 26, leadWidth }: { title: string; lead?: string; gap?: number; leadWidth?: number }) {
   const skin = useSkin();
   return (
@@ -88,8 +128,9 @@ export const InfoLine = memo(function InfoLine({ label, value, icon, note }: { l
 const GUTTER = LIST_ROW.padX;
 
 const styles = StyleSheet.create({
+  piece: { width: LINES_WIDTH },
   title: { marginHorizontal: GUTTER, marginTop: TITLE_BOX.marginTop },
-  lead: { ...fonts.medium, fontSize: 28, lineHeight: 39.7, marginTop: -1, marginBottom: 0.5, marginHorizontal: GUTTER },
+  lead: { ...fonts.medium, fontSize: 28, lineHeight: 39.7, marginTop: -1, marginBottom: 26.5, marginHorizontal: GUTTER },
   // Sa hauteur EXACTE (26 + 32,66 + 8) : le texte, lui, s'arrondit au point.
   group: { ...fonts.semibold, fontSize: 23, lineHeight: 31, height: 66.66, paddingTop: 26, paddingHorizontal: GUTTER },
   info: { flexDirection: "row", alignItems: "center", gap: 22, paddingVertical: 14, paddingHorizontal: GUTTER },

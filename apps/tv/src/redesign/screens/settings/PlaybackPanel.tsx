@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { settingChoices, type ChoiceSource } from "./settingsChoices";
-import { GroupTitle, PanelTitle, ValueRow } from "./settingsParts";
+import { GroupTitle, PanelBody, PanelTitle, ValueRow } from "./settingsParts";
 import { ToggleRow } from "./ToggleRow";
 import type { SettingKey, SwitchKey } from "./settingsTypes";
 
@@ -24,7 +24,7 @@ export const PlaybackPanel = memo(function PlaybackPanel({ source, onOpen, onTog
     <ValueRow setting={setting} title={title} note={note} list={settingChoices(setting, source, t)} onOpen={onOpen} />
   );
   return (
-    <>
+    <PanelBody>
       <PanelTitle title={t("tabs.playback")} />
       {row("preset", t("playback.mode"), t("playback.modeNote"))}
       {trailerPreviews ? (
@@ -65,6 +65,6 @@ export const PlaybackPanel = memo(function PlaybackPanel({ source, onOpen, onTog
           <ToggleRow setting="matchFrameRate" title={t("playback.frameRate")} note={t("playback.frameRateNote")} value={device.matchFrameRate} onToggle={onToggle} />
         </>
       ) : null}
-    </>
+    </PanelBody>
   );
 });

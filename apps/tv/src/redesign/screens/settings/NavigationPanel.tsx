@@ -5,7 +5,7 @@ import { NAV_SETTINGS_APPLY_KEY, NAV_SETTINGS_RESET_KEY, navSettingsRowKey } fro
 import { PillButton } from "../../controls/PillButton";
 import { ListRow } from "../../list/ListRow";
 import { useRemoteHints } from "../../remote/remoteHints";
-import { PanelTitle } from "./settingsParts";
+import { PanelBody, PanelTitle } from "./settingsParts";
 import type { NavigationSettingsEntry, SettingsNavigation } from "./settingsTypes";
 
 /**
@@ -35,18 +35,16 @@ export const NavigationPanel = memo(function NavigationPanel({ navigation, onPre
   const { t } = useTranslation("settingsTv");
   const { entries, movingKey } = navigation;
   return (
-    <>
+    <PanelBody>
       <PanelTitle title={t("tabs.navigation")} lead={t("navigation.lead")} gap={14} />
-      <View style={styles.list}>
-        {entries.map((entry, index) => (
-          <EntryRow key={`slot:${index}`} index={index} entry={entry} moving={entry.key === movingKey} onPress={onPressEntry} onHold={onHoldEntry} />
-        ))}
-      </View>
+      {entries.map((entry, index) => (
+        <EntryRow key={`slot:${index}`} index={index} entry={entry} moving={entry.key === movingKey} onPress={onPressEntry} onHold={onHoldEntry} />
+      ))}
       <View style={styles.actions}>
         {onApplyToProfiles ? <PillButton label={t("navigation.apply")} focusKey={NAV_SETTINGS_APPLY_KEY} onPress={onApplyToProfiles} /> : null}
         <PillButton label={t("navigation.resetOrder")} focusKey={NAV_SETTINGS_RESET_KEY} onPress={onResetOrder} />
       </View>
-    </>
+    </PanelBody>
   );
 });
 
@@ -76,6 +74,5 @@ const EntryRow = memo(function EntryRow({ index, entry, moving, onPress, onHold 
 });
 
 const styles = StyleSheet.create({
-  list: { marginTop: 26 },
   actions: { flexDirection: "row", gap: 16, marginTop: 30, marginHorizontal: 26 },
 });

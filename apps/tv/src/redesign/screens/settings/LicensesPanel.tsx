@@ -1,10 +1,9 @@
 import { memo } from "react";
-import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { settingsLicenseKey } from "@tentacle-tv/tv-core";
 import { ListRow } from "../../list/ListRow";
 import { LEAD_WIDTH } from "./AboutPanel";
-import { PanelTitle } from "./settingsParts";
+import { PanelBody, PanelTitle } from "./settingsParts";
 import type { SettingsLicenses } from "./settingsTypes";
 
 /**
@@ -19,25 +18,20 @@ export const LicensesPanel = memo(function LicensesPanel({ licenses, onOpen }: {
 }) {
   const { t } = useTranslation("settingsTv");
   return (
-    <>
+    <PanelBody>
       <PanelTitle title={t("tabs.licenses")} lead={t("licenses.lead")} gap={14} leadWidth={LEAD_WIDTH} />
-      <View style={styles.list}>
-        {licenses.documents.map((doc, index) => (
-          <ListRow
-            key={settingsLicenseKey(index)}
-            focusKey={settingsLicenseKey(index)}
-            title={doc.title}
-            note={doc.caption || undefined}
-            chevron
-            accessibilityLabel={doc.caption ? `${doc.title}, ${doc.caption}` : doc.title}
-            onPress={onOpen ? () => onOpen(index) : undefined}
-          />
-        ))}
-      </View>
-    </>
+      {licenses.documents.map((doc, index) => (
+        <ListRow
+          key={settingsLicenseKey(index)}
+          focusKey={settingsLicenseKey(index)}
+          title={doc.title}
+          note={doc.caption || undefined}
+          chevron
+          accessibilityLabel={doc.caption ? `${doc.title}, ${doc.caption}` : doc.title}
+          onPress={onOpen ? () => onOpen(index) : undefined}
+        />
+      ))}
+    </PanelBody>
   );
 });
 
-const styles = StyleSheet.create({
-  list: { marginTop: 26 },
-});

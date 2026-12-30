@@ -61,7 +61,7 @@ function Body({ theme, name, worn, focused }: { theme: ReadyTheme; name: string;
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 12, paddingHorizontal: 10 },
+  row: { flexDirection: "row", gap: 12, paddingHorizontal: 10, marginBottom: 18 },
   tile: { width: 132, borderRadius: 24, borderCurve: "circular", padding: 10 },
   page: { height: 96, borderRadius: 16, borderCurve: "circular", padding: 16 },
   button: { height: 20, width: "66%", borderRadius: 10 },

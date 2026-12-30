@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, useRef } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { OwnPinMode } from "@tentacle-tv/tv-core";
@@ -7,6 +7,8 @@ import { useCardMetrics } from "../../cards/cardSizeMode";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusSection } from "../../focus/FocusSection";
 import type { IconName } from "../../icons/Icon";
+import { PageBody } from "../../motion/PageBody";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { useSkin, useThemeChoice } from "../../skin/SkinProvider";
 import { text } from "../../theme/tokens";
@@ -21,7 +23,7 @@ import { NavigationPanel } from "./NavigationPanel";
 import { PlaybackPanel } from "./PlaybackPanel";
 import { SettingsTabs, TAB_WIDTH, type SettingsTabItem } from "./SettingsTabs";
 import type { ChoiceSource } from "./settingsChoices";
-import { LINES_WIDTH } from "./settingsParts";
+import { PanelArrival } from "./settingsParts";
 import {
   SETTINGS_TABS,
   type AccountAction,
@@ -121,21 +123,29 @@ export const SettingsView = memo(function SettingsView(props: SettingsViewProps)
   const source = useMemo<ChoiceSource>(() => ({ playback, home, renderTier, pin, cardSize, filmMode }), [playback, home, renderTier, pin, cardSize, filmMode]);
   const tabs = useMemo<SettingsTabItem[]>(() => SETTINGS_TABS.map((key) => ({ key, label: t(`tabs.${key}`), icon: TAB_ICONS[key] })), [t]);
 
+  // Dès qu'on a changé de rubrique, chaque panneau arrive pour lui-même ; le premier, avec la page.
+  const arrived = useRef(tab);
+  const changed = useRef(false);
+  if (tab !== arrived.current) changed.current = true;
+
   return (
     <View style={[styles.root, { backgroundColor: skin.bg }]}>
-      <Text style={[text.d2, styles.title, { color: skin.ink }]}>{t("title")}</Text>
-      <FocusGroup focusKey="settings:tabs" style={styles.tabs}>
-        <SettingsTabs items={tabs} active={tab} onSelect={props.onSelectTab} />
-      </FocusGroup>
-      <FocusGroup focusKey="settings:panel" style={styles.panel}>
-        <ScrollView key={tab} contentOffset={{ x: 0, y: props.panelScrollY ?? 0 }} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-          {/* Une LISTE de lignes : HAUT / BAS à la ligne voisine, au plus proche. */}
-          <FocusSection focusKey="settings:lines" list>
-            {/* Les vignettes des thèmes vont plus à droite que les lignes : l'onglet Apparence se borne lui-même. */}
-            <View style={tab === "appearance" ? undefined : styles.lines}><Panel {...props} source={source} /></View>
-          </FocusSection>
-        </ScrollView>
-      </FocusGroup>
+      <PageBody pushed={nav.expanded}>
+        <RiseGroup>
+          <Rise index={0} style={styles.title}><Text style={[text.d2, { color: skin.ink }]}>{t("title")}</Text></Rise>
+          <FocusGroup focusKey="settings:tabs" style={styles.tabs}>
+            <SettingsTabs items={tabs} active={tab} onSelect={props.onSelectTab} />
+          </FocusGroup>
+          <FocusGroup focusKey="settings:panel" style={styles.panel}>
+            <ScrollView key={tab} contentOffset={{ x: 0, y: props.panelScrollY ?? 0 }} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+              {/* Une LISTE de lignes : HAUT / BAS à la ligne voisine, au plus proche. */}
+              <FocusSection focusKey="settings:lines" list>
+                <PanelArrival changed={changed.current}><Panel {...props} source={source} /></PanelArrival>
+              </FocusSection>
+            </ScrollView>
+          </FocusGroup>
+        </RiseGroup>
+      </PageBody>
       <NavRail {...nav} />
       {choiceList ? <ChoiceSheet list={choiceList} onChoose={props.onChoose} /> : null}
     </View>
@@ -194,7 +204,7 @@ const TOP = 84;
 /** « Réglages » (62 × 0,98) et sa marge de 26. */
 const TITLE_HEIGHT = 86.76;
 const PANEL_LEFT = LEFT + TAB_WIDTH + 72;
-/** Le panneau va jusqu'à la marge de droite (96) ; ses lignes s'arrêtent avant (`LINES_WIDTH`). */
+/** Le panneau va jusqu'à la marge de droite (96) ; ses lignes s'arrêtent avant (`settingsParts`, `LINES_WIDTH`). */
 const PANEL_WIDTH = 1920 - 96 - PANEL_LEFT;
 const BLEED = 6;
 
@@ -204,5 +214,4 @@ const styles = StyleSheet.create({
   tabs: { position: "absolute", left: LEFT, top: TOP + TITLE_HEIGHT },
   panel: { position: "absolute", left: PANEL_LEFT, top: 0, bottom: 0, width: PANEL_WIDTH, overflow: "hidden" },
   scroll: { paddingHorizontal: BLEED, paddingTop: TOP, paddingBottom: 90 },
-  lines: { width: LINES_WIDTH },
 });

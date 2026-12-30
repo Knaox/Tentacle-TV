@@ -10,8 +10,7 @@ import type { BenchData } from "./benchData";
  * La navigation au banc, comme l'app la construit (`useNavEntries`) : les
  * vraies bibliothèques du compte d'abord, puis — pour éprouver le défilement —
  * de quoi en compter autant qu'on veut (clés `Library_bench-<n>`), l'ordre
- * choisi, les masquées et « Tout afficher », la capsule du profil et la
- * légende.
+ * choisi, les masquées, et le bloc du profil.
  */
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string;
@@ -66,8 +65,9 @@ export interface BenchNavOptions {
   /** L'ordre choisi des entrées organisables. */
   order?: string[];
   heldKey?: string | null;
+  /** Le réglage « Navigation » en plein déplacement. */
   movingKey?: string | null;
-  /** Une TV passée aux profils : « Changer de profil » et « +3 ». */
+  /** Une TV passée aux profils : « Changer de profil ». */
   family?: boolean;
 }
 
@@ -89,9 +89,7 @@ export function benchNav(data: BenchData, activeKey: string, options: BenchNavOp
     { key: "Home", label: t("nav:home"), icon: "home" },
     ...movable.filter((entry) => !hidden.has(entry.key)),
   ];
-  if (movable.some((entry) => hidden.has(entry.key))) entries.push({ key: "RailShowAll", label: t("nav:railShowAll"), icon: "eye" });
   const profile = data.snapshot.profile;
-  const moving = !!options.movingKey;
   return {
     search: { key: "Search", label: t("nav:search"), icon: "search" },
     entries,
@@ -103,37 +101,24 @@ export function benchNav(data: BenchData, activeKey: string, options: BenchNavOp
       portrait: profile ? { uri: profile.image ? data.imageFile(profile.image) : undefined, color: null } : null,
     },
     switcher: options.family
-      ? { key: "SwitchProfile", label: t("familyTv:settings.switchProfile"), current: null, badge: "+3" }
+      ? { key: "SwitchProfile", label: t("familyTv:settings.switchProfile") }
       : null,
     activeKey,
     expanded: options.expanded ?? false,
-    hints: moving
-      ? [
-          { icon: "moveVertical", label: t("nav:railHintMove") },
-          { icon: "circleDot", label: t("nav:railHintDrop") },
-        ]
-      : [],
     heldKey: options.heldKey ?? null,
-    movingKey: options.movingKey ?? null,
   };
 }
 
-/** Le menu d'appui long d'une entrée, tel que `NavMenuModal` le compose. */
-export function benchMenu(nav: NavRailProps, heldKey: string, canShowAll: boolean): { title: string; caption: string; items: NavMenuItem[] } {
-  const visible = nav.entries.filter((entry) => entry.key !== "Home" && entry.key !== "RailShowAll");
+/** Le menu d'appui maintenu d'une entrée, tel que `NavMenuModal` le compose. */
+export function benchMenu(nav: NavRailProps, heldKey: string): NavMenuItem[] {
+  const visible = nav.entries.filter((entry) => entry.key !== "Home");
   const index = visible.findIndex((entry) => entry.key === heldKey);
-  return {
-    title: visible[index]?.label ?? heldKey,
-    caption: t("nav:railMenuPosition", { position: index + 1, count: visible.length }),
-    items: [
-      { key: "move", label: t("nav:railMenuMove"), icon: "moveVertical" },
-      { key: "up", label: t("nav:railMenuUp"), icon: "chevronUp", disabled: index <= 0 },
-      { key: "down", label: t("nav:railMenuDown"), icon: "chevronDown", disabled: index >= visible.length - 1 },
-      { key: "hide", label: t("nav:railMenuHide"), icon: "eyeOff" },
-      ...(canShowAll ? [{ key: "showAll", label: t("nav:railShowAll"), icon: "eye" } as const] : []),
-      { key: "settings", label: t("nav:railMenuSettings"), icon: "panelLeft" },
-    ],
-  };
+  return [
+    { key: "up", label: t("nav:railMenuUp"), icon: "arrowUp", disabled: index <= 0 },
+    { key: "down", label: t("nav:railMenuDown"), icon: "arrowDown", disabled: index >= visible.length - 1 },
+    { key: "hide", label: t("nav:railMenuHide"), icon: "eyeOff" },
+    { key: "settings", label: t("nav:railMenuSettings"), icon: "settings" },
+  ];
 }
 
 /** Le réglage « Navigation » des réglages, sur les mêmes entrées. */

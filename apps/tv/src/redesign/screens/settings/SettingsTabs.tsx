@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { settingsTabKey } from "@tentacle-tv/tv-core";
 import type { IconName } from "../../icons/Icon";
 import { ListRow } from "../../list/ListRow";
+import { Rise } from "../../motion/rise";
 import type { SettingsTab } from "./settingsTypes";
 
 /**
@@ -27,14 +28,15 @@ export const SettingsTabs = memo(function SettingsTabs({ items, active, onSelect
   return (
     <View style={styles.column}>
       {items.map((item) => (
-        <ListRow
-          key={item.key}
-          focusKey={settingsTabKey(item.key)}
-          title={item.label}
-          icon={item.icon}
-          selected={item.key === active}
-          onPress={onSelect ? () => onSelect(item.key) : undefined}
-        />
+        <Rise key={item.key} index={0}>
+          <ListRow
+            focusKey={settingsTabKey(item.key)}
+            title={item.label}
+            icon={item.icon}
+            selected={item.key === active}
+            onPress={onSelect ? () => onSelect(item.key) : undefined}
+          />
+        </Rise>
       ))}
     </View>
   );

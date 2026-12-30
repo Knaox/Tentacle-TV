@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { settingChoices, type ChoiceSource } from "./settingsChoices";
-import { PanelTitle, ValueRow } from "./settingsParts";
+import { PanelBody, PanelTitle, ValueRow } from "./settingsParts";
 import { ToggleRow } from "./ToggleRow";
 import type { SettingKey, SwitchKey } from "./settingsTypes";
 
@@ -23,13 +23,13 @@ export const HomePanel = memo(function HomePanel({ source, onOpen, onToggle }: {
     ? t("home.heroNoFavorites")
     : home?.current === "fixed" && home.fixedTitle ? t("home.heroFixedNote", { title: home.fixedTitle }) : t("home.heroNote");
   return (
-    <>
+    <PanelBody>
       <PanelTitle title={t("tabs.home")} />
       <ValueRow setting="hero" title={t("home.hero")} note={heroNote} list={settingChoices("hero", source, t)} onOpen={onOpen} />
       {home?.trendingNow !== undefined ? (
         <ToggleRow setting="trendingNow" title={t("home.trending")} note={t("home.trendingNote")} value={home.trendingNow} onToggle={onToggle} />
       ) : null}
       <ValueRow setting="cardSize" title={t("home.cardSize")} list={settingChoices("cardSize", source, t)} onOpen={onOpen} />
-    </>
+    </PanelBody>
   );
 });

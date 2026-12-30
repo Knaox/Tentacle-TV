@@ -8,7 +8,7 @@ import { useSkin } from "../../skin/SkinProvider";
 import { fonts, text } from "../../theme/tokens";
 import { ProfileAvatar } from "../profiles/ProfileAvatar";
 import { settingChoices, type ChoiceSource } from "./settingsChoices";
-import { hostOf, InfoLine, TITLE_BOX, ValueRow } from "./settingsParts";
+import { hostOf, InfoLine, PanelBody, TITLE_BOX, ValueRow } from "./settingsParts";
 import type { AccountAction, SettingKey, SettingsAccount } from "./settingsTypes";
 
 /**
@@ -68,7 +68,7 @@ export const AccountPanel = memo(function AccountPanel(props: AccountPanelProps)
   const again = t(hints.pressAgainToConfirm);
   const server = hostOf(account.serverUrl);
   return (
-    <>
+    <PanelBody>
       <View style={styles.identity}>
         <ProfileAvatar name={account.name} color={profile?.color ?? null} uri={account.avatarUri} size={150} />
         <View style={styles.names}>
@@ -116,7 +116,7 @@ export const AccountPanel = memo(function AccountPanel(props: AccountPanelProps)
           onFocusChange={leave("logout")}
         />
       )}
-    </>
+    </PanelBody>
   );
 });
 
