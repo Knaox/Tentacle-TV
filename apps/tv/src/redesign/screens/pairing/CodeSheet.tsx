@@ -38,7 +38,9 @@ function faceOf(code: CodeState | null): Face {
 const keyOf = (face: Face) => (face.kind === "qr" ? face.link : face.kind === "code" ? `${face.code}|${face.faded}` : face.kind);
 
 export const CodeSheet = memo(function CodeSheet({ code }: { code: CodeState | null }) {
-  const face = faceOf(code);
+  // Le même objet tant que le code ne change pas : `useSwap` met à jour un contenu neuf de même clé, et un objet refait à
+  // chaque rendu le relançait sans fin dès que le compte à rebours tournait.
+  const face = useMemo(() => faceOf(code), [code]);
   const { shown, progress } = useSwap(keyOf(face), face, TV_MOTION.reveal.outMs, TV_MOTION.reveal.inMs);
   const turn = useAnimatedStyle(() => ({
     opacity: Math.min(1, progress.value * 4),
