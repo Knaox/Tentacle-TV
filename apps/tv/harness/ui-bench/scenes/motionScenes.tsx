@@ -68,7 +68,8 @@ export const MOTION_SCENES: BenchScene[] = [
     id: "mouvement/heros",
     group: "Mouvement",
     label: "La scène qui tourne (toutes les 3,5 s)",
-    settleMs: 1500,
+    // Après un premier tour : la photo montre le titre SUIVANT, posé.
+    settleMs: 5000,
     images: (data) =>
       data
         .list("resume")
