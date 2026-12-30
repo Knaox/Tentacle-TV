@@ -48,7 +48,9 @@
 	     native et derrière la modale transparente. L'app n'a pas de thème clair. -->
 	<!-- Inter, la police du bureau et de la refonte de l'UI TV (`redesign/theme/tokens.ts`) :
 	     les fichiers vivent dans `apps/tv/assets/fonts`, partagés avec Android. Sans cette
-	     déclaration, tvOS rendait tout en San Francisco. -->
+	     déclaration, tvOS rendait tout en San Francisco.
+	     Figtree et les trois Bricolage condensées : les polices de « Mue », copiées du mobile
+	     (`apps/mobile/assets/fonts`, licence `OFL.txt`). -->
 	<key>UIAppFonts</key>
 	<array>
 		<string>Inter-Regular.ttf</string>
@@ -56,6 +58,14 @@
 		<string>Inter-SemiBold.ttf</string>
 		<string>Inter-Bold.ttf</string>
 		<string>Inter-ExtraBold.ttf</string>
+		<string>Figtree-W400.ttf</string>
+		<string>Figtree-W500.ttf</string>
+		<string>Figtree-W600.ttf</string>
+		<string>Figtree-W650.ttf</string>
+		<string>Figtree-W700.ttf</string>
+		<string>BricolageCondensed-W800.ttf</string>
+		<string>BricolageCondensedMid-W800.ttf</string>
+		<string>BricolageCondensedText-W700.ttf</string>
 	</array>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>

@@ -1,20 +1,20 @@
 import { memo, useEffect, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet } from "react-native";
 import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { OPEN_CARD_MOTION, OPEN_CARD_PAST_OPACITY, previewZoneWatchingMs, type OpenCardMetrics } from "@tentacle-tv/tv-core";
-import { AbsentArtwork } from "../cards/AbsentArtwork";
-import { CardMarkerLayer } from "../cards/CardMarkerLayer";
 import { CardShell } from "../cards/CardShell";
 import type { CardModel } from "../cards/cardTypes";
 import { useCardFocused } from "../cards/useCardFocused";
 import { useCardZoneFocus, useStageSurface } from "../cards/trailerPreviewPort";
 import { motionTo } from "../motion/motion";
-import { colors, fonts } from "../theme/tokens";
+import { useSkin } from "../skin/SkinProvider";
+import { OpenPoster } from "./OpenPoster";
 import { OpenVisual } from "./OpenVisual";
 
 /**
  * Une carte de RANGÉE qui s'ouvre (tv-core `cards/openCard.ts`) : une affiche
- * au repos ; focalisée, sa face 16:9 entre en fondu à la même hauteur, pendant
+ * au repos, seule ; focalisée, elle s'ouvre en 16:9 à la même hauteur
+ * (`OpenVisual` : l'affiche, et à sa droite ce qu'il faut en savoir), pendant
  * que les cartes qui la suivent glissent de la différence — des translations
  * et des opacités seulement, la cellule garde la taille de l'affiche : rien ne
  * se remet en page, HAUT et BAS partent du même endroit.
@@ -27,8 +27,12 @@ import { OpenVisual } from "./OpenVisual";
  *
  * Elle dit son focus à la scène de sa page (`useCardZoneFocus`) : sa
  * bande-annonce s'y joue DERRIÈRE elle, et sa face s'efface quand la vidéo se
- * montre (`watching`). Les détails, sous elle, sont ceux de la rangée.
+ * montre (`watching`).
  */
+
+/** La carte ouverte à ce point, l'affiche de la cible lui cède : c'est la même,
+ *  dessinée au même endroit — et elle a eu le temps de se poser. */
+const HANDOVER = 0.6;
 
 export interface OpenRowPlace {
   focused: SharedValue<number>;
@@ -36,11 +40,13 @@ export interface OpenRowPlace {
   index: number;
 }
 
-export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey, onPress, onLongPress, onFocusChange }: {
+export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey, okHint, onPress, onLongPress, onFocusChange }: {
   card: CardModel;
   place: OpenRowPlace;
   metrics: OpenCardMetrics;
   focusKey: string;
+  /** Ce que fait OK, quand ce n'est pas ouvrir la fiche (« OK : lire »). */
+  okHint?: string;
   onPress?: () => void;
   onLongPress?: () => void;
   onFocusChange?: (focused: boolean) => void;
@@ -78,11 +84,11 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
     opacity: 1 - past.value * (1 - OPEN_CARD_PAST_OPACITY),
     transform: [{ translateX: shift.value * delta }],
   }));
-  const rest = useAnimatedStyle(() => ({ opacity: 1 - open.value }));
-  // La face ouverte n'est montée que pour la carte focalisée (et le temps de sa sortie).
+  const rest = useAnimatedStyle(() => ({ opacity: open.value < HANDOVER ? 1 : 0 }));
+  // La carte ouverte n'est montée que focalisée (et le temps de sa sortie).
   const visual = useMountedWhile(focused, OPEN_CARD_MOTION.openMs + 80);
-  const { height, posterWidth: width, posterRadius: radius } = metrics;
-  const uri = card.posterUri ?? card.landscapeUri;
+  const { height, posterWidth: width, posterRadius } = metrics;
+  const { bg2 } = useSkin();
   return (
     <Animated.View collapsable={false} style={[{ width }, cell, focused && styles.front]}>
       <CardShell
@@ -94,25 +100,12 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
         onTargetFocusChange={onTargetFocusChange}
         accessibilityLabel={card.title}
         frame={
-          <Animated.View style={[styles.poster, { width, height, borderRadius: radius }, rest]}>
-            {card.absent ? (
-              <AbsentArtwork key={uri} absent={card.absent} uri={uri} title={card.title} year={card.subtitle} width={width} height={height} focused={focused} />
-            ) : (
-              <>
-                {uri ? <Image key={uri} source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : (
-                  <View style={styles.missing}><Text style={styles.missingTitle} numberOfLines={3}>{card.title}</Text></View>
-                )}
-                <CardMarkerLayer markers={card.markers} progress={card.progress} compact />
-              </>
-            )}
+          <Animated.View style={[styles.poster, { width, height, borderRadius: posterRadius, backgroundColor: bg2 }, rest]}>
+            <OpenPoster card={card} width={width} height={height} focused={focused} />
           </Animated.View>
         }
       >
-        {visual ? <OpenVisual card={card} metrics={metrics} open={open} watch={watch} focused={focused} /> : null}
-        <Animated.View style={[styles.caption, rest]}>
-          <Text style={styles.title} numberOfLines={1}>{card.title}</Text>
-          {card.subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{card.subtitle}</Text> : null}
-        </Animated.View>
+        {visual ? <OpenVisual card={card} metrics={metrics} open={open} watch={watch} focused={focused} okHint={okHint} /> : null}
       </CardShell>
     </Animated.View>
   );
@@ -132,10 +125,5 @@ function useMountedWhile(on: boolean, exitMs: number): boolean {
 
 const styles = StyleSheet.create({
   front: { zIndex: 10 },
-  poster: { overflow: "hidden", backgroundColor: colors.surface1 },
-  missing: { flex: 1, padding: 22, justifyContent: "flex-end", backgroundColor: colors.surface3 },
-  missingTitle: { ...fonts.bold, fontSize: 26, lineHeight: 30, color: colors.textSecondary },
-  caption: { marginTop: 14, gap: 2 },
-  title: { ...fonts.semibold, fontSize: 24, color: colors.textSecondary },
-  subtitle: { ...fonts.medium, fontSize: 22, color: colors.textTertiary },
+  poster: { overflow: "hidden" },
 });

@@ -2,7 +2,8 @@ import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
-import { colors, fonts } from "../theme/tokens";
+import { useSkin } from "../skin/SkinProvider";
+import { fonts } from "../theme/tokens";
 import { useRemoteHints } from "../remote/remoteHints";
 
 /**
@@ -20,15 +21,16 @@ import { useRemoteHints } from "../remote/remoteHints";
 export const CardHoldHint = memo(function CardHoldHint() {
   const { t } = useTranslation("cards");
   const hints = useRemoteHints();
+  const { ink3 } = useSkin();
   return (
     <View style={styles.hint}>
-      <Icon name="remote" size={22} color={colors.textTertiary} strokeWidth={1.8} />
-      <Text style={styles.text} numberOfLines={1}>{t(hints.holdForOptions)}</Text>
+      <Icon name="remote" size={22} color={ink3} />
+      <Text style={[styles.text, { color: ink3 }]} numberOfLines={1}>{t(hints.holdForOptions)}</Text>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   hint: { flexDirection: "row", alignItems: "center", gap: 8 },
-  text: { ...fonts.medium, flexShrink: 1, fontSize: 22, lineHeight: 26, color: colors.textTertiary },
+  text: { ...fonts.text[500], flexShrink: 1, fontSize: 23, lineHeight: 28 },
 });
