@@ -15,7 +15,7 @@ import { scrim, white } from "../../theme/tokens";
 import { DETAIL_LEFT } from "./detailLayout";
 import { usePageFocus } from "./DetailStage";
 import type { ExtraModel } from "./detailTypes";
-import { PassingCell } from "./PassingCell";
+import { PassingCell } from "../../rows/PassingCell";
 import { StillCaption } from "./StillCaption";
 
 /**
@@ -119,7 +119,7 @@ export const ExtrasRow = memo(function ExtrasRow({
         contentContainerStyle={styles.content}
       >
         {extras.slice(0, shown).map((extra, index) => (
-          <PassingCell key={extra.id} scrollX={scrollX} edge={DETAIL_LEFT + index * (W + TV_STAGE.row.gap) + W}>
+          <PassingCell key={extra.id} scrollX={scrollX} left={DETAIL_LEFT + index * (W + TV_STAGE.row.gap)}>
             <ExtraCell extra={extra} index={index} onOpen={onOpen} onFocusChange={onItemFocus} />
           </PassingCell>
         ))}

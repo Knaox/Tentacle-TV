@@ -9,7 +9,7 @@ import { useSkin } from "../../skin/SkinProvider";
 import { DETAIL_LEFT } from "./detailLayout";
 import { EPISODE_CARD, EpisodeCard } from "./EpisodeCard";
 import type { EpisodeModel } from "./detailTypes";
-import { PassingCell } from "./PassingCell";
+import { PassingCell } from "../../rows/PassingCell";
 
 /**
  * Les épisodes d'une saison, en grandes vignettes à l'horizontale. La rangée
@@ -65,7 +65,7 @@ export const EpisodeRail = memo(function EpisodeRail({
   const renderItem = useCallback(
     ({ item, index }: ListRenderItemInfo<EpisodeModel>) => (
       // La dernière n'a pas d'écart après elle : la rangée mesure sa fin sur son bord (`rowReveal`).
-      <PassingCell scrollX={scrollX} edge={DETAIL_LEFT + index * STEP + EPISODE_CARD.width} style={index === last ? styles.last : styles.item}>
+      <PassingCell scrollX={scrollX} left={DETAIL_LEFT + index * STEP} style={index === last ? styles.last : styles.item}>
         <EpisodeCard
           episode={item}
           focusKey={`episode:${index}`}

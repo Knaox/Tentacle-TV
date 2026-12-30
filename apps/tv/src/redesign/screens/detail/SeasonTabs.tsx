@@ -8,7 +8,7 @@ import { useEntrance } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
 import { DETAIL_LEFT } from "./detailLayout";
 import { usePageFocus } from "./DetailStage";
-import { PassingCell, type PlaceEvent } from "./PassingCell";
+import { PassingCell, type PlaceEvent } from "../../rows/PassingCell";
 import type { MissingSeasonTabModel, SeasonTabModel } from "./detailTypes";
 
 /**
@@ -113,16 +113,16 @@ export const SeasonTabs = memo(function SeasonTabs({
 
 /** Une pastille à sa place dans la bande ; passée sous la barre, elle s'efface (`PassingCell`). */
 function Tab({ scrollX, onPlace, children }: { scrollX: SharedValue<number>; onPlace?: (x: number) => void; children: ReactNode }) {
-  const edge = useSharedValue(Number.MAX_SAFE_INTEGER);
+  const left = useSharedValue(Number.MAX_SAFE_INTEGER);
   const onLayout = useCallback(
     (event: PlaceEvent) => {
-      const { x, width } = event.nativeEvent.layout;
-      edge.value = x + width;
+      const { x } = event.nativeEvent.layout;
+      left.value = x;
       onPlace?.(x);
     },
-    [edge, onPlace],
+    [left, onPlace],
   );
-  return <PassingCell scrollX={scrollX} edge={edge} onLayout={onLayout}>{children}</PassingCell>;
+  return <PassingCell scrollX={scrollX} left={left} onLayout={onLayout}>{children}</PassingCell>;
 }
 
 const styles = StyleSheet.create({
