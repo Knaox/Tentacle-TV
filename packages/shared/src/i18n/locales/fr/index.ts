@@ -70,6 +70,7 @@ import familyRightsSummary from "./familyRightsSummary";
 import familyAdmin from "./familyAdmin";
 import settingsMobile from "./settingsMobile";
 import settingsWeb from "./settingsWeb";
+import settingsTv from "./settingsTv";
 import avatars from "./avatars";
 import userRights from "./userRights";
 import libraryDelete from "./libraryDelete";
@@ -127,6 +128,7 @@ export default {
   familyAdmin,
   settingsMobile,
   settingsWeb,
+  settingsTv,
   avatars,
   userRights,
   libraryDelete,

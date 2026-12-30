@@ -19,7 +19,6 @@ export default {
   heroFixed: "One chosen title",
   heroFixedHint: "Always the same title, picked from your favorites.",
   heroFixedCurrent: "On the banner: {{title}}",
-  heroFixedChange: "Change title",
   heroFixedPickTitle: "Title on the banner",
   heroFixedPickContext: "From your favorites",
   heroFixedNoFavorites: "Add a title to your favorites first to show it here.",

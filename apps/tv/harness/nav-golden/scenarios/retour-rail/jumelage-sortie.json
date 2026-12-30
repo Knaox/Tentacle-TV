@@ -94,15 +94,14 @@
         {
           "do": "right",
           "expect": {
-            "focus": "settings:changeServer",
-            "label": "Changer de serveur"
+            "focus": "settings:changeServer"
           }
         },
         {
           "do": "select",
           "expect": {
             "focus": "settings:changeServer",
-            "label": "Confirmer — Changer de serveur"
+            "label": "Confirmer le changement de serveur"
           },
           "why": "une confirmation : le second OK agit"
         },

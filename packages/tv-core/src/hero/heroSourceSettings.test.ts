@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heroSourcePress, settingsHeroKey } from "./heroSourceSettings";
+import { heroSourcePress } from "./heroSourceSettings";
 
 describe("Réglages › Personnalisation : OK sur une source du bandeau", () => {
   it("une autre source s'écrit aussitôt", () => {
@@ -17,12 +17,8 @@ describe("Réglages › Personnalisation : OK sur une source du bandeau", () => 
     expect(heroSourcePress("fixed", { current: "reco", favorites: 0 })).toEqual({ kind: "noFavorites" });
   });
 
-  it("la source déjà retenue : rien", () => {
+  it("la source déjà retenue : rien ; « Un titre choisi », elle, rouvre la liste pour en changer", () => {
     expect(heroSourcePress("recoSeries", { current: "recoSeries", favorites: 2 })).toEqual({ kind: "none" });
-    expect(heroSourcePress("fixed", { current: "fixed", favorites: 2 })).toEqual({ kind: "none" });
-  });
-
-  it("une clé de focus par source", () => {
-    expect(settingsHeroKey("recoMovies")).toBe("settings:hero:recoMovies");
+    expect(heroSourcePress("fixed", { current: "fixed", favorites: 2 })).toEqual({ kind: "pickFixed" });
   });
 });

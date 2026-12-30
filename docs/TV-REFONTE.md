@@ -639,9 +639,10 @@ politique partagée dans `packages/tv-core/src/nav/`.
   et le profil sont verrouillés le temps du déplacement, quitter le rail pose
   l'entrée, et l'ordre en cours n'est enregistré qu'à la pose.
 - **Réglages › Navigation** (`NavigationPanel`, `useNavigationSettings`) :
-  toutes les entrées organisables, masquées comprises ; OK soulève une ligne
-  (même mécanique), sa pastille l'affiche ou la masque ; « Tout afficher » et
-  « Ordre par défaut » quand ils ont à faire.
+  toutes les entrées organisables, masquées comprises ; OK affiche ou masque
+  une ligne (sa coche), MAINTENIR OK la soulève (même mécanique) ; sous la
+  liste, « Appliquer à d'autres profils » et « Ordre par défaut ». « Tout
+  afficher » est au menu du rail.
 - **Les réglages vite** (`RailShortcuts`, guides du câblage) : la navigation
   s'ARRÊTE à ses bouts (HAUT sur Rechercher, BAS sur le profil n'y font
   plus rien — elle bouclait jusqu'au 2026-10-04, décision de l'utilisateur)
