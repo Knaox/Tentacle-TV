@@ -54,7 +54,8 @@ function topCategory(top: SearchTopHit | null): Exclude<TvSearchSectionKey, "top
   }
 }
 
-function facetsOf(genres: readonly SearchFacetHit[], studios: readonly SearchFacetHit[]): TvSearchFacet[] {
+/** Les genres puis les studios qui répondent, en pastilles. */
+export function tvSearchFacets(genres: readonly SearchFacetHit[], studios: readonly SearchFacetHit[]): TvSearchFacet[] {
   return [
     ...genres.map((g) => ({ kind: "genre" as const, name: g.name, count: g.count })),
     ...studios.map((s) => ({ kind: "studio" as const, name: s.name, count: s.count })),
@@ -81,7 +82,7 @@ export function tvSearchSections(
   }
   if (data.people.length > 0) byKey.set("people", { key: "people", people: data.people, total: data.totals.people });
   if (episodes.length > 0) byKey.set("episodes", { key: "episodes", episodes: [...episodes] });
-  const facets = facetsOf(data.genres, data.studios);
+  const facets = tvSearchFacets(data.genres, data.studios);
   if (facets.length > 0) byKey.set("facets", { key: "facets", facets });
 
   const promoted = topCategory(data.top);

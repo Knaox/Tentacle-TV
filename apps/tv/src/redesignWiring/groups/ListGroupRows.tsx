@@ -66,7 +66,6 @@ const ListGroupRow = memo(function ListGroupRow({ group, byId, rank, metrics, ac
     <OpenRowSection
       rowKey={listRowKey(group)}
       title={groupTitle(t, group.label)}
-      count={items.length}
       cards={cards}
       metrics={metrics}
       rank={rank}

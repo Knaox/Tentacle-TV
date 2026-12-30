@@ -19,7 +19,7 @@ import {
   type CardToggleStates,
   type MediaItem,
 } from "@tentacle-tv/shared";
-import { sheetRatingOf } from "@tentacle-tv/tv-core";
+import { recoKeyOf, sheetRatingOf } from "@tentacle-tv/tv-core";
 import type { RootStackParamList } from "../../navigation/types";
 import { sheetLibraryId, sheetVariant, type CardSheetTarget } from "../../components/cards/actions/cardSheetTarget";
 import { useCardSheetPlay, type CardSheetPlay } from "../../components/cards/actions/useCardSheetPlay";
@@ -28,20 +28,18 @@ import type { SheetActionKind } from "../../redesign/screens/sheet/ActionSheetVi
 import { useOpenDetail } from "../detail/useOpenDetail";
 
 /**
- * Les actions d'UNE carte, pour le grand panneau de l'appui long
+ * Les actions d'UNE carte, pour le volet de l'appui long
  * (`useSheetModel`) — sur Apple TV, la carte n'en porte aucune. Le modèle
  * partagé du survol (`resolveCardOverlay`) décide de ce qui est offert,
  * `useCardToggles` des bascules, `useCardSheetPlay` de la lecture,
- * `useCardRatingTarget` et `useTVUserScore` de la note. Le panneau en tire
- * ses pictos par `cardActionEntries` (la lecture toujours en tête : le
- * panneau remplace la carte). « Plus d'infos » suit la suite de fiches
+ * `useCardRatingTarget` et `useTVUserScore` de la note. Le volet en tire
+ * ses lignes par `sheetActionEntries` (la lecture toujours en tête : le
+ * volet remplace la carte). « Plus d'infos » suit la suite de fiches
  * (`useOpenDetail`) : ouverte sur une fiche, la fiche d'un autre titre la
  * remplace.
  */
 
 export interface CardActionsOptions {
-  /** Faux : la note seule (« Noter » de la fiche) — la lecture ne se résout pas. */
-  withActions?: boolean;
   /** Un geste qui QUITTE la carte (lire, la fiche, le refus, le filtre) : le
    *  panneau se ferme d'abord. */
   onLeave?: () => void;
@@ -49,6 +47,10 @@ export interface CardActionsOptions {
 
 export interface CardActions {
   variant: CardOverlayVariant;
+  /** Le titre : sa fiche complète dès qu'elle est là, sinon ce que la carte en sait. */
+  face: MediaItem;
+  /** « Ne plus me proposer » peut s'offrir : les recommandations savent nommer ce titre. */
+  dismissable: boolean;
   overlay: CardOverlay;
   states: CardToggleStates;
   play: CardSheetPlay | null;
@@ -60,7 +62,7 @@ export interface CardActions {
   onRate: (score: number | null) => void;
 }
 
-export function useCardActions(target: CardSheetTarget, { withActions = true, onLeave }: CardActionsOptions = {}): CardActions {
+export function useCardActions(target: CardSheetTarget, { onLeave }: CardActionsOptions = {}): CardActions {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { openTitle } = useOpenDetail();
   const variant = sheetVariant(target);
@@ -77,7 +79,7 @@ export function useCardActions(target: CardSheetTarget, { withActions = true, on
     [full, target],
   );
 
-  const play = useCardSheetPlay(inLibrary && withActions ? face : null);
+  const play = useCardSheetPlay(inLibrary ? face : null);
   const toggles = useCardToggles(face);
   const rating = useCardRatingTarget(face, { scope: variant === "landscape" ? "item" : "series", enabled: true });
   // `undefined` tant que la liste des notes n'est pas là : l'échelle attend.
@@ -116,6 +118,8 @@ export function useCardActions(target: CardSheetTarget, { withActions = true, on
     else openTitle(face);
   }, [play?.itemId, resolvePlay, face, onLeave, navigation, openTitle]);
 
+  // Une recommandation porte sa clé ; un titre de la bibliothèque, celle de l'identité de sa note.
+  const recoKey = target.kind === "reco" ? target.item.key : recoKeyOf(rating.identity);
   const { toggle } = toggles;
   const onAction = useCallback(
     (kind: SheetActionKind) => {
@@ -134,8 +138,10 @@ export function useCardActions(target: CardSheetTarget, { withActions = true, on
           openTitle(face);
           return;
         case "dismiss":
-          if (target.kind === "reco") sendFeedback({ itemKey: target.item.key, action: "dismissed" });
-          onLeave?.();
+          if (recoKey) sendFeedback({ itemKey: recoKey, action: "dismissed" });
+          // Une recommandation s'en va de sa rangée : le volet aussi. Un titre de la
+          // bibliothèque reste où il est, le volet le dit et reste ouvert.
+          if (target.kind === "reco") onLeave?.();
           return;
         case "providersAll":
           onLeave?.();
@@ -146,7 +152,7 @@ export function useCardActions(target: CardSheetTarget, { withActions = true, on
           return;
       }
     },
-    [target, startPlay, toggle, onLeave, openTitle, face, sendFeedback, saveFilter],
+    [target, recoKey, startPlay, toggle, onLeave, openTitle, face, sendFeedback, saveFilter],
   );
 
   const { identity, jellyfinItemId } = rating;
@@ -166,6 +172,8 @@ export function useCardActions(target: CardSheetTarget, { withActions = true, on
 
   return {
     variant,
+    face,
+    dismissable: recoKey !== null,
     overlay,
     states: toggles.states,
     play,

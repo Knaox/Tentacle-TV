@@ -49,6 +49,17 @@ describe("BAS depuis le meilleur résultat", () => {
     expect(searchTopExit(input({ rowKeys: ["movies", "series"] }))).toBeNull();
     expect(searchTopExit(input({ rowKeys: ["top"] }))).toBeNull();
   });
+
+  it("vers la ligne de la personne : la règle commune, elle n'a qu'un élément", () => {
+    expect(searchTopExit(input({ rowKeys: ["top", "person", "titles"] }))).toBeNull();
+  });
+
+  it("depuis la ligne de la personne : la première affiche, comme depuis le meilleur résultat", () => {
+    const rowKeys = ["top", "person", "titles", "absent"];
+    expect(searchTopExit(input({ rowKeys, focusedKey: "person" }))).toEqual({ section: "section:titles", entry: "titles:0" });
+    expect(searchTopExit(input({ rowKeys: ["person", "titles"], focusedKey: "person" }))).toEqual({ section: "section:titles", entry: "titles:0" });
+    expect(searchTopExit(input({ rowKeys: ["top", "person"], focusedKey: "person" }))).toBeNull();
+  });
 });
 
 describe("clés", () => {

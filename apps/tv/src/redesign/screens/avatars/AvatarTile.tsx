@@ -7,15 +7,15 @@ import { FocusTarget } from "../../focus/FocusTarget";
 import { useFocusProgress } from "../../focus/useFocusProgress";
 import { Icon } from "../../icons/Icon";
 import { pressScale, usePressProgress } from "../../motion/pressProgress";
+import { CornerCover } from "../../render/CornerCover";
 import { focusScale } from "../../render/focusScale";
+import { useSkin } from "../../skin/SkinProvider";
 import { colors, scrim } from "../../theme/tokens";
 import type { AvatarGalleryCharacter } from "./avatarGalleryTypes";
 
 /** Le côté d'une tuile au repos. */
-export const AVATAR_TILE = 132;
-/** L'écart entre deux tuiles, en ligne comme en colonne. */
-export const AVATAR_TILE_GAP = 20;
-const RADIUS = 30;
+const AVATAR_TILE = 148;
+const RADIUS = 34;
 const LIFT = focusScale(TV_STAGE.focus.cardScale) - 1;
 const BADGE = 42;
 
@@ -50,6 +50,7 @@ function Body({ character, focused, state }: { character: AvatarGalleryCharacter
   const p = useFocusProgress(focused);
   const press = usePressProgress();
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: (1 + LIFT * p.value) * pressScale(press ? press.value : 0) }] }));
+  const skin = useSkin();
   const done = state === "done";
   return (
     <Animated.View style={[styles.tile, lift]}>
@@ -57,13 +58,14 @@ function Body({ character, focused, state }: { character: AvatarGalleryCharacter
         <Image source={character.thumb} style={styles.image} fadeDuration={0} />
         {state === "sending" ? (
           <View style={[StyleSheet.absoluteFill, styles.veil]}>
-            <ActivityIndicator size="large" color={colors.text} />
+            <ActivityIndicator size="large" color="#fff" />
           </View>
         ) : null}
+        <CornerCover radius={RADIUS} color={skin.bg} />
       </View>
       {done || state === "failed" ? (
-        <View style={[styles.badge, { backgroundColor: done ? colors.accent : colors.surface2 }]}>
-          <Icon name={done ? "check" : "alert"} size={26} color={done ? colors.onAccent : colors.warningFg} />
+        <View style={[styles.badge, { backgroundColor: done ? skin.key : skin.bg2 }]}>
+          <Icon name={done ? "check" : "alert"} size={26} color={done ? skin.onKey : colors.warningFg} />
         </View>
       ) : null}
       <FocusFrame radius={RADIUS} progress={p} />
@@ -73,7 +75,8 @@ function Body({ character, focused, state }: { character: AvatarGalleryCharacter
 
 const styles = StyleSheet.create({
   tile: { width: AVATAR_TILE, height: AVATAR_TILE },
-  square: { width: AVATAR_TILE, height: AVATAR_TILE, borderRadius: RADIUS, overflow: "hidden" },
+  // Un rognage droit, sans arrondi : les coins sont peints. Vingt-cinq tuiles arrondies demandaient autant de surfaces au rendu.
+  square: { width: AVATAR_TILE, height: AVATAR_TILE, overflow: "hidden" },
   image: { width: "100%", height: "100%" },
   veil: { alignItems: "center", justifyContent: "center", backgroundColor: scrim(0.5) },
   badge: {
@@ -83,6 +86,7 @@ const styles = StyleSheet.create({
     width: BADGE,
     height: BADGE,
     borderRadius: BADGE / 2,
+    borderCurve: "circular",
     alignItems: "center",
     justifyContent: "center",
   },

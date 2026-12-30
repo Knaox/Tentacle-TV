@@ -7,7 +7,8 @@ import {
   SELF_AVATAR_TARGET,
   avatarGalleryBackAction,
   avatarGalleryEntryKey,
-  avatarGallerySections,
+  avatarGalleryRows,
+  avatarIdOfKey,
   avatarPickSettled,
   pickAvatar,
   type AvatarGalleryPhase,
@@ -47,10 +48,10 @@ export interface AvatarGalleryScreenProps {
 export function AvatarGalleryScreen({ target = SELF_AVATAR_TARGET, onDone, onSkip }: AvatarGalleryScreenProps) {
   const { storage } = useTentacleConfig();
   const serverUrl = storage.getItem("tentacle_server_url");
-  const catalog = useMemo(() => avatarGallerySections(), []);
+  const catalog = useMemo(() => avatarGalleryRows(), []);
   const entryKey = useMemo(() => avatarGalleryEntryKey(catalog), [catalog]);
   const store = useFocusStore();
-  useAvatarGalleryGroups(store, catalog, entryKey);
+  useAvatarGalleryGroups(store, catalog);
   useAvatarGalleryEntry(store, entryKey);
   const send = useAvatarPhotoUpload(target);
 
@@ -99,21 +100,20 @@ export function AvatarGalleryScreen({ target = SELF_AVATAR_TARGET, onDone, onSki
   }, [leave]);
   useBackLayer("page", true, onLater);
 
-  const sections = useMemo(
+  const rows = useMemo(
     () =>
-      catalog.map((section) => ({
-        collection: section.collection,
-        characters: section.characters.map((character) => ({
+      catalog.map((row) =>
+        row.map((character) => ({
           id: character.id,
           tone: character.tone,
           temperament: character.temperament,
           ...avatarDisplaySources(serverUrl, character.id),
         })),
-      })),
+      ),
     [catalog, serverUrl],
   );
   const guestName = target.kind === "guest" ? target.name : null;
-  const model = useMemo<AvatarGalleryModel>(() => ({ guestName, sections, phase }), [guestName, sections, phase]);
+  const model = useMemo<AvatarGalleryModel>(() => ({ guestName, rows, entryId: avatarIdOfKey(entryKey), phase }), [guestName, rows, entryKey, phase]);
 
   return (
     <View style={styles.fill}>

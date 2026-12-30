@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useJellyfinClient, useTentacleConfig } from "@tentacle-tv/api-client";
@@ -6,16 +6,16 @@ import { pairingBackAction, pairingEntryKey, type PairingBackAction } from "@ten
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../navigation/types";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
-import { useLoginErrorFocus, usePairingFocus, usePairingGroups, usePairingLanguagesEntry } from "../../platform/tvos/screens/pairing";
+import { useLoginErrorFocus, usePairingFocus, usePairingGroups } from "../../platform/tvos/screens/pairing";
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
 import { KeyboardEntryProvider } from "../../redesign/screens/pairing/keyboardOpener";
 import { PairingView } from "../../redesign/screens/pairing/PairingView";
-import { usePairingFlow, type PairingFlow, type PairingFlowOptions } from "../../hooks/usePairingFlow";
+import { usePairingFlow, type PairingFlow } from "../../hooks/usePairingFlow";
 import { useVerifiedImage } from "../../hooks/useVerifiedImage";
 import { useBackLayer } from "../back/BackScope";
 import { enrollIfAnnounced, openOnLaunch } from "../../auth/profileEnrollment";
 import { startupRouteAfter } from "../../navigation/startupWindows";
-import { toPairingStep } from "./pairingModel";
+import { useCodeState, usePairingStep } from "./pairingModel";
 import { useHiddenKeyboard } from "./useHiddenKeyboard";
 import { useKnownServerCode } from "./useKnownServerCode";
 import { useWelcomeCode } from "./useWelcomeCode";
@@ -25,13 +25,10 @@ type Props = NativeStackScreenProps<RootStackParamList, "PairCode">;
 /** Le portrait de l'écran de succès est plein cadre : la hauteur de l'écran, en pixels demandés à Jellyfin. */
 const PORTRAIT_PX = 1080;
 
-/** Sur Apple TV, le serveur vérifié mène à l'identifiant et au mot de passe. */
-const FLOW_OPTIONS: PairingFlowOptions = { afterServer: "login" };
-
-/** La sortie d'une étape, que portent la croix Retour ET le bouton Menu (`pairingBackAction`, tv-core). */
+/** La sortie d'une étape, que porte le bouton Retour (`pairingBackAction`, tv-core). */
 function exitOf(flow: PairingFlow): (() => void) | null {
   const exits: Record<PairingBackAction, () => void> = {
-    toWelcome: flow.backToWelcome,
+    toCode: flow.backToCode,
     toServer: flow.backToServer,
     toLogin: flow.backToLogin,
   };
@@ -40,31 +37,24 @@ function exitOf(flow: PairingFlow): (() => void) | null {
 }
 
 /**
- * Le jumelage de la refonte (Apple TV) : l'automate commun aux deux
- * téléviseurs (`usePairingFlow`, `usePairingCode`) rendu par `PairingView`.
- * Le serveur saisi à la main mène à l'identifiant et au mot de passe ; le code
- * du serveur reste leur recours (« Jumeler avec un code »).
+ * Le jumelage, premier écran d'une TV neuve : l'automate (`usePairingFlow`,
+ * `usePairingCode`) rendu par `PairingView`. L'app s'ouvre DROIT sur le QR code
+ * du relais ; le serveur saisi à la main mène à l'identifiant et au mot de
+ * passe, et le QR code de ce serveur reste leur recours.
  *
  * Chaque code a son QR code, que le téléphone vise : il ouvre l'app mobile sur la page qui autorise la TV
- * (`useWelcomeCode` à l'accueil, `useKnownServerCode` une fois le serveur connu).
+ * (`useWelcomeCode` au premier écran, `useKnownServerCode` une fois le serveur connu). Les deux décomptes changent chaque
+ * seconde ; ce que la vue reçoit, lui, garde son identité (`pairingModel`).
  *
- * Le focus, que la vue ne décide pas : à chaque étape — et quand l'état du
- * code change (échec, expiration), ou qu'une connexion est refusée — il va à
- * l'action principale (`pairingEntryKey`, tv-core) ; la colonne et la carte de l'écran du
- * code sont des guides, pour que GAUCHE et DROITE passent de l'une à l'autre,
- * et les boutons des identifiants un guide où BAS entre par « Se connecter ».
- * La croix Retour n'a jamais l'entrée : HAUT y mène et BAS en revient
- * (`useBackFocus`, qui la reverrouille à chaque étape). Le code du relais entre
- * par « Utiliser un mot de passe ». Pas de navigation latérale : il n'y a pas
- * encore de compte.
+ * Le focus, que la vue ne décide pas : à chaque étape, ou quand une connexion
+ * est refusée, il va à l'action principale (`pairingEntryKey`, tv-core).
+ * Retour recule d'une étape (la couche « page ») ; sur le premier QR code et le
+ * succès, il reste à la plateforme, qui quitte l'application — le jumelage n'est
+ * jamais une page poussée : tout chemin qui y mène remet la pile à lui seul
+ * (`auth/unpair.ts`).
  *
- * Le bouton Menu recule d'une étape, comme la croix (la couche « page » du
- * Retour) ; sur l'accueil et le succès, il reste à UIKit, qui quitte
- * l'application — le jumelage n'est jamais une page poussée : tout chemin qui
- * y mène remet la pile à lui seul (`auth/unpair.ts`).
- *
- * Jumelée sur un serveur qui annonce la Famille, la TV passe aussitôt aux
- * profils (l'échange, `auth/profileEnrollment.ts`) : le propriétaire seul et
+ * Jumelée sur un serveur qui annonce la Famille, la TV passe aux profils dès
+ * « Continuer » (l'échange, `auth/profileEnrollment.ts`) : le propriétaire seul et
  * sans PIN entre dans l'app, sinon « Qui regarde ? ».
  *
  * Décidé par tv-core (`focus/pairingFocus.ts`, `session/loginForm.ts`,
@@ -84,7 +74,7 @@ export function PairingRedesign({ navigation }: Props) {
       navigation.replace(startupRouteAfter());
     })();
   }, [navigation, client, storage, queryClient]);
-  const flow = usePairingFlow(onPaired, FLOW_OPTIONS);
+  const flow = usePairingFlow(onPaired);
   const relay = useWelcomeCode(flow.step === "relayCode", flow.onRelayConfirmed);
   const server = useKnownServerCode(flow.step === "manualCode", flow.onServerConfirmed);
 
@@ -98,18 +88,21 @@ export function PairingRedesign({ navigation }: Props) {
     accountId ? `${client.getBaseUrl()}/Users/${accountId}/Images/Primary?maxWidth=${PORTRAIT_PX}&quality=90` : null,
   );
 
-  const step = toPairingStep(flow, relay, server, serverUrl, portrait);
+  const step = usePairingStep(flow, { relay: useCodeState(relay), server: useCodeState(server) }, serverUrl, portrait);
 
   const store = useFocusStore();
 
   const keyboardEntry = useHiddenKeyboard(store);
   usePairingGroups(store);
-  usePairingFocus(store, { entryKey: pairingEntryKey(step), arrival: step.kind });
-  usePairingLanguagesEntry(store, flow.language);
+  // Rempli EN ARRIVANT sur l'étape : une adresse qu'on est en train de taper ne déplace pas l'entrée.
+  const arrival = useRef({ kind: step.kind, filled: false });
+  if (arrival.current.kind !== step.kind) {
+    arrival.current = { kind: step.kind, filled: step.kind === "manualServer" && step.url.trim() !== "" };
+  }
+  usePairingFocus(store, pairingEntryKey({ kind: step.kind, filled: arrival.current.filled, error: step.kind === "manualLogin" ? step.error : null }));
   useLoginErrorFocus(store, step.kind === "manualLogin" ? step.error : null);
 
-  // Réessayer comme Générer un nouveau code : le code de l'étape affichée.
-  const retryCode = flow.step === "manualCode" ? server.regenerate : relay.regenerate;
+  const newCode = flow.step === "manualCode" ? server.regenerate : relay.regenerate;
   const exit = exitOf(flow);
   useBackLayer("page", exit !== null, () => exit?.());
 
@@ -121,20 +114,15 @@ export function PairingRedesign({ navigation }: Props) {
           step={step}
           language={flow.language}
           onChangeLanguage={flow.changeLanguage}
-          onShowCode={flow.showRelayCode}
+          onNewCode={newCode}
           onManualSetup={flow.manualSetup}
-          onRetryCode={retryCode}
-          onCancel={flow.backToWelcome}
-          onChangeServer={flow.changeServer}
           onChangeUrl={flow.changeUrl}
           onSubmitUrl={flow.submitServer}
-          onBack={flow.backToWelcome}
           onChangeUsername={flow.login.changeUsername}
           onChangePassword={flow.login.changePassword}
           onSubmitLogin={flow.login.submit}
           onUseCode={flow.showServerCode}
-          onLoginBack={flow.backToServer}
-          onServerCodeBack={flow.backToLogin}
+          onContinue={flow.enter}
         />
         </KeyboardEntryProvider>
       </FocusBindingProvider>

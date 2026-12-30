@@ -4,7 +4,7 @@ import { navigationRef } from "./navigationRef";
 
 type PartialRoute = { key?: string; name: string; params?: object };
 
-type RailRoute = "Home" | "Recommendations" | "Search" | "Watchlist" | "Favorites" | "Settings" | "Library";
+type RailRoute = "Home" | "Recommendations" | "Search" | "Watchlist" | "Favorites" | "Requests" | "Settings" | "Library";
 
 /**
  * Les pages du rail — ses destinations. Retour n'y recule jamais d'une page :
@@ -12,7 +12,7 @@ type RailRoute = "Home" | "Recommendations" | "Search" | "Watchlist" | "Favorite
  * Toute autre page est POUSSÉE : Retour y recule.
  */
 export const RAIL_ROUTES: ReadonlySet<string> = new Set<RailRoute>([
-  "Home", "Recommendations", "Search", "Watchlist", "Favorites", "Settings", "Library",
+  "Home", "Recommendations", "Search", "Watchlist", "Favorites", "Requests", "Settings", "Library",
 ]);
 
 /**

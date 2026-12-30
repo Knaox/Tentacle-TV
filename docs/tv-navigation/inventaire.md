@@ -372,7 +372,7 @@ tâche qui en porte le plus ; une ligne d'une autre tâche le dit en tête).
 - L31 · navigationRef.goBack · **MIXTE** · tourne sur tvOS (le rail l'appelle, useRailState.ts:132 ; la barre s'inscrit, useSystemKeyboard.ts:75) : « Rechercher » choisi de nouveau → sur Parcourir, reculer ; sur la recherche, viser la barre (règle) ; getCurrentRoute/goBack (application) — bug 1
 
 #### `hooks/usePairingFlow.ts` — partagé Android TV
-- L66, 93 · setTimeout SUCCESS_DELAY_MS · **EXTRAIRE** · après un jumelage réussi, le passage à l'accueil (`replace("Home")`) attend 2 s
+- setTimeout SUCCESS_DELAY_MS · **DISPARU** · après un jumelage réussi, « Bonsoir … » attend OK sur « Continuer » (`enter`)
 - L104 · setTimeout(abort) · **HORS** · borne réseau de /api/health
 
 #### `platform/tvos/screens/detail.ts`

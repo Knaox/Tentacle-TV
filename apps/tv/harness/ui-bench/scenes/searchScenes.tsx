@@ -5,7 +5,7 @@ import { SearchView } from "../../../src/redesign/screens/search/SearchView";
 import type { SearchContentModel } from "../../../src/redesign/screens/search/searchViewModel";
 import type { BenchData } from "../data/benchData";
 import { navOf } from "../data/screenModels";
-import { discoverOf, inputLabels, noticeOf, sectionsOf, suggestionsOf } from "../data/searchModels";
+import { emptyOf, inputLabels, restOf, resultsOf, sectionsOf } from "../data/searchModels";
 import { capturedResponse, catalogTitles, searchEpisodes, searchResponse } from "../data/searchResponses";
 import type { BenchScene } from "./types";
 
@@ -14,21 +14,21 @@ import type { BenchScene } from "./types";
  * (« Orgueil ») et des réponses construites en filtrant les titres réels
  * (`searchResponses.ts`) — une recherche par titre (« knight »), par studio
  * (« marvel »), par personne (« keira »), partielle, en cours de frappe.
- * Les états que le compte n'a pas (correction, index en préparation,
- * réponse périmée, collection) sont des COPIES des vraies réponses, dites
- * « exemple » dans le catalogue.
+ * Les collections, que le compte n'a pas, sont des COPIES de vrais titres,
+ * dites « exemple » dans le catalogue.
  */
 
 type Variant =
-  | "idle" | "typing" | "loading" | "captured" | "full" | "studio" | "person"
-  | "correction" | "partial" | "indexing" | "stale" | "none" | "android";
+  | "idle" | "typing" | "loading" | "captured" | "first" | "full" | "studio" | "person"
+  | "partial" | "long" | "indexing" | "none" | "android";
 
 interface SceneInput {
   query: string;
   response?: SearchResponse;
   episodes?: SearchMediaItem[];
   content: "idle" | "empty" | "loading" | "results";
-  stale?: boolean;
+  /** Faux : la fiche du meilleur résultat n'est pas encore lue. */
+  known?: boolean;
 }
 
 const byName = (data: BenchData, name: string): MediaItem | undefined =>
@@ -49,6 +49,8 @@ function inputOf(data: BenchData, variant: Variant): SceneInput {
       return { query: "marvel", content: "loading" };
     case "captured":
       return { query: captured?.query ?? "Orgueil", response: captured, content: "results" };
+    case "first":
+      return { query: captured?.query ?? "Orgueil", response: captured, content: "results", known: false };
     case "full": {
       const source = byName(data, "The Dark Knight : Le Chevalier noir");
       const response = searchResponse(data, "knight", source ? { exampleCollection: { source, name: "The Dark Knight — Trilogie", count: 3 } } : {});
@@ -58,8 +60,6 @@ function inputOf(data: BenchData, variant: Variant): SceneInput {
       return { query: "marvel", response: searchResponse(data, "marvel"), episodes: searchEpisodes(data, "marvel"), content: "results" };
     case "person":
       return { query: "keira", response: searchResponse(data, "keira"), content: "results" };
-    case "correction":
-      return { query: "orgeuil", response: captured && { ...captured, query: "orgeuil", correction: "orgueil" }, content: "results" };
     case "partial":
       return {
         query: "dragon chevalier",
@@ -67,23 +67,26 @@ function inputOf(data: BenchData, variant: Variant): SceneInput {
         episodes: searchEpisodes(data, "dragon chevalier", true),
         content: "results",
       };
+    case "long":
+      return { query: "les aventuriers de l'arche perdue", content: "empty" };
     case "indexing":
-      return { query: captured?.query ?? "Orgueil", response: captured && { ...captured, ready: false }, content: "results" };
-    case "stale":
-      return { query: "marvel s", response: searchResponse(data, "marvel"), episodes: searchEpisodes(data, "marvel"), content: "results", stale: true };
+      return { query: "orgueil", content: "empty", known: false };
     case "none":
       return { query: "xqzw", content: "empty" };
   }
 }
 
-function modelOf(data: BenchData, input: SceneInput, lang: string) {
-  const { completion, suggestions } = suggestionsOf(input.query, input.response);
-  const sections = sectionsOf(data, input.response, input.episodes ?? []);
-  let content: SearchContentModel;
-  if (input.content === "results") content = { kind: "results", notice: noticeOf(input.response), stale: input.stale === true, sections };
-  else if (input.content === "loading") content = { kind: "loading", label: i18n.t("search:searching") };
-  else content = { kind: input.content, discover: discoverOf(data, input.content, input.query) };
-  return { lang, completion, suggestions, sections, content, labels: inputLabels(), nav: navOf(data, "Search") };
+function contentOf(data: BenchData, input: SceneInput): SearchContentModel {
+  switch (input.content) {
+    case "results":
+      return resultsOf(sectionsOf(data, input.response, { episodes: input.episodes, known: input.known }));
+    case "loading":
+      return { kind: "loading", label: i18n.t("search:searching") };
+    case "empty":
+      return emptyOf(input.query, input.known !== false);
+    case "idle":
+      return { kind: "idle", rest: restOf(data) };
+  }
 }
 
 function SearchScene({ data, variant }: { data: BenchData; variant: Variant }) {
@@ -91,19 +94,10 @@ function SearchScene({ data, variant }: { data: BenchData; variant: Variant }) {
   const { i18n: i18next } = useTranslation();
   const lang = i18next.language;
   const input = useMemo(() => inputOf(data, variant), [data, variant]);
-  const model = useMemo(() => modelOf(data, input, lang), [data, input, lang]);
-  return (
-    <SearchView
-      nav={model.nav}
-      query={input.query}
-      completion={model.completion}
-      suggestions={model.suggestions}
-      content={model.content}
-      labels={model.labels}
-      dictation={variant === "android" ? "key" : "system"}
-      listening={variant === "android"}
-    />
-  );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const model = useMemo(() => ({ content: contentOf(data, input), labels: inputLabels(), nav: navOf(data, "Search") }), [data, input, lang]);
+  const app = variant === "android";
+  return <SearchView {...model} query={input.query} dictation={app ? "key" : "system"} listening={app} />;
 }
 
 const scene = (id: string, label: string, variant: Variant, focusKeys: string[]): BenchScene => ({
@@ -117,16 +111,16 @@ const scene = (id: string, label: string, variant: Variant, focusKeys: string[])
 
 export const SEARCH_SCENES: BenchScene[] = [
   scene("repos", "Repos (recherches récentes : exemple)", "idle", ["key:A", "search:field", "recent:0", "genre:0", "key:space"]),
-  scene("saisie", "Saisie « spi » et suggestions (collection : exemple)", "typing", ["key:I", "suggestion:0", "suggestion:1", "top", "movies:0"]),
-  scene("chargement", "Chargement", "loading", ["key:L"]),
-  scene("resultats", "Résultats · vraie réponse « Orgueil »", "captured", ["top", "key:L"]),
-  scene("complets", "Résultats « knight » (collection : exemple)", "full", ["top", "movies:0", "movies:2", "collections:0", "people:0", "episodes:0"]),
-  scene("studio", "Résultats « marvel » (studio)", "studio", ["top", "movies:1", "facets:0"]),
-  scene("personne", "Meilleur résultat : une personne", "person", ["top", "movies:0"]),
-  scene("correction", "Correction (exemple)", "correction", ["top"]),
+  scene("saisie", "Résultats « spi » (collection : exemple)", "typing", ["key:I", "top", "person", "titles:0"]),
+  scene("chargement", "La première réponse tarde", "loading", ["key:L"]),
+  scene("resultats", "Résultats · vraie réponse « Orgueil »", "captured", ["top", "key:L", "titles:0"]),
+  scene("premiere-seconde", "« Orgueil » avant que la fiche ne soit lue : ni résumé, ni couleur", "first", ["key:L", "top"]),
+  scene("complets", "Résultats « knight » (collection : exemple)", "full", ["top", "titles:0", "titles:4", "collections:0", "people:0", "episodes:0"]),
+  scene("studio", "Résultats « marvel » (studio)", "studio", ["top", "titles:3", "facets:0"]),
+  scene("personne", "Une personne en tête du moteur : son titre, puis sa ligne", "person", ["person", "top", "titles:0"]),
   scene("partiel", "Réponse partielle", "partial", ["top", "facets:0"]),
-  scene("indexation", "Index en préparation (exemple)", "indexing", ["top"]),
-  scene("perimee", "Réponse périmée (exemple)", "stale", ["key:S"]),
-  scene("aucun", "Aucun résultat", "none", ["recent:0", "genre:1"]),
-  scene("android", "Android TV : touche micro", "android", ["key:mic", "key:space"]),
+  scene("longue", "Requête longue, aucun résultat", "long", ["search:field", "key:A"]),
+  scene("indexation", "Rien, et l'index se construit (exemple)", "indexing", ["key:A"]),
+  scene("aucun", "Aucun résultat", "none", ["key:X"]),
+  scene("android", "L'app seule à écouter : touche micro", "android", ["key:mic", "key:space"]),
 ];

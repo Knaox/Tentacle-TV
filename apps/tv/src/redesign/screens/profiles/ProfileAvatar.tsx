@@ -1,15 +1,16 @@
 import { memo, useEffect, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
 import type { FamilyProfileColor } from "@tentacle-tv/shared";
 import { fonts } from "../../theme/tokens";
 import { initialOf, profileStops } from "./profileColors";
 
 /**
  * Le rond d'un profil : son portrait Jellyfin quand il en a un, sinon son
- * initiale blanche sur le dégradé de sa couleur. L'initiale est toujours
- * dessous : un portrait absent (404) ou injoignable la laisse paraître, jamais
- * un cercle vide. Un échec se retente UNE fois, un peu plus tard : un proxy
+ * initiale blanche sur le dégradé de sa couleur. Un portrait absent (404) ou
+ * injoignable laisse la place à l'initiale, jamais à un cercle vide ; tant qu'il
+ * se charge, le rond est à sa couleur. Chacun porte son arrondi : rien n'est
+ * rogné. Un échec se retente UNE fois, un peu plus tard : un proxy
  * lent au moment de l'ouverture ne doit pas garder la photo cachée tant que
  * l'écran reste monté.
  */
@@ -27,18 +28,29 @@ export const ProfileAvatar = memo(function ProfileAvatar({ name, color, uri, siz
     return () => clearTimeout(timer);
   }, [failed, uri]);
   const hidden = !!failed && failed.uri === uri && failed.attempts > attempt;
-  const round = { width: size, height: size, borderRadius: size / 2 };
   const [from, to] = profileStops(color);
+  const initial = !uri || (!!failed && failed.uri === uri);
   return (
-    <View style={round}>
-      <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[round, styles.center]}>
-        <Text style={[styles.initial, { fontSize: size * 0.42, lineHeight: size * 0.5 }]}>{initialOf(name)}</Text>
-      </LinearGradient>
+    <View style={{ width: size, height: size }}>
+      {initial ? (
+        <View style={styles.center}>
+          <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+            <Defs>
+              <LinearGradient id="tone" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor={from} />
+                <Stop offset="1" stopColor={to} />
+              </LinearGradient>
+            </Defs>
+            <Circle cx={size / 2} cy={size / 2} r={size / 2} fill="url(#tone)" />
+          </Svg>
+          <Text style={[styles.initial, { fontSize: size * 0.42, lineHeight: size * 0.5 }]}>{initialOf(name)}</Text>
+        </View>
+      ) : null}
       {uri && !hidden ? (
         <Image
           key={attempt}
           source={{ uri }}
-          style={[round, StyleSheet.absoluteFill]}
+          style={[styles.photo, { width: size, height: size, borderRadius: size / 2, backgroundColor: initial ? undefined : from }]}
           fadeDuration={0}
           onError={() => setFailed((current) => ({ uri, attempts: current?.uri === uri ? current.attempts + 1 : 1 }))}
         />
@@ -51,6 +63,7 @@ export const ProfileAvatar = memo(function ProfileAvatar({ name, color, uri, siz
 const AVATAR_RETRY_MS = 1_500;
 
 const styles = StyleSheet.create({
-  center: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  photo: { ...StyleSheet.absoluteFillObject, borderCurve: "circular" },
   initial: { ...fonts.extrabold, color: "#fff" },
 });

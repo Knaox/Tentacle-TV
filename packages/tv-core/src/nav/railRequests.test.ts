@@ -1,22 +1,30 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveBack } from "./backResolve";
-import { REQUESTS_CLOSE_GUARDED, REQUESTS_VISIBLE_ROWS, requestsPanelBackLayers, requestsRowsFocusable } from "./railRequests";
+import { isPushedPage, isRailPage } from "./railPages";
+import { requestRowKey, requestsAfterLeave, requestsEntryKey } from "./railRequests";
 
-describe("railRequests — les demandes dans le rail", () => {
-  it("les lignes de la fenêtre : focalisables seulement au-delà de quatre", () => {
-    expect(REQUESTS_VISIBLE_ROWS).toBe(4);
-    expect(requestsRowsFocusable(0)).toBe(false);
-    expect(requestsRowsFocusable(4)).toBe(false);
-    expect(requestsRowsFocusable(5)).toBe(true);
+describe("« Mes demandes », une page de la barre", () => {
+  it("c'est une page du rail : Retour ouvre la barre, elle ne s'empile pas", () => {
+    expect(isRailPage("Requests")).toBe(true);
+    expect(isPushedPage("Requests", true)).toBe(false);
   });
 
-  it("la croix est gardée du clic fantôme", () => {
-    expect(REQUESTS_CLOSE_GUARDED).toBe(true);
+  it("on entre par la première demande, par la sortie d'une page vide, par rien tant qu'elle se lit", () => {
+    expect(requestsEntryKey(["movie:1", "tv:2"])).toBe(requestRowKey("movie:1"));
+    expect(requestsEntryKey([])).toBe("empty:primary");
+    expect(requestsEntryKey(null)).toBeNull();
   });
 
-  it("Retour ferme la fenêtre ; sortie lancée, la couche se retire", () => {
-    expect(resolveBack(requestsPanelBackLayers(false), { pushed: false })).toEqual({ kind: "layer", id: "close", action: "close" });
-    expect(resolveBack(requestsPanelBackLayers(true), { pushed: false })).toEqual({ kind: "exit" });
+  it("la demande focalisée arrive et quitte la liste : la suivante prend le focus, sinon la dernière", () => {
+    const before = ["a", "b", "c"];
+    expect(requestsAfterLeave({ before, after: ["a", "c"], lastFocusedKey: requestRowKey("b") })).toBe(requestRowKey("c"));
+    expect(requestsAfterLeave({ before, after: ["a", "b"], lastFocusedKey: requestRowKey("c") })).toBe(requestRowKey("b"));
+    expect(requestsAfterLeave({ before: ["a"], after: [], lastFocusedKey: requestRowKey("a") })).toBe("empty:primary");
+  });
+
+  it("rien à réclamer quand elle est encore là, ou quand le focus est ailleurs", () => {
+    expect(requestsAfterLeave({ before: ["a", "b"], after: ["a"], lastFocusedKey: requestRowKey("a") })).toBeNull();
+    expect(requestsAfterLeave({ before: ["a"], after: [], lastFocusedKey: "nav:Requests" })).toBeNull();
+    expect(requestsAfterLeave({ before: ["a"], after: [], lastFocusedKey: null })).toBeNull();
   });
 });

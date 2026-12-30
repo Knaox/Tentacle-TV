@@ -15,6 +15,7 @@ import {
   startBenchPolling,
   subscribeBench,
 } from "./control/benchRemote";
+import { installTvTypography } from "../../src/lib/typography";
 import { BenchDataProvider, useBenchData } from "./data/benchData";
 import { SCENES } from "./scenes";
 
@@ -25,6 +26,7 @@ import { SCENES } from "./scenes";
  */
 
 initI18n({ lng: "fr" });
+installTvTypography();
 startBenchPolling();
 publishScenes(SCENES.map(({ id, group, label, focusKeys }) => ({ id, group, label, focusKeys: focusKeys ?? [] })));
 

@@ -30,17 +30,17 @@ describe("railSelect — OK sur une entrée du rail", () => {
   });
 
   it("une clé sans page : rien ne s'ouvre (l'accueil a quand même rendu son focus)", () => {
-    expect(railSelect({ key: "Requests", activeKey: "Home" })).toEqual({ kind: "navigate", to: null, refocusContentFirst: true });
+    expect(railSelect({ key: "Inconnue", activeKey: "Home" })).toEqual({ kind: "navigate", to: null, refocusContentFirst: true });
   });
 });
 
 describe("railDestinationOf — la page d'une entrée", () => {
   it("les pages fixes, les bibliothèques, rien d'autre", () => {
-    for (const route of ["Home", "Search", "Recommendations", "Watchlist", "Favorites", "Settings"]) {
+    for (const route of ["Home", "Search", "Recommendations", "Watchlist", "Favorites", "Requests", "Settings"]) {
       expect(railDestinationOf(route)).toEqual({ route });
     }
     expect(railDestinationOf("Library_abc")).toEqual({ route: "Library", libraryId: "abc" });
-    expect(railDestinationOf("Requests")).toBeNull();
+    expect(railDestinationOf("Inconnue")).toBeNull();
   });
 });
 

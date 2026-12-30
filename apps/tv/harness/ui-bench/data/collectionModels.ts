@@ -1,6 +1,5 @@
 import type { MediaItem } from "@tentacle-tv/shared";
 import type { TFunction } from "i18next";
-import type { CollectionEmptyModel } from "../../../src/redesign/screens/collection/CollectionView";
 import type { BenchData } from "./benchData";
 
 /**
@@ -31,15 +30,14 @@ export function exampleCollection(data: BenchData, kind: CollectionKind, count =
 
 export function collectionTexts(t: TFunction, kind: CollectionKind) {
   const watchlist = kind === "watchlist";
-  const empty: CollectionEmptyModel = {
-    title: t(watchlist ? "common:emptyWatchlist" : "common:emptyFavorites"),
-    message: t(watchlist ? "common:emptyWatchlistHint" : "common:emptyFavoritesHint"),
-    actionLabel: t("common:browseLibraries"),
-  };
   return {
-    kicker: t(watchlist ? "watchlist:kicker" : "favorites:kicker"),
     title: t(watchlist ? "common:myList" : "common:myFavorites"),
     navKey: watchlist ? "Watchlist" : "Favorites",
-    empty,
+    empty: {
+      title: t(watchlist ? "common:emptyWatchlist" : "common:emptyFavorites"),
+      message: t(watchlist ? "library:emptyListTv" : "library:emptyFavoritesTv"),
+      explore: t("library:exploreHome"),
+      find: t("library:findTitle"),
+    },
   };
 }

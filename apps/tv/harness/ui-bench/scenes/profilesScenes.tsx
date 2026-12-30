@@ -3,7 +3,6 @@ import {
   GUEST_CREATE_KEY,
   GUEST_NAME_KEY,
   INVITE_SEARCH_KEY,
-  MANAGE_BACK_KEY,
   MANAGE_CREATE_KEY,
   PIN_ERASE_KEY,
   PROFILES_BACK_KEY,
@@ -23,7 +22,7 @@ import { AvatarGalleryView } from "../../../src/redesign/screens/avatars/AvatarG
 import { ParentalView } from "../../../src/redesign/screens/parental/ParentalView";
 import { ManageProfilesView, type ManageViewModel } from "../../../src/redesign/screens/profiles/ManageProfilesView";
 import { ProfilesView, type ProfilesViewModel } from "../../../src/redesign/screens/profiles/ProfilesView";
-import { gallery, invite, manageList, manageSheet, parental, picker, pinPad } from "../data/profilesModels";
+import { benchProfiles, gallery, invite, manageList, manageSheet, parental, picker, pinPad } from "../data/profilesModels";
 import type { BenchScene } from "./types";
 
 /**
@@ -55,11 +54,14 @@ export const PROFILES_SCENES: BenchScene[] = [
   profiles("un", "Qui regarde ? — un seul profil", () => picker(1), [profileTileKey(0)]),
   profiles("deux", "Qui regarde ? — deux profils", () => picker(2, { remember: true }), [profileTileKey(1)]),
   profiles("six", "Qui regarde ? — six profils, un nom long, un refus", () => picker(6, { notice: "Ce profil n'est plus disponible sur cette TV." }), [profileTileKey(5), profileTileKey(4)]),
+  profiles("nom-tres-long", "Qui regarde ? — un prénom très long, désigné puis non", () => picker(6, { profiles: [...benchProfiles().slice(0, 5), { ...benchProfiles()[5], name: "Marie-Antoinette de Saint-Exupéry" }] }), [profileTileKey(5), profileTileKey(0)]),
+  profiles("haut", "Qui regarde ? — le focus en haut", () => picker(5, { entry: null }), [PROFILES_MANAGE_KEY, PROFILES_STAY_KEY]),
+  profiles("retenu", "Qui regarde ? — « Ne plus proposer » est coché", () => picker(5, { remember: true }), [profileTileKey(0)]),
   profiles("entree", "L'entrée dans un profil", () => picker(5, { entering: { index: 1, label: "Ouverture de Malo…" } }), [profileTileKey(1)]),
-  profiles("code", "Code PIN — la saisie", () => ({ kind: "pin", pad: pinPad() }), [pinDigitKey("5"), PIN_ERASE_KEY, PROFILES_BACK_KEY]),
+  profiles("code", "Code PIN — la saisie", () => ({ kind: "pin", pad: pinPad() }), [pinDigitKey("5"), PIN_ERASE_KEY]),
   profiles("code-faux", "Code PIN — un code faux", () => ({ kind: "pin", pad: pinPad({ typed: 0, phase: "wrong", message: "Code incorrect — 4 essais avant blocage." }) }), [pinDigitKey("1")]),
   profiles("code-bloque", "Code PIN — bloqué", () => ({ kind: "pin", pad: pinPad({ typed: 0, phase: "locked", message: "Trop d'essais. Réessayez à 22:15." }) }), [PROFILES_BACK_KEY]),
-  manage("liste", "La famille", () => manageList(), [MANAGE_CREATE_KEY, manageRowKey(1), manageRowKey(4), MANAGE_BACK_KEY]),
+  manage("liste", "La famille", () => manageList(), [MANAGE_CREATE_KEY, manageRowKey(1), manageRowKey(4)]),
   manage("liste-arme", "Une invitation à annuler, armée", () => manageList({ armedId: "theo", canCreateGuest: false, canInvite: false, blocked: "La famille est complète : six profils au plus." }), [manageRowKey(4), manageRowKey(1)]),
   manage("fiche", "La fiche d'un proche", () => manageSheet(), [manageSheetKey("photo"), manageSheetKey("requestTitles")]),
   manage("fiche-arme", "La suppression, armée", () => manageSheet(true), [manageSheetKey("delete"), manageSheetKey("photo")]),

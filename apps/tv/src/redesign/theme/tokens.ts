@@ -102,8 +102,12 @@ export const fonts = {
   display: face("BricolageCondensed-W800"),
   /** …de 38 à 70… */
   displayMid: face("BricolageCondensedMid-W800"),
+  /** …la même coupe en 700, pour un titre de rangée ou de carte (42, 46) et les noms du générique… */
+  displayHeading: face("BricolageCondensedMid-W700"),
   /** …et les petits, en 700. */
   displayText: face("BricolageCondensedText-W700"),
+  /** Maigre : les petits mots du générique (« un film de », « avec »). */
+  displayThin: face("BricolageCondensedText-W300"),
   // Les noms d'avant.
   regular: FIGTREE[400],
   medium: FIGTREE[500],
@@ -116,6 +120,18 @@ export const type = TV_TYPE;
 export const stage = TV_STAGE;
 
 /**
+ * La coupe moyenne est dessinée pour 48 points ; l'axe optique de l'artefact la
+ * resserre au-dessus et l'espace au-dessous (mesuré : 7 points de moins sur
+ * « Caminandes » à 62, 5 de plus sur « Dans les mêmes eaux » à 42). L'écart à
+ * poser entre deux lettres ; ailleurs, rien d'écrit : un écart de zéro couperait
+ * le crénage d'iOS (« Te », « Vo »).
+ */
+export const midTracking = (fontSize: number) => {
+  if (fontSize > 48 && fontSize < 70) return -0.0008 * fontSize * (fontSize - 48);
+  return fontSize >= 38 && fontSize < 47 ? 0.001 * fontSize * (48 - fontSize) : undefined;
+};
+
+/**
  * Un titre d'UNE ligne. Sa boîte garde la hauteur de la police (1,2 corps :
  * plus basse, iOS coupe l'accent d'un « É » et la jambe d'un « g »), et des
  * marges négatives lui rendent l'interligne serré de l'artefact. Sur
@@ -125,6 +141,7 @@ const title = (font: ReturnType<typeof face>, fontSize: number, leading: number)
   ...font,
   fontSize,
   lineHeight: Math.round(fontSize * 1.2),
+  letterSpacing: midTracking(fontSize),
   marginVertical: Math.round((fontSize * (leading - 1.2)) / 2),
   color: colors.text,
 });
@@ -132,7 +149,7 @@ const title = (font: ReturnType<typeof face>, fontSize: number, leading: number)
 const d0 = title(fonts.display, 200, 0.86);
 const d1 = title(fonts.display, TV_TYPE.display, 0.9);
 const d2 = title(fonts.displayMid, TV_TYPE.title, 0.98);
-const d3 = title(fonts.displayText, TV_TYPE.heading, 1.05);
+const d3 = title(fonts.displayHeading, TV_TYPE.heading, 1.05);
 
 /** Les styles de texte de la scène. */
 export const text = StyleSheet.create({

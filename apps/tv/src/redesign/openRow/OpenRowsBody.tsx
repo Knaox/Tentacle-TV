@@ -59,7 +59,8 @@ export const OpenRowsBody = memo(function OpenRowsBody({ header, empty, children
 });
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  // Jamais coupée : quand la page recule sous un volet, ses rangées continuent jusqu'au bord de l'écran.
+  fill: { flex: 1, overflow: "visible" },
   content: { paddingTop: TV_STAGE.safe.y },
   header: { paddingLeft: TV_STAGE.contentLeft, paddingRight: TV_STAGE.safe.x, marginBottom: 12 },
   empty: { paddingLeft: TV_STAGE.contentLeft, paddingRight: TV_STAGE.safe.x },

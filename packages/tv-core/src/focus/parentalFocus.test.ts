@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PARENTAL_BACK_KEY, parentalAgeOptionKey, parentalEntryKey, parentalGuardedKeys, parentalLibraryRowKey } from "./parentalFocus";
+import { parentalAgeOptionKey, parentalEntryKey, parentalGuardedKeys, parentalLibraryRowKey } from "./parentalFocus";
 
 describe("parentalEntryKey", () => {
   it("le palier retenu d'abord", () => {
@@ -10,8 +10,8 @@ describe("parentalEntryKey", () => {
     expect(parentalEntryKey({ ageKey: null, libraryCount: 3 })).toBe(parentalLibraryRowKey(0));
   });
 
-  it("ni l'un ni l'autre : la croix, jamais une impasse", () => {
-    expect(parentalEntryKey({ ageKey: null, libraryCount: 0 })).toBe(PARENTAL_BACK_KEY);
+  it("ni l'un ni l'autre : rien à viser, Retour reste", () => {
+    expect(parentalEntryKey({ ageKey: null, libraryCount: 0 })).toBeNull();
   });
 });
 
@@ -19,6 +19,5 @@ describe("parentalGuardedKeys", () => {
   it("garde chaque palier, le réglage fait ailleurs et les lignes", () => {
     const keys = parentalGuardedKeys();
     expect(keys).toEqual(expect.arrayContaining([parentalAgeOptionKey("age:0"), parentalAgeOptionKey("none"), parentalAgeOptionKey("custom"), parentalLibraryRowKey(0)]));
-    expect(keys).not.toContain(PARENTAL_BACK_KEY);
   });
 });

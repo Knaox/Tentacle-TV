@@ -11,6 +11,7 @@ import {
   manageActionRows,
   manageBackAction,
   manageFocusAfterRemoval,
+  manageRowKey,
   readProfileRecord,
   type ManageRowModel,
   type ManageView,
@@ -26,8 +27,8 @@ import { ManageProfilesView } from "../../redesign/screens/profiles/ManageProfil
 import { useBackLayer } from "../back/BackScope";
 import { useHiddenKeyboard } from "../pairing/useHiddenKeyboard";
 import { manageEntryOf } from "./manageEntry";
-import { SHOWN_CANDIDATES, candidateViews, freeColor, manageListModel } from "./manageModel";
-import { openGuestPhoto, openParental } from "./manageRoutes";
+import { SHOWN_CANDIDATES, candidateViews, freeColor, isSelfRow, manageListModel } from "./manageModel";
+import { openGuestPhoto, openOwnAccount, openParental } from "./manageRoutes";
 import { buildManageModel } from "./manageScreenModel";
 import { useManageActions } from "./useManageActions";
 import { useManageCapability } from "./useManageCapability";
@@ -39,8 +40,10 @@ type Props = NativeStackScreenProps<RootStackParamList, "ManageProfiles">;
 type ManageList = ReturnType<typeof manageListModel>;
 
 /** Ce que le retour du focus lit de la liste : les deux gestes qui ajoutent, et les lignes qui prennent le focus. */
-function entryInputOf(list: ManageList | null) {
+function entryInputOf(list: ManageList | null, selfId: string) {
+  const self = list?.rows.findIndex((row) => isSelfRow(row, selfId)) ?? -1;
   return {
+    selfRow: self >= 0 ? self : null,
     canCreateGuest: list?.capacity.canCreateGuest ?? false,
     canInvite: list?.capacity.canInvite ?? false,
     actionRows: list ? manageActionRows(list.rows) : [],
@@ -97,7 +100,7 @@ export function ManageProfilesRedesign({ navigation, route }: Props) {
     onRemoved: (row: ManageRowModel) => {
       const current = listRef.current;
       const index = current?.rows.findIndex((candidate) => candidate.id === row.id) ?? -1;
-      pendingClaim.current = current && index >= 0 ? manageFocusAfterRemoval({ view: "list", ...entryInputOf(current) }, index) : null;
+      pendingClaim.current = current && index >= 0 ? manageFocusAfterRemoval({ view: "list", ...entryInputOf(current, owner.userId) }, index) : null;
     },
   });
   const list = overview.data ? manageListModel(overview.data, owner, serverUrl, i18n.language, t, capability, listing?.profiles) : null;
@@ -160,11 +163,12 @@ export function ManageProfilesRedesign({ navigation, route }: Props) {
   const entryKey = manageEntryOf(model.kind, {
     unlockLocked: unlock.entry.phase === "locked",
     pinLocked: sheet.pin.entry.phase === "locked",
-    input: { view: actions.view, ...entryInputOf(list), guestNamed: actions.guest.name.trim().length > 0, returnFrom: lastPage.current, returnRow: returnRow.current },
+    input: { view: actions.view, ...entryInputOf(list, owner.userId), guestNamed: actions.guest.name.trim().length > 0, returnFrom: lastPage.current, returnRow: returnRow.current },
     gestures: sheetRow?.gestures ?? [],
     lastSheetKey: sheet.lastKey.current,
   });
-  useManageFocus(store, { entryKey, arrival: `${unlock.phase}:${actions.view}:${actions.sheetId ?? ""}:${overview.data ? "data" : "none"}` });
+  useManageFocus(store, entryKey);
+  const entryRow = list?.views.find((_, index) => manageRowKey(index) === entryKey);
   useGuestColorsEntry(store, actions.view === "guest" ? actions.guest.color : null);
 
   // Venue de « Qui regarde ? » : la session ouverte pour gérer se referme, et le focus y revient sur « Gérer les profils ».
@@ -187,7 +191,7 @@ export function ManageProfilesRedesign({ navigation, route }: Props) {
       <FocusBindingProvider bind={store.binder}>
         <KeyboardEntryProvider value={keyboardEntry}>
           <ManageProfilesView
-            model={model}
+            model={model.kind === "list" ? { ...model, entryId: entryRow?.id ?? null } : model}
             onBack={back}
             onRetry={ready ? () => void overview.refetch() : unlock.retry}
             onCreateGuest={() => actions.openGuest(freeColor(overview.data, FAMILY_PROFILE_COLORS))}
@@ -195,6 +199,7 @@ export function ManageProfilesRedesign({ navigation, route }: Props) {
             onRowAction={(id) => {
               const row = findRow(id);
               if (!row) return;
+              if (isSelfRow(row, owner.userId)) return openOwnAccount(navigation, origin);
               if (row.kind !== "invitation") sheet.reset();
               actions.rowPress(row);
             }}

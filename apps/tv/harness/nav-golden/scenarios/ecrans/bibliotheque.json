@@ -192,13 +192,14 @@
       ]
     },
     {
-      "id": "bibliotheque-liste-genres",
-      "title": "Liste des genres : entrée sur le premier choix, cocher sans bouger, BAS vers « Voir N titres », Menu ferme et rend la pastille",
+      "id": "bibliotheque-filtrer-genres",
+      "title": "« Filtrer » › Genres : la liste s'ouvre par-dessus, un choix la referme sur sa ligne ; Retour rend la pastille",
       "rules": [
         "BI-5",
         "BI-6",
         "BI-7",
         "BI-8",
+        "BI-9",
         "BI-10",
         "BI-12"
       ],
@@ -231,17 +232,30 @@
           }
         },
         {
+          "do": "right",
+          "expect": {
+            "focus": "pill:filters"
+          },
+          "why": "« Ranger par », puis « Filtrer »"
+        },
+        {
+          "do": "select",
+          "settleMs": 1200,
+          "expect": {
+            "focus": "sheet:row:status",
+            "panel": "open"
+          },
+          "why": "la première ligne du volet"
+        },
+        {
           "do": [
-            "right",
-            "wait:0.3",
-            "right",
-            "wait:0.3",
-            "right"
+            "down",
+            "down"
           ],
           "expect": {
-            "focus": "pill:genres"
+            "focus": "sheet:row:genres"
           },
-          "why": "« Ranger par », Visionnage, Favoris, puis Genres"
+          "why": "Statut, Favoris, Genres"
         },
         {
           "do": "select",
@@ -250,24 +264,25 @@
             "focus": "sheet:option:0",
             "panel": "open"
           },
-          "why": "rien de retenu : le premier choix"
+          "why": "rien de retenu : « Tous »"
         },
         {
-          "do": [
-            "down",
-            "down"
-          ],
-          "why": "relevé : les options sont en colonnes, BAS saute une rangée"
+          "do": "down",
+          "expect": {
+            "focus": "sheet:option:1"
+          }
         },
         {
           "do": "select",
+          "settleMs": 1500,
           "expect": {
+            "focus": "sheet:row:genres",
             "panel": "open"
           },
-          "why": "cocher ne déplace pas le focus"
+          "why": "choisir, c'est refermer : le volet « Filtrer » sur sa ligne ; un autre genre s'ajoute en rouvrant la liste"
         },
         {
-          "do": "holddown:4",
+          "do": "holddown:3",
           "settleMs": 800,
           "expect": {
             "focus": "sheet:apply"
@@ -275,39 +290,37 @@
           "why": "le pied, par « Voir N titres »"
         },
         {
-          "do": "menu",
-          "settleMs": 1500,
+          "do": "right",
           "expect": {
-            "focus": "pill:genres",
-            "panel": "closed"
+            "focus": "sheet:clear"
           }
         },
         {
-          "do": "down",
-          "why": "la rangée des filtres actifs (relevé : le filtre ou « Tout effacer », au plus proche)"
-        },
-        {
-          "do": "right",
-          "expect": {
-            "focus": "active:clear"
-          },
-          "why": "« Tout effacer », au bout de la rangée"
-        },
-        {
           "do": "select",
-          "settleMs": 1200,
+          "settleMs": 1000,
           "expect": {
-            "focus": "pill:group"
+            "focus": "sheet:clear",
+            "panel": "open"
           },
-          "why": "« Tout effacer » rend la pastille de tête"
+          "why": "« Tout effacer » ne démonte rien : le focus reste"
+        },
+        {
+          "do": "menu",
+          "settleMs": 1500,
+          "expect": {
+            "focus": "pill:filters",
+            "panel": "closed"
+          }
         }
       ]
     },
     {
-      "id": "bibliotheque-retirer-filtre",
-      "title": "Retirer un filtre : le focus va au filtre qui prend sa place, puis à la pastille du critère quand il n'en reste plus",
+      "id": "bibliotheque-filtrer-annees",
+      "title": "« Filtrer » › Années : un choix s'applique et referme sa liste ; « Voir N titres » referme le volet",
       "rules": [
-        "BI-5"
+        "BI-7",
+        "BI-9",
+        "BI-10"
       ],
       "start": {
         "fixtures": [
@@ -338,81 +351,158 @@
           }
         },
         {
+          "do": "right",
+          "expect": {
+            "focus": "pill:filters"
+          },
+          "why": "« Ranger par », puis « Filtrer »"
+        },
+        {
+          "do": "select",
+          "settleMs": 1200,
+          "expect": {
+            "focus": "sheet:row:status",
+            "panel": "open"
+          },
+          "why": "la première ligne du volet"
+        },
+        {
           "do": [
-            "right",
-            "wait:0.3",
-            "right",
-            "wait:0.3",
-            "right"
+            "down",
+            "down",
+            "down"
           ],
           "expect": {
-            "focus": "pill:genres"
+            "focus": "sheet:row:years"
           }
         },
         {
           "do": "select",
           "settleMs": 1200,
           "expect": {
-            "panel": "open",
-            "focus": "sheet:option:0"
+            "focus": "sheet:option:0",
+            "panel": "open"
           }
-        },
-        {
-          "do": "select",
-          "why": "le 1er genre coché"
         },
         {
           "do": "down",
-          "why": "relevé : l'option voisine (les options sont en colonnes)"
-        },
-        {
-          "do": "select",
-          "why": "le 2e genre coché"
-        },
-        {
-          "do": "menu",
-          "settleMs": 1500,
           "expect": {
-            "panel": "closed",
-            "focus": "pill:genres"
+            "focus": "sheet:option:1"
           }
         },
         {
-          "do": [
-            "left",
-            "wait:0.3",
-            "left",
-            "wait:0.3",
-            "left"
-          ],
+          "do": "select",
+          "settleMs": 1500,
+          "expect": {
+            "focus": "sheet:row:years",
+            "panel": "open"
+          },
+          "why": "un choix unique referme sa liste"
+        },
+        {
+          "do": "holddown:3",
+          "settleMs": 800,
+          "expect": {
+            "focus": "sheet:apply"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 1500,
+          "expect": {
+            "focus": "pill:filters",
+            "panel": "closed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bibliotheque-favoris-bascule",
+      "title": "« Filtrer » › Favoris bascule sans ouvrir de liste ; le focus reste sur sa ligne",
+      "rules": [
+        "BI-9"
+      ],
+      "start": {
+        "fixtures": [
+          "base/vigie-off"
+        ],
+        "route": {
+          "name": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          }
+        },
+        "keys": [
+          "wait:6"
+        ]
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "expect": {
+            "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0"
+          }
+        },
+        {
+          "do": "up",
           "expect": {
             "focus": "pill:group"
           }
         },
         {
+          "do": "right",
+          "expect": {
+            "focus": "pill:filters"
+          },
+          "why": "« Ranger par », puis « Filtrer »"
+        },
+        {
+          "do": "select",
+          "settleMs": 1200,
+          "expect": {
+            "focus": "sheet:row:status",
+            "panel": "open"
+          },
+          "why": "la première ligne du volet"
+        },
+        {
           "do": "down",
-          "why": "la rangée des filtres actifs, au plus proche de la pastille de tête (relevé)"
+          "expect": {
+            "focus": "sheet:row:favorites"
+          }
         },
         {
           "do": "select",
-          "settleMs": 1000,
-          "why": "retiré : le filtre suivant prend la place (relevé de la clé réclamée)"
+          "settleMs": 1200,
+          "expect": {
+            "focus": "sheet:row:favorites",
+            "panel": "open"
+          }
         },
         {
           "do": "select",
-          "settleMs": 1000,
-          "why": "retiré encore (relevé)"
+          "settleMs": 1200,
+          "expect": {
+            "focus": "sheet:row:favorites",
+            "panel": "open"
+          }
         },
         {
-          "do": "wait:1",
-          "why": "plus aucun filtre : la pastille du critère retiré (relevé)"
+          "do": "menu",
+          "settleMs": 1500,
+          "expect": {
+            "focus": "pill:filters",
+            "panel": "closed"
+          }
         }
       ]
     },
     {
-      "id": "bibliotheque-liste-annees",
-      "title": "Liste des années sans intervalle posé : entrée sur « Toutes les années », le préréglage retenu ; Menu ferme et rend la pastille",
+      "id": "bibliotheque-trier",
+      "title": "« Trier » : entrée sur le tri retenu ; choisir referme et rend la pastille",
       "rules": [
+        "BI-5",
         "BI-7",
         "BI-10"
       ],
@@ -448,44 +538,126 @@
           "do": [
             "right",
             "wait:0.3",
-            "right",
-            "wait:0.3",
-            "right",
-            "wait:0.3",
-            "right",
-            "wait:0.3",
             "right"
           ],
           "expect": {
-            "focus": "pill:years"
+            "focus": "pill:sort"
           }
         },
         {
           "do": "select",
           "settleMs": 1200,
           "expect": {
-            "panel": "open",
-            "focus": "sheet:preset:0"
+            "focus": "sheet:option:0",
+            "panel": "open"
           },
-          "why": "« Toutes les années » (préréglage 0) est retenu tant qu'aucun intervalle n'est posé ; la flèche « De » n'est l'entrée que d'un intervalle sur mesure"
+          "why": "« Derniers ajouts »"
         },
         {
           "do": "down",
-          "why": "les décennies (relevé)"
+          "expect": {
+            "focus": "sheet:option:1"
+          }
         },
         {
-          "do": "menu",
+          "do": "select",
           "settleMs": 1500,
           "expect": {
-            "panel": "closed",
-            "focus": "pill:years"
+            "focus": "pill:sort",
+            "panel": "closed"
           }
         }
       ]
     },
     {
-      "id": "bibliotheque-favoris-bascule",
-      "title": "La pastille Favoris bascule sans ouvrir de liste ; le focus reste sur elle",
+      "id": "bibliotheque-par-couleur",
+      "title": "« Ranger par » › Couleur : le mur prend la place des rangées, le focus sur sa première affiche ; HAUT vers les pastilles",
+      "rules": [
+        "BI-1",
+        "BI-10",
+        "GR-7",
+        "GR-8"
+      ],
+      "start": {
+        "fixtures": [
+          "base/vigie-off"
+        ],
+        "route": {
+          "name": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          }
+        },
+        "keys": [
+          "wait:6"
+        ]
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "expect": {
+            "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0"
+          }
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "pill:group"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 1200,
+          "expect": {
+            "focus": "sheet:option:0",
+            "panel": "open"
+          }
+        },
+        {
+          "do": "down",
+          "expect": {
+            "focus": "sheet:option:1"
+          },
+          "why": "Couleur"
+        },
+        {
+          "do": "select",
+          "settleMs": 3500,
+          "expect": {
+            "focus": "grid:0",
+            "panel": "closed"
+          },
+          "why": "le mur rangé, sa première affiche"
+        },
+        {
+          "do": "right",
+          "expect": {
+            "focus": "grid:1"
+          }
+        },
+        {
+          "do": "down",
+          "expect": {
+            "focus": "grid:9"
+          },
+          "why": "la même colonne, huit affiches par ligne"
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "grid:1"
+          }
+        },
+        {
+          "do": "up",
+          "why": "les pastilles (relevé : la plus proche)"
+        }
+      ]
+    },
+    {
+      "id": "bibliotheque-au-hasard",
+      "title": "« Au hasard » ouvre la fiche d'un titre pas encore vu ; Retour rend la pastille",
       "rules": [
         "BI-5"
       ],
@@ -521,27 +693,28 @@
           "do": [
             "right",
             "wait:0.3",
+            "right",
+            "wait:0.3",
             "right"
           ],
           "expect": {
-            "focus": "pill:favorites"
+            "focus": "pill:random"
           }
         },
         {
           "do": "select",
-          "settleMs": 1500,
+          "settleMs": 3000,
           "expect": {
-            "focus": "pill:favorites",
-            "panel": "closed"
+            "route": "MediaDetail"
           }
         },
         {
-          "do": "select",
-          "settleMs": 1500,
+          "do": "menu",
+          "settleMs": 2000,
           "expect": {
-            "focus": "pill:favorites"
-          },
-          "why": "rebasculé : la bibliothèque entière"
+            "focus": "pill:random",
+            "route": "Library"
+          }
         }
       ]
     }

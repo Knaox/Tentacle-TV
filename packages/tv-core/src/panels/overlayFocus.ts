@@ -6,8 +6,8 @@
  *   dessous réclame le focus (son propre état d'erreur, né de la même panne),
  *   il revient sur la dernière cible du voile qui l'a tenu ; Menu n'y est
  *   JAMAIS pris — l'application quitte, la règle qu'App Review vérifie ;
- * - l'ERREUR D'UN ÉCRAN : elle entre par « Réessayer », jamais par la croix
- *   Retour, que HAUT atteint depuis le panneau (la croix d'un écran : `nav/`).
+ * - l'ERREUR D'UN ÉCRAN : elle entre par « Réessayer », jamais par « Retour »,
+ *   posé à côté.
  *
  * Des clés et des décisions, partagées par la vue et le branchement.
  */
@@ -28,9 +28,8 @@ export const OFFLINE_VEIL_FOCUS = {
   takesBack: false,
 } as const;
 
-/** L'erreur d'un écran : « Réessayer » en entrée, la croix et la bande qui y mène. */
+/** L'erreur d'un écran : « Réessayer » en entrée, « Retour » à côté. */
 export const SCREEN_ERROR_FOCUS = {
   entry: "screenError:retry",
   back: "screenError:back",
-  bar: "screenError:top",
 } as const;

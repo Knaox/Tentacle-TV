@@ -1,18 +1,18 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { TV_STAGE } from "@tentacle-tv/theme";
-import { PARENTAL_BACK_BAR_KEY, PARENTAL_BACK_KEY } from "@tentacle-tv/tv-core";
-import { ActivitySpinner } from "../../controls/ActivitySpinner";
-import { MOTION_ENABLED } from "../../motion/motion";
+import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
-import { colors, fonts, text } from "../../theme/tokens";
-import { DuoBack, DuoStage } from "../profiles/DuoStage";
+import { fonts } from "../../theme/tokens";
+import { Caption } from "../profiles/Caption";
+import { DuoStage } from "../profiles/DuoStage";
+import { NoticeLine } from "../profiles/NoticeLine";
+import { PageArrival } from "../shared/PageArrival";
 import { StatusPanel } from "../shared/StatusPanel";
+import { raised } from "../shared/typeset";
 import { ParentalAgeSection } from "./ParentalAgeSection";
 import { ParentalLibrariesSection } from "./ParentalLibrariesSection";
-import type { ParentalNotice, ParentalViewModel, ParentalViewProps } from "./parentalTypes";
+import type { ParentalViewModel, ParentalViewProps } from "./parentalTypes";
 
 export type {
   ParentalAgeOptionView,
@@ -27,27 +27,27 @@ export type {
 /**
  * Le CONTRÔLE PARENTAL simplifié d'un profil (`ParentalControls`, Apple TV et
  * Android TV) — ouvert depuis « Gérer les profils » par le propriétaire ou un
- * parent, sur un invité ou un membre mineur. Deux réglages, rien de plus, en
- * deux listes côte à côte : l'âge maximal en quelques paliers (choix unique),
- * les bibliothèques autorisées (cases). Chaque geste
- * part aussitôt au serveur, qui l'écrit dans la politique Jellyfin du profil ;
- * le reste se règle ailleurs, et la page le dit (« Plus d'options sur le bureau
- * ou le web »).
+ * parent, sur un invité ou un membre mineur. Deux réglages, rien de plus :
+ * l'âge maximal en quelques paliers (une ligne de pastilles), les bibliothèques
+ * autorisées (des cases). Chaque geste part aussitôt au serveur, qui l'écrit
+ * dans la politique Jellyfin du profil ; le reste se règle ailleurs, et la page
+ * le dit au pied.
  *
  * Le portrait du profil tient la droite de l'écran. Sous le titre : ce que
  * Jellyfin applique, ou l'état du dernier geste (enregistrement, enregistré,
- * refus), à la même place. Au pied : le renvoi. La croix Retour, en haut à
- * gauche comme partout, ramène à la gestion : rien n'est à valider.
+ * refus) — et, sinon, le plafond qui l'emporterait sur le palier retenu. Retour
+ * ramène à la gestion : rien n'est à valider.
  *
- * Clés : `parental:back` et sa bande `parental:top` ; celles des deux sections ;
- * `status:primary`.
+ * Clés : celles des deux sections ; `status:primary`, `status:secondary`.
  */
 export const ParentalView = memo(function ParentalView(props: ParentalViewProps) {
   const { model } = props;
   const { t } = useTranslation(["parentalTv", "common"]);
+  const skin = useSkin();
+  const leave = { label: t("common:back"), onPress: props.onBack };
   return (
-    <View style={styles.root}>
-      <Animated.View key={model.kind} entering={MOTION_ENABLED ? FadeIn.duration(240) : undefined} style={styles.fill}>
+    <View style={[styles.root, { backgroundColor: skin.bg }]}>
+      <PageArrival key={model.kind}>
         {model.kind === "loading" ? <StatusPanel kind="loading" title={t("parentalTv:kicker")} inset={0} /> : null}
         {model.kind === "error" ? (
           <StatusPanel
@@ -55,12 +55,12 @@ export const ParentalView = memo(function ParentalView(props: ParentalViewProps)
             title={t("parentalTv:kicker")}
             message={model.message}
             inset={0}
-            primary={model.retry ? { label: t("common:retry"), icon: "refresh", onPress: props.onRetry } : undefined}
+            primary={model.retry ? { label: t("common:retry"), icon: "refresh", onPress: props.onRetry } : leave}
+            secondary={model.retry ? leave : undefined}
           />
         ) : null}
         {model.kind === "ready" ? <Ready model={model} onAge={props.onAge} onLibrary={props.onLibrary} /> : null}
-        {model.kind !== "loading" ? <DuoBack barKey={PARENTAL_BACK_BAR_KEY} backKey={PARENTAL_BACK_KEY} onBack={props.onBack} /> : null}
-      </Animated.View>
+      </PageArrival>
     </View>
   );
 });
@@ -71,40 +71,24 @@ function Ready({ model, onAge, onLibrary }: {
   onLibrary?: (id: string) => void;
 }) {
   const { t } = useTranslation("parentalTv");
+  const skin = useSkin();
   return (
-    <DuoStage width={WIDTH} style={styles.page} subject={{ id: "parental", name: model.name, color: model.color, uri: model.avatarUri }}>
-      <DisplayTitle max={104} width={WIDTH} lines={1}>{t("title", { name: model.name })}</DisplayTitle>
-      <Notice notice={model.notice} idle={`${model.role}. ${t("subtitle")}`} />
-      <View style={styles.body}>
-        {model.age ? <View style={styles.ages}><ParentalAgeSection age={model.age} onAge={onAge} /></View> : null}
-        {model.libraries ? <View style={styles.libraries}><ParentalLibrariesSection libraries={model.libraries} onLibrary={onLibrary} /></View> : null}
-      </View>
-      <Text style={styles.more} numberOfLines={1}>{t("more.line")}</Text>
+    <DuoStage top={110} width={WIDTH} subject={{ id: "parental", name: model.name, color: model.color, uri: model.avatarUri }}>
+      <DisplayTitle key="title" max={116} width={WIDTH} lines={2}>{t("title", { name: model.name })}</DisplayTitle>
+      <NoticeLine key="line" notice={model.notice} idle={model.age?.ceilingNote ?? t("subtitle")} style={styles.line} />
+      {model.age ? <Caption key="age">{t("age.title")}</Caption> : null}
+      {model.age ? <ParentalAgeSection key="ages" age={model.age} onAge={onAge} /> : null}
+      {model.libraries ? <Caption key="libraries">{t("libraries.title")}</Caption> : null}
+      {model.libraries ? <ParentalLibrariesSection key="rows" libraries={model.libraries} onLibrary={onLibrary} /> : null}
+      <Text key="more" style={[styles.more, { color: skin.ink3 }]} numberOfLines={1}>{t("more.line")}</Text>
     </DuoStage>
   );
 }
 
-/** L'état du dernier geste, à la place du sous-titre ; la page ne saute pas. */
-function Notice({ notice, idle }: { notice: ParentalNotice | null; idle: string }) {
-  const color = notice?.tone === "error" ? colors.warningFg : notice?.tone === "success" ? colors.successFg : colors.textSecondary;
-  return (
-    <View style={styles.notice} accessibilityLiveRegion="polite">
-      {notice?.tone === "progress" ? <ActivitySpinner color={colors.textSecondary} /> : null}
-      <Text style={[styles.noticeText, { color }]} numberOfLines={1}>{notice?.text ?? idle}</Text>
-    </View>
-  );
-}
-
-const WIDTH = 930;
+const WIDTH = 860;
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgTop },
-  fill: { flex: 1 },
-  page: { paddingBottom: TV_STAGE.safe.y },
-  notice: { flexDirection: "row", alignItems: "center", gap: 14, height: 40, marginTop: 12 },
-  noticeText: { ...fonts.medium, fontSize: 28, lineHeight: 40, flexShrink: 1 },
-  body: { flex: 1, flexDirection: "row", gap: 48, marginTop: 18 },
-  ages: { flex: 4 },
-  libraries: { flex: 5 },
-  more: { ...text.small, marginTop: 18 },
+  root: { flex: 1 },
+  line: { marginTop: 16, marginBottom: 26 },
+  more: raised({ ...fonts.medium, fontSize: 24, lineHeight: 34.08, marginTop: 26 }),
 });

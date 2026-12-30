@@ -5,14 +5,12 @@ import { PARENTAL_AGE_CUSTOM_KEY, PARENTAL_AGE_NONE_KEY, PARENTAL_AGE_TIERS, par
  * de focus de la page et son entrée. Module pur ; l'adaptateur les pose
  * (`platform/tvos/screens/parental.ts`).
  *
- * Deux sections côte à côte : les PALIERS d'âge (une liste à choix unique,
+ * Deux sections l'une sous l'autre : les PALIERS d'âge (une ligne de pastilles,
  * entrée par le palier retenu, comme les couleurs d'un invité) et les
- * BIBLIOTHÈQUES (une liste de cases). La croix Retour, en haut à gauche, quitte la page : chaque
- * geste est déjà enregistré, il n'y a rien à valider.
+ * BIBLIOTHÈQUES (une liste de cases). Retour quitte la page : chaque geste est
+ * déjà enregistré, il n'y a rien à valider.
  */
 
-export const PARENTAL_BACK_KEY = "parental:back";
-export const PARENTAL_BACK_BAR_KEY = "parental:top";
 export const PARENTAL_AGES_SECTION = "parental:ages";
 export const PARENTAL_LIBRARIES_SECTION = "parental:libraries";
 
@@ -24,12 +22,12 @@ export const parentalLibraryRowKey = (index: number): string => `parental:librar
 
 /**
  * Où entre le focus : le palier retenu (celui que l'on vient régler), sinon
- * la première bibliothèque, sinon la croix — jamais une impasse.
+ * la première bibliothèque ; `null` : rien à régler, Retour reste.
  */
-export function parentalEntryKey(input: { ageKey: string | null; libraryCount: number }): string {
+export function parentalEntryKey(input: { ageKey: string | null; libraryCount: number }): string | null {
   if (input.ageKey) return parentalAgeOptionKey(input.ageKey);
   if (input.libraryCount > 0) return parentalLibraryRowKey(0);
-  return PARENTAL_BACK_KEY;
+  return null;
 }
 
 /** La page paraît sous l'OK qui l'a ouverte : seul un OK commencé sur une de ses cibles y vaut. */

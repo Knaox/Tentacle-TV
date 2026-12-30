@@ -31,16 +31,16 @@ describe("le focus de « Qui regarde ? »", () => {
     expect(profilesEntryKey({ phase: "picker" })).toBe("profiles:tile:0");
   });
 
-  it("entre sur le premier chiffre du pavé, ou sur la croix quand il est bloqué", () => {
-    expect(profilesEntryKey({ phase: "pin" })).toBe(pinDigitKey("1"));
+  it("entre au milieu du pavé, ou sur sa sortie quand il est bloqué", () => {
+    expect(profilesEntryKey({ phase: "pin" })).toBe(pinDigitKey("5"));
     expect(profilesEntryKey({ phase: "pin", pinLocked: true })).toBe(PROFILES_BACK_KEY);
   });
 
-  it("une saisie reprise de zéro (codes différents) est un nouveau tour : retour au premier chiffre", () => {
+  it("une saisie reprise de zéro (codes différents) est un nouveau tour : retour au milieu du pavé", () => {
     const first = profilesEntryRound({ phase: "pin", pinRestarts: 0 });
     const again = profilesEntryRound({ phase: "pin", pinRestarts: 1 });
     expect(again).not.toBe(first);
-    expect(profilesEntryKey({ phase: "pin", pinRestarts: 1 })).toBe(pinDigitKey("1"));
+    expect(profilesEntryKey({ phase: "pin", pinRestarts: 1 })).toBe(pinDigitKey("5"));
     expect(profilesEntryRound({ phase: "pin", pinRestarts: 1 })).toBe(again);
     // Hors du pavé, le tour est la clé : rien ne change pour les autres phases.
     expect(profilesEntryRound({ phase: "picker", tileIndex: 2, pinRestarts: 3 })).toBe(profileTileKey(2));
@@ -55,11 +55,13 @@ describe("le focus de « Qui regarde ? »", () => {
 describe("le focus de « Gérer les profils »", () => {
   const list = { view: "list" as const, canCreateGuest: true, canInvite: true, actionRows: [1, 2, 3] };
 
-  it("entre par la première action possible", () => {
-    expect(manageEntryKey(list)).toBe(MANAGE_CREATE_KEY);
-    expect(manageEntryKey({ ...list, canCreateGuest: false })).toBe(MANAGE_INVITE_KEY);
-    expect(manageEntryKey({ ...list, canCreateGuest: false, canInvite: false })).toBe(manageRowKey(1));
-    expect(manageEntryKey({ ...list, canCreateGuest: false, canInvite: false, actionRows: [] })).toBe(MANAGE_BACK_KEY);
+  it("entre par le premier proche, sinon par ce qui en ajoute, sinon par sa propre ligne", () => {
+    expect(manageEntryKey(list)).toBe(manageRowKey(1));
+    const alone = { ...list, actionRows: [], selfRow: 0 };
+    expect(manageEntryKey(alone)).toBe(MANAGE_CREATE_KEY);
+    expect(manageEntryKey({ ...alone, canCreateGuest: false })).toBe(MANAGE_INVITE_KEY);
+    expect(manageEntryKey({ ...alone, canCreateGuest: false, canInvite: false })).toBe(manageRowKey(0));
+    expect(manageEntryKey({ ...alone, canCreateGuest: false, canInvite: false, selfRow: null })).toBeNull();
   });
 
   it("entre dans un invité par son nom, puis par « Créer » ; dans une invitation par la recherche", () => {
@@ -93,15 +95,15 @@ describe("le Retour des profils", () => {
 });
 
 describe("le clic fantôme", () => {
-  it("garde chaque profil, chaque touche du pavé et les actions — jamais la croix", () => {
+  it("garde chaque profil, chaque touche du pavé, sa sortie et les actions", () => {
     const keys = profilesGuardedKeys();
     expect(keys).toContain(profileTileKey(5));
     expect(keys).toContain(pinDigitKey("0"));
     expect(keys).toContain("pin:erase");
-    expect(keys).not.toContain(PROFILES_BACK_KEY);
+    expect(keys).toContain(PROFILES_BACK_KEY);
     expect(manageGuardedKeys()).toContain("guest:create");
     expect(manageGuardedKeys()).toContain("invite:candidate:4");
-    expect(manageGuardedKeys()).not.toContain(MANAGE_BACK_KEY);
+    expect(manageGuardedKeys()).toContain(MANAGE_BACK_KEY);
   });
 });
 
@@ -146,18 +148,18 @@ describe("le retour du focus sur les pages de profils", () => {
     expect(manageEntryKey({ ...list, returnFrom: "invite" })).toBe(MANAGE_INVITE_KEY);
     expect(manageEntryKey({ ...list, returnFrom: "guest" })).toBe(MANAGE_CREATE_KEY);
     // La famille est pleine depuis : « Créer un invité » n'est plus là, l'entrée habituelle.
-    expect(manageEntryKey({ ...list, canCreateGuest: false, returnFrom: "guest" })).toBe(MANAGE_INVITE_KEY);
-    expect(manageEntryKey({ ...list, returnFrom: null })).toBe(MANAGE_CREATE_KEY);
+    expect(manageEntryKey({ ...list, canCreateGuest: false, returnFrom: "guest" })).toBe(manageRowKey(1));
+    expect(manageEntryKey({ ...list, returnFrom: null })).toBe(manageRowKey(1));
     // De retour d'une fiche : la ligne qui l'a ouverte, si elle s'ouvre encore.
     expect(manageEntryKey({ ...list, returnFrom: "profile", returnRow: 1 })).toBe(manageRowKey(1));
-    expect(manageEntryKey({ ...list, returnFrom: "profile", returnRow: 3 })).toBe(MANAGE_CREATE_KEY);
+    expect(manageEntryKey({ ...list, returnFrom: "profile", returnRow: 3 })).toBe(manageRowKey(1));
   });
 
-  it("entre dans une fiche par son premier geste, dans le code d'un invité par le premier chiffre", () => {
+  it("entre dans une fiche par son premier geste, dans le code d'un invité par le milieu du pavé", () => {
     const list = { view: "profile" as const, canCreateGuest: true, canInvite: true, actionRows: [1] };
     expect(manageEntryKey({ ...list, sheetEntry: "manage:sheet:photo" })).toBe("manage:sheet:photo");
-    expect(manageEntryKey({ ...list, sheetEntry: null })).toBe(MANAGE_BACK_KEY);
-    expect(manageEntryKey({ ...list, view: "guestPin" })).toBe(pinDigitKey("1"));
+    expect(manageEntryKey({ ...list, sheetEntry: null })).toBeNull();
+    expect(manageEntryKey({ ...list, view: "guestPin" })).toBe(pinDigitKey("5"));
   });
 });
 

@@ -4,7 +4,7 @@
   "scenarios": [
     {
       "id": "demarrage-jumelage",
-      "title": "Démarrage sans session : l'écran de jumelage, focus d'entrée sur « Afficher le code »",
+      "title": "Démarrage sans session : le QR code, focus d'entrée sur « Nouveau code »",
       "start": {
         "session": "none",
         "screen": "PairCode"
@@ -14,8 +14,8 @@
           "do": "wait:0.5",
           "expect": {
             "route": "PairCode",
-            "focus": "pairing:showCode",
-            "label": "Afficher le code de jumelage",
+            "focus": "pairing:regenerate",
+            "label": "Nouveau code",
             "panel": "closed",
             "writes": []
           }

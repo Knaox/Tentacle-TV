@@ -24,6 +24,8 @@ export interface ListRowProps {
   title: string;
   note?: string;
   icon?: IconName;
+  /** Le pictogramme plein : un état posé (Ma liste, favori, vu). */
+  iconFilled?: boolean;
   /** À la place de l'icône : un avatar, une vignette, une pastille. */
   leading?: ReactNode;
   value?: string;
@@ -67,7 +69,7 @@ export const ListRow = memo(function ListRow(props: ListRowProps) {
 });
 
 function Body({
-  title, note, icon, leading, value, valueActive = false, checked, trailingIcon, chevron = false, selected = false, danger = false, disabled = false,
+  title, note, icon, iconFilled = false, leading, value, valueActive = false, checked, trailingIcon, chevron = false, selected = false, danger = false, disabled = false,
   minHeight = note ? LIST_ROW.noteHeight : LIST_ROW.minHeight, focused,
 }: ListRowProps & { focused: boolean }) {
   const skin = useSkin();
@@ -82,7 +84,7 @@ function Body({
       needsOffscreenAlphaCompositing={false}
       style={[styles.row, { minHeight, backgroundColor: focused ? FOCUS_WHITE : selected ? skin.fill : undefined }, disabled && !focused && styles.disabled, sink]}
     >
-      {leading ?? (icon ? <View style={styles.icon}><Icon name={icon} size={35} color={alpha(main, ICON_ALPHA)} /></View> : null)}
+      {leading ?? (icon ? <View style={styles.icon}><Icon name={icon} size={35} color={alpha(main, ICON_ALPHA)} filled={iconFilled} /></View> : null)}
       <View style={note ? styles.textsWithNote : styles.texts}>
         <Text style={[styles.title, { color: main }]} numberOfLines={1}>{title}</Text>
         {note ? <Text style={[styles.note, { color: soft }]}>{note}</Text> : null}

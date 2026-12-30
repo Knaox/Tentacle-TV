@@ -107,11 +107,38 @@ export interface ArtworkPalette {
   hash?: string;
 }
 
-/** Les couleurs de l'image sur une grille de 5 × 4 ; vide si l'empreinte manque ou est illisible. */
+/** Les vingt points d'une image où l'on relève sa couleur : cinq colonnes, quatre lignes. */
+const SAMPLED = [0.1, 0.3, 0.5, 0.7, 0.9].flatMap((u) => [0.12, 0.38, 0.62, 0.88].map((v) => [u, v] as const));
+
+/** Le poids de chaque composante à chacun de ces points, par forme d'empreinte : calculé une fois. */
+const weights = new Map<string, Float64Array>();
+function weightsOf(nx: number, ny: number): Float64Array {
+  const key = `${nx}x${ny}`;
+  let table = weights.get(key);
+  if (!table) {
+    table = Float64Array.from(SAMPLED.flatMap(([u, v]) => Array.from({ length: nx * ny }, (_, k) => Math.cos(Math.PI * u * (k % nx)) * Math.cos(Math.PI * v * Math.floor(k / nx)))));
+    weights.set(key, table);
+  }
+  return table;
+}
+
+/** Les couleurs de l'image sur une grille de 5 × 4 ; vide si l'empreinte manque ou est illisible.
+ *  Une bibliothèque rangée par couleur en lit mille d'un coup : aucun cosinus ne s'y recalcule. */
 export function sampleBlurHash(hash: string | null | undefined): [number, number, number][] {
   const c = hash ? components(hash) : null;
   if (!c) return [];
-  return [0.1, 0.3, 0.5, 0.7, 0.9].flatMap((u) => [0.12, 0.38, 0.62, 0.88].map((v) => sample(c, u, v)));
+  const { nx, ny, colors } = c;
+  const table = weightsOf(nx, ny);
+  return SAMPLED.map((_, point) => {
+    let [r, g, b] = [0, 0, 0];
+    for (let k = 0; k < colors.length; k++) {
+      const weight = table[point * colors.length + k];
+      r += colors[k][0] * weight;
+      g += colors[k][1] * weight;
+      b += colors[k][2] * weight;
+    }
+    return [linearToSrgb(r), linearToSrgb(g), linearToSrgb(b)];
+  });
 }
 
 /** La palette d'une œuvre depuis son BlurHash ; null s'il manque ou est illisible. */

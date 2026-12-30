@@ -217,6 +217,7 @@ export default {
   advancedFilters: "Filtres avancés",
   sortAndFilter: "Trier et filtrer",
   watchStatus: "Visionnage",
+  showResultsCount_zero: "Voir {{count}} titre",
   showResultsCount_one: "Voir {{count}} titre",
   showResultsCount_other: "Voir {{count}} titres",
   removeFilterNamed: "Retirer « {{name}} »",

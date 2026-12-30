@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { checkServerDatabase, reportDatabaseState, setPreferencesToken, useJellyfinClient, useTentacleConfig } from "@tentacle-tv/api-client";
 import type { RelayStatusResponse } from "@tentacle-tv/api-client";
 import { uiLanguage, verifyServer } from "@tentacle-tv/shared";
+import type { PairingFlowStep } from "@tentacle-tv/tv-core";
 import type { PairingLanguage, ServerError, ServerErrorKey } from "../redesign/screens/pairing/pairingTypes";
 import { applyBackendUrl } from "../lib/backendUrls";
 import { notifySessionChanged } from "../auth/sessionEvents";
@@ -10,21 +11,11 @@ import type { PairedAccount } from "./usePairingCode";
 import { usePasswordLogin } from "./usePasswordLogin";
 
 /**
- * L'automate du jumelage, commun aux deux téléviseurs — l'écran n'en garde
- * que le rendu (Android TV : ses étapes historiques ; Apple TV : la vue de la
- * refonte). Accueil → code du relais, ou serveur saisi à la main → identifiant
- * et mot de passe (le code du serveur en recours) ; puis le succès, et
- * l'accueil de l'app deux secondes plus tard (`onPaired`).
+ * L'automate du jumelage — l'écran n'en garde que le rendu. L'app s'ouvre sur
+ * le QR code du relais ; de là, le serveur saisi à la main → l'identifiant et le
+ * mot de passe (le QR code de ce serveur en recours) ; puis « Bonsoir … », et
+ * « Continuer » entre dans l'app (`onPaired`).
  */
-
-export type PairingFlowStep = "welcome" | "relayCode" | "manualServer" | "manualLogin" | "manualCode" | "success";
-
-export interface PairingFlowOptions {
-  /** Ce qui suit un serveur vérifié : l'identifiant et le mot de passe
-   *  (Apple TV), ou le code du serveur — Android TV, dont les étapes
-   *  historiques n'ont pas de connexion, en attendant sa refonte. */
-  afterServer?: "login" | "code";
-}
 
 const SERVER_ERROR_KEYS: readonly ServerErrorKey[] = [
   "invalidUrl",
@@ -40,17 +31,15 @@ const toServerError = (key: string | undefined, params?: Record<string, string>)
   params,
 });
 
-/** Délai du succès avant l'accueil : le temps de lire « Bienvenue ». */
-const SUCCESS_DELAY_MS = 2000;
 /** La sonde du serveur livré par le relais ne retient jamais le succès. */
 const HEALTH_TIMEOUT_MS = 4000;
 
-export function usePairingFlow(onPaired: () => void, { afterServer = "code" }: PairingFlowOptions = {}) {
+export function usePairingFlow(onPaired: () => void) {
   const { i18n } = useTranslation();
   const { storage } = useTentacleConfig();
   const jellyfinClient = useJellyfinClient();
 
-  const [step, setStep] = useState<PairingFlowStep>("welcome");
+  const [step, setStep] = useState<PairingFlowStep>("relayCode");
   const [account, setAccount] = useState<{ id: string; name: string } | null>(null);
   const [serverUrl, setServerUrl] = useState("");
   const [testing, setTesting] = useState(false);
@@ -62,9 +51,13 @@ export function usePairingFlow(onPaired: () => void, { afterServer = "code" }: P
     storage.setItem("tentacle_language", next);
   }, [i18n, storage]);
 
-  // L'accueil de l'app, deux secondes après le succès — annulé si l'écran part.
-  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (successTimer.current) clearTimeout(successTimer.current); }, []);
+  // « Continuer », une seule fois : l'entrée dans l'app interroge le serveur.
+  const entering = useRef(false);
+  const enter = useCallback(() => {
+    if (entering.current) return;
+    entering.current = true;
+    onPaired();
+  }, [onPaired]);
 
   /** Un jumelage NEUF repart d'un état de lecture directe PROPRE : sans cette
    *  purge, le jeton Jellyfin d'un ANCIEN jumelage pouvait ressortir → 401 sur
@@ -90,8 +83,7 @@ export function usePairingFlow(onPaired: () => void, { afterServer = "code" }: P
     notifySessionChanged();
     setAccount(confirmed.user);
     setStep("success");
-    successTimer.current = setTimeout(onPaired, SUCCESS_DELAY_MS);
-  }, [jellyfinClient, storage, resetDirectStreaming, onPaired]);
+  }, [jellyfinClient, storage, resetDirectStreaming]);
 
   /** Code du relais confirmé : il apporte aussi l'adresse du serveur. */
   const relayConfirming = useRef(false);
@@ -128,7 +120,7 @@ export function usePairingFlow(onPaired: () => void, { afterServer = "code" }: P
         storage.setItem("tentacle_server_url", result.url);
         applyBackendUrl(result.url);
         jellyfinClient.setBaseUrl(`${result.url}/api/jellyfin`);
-        setStep(afterServer === "login" ? "manualLogin" : "manualCode");
+        setStep("manualLogin");
       } else {
         setServerError(toServerError(result.errorKey, result.errorParams));
       }
@@ -137,18 +129,18 @@ export function usePairingFlow(onPaired: () => void, { afterServer = "code" }: P
     } finally {
       setTesting(false);
     }
-  }, [serverUrl, testing, storage, jellyfinClient, afterServer]);
+  }, [serverUrl, testing, storage, jellyfinClient]);
 
   const changeUrl = useCallback((next: string) => {
     setServerUrl(next);
     setServerError(null);
   }, []);
 
-  /** Code du serveur → retour à la saisie : le serveur n'est plus retenu. */
-  const changeServer = useCallback(() => {
-    storage.removeItem("tentacle_server_url");
+  /** Un code → la saisie du serveur : celui dont on lisait le code n'est plus retenu, mais son adresse reste écrite. */
+  const manualSetup = useCallback(() => {
+    if (step === "manualCode") storage.removeItem("tentacle_server_url");
     setStep("manualServer");
-  }, [storage]);
+  }, [step, storage]);
 
   /** Identifiant et mot de passe : la connexion jumelle comme un code. */
   const login = usePasswordLogin(adopt);
@@ -163,15 +155,14 @@ export function usePairingFlow(onPaired: () => void, { afterServer = "code" }: P
     leaveLogin();
     setStep("manualServer");
   }, [leaveLogin]);
-  /** Code du serveur → les identifiants (la croix, quand ils le précèdent). */
+  /** Code du serveur → les identifiants. */
   const backToLogin = useCallback(() => setStep("manualLogin"), []);
 
-  const backToWelcome = useCallback(() => {
+  /** La saisie du serveur → le QR code du relais, premier écran. */
+  const backToCode = useCallback(() => {
     setServerError(null);
-    setStep("welcome");
+    setStep("relayCode");
   }, []);
-  const showRelayCode = useCallback(() => setStep("relayCode"), []);
-  const manualSetup = useCallback(() => setStep("manualServer"), []);
 
   return {
     step,
@@ -181,18 +172,17 @@ export function usePairingFlow(onPaired: () => void, { afterServer = "code" }: P
     testing,
     serverError,
     changeLanguage,
-    showRelayCode,
     manualSetup,
-    backToWelcome,
+    backToCode,
     changeUrl,
     submitServer,
-    changeServer,
     login,
     showServerCode,
     backToServer,
     backToLogin,
     onRelayConfirmed,
     onServerConfirmed: adopt,
+    enter,
   };
 }
 

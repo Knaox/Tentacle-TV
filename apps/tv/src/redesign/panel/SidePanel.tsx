@@ -115,7 +115,9 @@ const styles = StyleSheet.create({
     paddingTop: SIDE_PANEL.padTop,
     paddingBottom: SIDE_PANEL.padBottom,
   },
-  header: { paddingHorizontal: 20, marginBottom: 26 },
-  note: { ...fonts.medium, fontSize: 25, lineHeight: 34, marginTop: 8 },
+  // L'en-tête de l'artefact fait 104,25 (60,75 + 8 + 35,5) ; iOS pose le titre un point plus bas et la note un
+  // point plus haut : on les rapproche, et la liste commence exactement où il faut.
+  header: { paddingHorizontal: 20, marginTop: -1, marginBottom: 27.25 },
+  note: { ...fonts.medium, fontSize: 25, lineHeight: 35, marginTop: 9 },
   body: { flex: 1 },
 });

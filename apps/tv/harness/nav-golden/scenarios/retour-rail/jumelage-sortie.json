@@ -7,7 +7,7 @@
   "scenarios": [
     {
       "id": "jumelage-retour",
-      "title": "Jumelage sans session : le serveur saisi à la main → Retour → l'accueil du jumelage → Retour quitte",
+      "title": "Jumelage sans session : le serveur saisi à la main → Retour → le QR code → Retour quitte",
       "rules": [
         "R2.11",
         "R2.12",
@@ -17,15 +17,21 @@
       ],
       "start": {
         "session": "none",
-        "focus": "pairing:showCode"
+        "focus": "pairing:regenerate"
       },
       "steps": [
         {
-          "do": "right",
+          "do": "down",
+          "expect": {
+            "focus": "pairing:language"
+          },
+          "why": "la ligne des autres chemins, au plus proche"
+        },
+        {
+          "do": "left",
           "expect": {
             "focus": "pairing:manual"
-          },
-          "why": "« Configurer manuellement », à droite de « Afficher le code »"
+          }
         },
         {
           "do": "select",
@@ -38,7 +44,7 @@
         {
           "do": "menu",
           "expect": {
-            "focus": "pairing:showCode",
+            "focus": "pairing:regenerate",
             "route": "PairCode"
           },
           "settleMs": 1200,
@@ -113,7 +119,7 @@
             "stack": [
               "PairCode"
             ],
-            "focus": "pairing:showCode",
+            "focus": "pairing:regenerate",
             "writes": [
               "POST /api/pair/self/revoke"
             ]

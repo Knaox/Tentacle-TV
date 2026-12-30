@@ -1,177 +1,95 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { AmbientBackdrop } from "../../background/AmbientBackdrop";
-import type { CardModel } from "../../cards/cardTypes";
-import { NEUTRAL_PALETTE } from "../../color/artworkPalette";
 import { FocusGroup } from "../../focus/FocusGroup";
+import { PageBody } from "../../motion/PageBody";
+import { Rise, RiseGroup } from "../../motion/rise";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenRowsBody } from "../../openRow/OpenRowsBody";
-import { useSkin } from "../../skin/SkinProvider";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 import { EmptyState } from "./EmptyState";
 import { FilterBar } from "./FilterBar";
-import { FilterSheetLayer } from "./FilterSheetLayer";
-import { GridSkeleton } from "./GridSkeleton";
-import type { ActiveFilterModel, FilterPillModel, FilterSheetHandlers, FilterSheetModel, LibraryFilterKey } from "./libraryTypes";
+import { FilterSheetLayer, type FilterSheetLayerProps } from "./FilterSheetLayer";
+import { Ground } from "./Ground";
+import type { FilterPillModel, LibraryFilterKey } from "./libraryTypes";
 import { PageHeading } from "./PageHeading";
-import { PosterGrid, useGridColumns } from "./PosterGrid";
+import { PosterWall, type PosterWallProps } from "./PosterWall";
 import { RowsSkeleton } from "./RowsSkeleton";
 
 /**
- * Une bibliothèque : son nom en très grand et son nombre de titres à côté
- * (`PageHeading`), la barre de filtres (une pastille par critère, les filtres
- * actifs dessous, « Tout effacer »), puis ses rangées. Chaque pastille ouvre sa
- * liste dans le volet de droite (`sheet`). Le fond reste à Tentacle : la
- * couleur d'un film est celle de sa carte ouverte, pas de la page — un pas du
- * focus ne la redessine pas.
+ * Une bibliothèque (artefact « Mue TV », `library` et `films-couleur`). Deux
+ * dispositions, les mêmes quatre pastilles :
+ * - EN RANGÉES : son nom en très grand, ses nombres à côté (« 19 titres »,
+ *   « 20 h 18 en tout »), les pastilles, puis une rangée par groupe ;
+ * - PAR COULEUR (`wall`) : le mur (`PosterWall`), sans son nom — ce que l'on
+ *   vise prend sa place.
  *
- * Contrat — tout arrive résolu :
- * - `useLibraries` (nom, type), `useLibraryCatalog(libraryId, lf.params)`
- *   (cartes, `TotalRecordCount` → `count`, pages → `onEndReached`,
- *   `isFetchingNextPage` → `loadingMore`, `isLoading` → `loading`,
- *   `isError` → `status`) ;
- * - `useLibraryFilters(libraryId)` : l'état des filtres, mis en mots pour
- *   `pills`, `activeFilters` et `sheet` ; ses setters derrière `onPressPill`
- *   (Favoris : `setIsFavorite`), `onRemoveFilter`, `onClearAll`
- *   (`resetFilters`), `onSheetOption` (`toggleGenre`, `togglePlatform`,
- *   `setStatusFilter`, `setSortBy` + `setSortOrder`, décennies →
- *   `setYearFrom` / `setYearTo`), `onYearStep`, `onRatingSelect`
- *   (`setRatingMin`), `onSheetClear` ;
- * - `useGenres(libraryId)` (options de Genres), `PLATFORMS` +
- *   `usePlatformFilter` (options et filtrage de Plateformes) ;
- * - `useCardMarkers` (marqueurs).
- * Retour et focus (entrée sur la grille, retour à la pastille qui a ouvert une
- * liste) restent à l'intégration. Clé de groupe : `library:empty` — le vide
- * des filtres trop serrés, sur toute la largeur : « bas » depuis la barre y
- * trouve une cible, même loin de son bouton.
- *
- * La liste ouverte vit dans une `Modal` : son propre contrôleur de vue, où le
- * focus reste, et que Menu (Apple TV) ou Retour (Android) referme
- * (`onSheetClose`, sinon `onSheetApply`) sans quitter la bibliothèque. Elle
- * s'efface d'un seul fondu avant que la Modal ne se retire (`FadingModal`,
- * puis `onSheetExited`).
+ * Contrat — tout arrive résolu (`redesignWiring/library/LibraryRedesign`) :
+ * l'état des filtres mis en mots (`pills`, `sheet`), les rangées déjà montées
+ * (`rows`), le mur (`wall`). Retour et focus restent à l'intégration. Le fond
+ * reste à Tentacle : un pas du focus ne redessine pas la page.
  */
-
-export interface LibraryViewProps extends FilterSheetHandlers {
+export interface LibraryViewProps extends FilterSheetLayerProps {
   nav: NavRailProps;
   title: string;
-  /** « 312 titres » (ou « Chargement du catalogue… »). */
-  count?: string;
+  /** Les nombres, à côté du nom. */
+  facts: readonly string[];
   pills: FilterPillModel[];
-  activeFilters: ActiveFilterModel[];
-  labels: { activeFilters: string; clearAll: string };
-  cards: CardModel[];
-  /** Colonnes de la grille ; absentes : celles de la taille des cartes réglée (`useCardMetrics`). */
-  columns?: number;
-  /** Premier chargement : affiches fantômes, barre de filtres en place. */
   loading?: boolean;
-  /** Page suivante en route : une rangée fantôme au bas de la grille. */
-  loadingMore?: boolean;
   /** Filtres trop serrés : aucun titre, et de quoi les desserrer. */
   noResults?: { title: string; message: string; actionLabel: string } | null;
-  /** Bibliothèque vide ou erreur : le panneau remplace barre et grille. */
+  /** Bibliothèque vide ou erreur : le panneau remplace la page. */
   status?: StatusPanelProps | null;
-  /** La liste en surimpression ouverte, ou rien. */
-  sheet?: FilterSheetModel | null;
-  /** Menu ou Retour, liste ouverte : la refermer (défaut : `onSheetApply`). */
-  onSheetClose?: () => void;
-  /** La liste refermée a fini de s'effacer ; sa Modal se retire. */
-  onSheetExited?: () => void;
-  onPressPill?: (key: LibraryFilterKey) => void;
-  onRemoveFilter?: (id: string) => void;
-  onClearAll?: () => void;
-  onPressCard?: (card: CardModel) => void;
-  onLongPressCard?: (card: CardModel) => void;
-  onFocusCard?: (card: CardModel) => void;
-  onEndReached?: () => void;
-  /** EN RANGÉES (la carte qui s'ouvre, « Ranger par ») : les rangées, à la place de la grille. */
   rows?: ReactNode;
+  /** Rangée par couleur : le mur, à la place des rangées. */
+  wall?: Omit<PosterWallProps, "tools" | "loading" | "empty"> | null;
+  onPressPill?: (key: LibraryFilterKey) => void;
+  /** « Tout effacer » depuis le vide des filtres trop serrés. */
+  onClearAll?: () => void;
 }
 
-const NO_CARDS: CardModel[] = [];
+/** Les rangées montent après les deux morceaux de l'en-tête (60, puis 42 de l'un à l'autre). */
+export const ROWS_DELAY_MS = 60 + 2 * 42;
 
-export const LibraryView = memo(function LibraryView(props: LibraryViewProps) {
-  const { nav, title, count, pills, activeFilters, labels, cards, loading, loadingMore, noResults, status, sheet } = props;
-  const columns = useGridColumns(props.columns);
-  const { bg } = useSkin();
-  const { onPressPill, onRemoveFilter, onClearAll } = props;
-  const inRows = props.rows !== undefined;
-  // Des éléments stables : neufs à chaque rendu, ils redessinaient toute la
-  // liste, en-tête et barre de filtres compris.
+export const LibraryView = memo(function LibraryView({ nav, title, facts, pills, loading = false, noResults, status, rows, wall, onPressPill, onClearAll, ...sheets }: LibraryViewProps) {
+  // Des éléments stables : neufs à chaque rendu, ils redessinaient toute la page.
+  const bar = useMemo(() => <FilterBar pills={pills} onPressPill={onPressPill} />, [pills, onPressPill]);
   const header = useMemo(
     () => (
-      <View style={styles.header}>
-        <PageHeading title={title} note={count} />
-        <FilterBar
-          pills={pills}
-          active={activeFilters}
-          labels={labels}
-          onPressPill={onPressPill}
-          onRemoveFilter={onRemoveFilter}
-          onClearAll={onClearAll}
-        />
-      </View>
+      <RiseGroup>
+        <Rise index={0}><PageHeading title={title} facts={facts} /></Rise>
+        <Rise index={1} style={styles.tools}>{bar}</Rise>
+      </RiseGroup>
     ),
-    [title, count, pills, activeFilters, labels, onPressPill, onRemoveFilter, onClearAll],
+    [title, facts, bar],
   );
   const empty = useMemo(
-    () =>
-      loading ? (
-        inRows ? <RowsSkeleton /> : <GridSkeleton columns={columns} rows={2} />
-      ) : noResults ? (
-        <FocusGroup focusKey="library:empty" style={styles.noResults}>
-          <EmptyState
-            title={noResults.title}
-            message={noResults.message}
-            action={{ label: noResults.actionLabel, icon: "refresh", onPress: onClearAll }}
-          />
-        </FocusGroup>
-      ) : null,
-    [loading, inRows, columns, noResults, onClearAll],
+    () => (noResults ? <EmptyState title={noResults.title} message={noResults.message} action={{ label: noResults.actionLabel, icon: "refresh", onPress: onClearAll }} /> : null),
+    [noResults, onClearAll],
   );
-  const footer = useMemo(
-    () => (loadingMore ? <View style={styles.more}><GridSkeleton columns={columns} rows={1} /></View> : null),
-    [loadingMore, columns],
+  const instead = useMemo(
+    () => (loading ? <RowsSkeleton /> : empty ? <FocusGroup focusKey="library:empty">{empty}</FocusGroup> : null),
+    [loading, empty],
   );
   return (
-    <View style={[styles.root, { backgroundColor: bg }]}>
-      <AmbientBackdrop palette={NEUTRAL_PALETTE} />
+    <View style={styles.root}>
+      <Ground />
       {status ? (
         <StatusPanel {...status} />
-      ) : inRows ? (
-        <OpenRowsBody header={header} empty={empty}>{props.rows}</OpenRowsBody>
+      ) : wall ? (
+        <PosterWall {...wall} tools={bar} loading={loading} empty={empty} />
       ) : (
-        <PosterGrid
-          cards={loading ? NO_CARDS : cards}
-          columns={columns}
-          header={header}
-          empty={empty}
-          footer={footer}
-          onPressCard={props.onPressCard}
-          onLongPressCard={props.onLongPressCard}
-          onFocusCard={props.onFocusCard}
-          onEndReached={props.onEndReached}
-        />
+        <PageBody pushed={nav.expanded}>
+          <OpenRowsBody header={header} empty={instead}><RiseGroup delayMs={ROWS_DELAY_MS}>{rows}</RiseGroup></OpenRowsBody>
+        </PageBody>
       )}
       <NavRail {...nav} />
-      <FilterSheetLayer
-        sheet={sheet}
-        onSheetClose={props.onSheetClose}
-        onSheetExited={props.onSheetExited}
-        onSheetOption={props.onSheetOption}
-        onSheetClear={props.onSheetClear}
-        onSheetApply={props.onSheetApply}
-        onYearStep={props.onYearStep}
-        onRatingSelect={props.onRatingSelect}
-      />
+      <FilterSheetLayer {...sheets} />
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  // Le nom commence à 84 du haut : la page en laisse 54 (`TV_STAGE.safe.y`).
-  header: { gap: 34, paddingTop: 30, marginBottom: 32 },
-  noResults: { paddingTop: 20 },
-  more: { marginTop: 40 },
+  // La première rangée, à 44 des pastilles (`OpenRowsBody` en laisse 12).
+  tools: { marginTop: 34, marginBottom: 32 },
 });

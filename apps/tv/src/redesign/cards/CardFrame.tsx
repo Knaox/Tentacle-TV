@@ -6,6 +6,7 @@ import { useFocusProgress } from "../focus/useFocusProgress";
 import { pressScale, usePressProgress } from "../motion/pressProgress";
 import { TILT_MARK } from "../motion/tilt";
 import type { RowPlace } from "../motion/useRowRecede";
+import { CornerCover } from "../render/CornerCover";
 import { useSkin } from "../skin/SkinProvider";
 import { effectOff } from "../render/measuredEffects";
 import { FocusSheen } from "./CardFocusDressing";
@@ -54,10 +55,13 @@ export interface CardFrameProps {
   bare?: boolean;
   /** Rogner le contenu à l'arrondi (défaut) ; `false` : il porte le sien. */
   clip?: boolean;
+  /** La couleur derrière la carte, quand c'est un aplat : au repos, l'image ne se rogne pas, ses coins
+   *  se peignent (`CornerCover`), et la carte ne coûte aucune surface au rendu. Au focus, elle se rogne. */
+  ground?: string;
   children: ReactNode;
 }
 
-export const CardFrame = memo(function CardFrame({ width, height, radius, focused, press, focusProgress, focusLayer, bare = false, clip = true, children }: CardFrameProps) {
+export const CardFrame = memo(function CardFrame({ width, height, radius, focused, press, focusProgress, focusLayer, bare = false, clip = true, ground, children }: CardFrameProps) {
   // Partagé, le ressort propre reste au repos (jamais lancé).
   const own = useFocusProgress(focusProgress === undefined && focused);
   const p = focusProgress ?? own;
@@ -67,12 +71,14 @@ export const CardFrame = memo(function CardFrame({ width, height, radius, focuse
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: (1 + growth * p.value) * pressScale(pressed ? pressed.value : 0) }] }));
   const { bg2 } = useSkin();
   const shape = { width, height, borderRadius: radius, borderCurve: "circular" as const };
+  const painted = ground !== undefined && !focused;
   return (
     <Animated.View nativeID={TILT_MARK} style={[shape, lift]}>
-      <View style={[shape, clip ? styles.clip : null, bare ? null : { backgroundColor: bg2 }]}>
+      <View style={[painted ? { width, height } : [shape, clip ? styles.clip : null], bare ? null : { backgroundColor: bg2 }]}>
         {children}
         {focused ? focusLayer : null}
         {focused && !bare ? <FocusSheen width={width} height={height} radius={clip ? undefined : radius} /> : null}
+        {painted ? <CornerCover radius={radius} color={ground} /> : null}
       </View>
       {focused ? <FocusFrame radius={radius} progress={p} /> : null}
     </Animated.View>

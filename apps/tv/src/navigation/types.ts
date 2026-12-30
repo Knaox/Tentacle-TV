@@ -41,6 +41,8 @@ export type RootStackParamList = {
   SearchBrowse: { kind: "person" | "genre" | "studio"; id?: string; name: string };
   Watchlist: undefined;
   Favorites: undefined;
+  /** « Mes demandes » : ce que le compte attend d'une extension de demandes. */
+  Requests: undefined;
   /** `tab` : l'onglet à l'ouverture (« Réglages de la navigation », Apple TV). */
   Settings: { tab?: "navigation" } | undefined;
 };

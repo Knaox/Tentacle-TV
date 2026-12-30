@@ -1,15 +1,14 @@
 import { PLATFORMS } from "@tentacle-tv/shared";
-import { DEFAULT_LIBRARY_GROUP, type GroupMode } from "@tentacle-tv/tv-core";
+import { FILTER_CRITERIA, type FilterCriterion, type GroupMode, type LibraryGroupMode } from "@tentacle-tv/tv-core";
 import type { TFunction } from "i18next";
-import { DEFAULT_FILTERS, type LibraryFilterState } from "../../hooks/libraryCatalogParams";
-import type { ActiveFilterModel, FilterPillModel } from "../../redesign/screens/library/libraryTypes";
+import { SORT_OPTIONS, type LibraryFilterState } from "../../hooks/libraryCatalogParams";
+import type { FilterMenuModel, FilterPillModel, FilterRowModel } from "../../redesign/screens/library/libraryTypes";
 
 /**
- * La barre de filtres de la bibliothèque, MISE EN MOTS pour la vue : l'état
- * de `useLibraryFilters` devient des pastilles (le critère et sa valeur
- * courante) et des filtres actifs (un par geste de retrait) — plus l'effet
- * d'un retrait sur cet état. Pur, sans React ni données : le banc UI le monte
- * tel quel sur son instantané, l'écran sur le vrai catalogue.
+ * Les quatre pastilles d'une bibliothèque et le volet « Filtrer », MIS EN MOTS
+ * pour la vue (artefact « Mue TV », `tools` et `films-filtres`). Pur, sans
+ * React ni données : le banc UI le monte tel quel sur ses titres, l'écran sur
+ * le vrai catalogue.
  */
 
 export interface GenreOption {
@@ -17,27 +16,23 @@ export interface GenreOption {
   name: string;
 }
 
-/** Les libellés de la VALEUR d'un tri selon l'ordre retenu : « Titre A→Z »,
- *  « Titre Z→A »… (clés de `common`). */
-export const SORT_ORDER_LABELS: Readonly<Record<string, { desc: string; asc: string }>> = {
-  DateCreated: { desc: "sortDateDesc", asc: "sortDateAsc" },
-  SortName: { desc: "sortTitleDesc", asc: "sortTitleAsc" },
-  ProductionYear: { desc: "sortYearDesc", asc: "sortYearAsc" },
-  CommunityRating: { desc: "sortRatingDesc", asc: "sortRatingAsc" },
-};
+/** « 7 » ou « 7,5 ». */
+export const ratingLabel = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1).replace(".", ","));
 
-/** « 7 » ou « 7.5 » — le point décimal des cartes. */
-export const ratingLabel = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
-
-export function sortLabel(t: TFunction, f: LibraryFilterState): string {
-  const labels = SORT_ORDER_LABELS[f.sortBy] ?? SORT_ORDER_LABELS[DEFAULT_FILTERS.sortBy];
-  return t(`common:${f.sortOrder === "Descending" ? labels.desc : labels.asc}`);
+/** Le tri retenu : son nom, ou ce qu'il dit à l'envers. */
+export function sortLabel(t: TFunction, f: Pick<LibraryFilterState, "sortBy" | "sortOrder">): string {
+  const sort = SORT_OPTIONS.find((s) => s.value === f.sortBy) ?? SORT_OPTIONS[0];
+  return t(f.sortOrder === sort.order ? sort.label : sort.reversed);
 }
 
-/** « 2010 – 2019 », « 1990 – … » ; rien quand aucune borne n'est posée. */
-export function yearsLabel(f: LibraryFilterState): string | null {
+/** « Genre », « Couleur », « Année », « A → Z », « Note », « Type » : la valeur de « Ranger par ». */
+export const groupModeLabel = (t: TFunction, mode: GroupMode): string => t(`library:group_${mode}`);
+
+/** Les années retenues : « Années 1960 », « Avant 1950 » ; rien sans borne. */
+export function yearsLabel(t: TFunction, f: Pick<LibraryFilterState, "yearFrom" | "yearTo">): string | null {
   if (f.yearFrom == null && f.yearTo == null) return null;
-  return `${f.yearFrom ?? "…"} – ${f.yearTo ?? "…"}`;
+  if (f.yearFrom == null) return t("library:groupBefore", { year: (f.yearTo ?? 0) + 1 });
+  return t("library:groupDecade", { decade: f.yearFrom });
 }
 
 export function statusLabel(t: TFunction, status: string | null): string {
@@ -46,88 +41,82 @@ export function statusLabel(t: TFunction, status: string | null): string {
   return t("common:allFilter");
 }
 
-const ratingValue = (min: number) => `★ ${ratingLabel(min)}+`;
+export const ratingFloorLabel = (t: TFunction, min: number): string => t("library:groupRatingAtLeast", { min: ratingLabel(min) });
 
-/** « Action », « Action +2 » — la valeur d'une pastille à choix multiples. */
-function manyLabel(names: string[], none: string): string {
-  if (names.length === 0) return none;
-  return names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
-}
+/** « Animation », « Animation +2 ». */
+const many = (names: readonly string[]): string => (names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`);
 
-const genreName = (genres: GenreOption[], id: string) => genres.find((g) => g.id === id)?.name;
-const platformName = (id: number) => PLATFORMS.find((p) => p.id === id)?.name;
-const present = (name: string | undefined): name is string => !!name;
+const genreNames = (f: LibraryFilterState, genres: readonly GenreOption[]) => f.genreIds.flatMap((id) => genres.find((g) => g.id === id)?.name ?? []);
+const platformNames = (f: LibraryFilterState) => f.platformIds.flatMap((id) => PLATFORMS.find((p) => p.id === id)?.name ?? []);
 
-/** « Genre », « Année », « A → Z », « Note », « Type » : la valeur de « Ranger par ». */
-export function groupModeLabel(t: TFunction, mode: GroupMode): string {
-  return t(`library:group_${mode}`);
-}
-
-/** « Ranger par » : en tête de la barre, jamais « active » (un rangement, pas un filtre). */
-export function groupPill(t: TFunction, mode: GroupMode): FilterPillModel {
-  return { key: "group", label: t("library:groupBy"), value: groupModeLabel(t, mode), active: false };
-}
-
-/** Les huit pastilles, dans l'ordre de l'écran, chacune avec sa valeur. */
-export function pillsOf(t: TFunction, f: LibraryFilterState, genres: GenreOption[]): FilterPillModel[] {
-  const genreNames = f.genreIds.map((id) => genreName(genres, id)).filter(present);
-  const platformNames = f.platformIds.map(platformName).filter(present);
-  const years = yearsLabel(f);
+/** Ce que la page retient, un mot par filtre posé (le rangement et le tri n'en sont pas). */
+export function activeFilterLabels(t: TFunction, f: LibraryFilterState, genres: readonly GenreOption[]): string[] {
+  const years = yearsLabel(t, f);
   return [
-    groupPill(t, f.groupBy ?? DEFAULT_LIBRARY_GROUP),
-    { key: "status", label: t("library:watchStatus"), value: statusLabel(t, f.statusFilter), active: f.statusFilter !== null },
-    { key: "favorites", label: t("common:favorites"), toggle: true, active: f.isFavorite, icon: "heart", activeIcon: "heartFilled" },
-    { key: "genres", label: t("common:genres"), value: manyLabel(genreNames, t("common:allGenres")), active: genreNames.length > 0 },
-    {
-      key: "sort",
-      label: t("common:sortBy"),
-      value: sortLabel(t, f),
-      active: f.sortBy !== DEFAULT_FILTERS.sortBy || f.sortOrder !== DEFAULT_FILTERS.sortOrder,
-    },
-    { key: "years", label: t("common:sortYear"), value: years ?? t("common:allYears"), active: years !== null },
-    {
-      key: "rating",
-      label: t("common:ratingMin"),
-      short: groupModeLabel(t, "rating"),
-      value: f.ratingMin != null ? ratingValue(f.ratingMin) : t("common:ratingAny"),
-      active: f.ratingMin != null,
-    },
-    { key: "platforms", label: t("common:platforms"), value: manyLabel(platformNames, t("common:allFilter")), active: platformNames.length > 0 },
+    ...(f.statusFilter ? [statusLabel(t, f.statusFilter)] : []),
+    ...(f.isFavorite ? [t("common:favorites")] : []),
+    ...genreNames(f, genres),
+    ...(years ? [years] : []),
+    ...(f.ratingMin != null ? [ratingFloorLabel(t, f.ratingMin)] : []),
+    ...platformNames(f),
   ];
 }
 
-/** Les filtres actifs, un par geste de retrait. Le tri n'en est pas un : il
- *  ordonne, il ne retire rien. */
-export function activeFiltersOf(t: TFunction, f: LibraryFilterState, genres: GenreOption[]): ActiveFilterModel[] {
-  const active: ActiveFilterModel[] = [];
-  if (f.statusFilter) active.push({ id: "status", label: statusLabel(t, f.statusFilter) });
-  if (f.isFavorite) active.push({ id: "favorites", label: t("common:favorites") });
-  for (const id of f.genreIds) {
-    const name = genreName(genres, id);
-    if (name) active.push({ id: `genre:${id}`, label: name });
-  }
-  const years = yearsLabel(f);
-  if (years) active.push({ id: "years", label: years });
-  if (f.ratingMin != null) active.push({ id: "rating", label: ratingValue(f.ratingMin) });
-  for (const id of f.platformIds) {
-    const name = platformName(id);
-    if (name) active.push({ id: `platform:${id}`, label: name });
-  }
-  return active;
+/** Ranger par, Filtrer, Trier, Au hasard. */
+export function pillsOf(t: TFunction, f: LibraryFilterState, genres: readonly GenreOption[], group: LibraryGroupMode): FilterPillModel[] {
+  const active = activeFilterLabels(t, f, genres);
+  return [
+    { key: "group", icon: "layers", label: t("library:groupBy"), value: groupModeLabel(t, group) },
+    { key: "filters", icon: "funnel", label: t("mue:library.filter"), value: active.length > 0 ? many(active) : undefined, active: active.length > 0 },
+    { key: "sort", icon: "sort", label: t("library:sort"), value: sortLabel(t, f) },
+    { key: "random", icon: "shuffle", label: t("mue:library.random") },
+  ];
 }
 
-/** Retirer un filtre actif (sa croix). */
-export function removeFilter(f: LibraryFilterState, id: string): LibraryFilterState {
-  if (id === "status") return { ...f, statusFilter: null };
-  if (id === "favorites") return { ...f, isFavorite: false };
-  if (id === "years") return { ...f, yearFrom: null, yearTo: null };
-  if (id === "rating") return { ...f, ratingMin: null };
-  if (id.startsWith("genre:")) return { ...f, genreIds: f.genreIds.filter((g) => g !== id.slice(6)) };
-  if (id.startsWith("platform:")) return { ...f, platformIds: f.platformIds.filter((p) => String(p) !== id.slice(9)) };
-  return f;
+const ROWS: Readonly<Record<FilterCriterion, Pick<FilterRowModel, "icon"> & { label: string }>> = {
+  status: { icon: "watched", label: "library:status" },
+  favorites: { icon: "heart", label: "common:favorites" },
+  genres: { icon: "film", label: "common:genres" },
+  years: { icon: "calendar", label: "library:years" },
+  rating: { icon: "starOutline", label: "common:ratingMin" },
+  platforms: { icon: "trailer", label: "common:platforms" },
+};
+
+function rowValue(t: TFunction, criterion: FilterCriterion, f: LibraryFilterState, genres: readonly GenreOption[]): string {
+  switch (criterion) {
+    case "status":
+      return statusLabel(t, f.statusFilter);
+    case "favorites":
+      return t(f.isFavorite ? "preferences:reglageActive" : "preferences:reglageDesactive");
+    case "genres": {
+      const names = genreNames(f, genres);
+      return names.length > 0 ? many(names) : t("common:allGenres");
+    }
+    case "years":
+      return yearsLabel(t, f) ?? t("common:allYears");
+    case "rating":
+      return f.ratingMin != null ? ratingFloorLabel(t, f.ratingMin) : t("common:ratingAny");
+    case "platforms": {
+      const names = platformNames(f);
+      return names.length > 0 ? many(names) : t("common:ratingAny");
+    }
+  }
 }
 
-/** Favoris : une bascule, exclusive du statut (parité `useLibraryFilters`). */
-export function toggleFavorites(f: LibraryFilterState): LibraryFilterState {
-  return { ...f, isFavorite: !f.isFavorite, statusFilter: f.isFavorite ? f.statusFilter : null };
+/** Le volet « Filtrer » ; `count` : les titres que gardent les filtres du moment. */
+export function filterMenuOf(t: TFunction, f: LibraryFilterState, ctx: { library: string; count: number; genres: readonly GenreOption[] }): FilterMenuModel {
+  return {
+    kind: "menu",
+    title: t("mue:library.filter"),
+    note: `${ctx.library}, ${t("library:titles", { count: ctx.count })}`,
+    rows: FILTER_CRITERIA.map((criterion) => ({
+      key: criterion,
+      icon: ROWS[criterion].icon,
+      label: t(ROWS[criterion].label),
+      value: rowValue(t, criterion, f, ctx.genres),
+      on: criterion === "favorites" && f.isFavorite,
+    })),
+    applyLabel: t("common:showResultsCount", { count: ctx.count }),
+    clearLabel: t("library:clearAll"),
+  };
 }

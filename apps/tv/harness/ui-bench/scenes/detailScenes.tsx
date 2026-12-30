@@ -6,18 +6,19 @@ import { ActionSheetView } from "../../../src/redesign/screens/sheet/ActionSheet
 import { detailSkin } from "../../../src/redesignWiring/detail/detailImages";
 import type { BenchData } from "../data/benchData";
 import { actionsOf, backdropOf, episodesOf, headerOf, watchStateOf } from "../data/detailModels";
-import { castOf, crewOf, extrasExample, sagaOf, similarOf } from "../data/detailSectionModels";
-import { cardOf, seriesOf, yearOf } from "../data/models";
+import { creditsOf, extrasExample, sagaOf, similarOf } from "../data/detailSectionModels";
+import { seriesOf } from "../data/models";
+import { navOf } from "../data/screenModels";
 import { librarySheet } from "../data/sheetModels";
 import type { BenchScene } from "./types";
 
 /**
- * La fiche média, sur les vraies données du compte : un film et sa saga, un
- * film en cours avec les portraits de sa distribution, One Piece (reprise en
- * saison 11, 80 épisodes), Bleach jamais commencée, un épisode, une série
- * dans Ma liste et les favoris. Les états que le compte n'a pas (note perso,
- * extras, rappel des bandes-annonces, collection, logo absent) se montrent sur
- * une COPIE d'un vrai titre — « (exemple) ».
+ * La fiche, sur les vraies données du compte : un film et sa collection, un
+ * film en cours, One Piece (reprise en saison 11, 80 épisodes), Bleach jamais
+ * commencée, un épisode, une série dans Ma liste et les favoris. Les états que
+ * le compte n'a pas (extras, rappel des bandes-annonces, titre très long, sans
+ * image ni note, sans titre proche) se montrent sur une COPIE d'un vrai titre —
+ * « (exemple) ». Les pages de l'artefact, elles, sont dans `lettre/fiches`.
  */
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string;
@@ -46,16 +47,17 @@ interface Options {
 /** Tout ce que l'intégration tirera des hooks, tiré de l'instantané. */
 export function detailOf(data: BenchData, id: string, options: Options = {}): DetailViewProps {
   const found = data.item(id);
-  if (!found) return { header: null, skin: detailSkin(undefined), error: { title: `${id} : absent de l'instantané` } };
+  const nav = navOf(data, "");
+  if (!found) return { nav, header: null, skin: detailSkin(undefined), error: { title: `${id} : absent de l'instantané` } };
   const item = options.patch ? options.patch(found) : found;
   const series = item.Type === "Episode" ? seriesOf(data, item) : undefined;
   const seriesId = item.Type === "Series" ? item.Id : item.SeriesId ?? undefined;
   // Sans ses épisodes dans l'instantané, l'état de visionnage est inconnu —
   // pas « terminée » : la pilule garde « Lecture ».
   const watch = item.Type === "Series" && data.snapshot.seasons[item.Id]?.length ? watchStateOf(data, item.Id) : undefined;
-  const people = series ?? item;
   const props: DetailViewProps = {
-    header: headerOf(data, item),
+    nav,
+    header: headerOf(data, item, watch),
     actions: actionsOf(data, item, watch),
     backdropUri: backdropOf(data, item),
     skin: detailSkin(item, series),
@@ -66,10 +68,10 @@ export function detailOf(data: BenchData, id: string, options: Options = {}): De
           currentEpisodeId: item.Type === "Episode" ? item.Id : undefined,
         })
       : undefined,
-    cast: castOf(data, people),
-    crew: crewOf(people),
+    credits: series ? null : creditsOf(item),
     saga: item.Type === "Movie" ? sagaOf(data, item) : null,
-    similar: similarOf(data, series ?? item),
+    similar: series ? [] : similarOf(data, item),
+    complete: true,
   };
   return options.tweak ? options.tweak(props, data) : props;
 }
@@ -79,27 +81,22 @@ export function imagesOf(props: DetailViewProps): string[] {
   const anchor = props.episodes?.anchorIndex ?? 0;
   return [
     props.backdropUri,
-    props.header?.logoUri,
+    props.posterUri,
     ...(props.episodes?.episodes ?? []).slice(anchor, anchor + 5).map((e) => e.imageUri),
-    ...(props.cast ?? []).slice(0, 9).map((p) => p.imageUri),
     ...(props.extras ?? []).map((e) => e.imageUri),
-    ...(props.saga?.entries ?? []).map((e) => e.card?.posterUri),
+    ...(props.saga?.cards ?? []).map((c) => c.posterUri),
     ...(props.similar ?? []).slice(0, 7).map((c) => c.posterUri),
-    ...(props.collection ?? []).slice(0, 7).map((c) => c.posterUri),
   ].filter((uri): uri is string => !!uri);
 }
 
-/** L'appui long d'un épisode ouvre la feuille dans l'app ; au banc, seule son indication compte. */
 const HOLD = () => undefined;
-/** La croix Retour : toute fiche l'a (le câblage passe toujours `onBack`). */
-const BACK = () => undefined;
 
 /** La fiche vivante : un onglet de saison choisi au simulateur change la saison. */
 function DetailScene({ data, build }: { data: BenchData; build: (data: BenchData, seasonId?: string) => DetailViewProps }) {
   const { i18n: live } = useTranslation();
   const [seasonId, setSeasonId] = useState<string | undefined>(undefined);
   const props = useMemo(() => build(data, seasonId), [build, data, seasonId, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <DetailView {...props} onSelectSeason={setSeasonId} onLongPressEpisode={HOLD} onBack={BACK} />;
+  return <DetailView {...props} onSelectSeason={setSeasonId} onLongPressEpisode={HOLD} />;
 }
 
 type Build = (data: BenchData, seasonId?: string) => DetailViewProps;
@@ -113,7 +110,7 @@ function RateScene({ data }: { data: BenchData }) {
   return (
     <>
       <DetailScene data={data} build={buildPride} />
-      {sheet ? <ActionSheetView header={sheet.header} actions={[]} rating={{ current: null }} /> : null}
+      {sheet ? <ActionSheetView header={sheet.header} actions={sheet.actions} rating={{ current: null }} /> : null}
     </>
   );
 }
@@ -132,94 +129,70 @@ function scene(id: string, label: string, focusKeys: string[], build: Build): Be
 
 const HEADER_KEYS = ["detail:primary", "detail:list", "detail:favorite", "detail:watched", "detail:rate"];
 
+/** Un film sans rien : ni image, ni note, ni titre proche — le générique ferme la page. */
+const bare = (item: MediaItem): MediaItem => ({ ...item, CommunityRating: undefined, BackdropImageTags: [] });
+const LONG_TITLE = "Orgueil et Préjugés et Zombies : l’incroyable et véritable histoire de la famille Bennet";
+
 export const DETAIL_SCENES: BenchScene[] = [
-  scene("film-saga", "Film, saga et similaires (Michael)", ["detail:back", ...HEADER_KEYS, "cast:0", "saga:0", "saga:1", "similar:1"], (data) =>
+  scene("film-saga", "Film, collection et titres proches (Michael)", [...HEADER_KEYS, "saga:0", "saga:1", "similar:1"], (data) =>
     detailOf(data, ID.michael)),
-  scene("film-reprise", "Film en cours, portraits (Orgueil et Préjugés)", ["detail:primary", "detail:list", "cast:0", "cast:2"], (data) =>
+  scene("film-reprise", "Film en cours (Orgueil et Préjugés)", ["detail:primary", "detail:list", "similar:0"], (data) =>
     detailOf(data, ID.pride)),
-  scene("portraits-perdus", "Portraits annoncés, images introuvables : les initiales (exemple)", ["cast:0"], (data) =>
-    detailOf(data, ID.pride, {
-      tweak: (props) => ({ ...props, cast: props.cast?.map((person, i) => (i % 2 ? person : { ...person, imageUri: `${person.imageUri}-introuvable` })) }),
-    })),
-  scene("film-sans-logo", "Film sans logo (exemple)", ["detail:primary"], (data) =>
-    detailOf(data, ID.avatar, { tweak: (props) => ({ ...props, header: props.header && { ...props.header, logoUri: undefined } }) })),
-  scene("film-sans-image", "Film sans image de fond : l'affiche à droite (exemple)", ["detail:primary"], (data) =>
+  scene("film-titre-long", "Un titre très long (exemple)", ["detail:primary"], (data) =>
+    detailOf(data, ID.pride, { patch: (item) => ({ ...item, Name: LONG_TITLE }) })),
+  scene("film-nu", "Sans image de fond ni note, le générique ferme la page (exemple)", ["detail:primary"], (data) =>
     detailOf(data, ID.avatar, {
-      tweak: (props) => ({
-        ...props,
-        backdropUri: undefined,
-        posterUri: data.image(ID.avatar, "Primary"),
-        header: props.header && { ...props.header, logoUri: undefined },
-      }),
+      patch: bare,
+      tweak: (props) => ({ ...props, backdropUri: undefined, posterUri: data.image(ID.avatar, "Primary"), saga: null, similar: [], extras: [] }),
     })),
-  scene("serie", "Série, reprise S11 · E58 (One Piece)", ["detail:primary", "season:11", "season:12", "episode:57", "episode:58", "cast:0"], (data, seasonId) =>
+  scene("film-sans-affiche", "Ni image de fond, ni affiche, ni résumé (exemple)", ["detail:primary"], (data) =>
+    detailOf(data, ID.avatar, {
+      patch: (item) => ({ ...bare(item), Overview: undefined }),
+      tweak: (props) => ({ ...props, backdropUri: undefined }),
+    })),
+  scene("serie", "Série, reprise S11 · E58 (One Piece)", ["detail:primary", "season:11", "season:12", "episode:57", "episode:58", "similar:0"], (data, seasonId) =>
     detailOf(data, ID.onePiece, { seasonId })),
   scene("serie-saison-1", "Série, saison 1 : vus (One Piece)", ["season:1", "episode:0", "episode:2"], (data, seasonId) =>
     detailOf(data, ID.onePiece, { seasonId: seasonId ?? ID.onePieceS1 })),
   scene("serie-saison-80", "Saison de 80 épisodes (One Piece S13)", ["season:13", "episode:0", "episode:1"], (data, seasonId) =>
     detailOf(data, ID.onePiece, { seasonId: seasonId ?? ID.onePieceS13 })),
+  scene("serie-24-saisons", "Vingt-quatre saisons (exemple)", ["season:21", "season:23", "episode:0"], (data) =>
+    detailOf(data, ID.onePiece, {
+      tweak: (props) => ({
+        ...props,
+        episodes: props.episodes && {
+          ...props.episodes,
+          selectedSeasonId: "s22",
+          seasons: Array.from({ length: 24 }, (_, i) => ({ id: `s${i + 1}`, label: `Saison ${i + 1}`, episodeCount: 12 + ((i * 7) % 15) })),
+        },
+      }),
+    })),
   scene("serie-chargement-saison", "Saison en chargement (One Piece)", ["season:11"], (data) =>
     detailOf(data, ID.onePiece, { tweak: (props) => ({ ...props, episodes: props.episodes && { ...props.episodes, episodes: null } }) })),
   scene("bleach", "Série jamais commencée (Bleach)", ["detail:primary", "season:0", "episode:0"], (data, seasonId) =>
     detailOf(data, ID.bleach, { seasonId })),
   scene("serie-favori", "Série dans Ma liste et favorite (Rick et Morty)", ["detail:list", "detail:favorite"], (data) =>
     detailOf(data, ID.rick)),
-  scene("episode", "Épisode (One Piece S1 · E3)", ["detail:primary", "detail:series", "episode:2"], (data, seasonId) =>
-    detailOf(data, ID.onePieceS1E3, { seasonId })),
+  scene("episode", "Épisode (One Piece S1 · E3)", ["detail:primary", "detail:series", "episode:2"], (data) =>
+    detailOf(data, ID.onePieceS1E3)),
   scene("bonus", "Extras (exemple)", ["extra:0", "extra:3"], (data) =>
     detailOf(data, ID.shawshank, { tweak: (props, d) => ({ ...props, extras: extrasExample(d, d.item(ID.shawshank)!) }) })),
   scene("note-perso", "Note perso posée (exemple)", ["detail:rate", "detail:primary"], (data) =>
-    detailOf(data, ID.chihiro, {
-      tweak: (props) => ({
-        ...props,
-        header: props.header && { ...props.header, userScore: 8 },
-        actions: props.actions && { ...props.actions, rating: { score: 8 } },
-      }),
-    })),
+    detailOf(data, ID.chihiro, { tweak: (props) => ({ ...props, actions: props.actions && { ...props.actions, rating: { score: 8 } } }) })),
   {
     id: "fiche/noter",
     group: "Fiche",
     label: "« Noter » : le panneau réduit à la note, sur la fiche",
-    focusKeys: ["sheet:scale:5", "sheet:scale:8", "sheet:close"],
+    focusKeys: ["sheet:scale:5", "sheet:scale:8", "sheet:action:play"],
     settleMs: 1800,
     images: (data) => imagesOf(buildPride(data)),
     render: (data) => <RateScene data={data} />,
   },
   scene("rappel-bandes-annonces", "Rappel « bandes-annonces » (exemple)", ["detail:primary"], (data) =>
     detailOf(data, ID.pride, { tweak: (props) => ({ ...props, showTrailerHint: true }) })),
-  scene("bande-annonce", "Avec bande-annonce (exemple)", ["detail:trailer"], (data) =>
-    detailOf(data, ID.michael, { tweak: (props) => ({ ...props, actions: props.actions && { ...props.actions, trailer: true } }) })),
-  scene("collection", "Collection (exemple)", ["collection:0"], (data) =>
-    detailOf(data, ID.michael, {
-      // La collection que Jellyfin crée d'une saga TMDB : son nom réel, son
-      // contenu fait du film et de titres voisins — sans logo, comme la plupart.
-      patch: (item) => ({ ...item, Type: "BoxSet", RunTimeTicks: undefined, OfficialRating: undefined }),
-      tweak: (props, d) => {
-        const michael = d.item(ID.michael)!;
-        const collection = [cardOf(d, michael, yearOf(michael)), ...similarOf(d, michael).slice(0, 7)];
-        const saga = sagaOf(d, michael);
-        return {
-          ...props,
-          header: props.header && {
-            ...props.header,
-            title: saga?.title ?? props.header.title,
-            logoUri: undefined,
-            meta: [t("media:collectionTitles", { count: collection.length }), ...props.header.meta.filter((m) => typeof m === "object" && "rating" in m)],
-            badges: [],
-          },
-          saga: null,
-          similar: [],
-          cast: [],
-          crew: [],
-          collection,
-        };
-      },
-    })),
-  scene("chargement", "Chargement", ["detail:back"], (data) => ({
-    header: null,
-    skin: detailSkin(data.item(ID.michael)),
-  })),
-  scene("erreur", "Erreur", ["status:primary", "detail:back"], () => ({
+  scene("chargement", "Chargement", [], (data) => ({ nav: navOf(data, ""), header: null, skin: detailSkin(data.item(ID.michael)) })),
+  scene("erreur", "Erreur", ["status:primary"], (data) => ({
+    nav: navOf(data, ""),
     header: null,
     skin: detailSkin(undefined),
     error: { title: t("common:contentErrorTitle"), message: t("common:contentErrorMessage") },

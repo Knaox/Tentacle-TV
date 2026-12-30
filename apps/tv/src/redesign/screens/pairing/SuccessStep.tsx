@@ -1,49 +1,42 @@
-import { memo, useState } from "react";
+import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { ActivitySpinner } from "../../controls/ActivitySpinner";
-import { useEntrance } from "../../motion/useMotion";
+import { PAIRING_CONTINUE_KEY } from "@tentacle-tv/tv-core";
+import { PillButton } from "../../controls/PillButton";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
-import { DuoStage } from "../profiles/DuoStage";
+import { DUO_WIDTH, DuoStage } from "../profiles/DuoStage";
+import type { StageRect } from "../profiles/PortraitFrame";
+import { raised } from "../shared/typeset";
 
 /**
  * Le jumelage a réussi : « Bonsoir Nora », en très grand, et son portrait plein
- * cadre à droite (son initiale, sans photo). L'accueil s'ouvre seul deux
- * secondes plus tard (l'intégration navigue) : une ligne l'annonce, rien n'est
- * à focaliser.
+ * cadre à droite (son initiale, sans photo) — venu, sur Apple TV, de la feuille
+ * que tenait la mascotte (`from`). « Continuer » entre dans l'app.
  */
-
-/** Dix-huit heures : on dit bonsoir. */
-const EVENING = 18;
-/** Cinq heures : on ne le dit plus. */
-const MORNING = 5;
-
-export const SuccessStep = memo(function SuccessStep({ userName, avatarUri }: { userName: string; avatarUri?: string }) {
-  const { t } = useTranslation(["pairing", "settingsMobile"]);
+export const SuccessStep = memo(function SuccessStep({ title, userName, avatarUri, from, onContinue }: {
+  title: string;
+  userName: string;
+  avatarUri?: string;
+  from?: StageRect;
+  onContinue?: () => void;
+}) {
+  const { t } = useTranslation("pairing");
   const skin = useSkin();
-  const [hour] = useState(() => new Date().getHours());
-  const greeting = hour >= EVENING || hour < MORNING ? "settingsMobile:me.evening" : "settingsMobile:me.morning";
-  const arrived = useEntrance("page", 120);
-  const rise = useAnimatedStyle(() => ({ opacity: arrived.value, transform: [{ translateY: 34 * (1 - arrived.value) }] }));
   return (
-    <DuoStage centered subject={{ id: "paired", name: userName, color: null, uri: avatarUri }}>
-      <Animated.View style={rise}>
-        <DisplayTitle max={190} width={900} lines={2}>{t(greeting, { name: userName })}</DisplayTitle>
-        <Text style={[styles.body, { color: skin.ink2 }]}>{t("pairing:tvPairedBody")}</Text>
-        <View style={styles.next}>
-          <ActivitySpinner size="small" color={skin.ink3} />
-          <Text style={[styles.nextText, { color: skin.ink3 }]}>{t("pairing:redirectingHome")}</Text>
-        </View>
-      </Animated.View>
+    <DuoStage top={330} from={from} subject={{ id: "paired", name: userName, color: null, uri: avatarUri }}>
+      <DisplayTitle max={190} width={DUO_WIDTH} lines={2} style={styles.title}>{title}</DisplayTitle>
+      <Text style={[styles.body, { color: skin.ink2 }]}>{t("tvPairedBody")}</Text>
+      <View style={styles.actions}>
+        <PillButton variant="brand" label={t("tvContinue")} focusKey={PAIRING_CONTINUE_KEY} onPress={onContinue} />
+      </View>
     </DuoStage>
   );
 });
 
 const styles = StyleSheet.create({
-  body: { ...fonts.medium, fontSize: 33, lineHeight: 46, marginTop: 30, maxWidth: 760 },
-  next: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 46 },
-  nextText: { ...fonts.semibold, fontSize: 26, lineHeight: 36 },
+  title: { marginBottom: 26 },
+  body: raised({ ...fonts.medium, fontSize: 33, lineHeight: 46.86, marginBottom: 46 }),
+  actions: { flexDirection: "row" },
 });

@@ -208,5 +208,7 @@ export const ANDROIDTV_BINDINGS: RemoteBindings = {
     // Pas d'iPhone qui propose de saisir : sur Android TV, le téléphone tape
     // dans le champ par l'appli Google TV.
     loginTyping: "pairing:tvLoginHintAndroid",
+    // La touche micro du clavier système, qu'ouvre le champ.
+    searchDictation: "search:tv.dictationKey",
   },
 };

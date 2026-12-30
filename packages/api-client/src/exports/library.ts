@@ -32,6 +32,9 @@ export { useExternalFilmography, type ExternalFilmographyOptions, type Filmograp
 export { usePersonDetails, usePersonFilmography, type PersonFilmography } from "../hooks/usePerson";
 export { useLibraryCatalog, getLibraryCatalogKey, prefetchLibraryCatalog, type CatalogFilters } from "../hooks/useLibraryCatalog";
 export { useLibraryCatalogCounts, getLibraryCountKey } from "../hooks/useLibraryCatalogCounts";
+// Une bibliothèque lue en entier : le mur rangé par couleur, la durée totale, le tirage au hasard (téléviseurs).
+export { useWholeLibrary, useLibraryFacts } from "../hooks/useWholeLibrary";
+export { fetchWholeLibrary, fetchLibraryFacts, fetchRandomTitles, type LibraryFacts, type WholeLibraryTitle } from "../hooks/wholeLibrary";
 export { useResumeItems, useNextUp, useWatchedItems, useFeaturedItems } from "../hooks/useHome";
 export { useLatestItems, latestItemsQueryOptions } from "../hooks/useLatestItems";
 export { useLocalTrailers, useSpecialFeatures } from "../hooks/useTrailers";

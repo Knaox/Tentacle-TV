@@ -7,7 +7,8 @@ import {
 } from "../../../src/redesign/cards/trailerPreviewPort";
 import { PreviewZoneView } from "../../../src/redesign/previewZone/PreviewZoneView";
 import { zoneModelOfCard } from "../../../src/redesign/previewZone/zoneModel";
-import { LibraryScene } from "./libraryScenes";
+import { PosterGrid } from "../../../src/redesign/screens/library/PosterGrid";
+import { cardOf, yearOf } from "../data/models";
 import type { BenchScene } from "./types";
 
 /**
@@ -73,6 +74,6 @@ export const PREVIEW_SCENES: BenchScene[] = CARD_SIZES.flatMap((size): BenchScen
     label: `Grille (Films), la zone quelle que soit la colonne · ${LABELS[size]}`,
     focusKeys: gridFocusKeys(CARD_SIZE_GRID_COLUMNS[size]),
     settleMs: 2400,
-    render: (data) => wrap(size, <LibraryScene data={data} setup={{ kind: "movies", trailers: true }} />),
+    render: (data) => wrap(size, <PosterGrid cards={data.list("movies", 48).map((item) => ({ ...cardOf(data, item, yearOf(item)), trailer: { kind: "item" as const, itemId: item.Id } }))} />),
   },
 ]);

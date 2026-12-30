@@ -7,11 +7,10 @@
   "scenarios": [
     {
       "id": "parcourir-personne",
-      "title": "La filmographie d'une personne : entrée sur la première affiche ; HAUT vers la croix de l'en-tête ; BAS après un séjour → la plus proche, BAS aussitôt → celle d'où l'on vient ; la croix recule",
+      "title": "Une personne : entrée sur son premier titre, la rangée s'ouvre carte par carte ; rien au-dessus ; Retour recule",
       "rules": [
         "PA-1",
-        "PA-2",
-        "GR-1"
+        "PA-2"
       ],
       "start": {
         "fixtures": [
@@ -34,78 +33,42 @@
         {
           "do": "wait:1",
           "expect": {
-            "focus": "grid:0",
+            "focus": "person:0",
             "route": "SearchBrowse"
           }
         },
         {
           "do": "up",
           "expect": {
-            "focus": "browse:back",
-            "label": "Retour"
+            "focus": "person:0"
           },
-          "why": "le groupe browse:header mène à la croix"
+          "why": "son nom ne prend pas le focus, et il n'y a plus de croix"
+        },
+        {
+          "do": "right",
+          "expect": {
+            "focus": "person:1"
+          }
         },
         {
           "do": "down",
           "expect": {
-            "focus": "grid:0"
-          }
-        },
-        {
-          "do": "right",
-          "expect": {
-            "focus": "grid:1"
-          }
-        },
-        {
-          "do": "up",
-          "expect": {
-            "focus": "browse:back"
-          }
-        },
-        {
-          "do": [
-            "wait:2",
-            "down"
-          ],
-          "expect": {
-            "focus": "grid:0"
+            "focus": "person:1"
           },
-          "why": "BAS après un séjour de plus de 1,5 s sur la croix : l'affiche la plus proche, sous elle — pas la dernière visitée"
+          "why": "une seule rangée"
         },
         {
-          "do": "right",
-          "expect": {
-            "focus": "grid:1"
-          }
-        },
-        {
-          "do": [
-            "up",
-            "down"
-          ],
-          "expect": {
-            "focus": "grid:1"
-          },
-          "why": "HAUT puis BAS aussitôt (un seul geste) : l'affiche d'où l'on vient, colonne tenue comme depuis les filtres"
-        },
-        {
-          "do": "up"
-        },
-        {
-          "do": "select",
+          "do": "menu",
           "settleMs": 1500,
-          "why": "la croix recule (relevé de la route)"
+          "why": "Retour recule (relevé de la route)"
         }
       ]
     },
     {
       "id": "parcourir-fiche-remplace",
-      "title": "OK sur une affiche de la page d'une personne : la fiche REMPLACE la page ; Retour ramène avant elle",
+      "title": "OK sur un titre de la page d'une personne : la fiche REMPLACE la page ; Retour ramène avant elle",
       "rules": [
         "PA-5",
-        "GR-5",
         "FI-11"
       ],
       "start": {
@@ -129,7 +92,7 @@
         {
           "do": "wait:1",
           "expect": {
-            "focus": "grid:0"
+            "focus": "person:0"
           }
         },
         {
@@ -201,7 +164,7 @@
     },
     {
       "id": "parcourir-lent",
-      "title": "Page lente : la croix, seule action, tient le focus pendant le chargement ; la première affiche le reprend à son arrivée",
+      "title": "Page lente : la barre tient le focus, fermée ; le premier titre le prend à son arrivée",
       "rules": [
         "PA-1",
         "PA-3"
@@ -226,20 +189,17 @@
       "steps": [
         {
           "do": "wait:3",
-          "expect": {
-            "focus": "browse:back"
-          },
-          "why": "toujours en chargement : la croix tient le focus"
+          "why": "toujours en chargement (relevé : la barre)"
         },
         {
           "do": "wait:15",
           "expect": {
-            "focus": "grid:0"
+            "focus": "person:0"
           },
-          "why": "les affiches arrivées, la première reprend le focus à la croix"
+          "why": "les titres arrivés, le premier prend le focus"
         }
       ],
-      "why": "l'entrée est relevée 4 s après l'arrivée, en plein chargement (la page répond après 20 s) : la croix a le focus"
+      "why": "l'entrée est relevée 4 s après l'arrivée, en plein chargement (la page répond après 20 s)"
     },
     {
       "id": "parcourir-rail-rechercher",
@@ -298,6 +258,76 @@
             "route": "Search",
             "focus": "search:field"
           }
+        }
+      ]
+    },
+    {
+      "id": "parcourir-genre-trier",
+      "title": "Un genre : « Trier » en haut du mur, sans croix ; choisir un tri rend sa pastille, Retour recule",
+      "rules": [
+        "PA-4",
+        "BI-10"
+      ],
+      "start": {
+        "fixtures": [
+          "base/vigie-off",
+          "ecrans/recherche"
+        ],
+        "route": {
+          "name": "SearchBrowse",
+          "params": {
+            "kind": "genre",
+            "name": "Action"
+          }
+        },
+        "keys": [
+          "wait:5"
+        ]
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "expect": {
+            "focus": "grid:0"
+          }
+        },
+        {
+          "do": "up",
+          "why": "les pastilles (relevé : la plus proche)"
+        },
+        {
+          "do": "right",
+          "expect": {
+            "focus": "pill:sort"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 1500,
+          "expect": {
+            "focus": "sheet:option:3",
+            "panel": "open"
+          },
+          "why": "l'entrée : « Meilleures notes »"
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "sheet:option:2"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 1500,
+          "expect": {
+            "focus": "pill:sort",
+            "panel": "closed"
+          }
+        },
+        {
+          "do": "menu",
+          "settleMs": 1500,
+          "why": "Retour recule (relevé de la route)"
         }
       ]
     }

@@ -1,16 +1,15 @@
 import { useMemo, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { i18n, type MediaItem } from "@tentacle-tv/shared";
 import { DetailView, type DetailViewProps } from "../../../src/redesign/screens/detail/DetailView";
 import { PlayerChromeView, type PlayerChromeViewProps } from "../../../src/redesign/screens/player/PlayerChromeView";
 import { SearchView } from "../../../src/redesign/screens/search/SearchView";
-import type { SearchContentModel } from "../../../src/redesign/screens/search/searchViewModel";
 import type { BenchData } from "../data/benchData";
 import { tracksOf } from "../data/playerPanelModels";
 import { imageList, mediaOf, playerLabels, timelineOf, transportOf, videoFrameOf } from "../data/playerModels";
 import { searchResponse } from "../data/searchResponses";
-import { inputLabels, noticeOf, sectionsOf, suggestionsOf } from "../data/searchModels";
+import { inputLabels, resultsOf, sectionsOf } from "../data/searchModels";
 import { navOf } from "../data/screenModels";
 import { detailSkin } from "../../../src/redesignWiring/detail/detailImages";
 import { detailOf, imagesOf } from "./detailScenes";
@@ -32,8 +31,8 @@ function byOriginal(data: BenchData, title: string): MediaItem | undefined {
   return Object.values(data.snapshot.items).find((entry) => entry.item.OriginalTitle === title && entry.item.Type !== "Episode")?.item;
 }
 
-function Missing({ what }: { what: string }) {
-  return <DetailView header={null} skin={detailSkin(undefined)} error={{ title: `Vitrine : ${what} absent — instantané vitrine requis` }} />;
+function Missing({ data, what }: { data: BenchData; what: string }) {
+  return <DetailView nav={navOf(data, "")} header={null} skin={detailSkin(undefined)} error={{ title: `Vitrine : ${what} absent — instantané vitrine requis` }} />;
 }
 
 // ─── La fiche : un film, une série ──────────────────────────────────────────
@@ -54,7 +53,7 @@ function VitrineDetail({ data, build, what }: { data: BenchData; build: DetailBu
   const { i18n: live } = useTranslation();
   const [seasonId, setSeasonId] = useState<string | undefined>(undefined);
   const props = useMemo(() => build(data, seasonId), [build, data, seasonId, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!props) return <Missing what={what} />;
+  if (!props) return <Missing data={data} what={what} />;
   return <DetailView {...props} onSelectSeason={setSeasonId} onLongPressEpisode={HOLD} />;
 }
 
@@ -100,7 +99,7 @@ function playerStage(data: BenchData, title: string, fraction: number, withTrack
 }
 
 function PlayerStage({ stage }: { stage: Stage | null }) {
-  if (!stage) return <Missing what="film du lecteur" />;
+  if (!stage) return <Text style={styles.missing}>Vitrine : le film du lecteur manque, instantané vitrine requis</Text>;
   return (
     <View style={styles.stage}>
       {stage.frame ? <Image source={{ uri: stage.frame }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
@@ -128,17 +127,14 @@ function VitrineSearch({ data, query }: { data: BenchData; query: string }) {
   const { i18n: live } = useTranslation();
   const model = useMemo(() => {
     const response = searchResponse(data, query);
-    const { completion, suggestions } = suggestionsOf(query, response);
-    const sections = sectionsOf(data, response, []);
-    const content: SearchContentModel = { kind: "results", notice: noticeOf(response), stale: false, sections };
-    return { completion, suggestions, content, nav: navOf(data, "Search") };
+    const sections = sectionsOf(data, response);
+    const content = resultsOf(sections);
+    return { content, nav: navOf(data, "Search") };
   }, [data, query, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <SearchView
       nav={model.nav}
       query={query}
-      completion={model.completion}
-      suggestions={model.suggestions}
       content={model.content}
       labels={inputLabels()}
       dictation="system"
@@ -147,7 +143,7 @@ function VitrineSearch({ data, query }: { data: BenchData; query: string }) {
   );
 }
 
-const styles = StyleSheet.create({ stage: { flex: 1, backgroundColor: "#000" } });
+const styles = StyleSheet.create({ stage: { flex: 1, backgroundColor: "#000" }, missing: { color: "#fff", fontSize: 28, margin: 120 } });
 
 export const VITRINE_SCENES: BenchScene[] = [
   detailScene("fiche-film", "Fiche d'un film (Sintel)", "Sintel", filmDetail("Sintel"), ["detail:primary", "detail:list", "similar:0"]),

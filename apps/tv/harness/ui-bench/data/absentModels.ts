@@ -54,16 +54,11 @@ export function sagaWithRequests(saga: SagaModel | null): SagaModel | null {
   };
   return {
     ...saga,
-    entries: saga.entries.map((entry) => {
-      if (!entry.card.absent) return entry;
-      const example = examples[entry.key] ?? {};
+    cards: saga.cards.map((card) => {
+      if (!card.absent) return card;
+      const example = examples[card.id] ?? {};
       const free = !example.mine && !example.state;
-      const card: CardModel = {
-        ...entry.card,
-        absent: absentOf(t, example.mine, example.state),
-        focusNote: free ? t("requests:hintRequest") : undefined,
-      };
-      return { ...entry, card, holdable: true };
+      return { ...card, absent: absentOf(t, example.mine, example.state), focusNote: free ? t("requests:hintRequest") : undefined };
     }),
   };
 }
@@ -128,7 +123,6 @@ export function absentSearchCards(data: BenchData): CardModel[] {
 export function absentSheetHeader(data: BenchData, title: string, status: string): SheetHeaderModel {
   const found = recoTitles(data).get(title);
   return {
-    shape: "poster",
     title,
     subtitle: [found?.year ? String(found.year) : null, status].filter(Boolean).join(" · "),
     imageUri: tvPosterUri(tmdbPosterUri(found?.posterPath)),

@@ -7,7 +7,7 @@ import { describe } from "vitest";
 import { parityCases, type ParityInput } from "@tentacle-tv/core/parity";
 import {
   decadeOf, initialOf, letterLabel, letterRangeOf, ratingLabel, ratingStepOf,
-  LIBRARY_GROUP_MODES, type GroupMode, type LibraryGroupMode,
+  LIBRARY_ROW_MODES, type ItemRowMode, type LibraryRowMode,
 } from "./groupModel";
 import { libraryGroupCandidates, libraryGroupsFromCounts, type GroupCandidate, type LibraryGroupContext } from "./libraryGroups";
 import { groupItems, type GroupableItem } from "./listGroups";
@@ -36,11 +36,11 @@ const CONTEXTS: Array<{ name: string; context: LibraryGroupContext }> = [
   { name: "note minimale 3", context: { ...base, ratingMin: 3 } },
 ];
 
-const CANDIDATES: ParityInput<{ mode: LibraryGroupMode; context: LibraryGroupContext }>[] = LIBRARY_GROUP_MODES.flatMap((mode) =>
+const CANDIDATES: ParityInput<{ mode: LibraryRowMode; context: LibraryGroupContext }>[] = LIBRARY_ROW_MODES.flatMap((mode) =>
   CONTEXTS.map(({ name, context }) => ({ name: `${mode} — ${name}`, input: { mode, context } })),
 );
 
-const COUNTS: Array<{ name: string; mode: LibraryGroupMode; context: LibraryGroupContext; counts: Array<number | null> }> = [
+const COUNTS: Array<{ name: string; mode: LibraryRowMode; context: LibraryGroupContext; counts: Array<number | null> }> = [
   { name: "genres : gros d'abord, deux petits réunis", mode: "genre", context: base, counts: [12, 40, 2, 1, 0] },
   { name: "genres : un seul petit garde son nom", mode: "genre", context: base, counts: [12, 40, 2, 0, 5] },
   { name: "genres : aucun petit, égalité de comptes", mode: "genre", context: base, counts: [7, 7, 3, 9, 7] },
@@ -74,7 +74,7 @@ const LIST: GroupableItem[] = [
   item("a12", { title: "  la haine", genres: ["Drame"], year: 1995, rating: 8.1 }),
   item("a13", { title: "Mad Max", genres: ["Action"], year: 1979, rating: 6.9 }),
 ];
-const MODES: GroupMode[] = ["type", "genre", "alpha", "year", "rating"];
+const MODES: ItemRowMode[] = ["type", "genre", "alpha", "year", "rating"];
 const LISTS: Array<{ name: string; items: GroupableItem[] }> = [
   { name: "liste vide", items: [] },
   { name: "liste mêlée", items: LIST },
