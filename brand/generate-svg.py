@@ -23,7 +23,7 @@ import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from geometry import (arm_spine, tapered, suckers, mirror_pts, spire_gap, width_at,
                       squircle_path, save)
-import tvos, server, store
+import tvos, server, store, screen_mascot
 
 BRAND = pathlib.Path(__file__).parent
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else BRAND
@@ -339,7 +339,11 @@ if not PREVIEW:
             save(path, TS)
         else:
             print(f"  (ignoré, dossier absent : {target})")
+    # ── TV : la mascotte qui tient le grand écran du jumelage (screen_mascot.py) ──
+    screen_mascot.write(ROOT, {"GRADS": GRADS, "COLORS": COLORS, "INK": INK, "HEAD": HEAD, "SHINE": SHINE, "SMILE": SMILE,
+                               "HAT_G": HAT_G, "EYE_WHITES": EYE_WHITES, "EYE_PUPILS": EYE_PUPILS,
+                               "EYE_GLINTS": EYE_GLINTS, "CHEEKS": CHEEKS})
 
 print(f"{7 + len(COMPOSITIONS) + TVOS_COUNT + SERVER_COUNT + STORE_COUNT} SVG — {len(CUPS)} ventouses, "
       f"{len(FRONT_DS) + len(BACK_DS)} bras"
-      + (" (aperçu : modules TS non écrits)" if PREVIEW else " + 3 modules TS"))
+      + (" (aperçu : modules TS non écrits)" if PREVIEW else " + 4 modules TS"))
