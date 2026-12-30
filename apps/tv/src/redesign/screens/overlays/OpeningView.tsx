@@ -3,13 +3,16 @@ import { StyleSheet, View } from "react-native";
 import Animated, { Easing, interpolateColor, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { BrandMark } from "../../brand/BrandMark";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
+import { RENDER } from "../../render/renderProfile";
 import { colors, text } from "../../theme/tokens";
 import { CSS_EASE, OPENING, OPENING_EASE } from "./openingTiming";
 
 /**
  * L'OUVERTURE de l'app (artefact « Mue TV », page 01) : la mascotte arrive, le
  * nom paraît dessous, puis tout s'efface sur la page suivante, déjà posée
- * derrière. Une illustration de démarrage, comme `BootView`.
+ * derrière. Une illustration de démarrage, comme `BootView`. Là où rien ne se
+ * déplace (`RENDER.travel` faux : Android TV), la mascotte paraît en fondu, à sa
+ * taille.
  *
  * Le budget de rendu : trois dessins (le fond, la mascotte, le nom), chacun fait
  * UNE fois, à sa taille ; rien ne grandit au-delà d'elle, rien ne rogne. Les
@@ -40,7 +43,7 @@ export const OpeningView = memo(function OpeningView({ scene, leave, from, waiti
   }));
   const mascot = useAnimatedStyle(() => {
     const p = arrive(Math.min(1, scene.value / OPENING.mascotMs));
-    return { opacity: p, transform: [{ scale: OPENING.mascotFrom + (1 - OPENING.mascotFrom) * p }] };
+    return !RENDER.travel ? { opacity: p } : { opacity: p, transform: [{ scale: OPENING.mascotFrom + (1 - OPENING.mascotFrom) * p }] };
   });
   const name = useAnimatedStyle(() => ({ opacity: fade(Math.min(1, Math.max(0, (scene.value - OPENING.nameAt) / OPENING.nameMs))) }));
   return (

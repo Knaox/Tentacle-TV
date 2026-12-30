@@ -114,6 +114,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `screens/shared/StatusPanel` | Chargement, erreur, vide d'un écran entier (sur `StatePage`) |
 | `screens/overlays/OpeningView` | L'ouverture de l'app (Apple TV) : la mascotte arrive, le nom paraît, tout s'efface sur la première page |
 | `screens/overlays/NoteStack` · `NoteCard` · `NoticeToast` · `BlockingPage` | Les avis en haut à droite, l'un sous l'autre (messages, jumelage expiré), sans focus · le mot bref au pied de l'écran · la page qui couvre tout tant que la panne dure |
+| `screens/overlays/NoteCard` · `BlockingPage` | L'avis en haut à droite, sans focus · la page qui couvre tout tant que la panne dure |
 | `icons/Icon` | Les pictogrammes Phosphor (`filled` : l'état posé), sous les noms de l'app ; en ajouter un : `scripts/generate-icons.mjs` |
 
 ## Une vue finie
