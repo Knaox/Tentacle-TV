@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
+import { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
+import { useCalm } from "../../motion/calm";
 import { MOTION_ENABLED } from "../../motion/motion";
 import { useStill } from "../../motion/stillness";
 import { RENDER } from "../../render/renderProfile";
@@ -25,7 +26,7 @@ export interface MascotGaze {
 
 export function useMascotGaze(wake: string, glad: boolean): MascotGaze {
   const covered = useStill();
-  const still = useReducedMotion() || !MOTION_ENABLED || !RENDER.travel || covered;
+  const still = useCalm() || !MOTION_ENABLED || !RENDER.travel || covered;
   const clock = useSharedValue(0);
   const lid = useSharedValue(1);
   const down = useSharedValue(0);

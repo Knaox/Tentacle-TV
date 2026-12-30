@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "react-native-reanimated";
+import { useCalm } from "../../motion/calm";
 import { MOTION_ENABLED } from "../../motion/motion";
 import { RENDER } from "../../render/renderProfile";
 import type { PairingStep } from "./pairingTypes";
@@ -30,7 +30,7 @@ export interface Handover {
 const isCode = (step: PairingStep): step is CodeStep => step.kind === "relayCode" || step.kind === "serverCode";
 
 export function useHandover(step: PairingStep): Handover {
-  const still = useReducedMotion() || !MOTION_ENABLED || !RENDER.travel;
+  const still = useCalm() || !MOTION_ENABLED || !RENDER.travel;
   const last = useRef<CodeStep | null>(null);
   const [phase, setPhase] = useState<"idle" | "turn" | "fly" | "done">("idle");
   const paired = step.kind === "success";

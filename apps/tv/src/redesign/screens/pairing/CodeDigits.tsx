@@ -1,8 +1,9 @@
 import { memo, useLayoutEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from "react-native-reanimated";
 import { TV_MOTION, alpha } from "@tentacle-tv/theme";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
+import { useCalm } from "../../motion/calm";
 import { MOTION_ENABLED, springOf } from "../../motion/motion";
 import { RENDER } from "../../render/renderProfile";
 import { useSkin } from "../../skin/SkinProvider";
@@ -38,7 +39,7 @@ const DIGIT = 33 / 76;
 const SPRING = springOf(TV_MOTION.spring.page);
 
 function Sign({ sign, rank, size, color }: { sign: string; rank: number; size: number; color: string }) {
-  const still = useReducedMotion() || !MOTION_ENABLED || !RENDER.travel;
+  const still = useCalm() || !MOTION_ENABLED || !RENDER.travel;
   const p = useSharedValue(still ? 1 : 0);
   useLayoutEffect(() => {
     if (!still) p.value = withDelay(rank * 30, withSpring(1, SPRING));

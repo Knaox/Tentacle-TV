@@ -1,8 +1,9 @@
 import { memo, useLayoutEffect, useRef, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
+import { useCalm } from "../../motion/calm";
 import { useLayerPool } from "../../motion/LayerStack";
 import { EASE, MOTION_ENABLED, springOf } from "../../motion/motion";
 import { useStill } from "../../motion/stillness";
@@ -29,7 +30,7 @@ const SETTLE_MS = 1100;
 /** Animations réduites, Android TV, ou page posée sous l'ouverture de l'app : chaque portrait est à sa place d'emblée. */
 function useInstant(): boolean {
   const covered = useStill();
-  return useReducedMotion() || !MOTION_ENABLED || !RENDER.travel || covered;
+  return useCalm() || !MOTION_ENABLED || !RENDER.travel || covered;
 }
 
 function PortraitFrameView<T>({ layerKey, item, render, from, children }: {

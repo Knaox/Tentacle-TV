@@ -1,8 +1,9 @@
 import { memo, useLayoutEffect, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from "react-native-reanimated";
 import { SvgXml } from "react-native-svg";
 import { TV_MOTION } from "@tentacle-tv/theme";
+import { useCalm } from "../../motion/calm";
 import { MOTION_ENABLED, springOf } from "../../motion/motion";
 import { useStill } from "../../motion/stillness";
 import { RENDER } from "../../render/renderProfile";
@@ -48,7 +49,7 @@ export const MascotScreen = memo(function MascotScreen({ sad = false, glad = fal
 }) {
   // Sous l'ouverture de l'app, elle est déjà en place.
   const covered = useStill();
-  const still = useReducedMotion() || !MOTION_ENABLED || !RENDER.travel || covered;
+  const still = useCalm() || !MOTION_ENABLED || !RENDER.travel || covered;
   const risen = useSharedValue(still ? 1 : 0);
   const peeked = useSharedValue(still ? 1 : 0);
   useLayoutEffect(() => {
