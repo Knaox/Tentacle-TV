@@ -3,7 +3,53 @@
 Blocs `## [X.Y.Z]` avec sous-sections `### FR` / `### EN`. Lu par
 `.github/workflows/tv.yml` : Play Console (max 500 caractères), App Store
 Connect tvOS (max 4000), Release GitHub (illimité). Les nouveautés vont
-directement dans le bloc de la prochaine version (`## [1.20.0]`).
+directement dans le bloc de la prochaine version (`## [1.30.0]`).
+
+## [1.30.0]
+<!-- Bloc nu : Android TV (Google Play, 500 caractères). Depuis la 1.20.0. Le texte complet est dans [atv-1.30.0]. -->
+### FR
+- **Une toute nouvelle interface** : chaque page prend les couleurs du film
+- **Accueil** plein écran, et des cartes qui s'ouvrent sur le résumé puis la bande-annonce
+- **Fiches, lecteur, recherche, réglages et profils** redessinés
+- **Un QR code** pour connecter la TV avec votre téléphone
+- La télécommande fonctionne comme avant
+
+### EN
+- **A brand-new look**: every page takes on the colors of the movie
+- Full-screen **Home**, with cards that open on the synopsis, then the trailer
+- Redesigned **title pages, player, search, settings and profiles**
+- **A QR code** to connect the TV with your phone
+- The remote works just as before
+
+## [atv-1.30.0]
+<!-- Bloc Apple TV (App Store Connect, 4000 caractères) : depuis la 1.20.0. Ne jamais nommer Android. -->
+### FR
+- **Une toute nouvelle interface**, de l'accueil aux réglages : chaque page prend les couleurs du film ou de la série à l'écran, avec de grands titres faciles à lire depuis le canapé
+- **Accueil** : l'image du titre occupe tout l'écran, et vos reprises défilent juste en dessous, avec le temps restant
+- **Cartes** : la carte visée s'ouvre sur son résumé, sa durée et sa note, puis sa bande-annonce s'y joue. Un cadre blanc montre toujours où vous êtes
+- **Fiches** : grande image, épisodes en grandes vignettes, générique comme sur une affiche
+- **Lecteur** : une barre fine, une seule rangée de commandes, et tout ce qu'il vous propose au même endroit, en bas à droite
+- **Maintenir OK** ouvre un panneau à droite : votre note et toutes les actions du titre
+- **Barre de navigation** : de simples icônes au repos, un panneau de verre quand vous y allez
+- **Recherche, bibliothèques et filtres** : le clavier à gauche, les résultats à droite, et des listes plus claires
+- **Qui regarde ?** : les portraits de la famille en plein écran, et un nouveau pavé pour le code PIN
+- **Connecter la TV** : visez le QR code avec votre téléphone, l'app Tentacle TV s'ouvre sur la page de jumelage
+- **La taille des cartes** par défaut change : retrouvez les grandes cartes dans Réglages, Apparence
+- Les touches de la télécommande font la même chose qu'avant
+
+### EN
+- **A brand-new look**, from Home to Settings: every page takes on the colors of the movie or show on screen, with large titles that are easy to read from the couch
+- **Home**: the title's artwork fills the screen, and what you were watching scrolls right below, with the time left
+- **Cards**: the selected card opens on its synopsis, length and rating, then its trailer plays inside. A white frame always shows where you are
+- **Title pages**: large artwork, big episode thumbnails, credits laid out like a movie poster
+- **Player**: a slim timeline, a single row of controls, and everything it suggests in the same place, at the bottom right
+- **Hold OK** opens a panel on the right: your rating and every action for that title
+- **Navigation bar**: simple icons at rest, a glass panel when you move to it
+- **Search, libraries and filters**: keyboard on the left, results on the right, and clearer lists
+- **Who's watching?**: full-screen family portraits, and a new keypad for the PIN code
+- **Connect the TV**: scan the QR code with your phone, and the Tentacle TV app opens on the pairing page
+- **The default card size** has changed: large cards are still available in Settings, Appearance
+- The remote buttons do the same things as before
 
 ## [1.20.0]
 <!-- Bloc nu : Android TV (Google Play, 500 caractères). Depuis la 1.11.0. -->
