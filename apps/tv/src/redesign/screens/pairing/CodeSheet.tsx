@@ -28,17 +28,22 @@ type Face =
   | { kind: "qr"; link: string; faded: boolean }
   | { kind: "code"; code: string; faded: boolean };
 
-function faceOf(code: CodeState | null): Face {
-  if (!code) return { kind: "play" };
-  if (code.status === "loading" || code.status === "error") return { kind: code.status };
-  if (code.status === "active" && code.qrLink) return { kind: "qr", link: code.qrLink, faded: false };
-  return { kind: "code", code: code.code ?? "····", faded: code.status === "expired" };
+function faceOf(status: CodeState["status"] | undefined, digits: string | undefined, link: string | undefined): Face {
+  if (!status) return { kind: "play" };
+  if (status === "loading" || status === "error") return { kind: status };
+  if (link) return { kind: "qr", link, faded: false };
+  return { kind: "code", code: digits ?? "····", faded: status === "expired" };
 }
 
 const keyOf = (face: Face) => (face.kind === "qr" ? face.link : face.kind === "code" ? `${face.code}|${face.faded}` : face.kind);
 
 export const CodeSheet = memo(function CodeSheet({ code }: { code: CodeState | null }) {
-  const face = faceOf(code);
+  const status = code?.status;
+  const digits = code?.status === "active" || code?.status === "expired" ? code.code : undefined;
+  const link = code?.status === "active" ? code.qrLink : undefined;
+  // La MÊME face tant qu'elle montre la même chose : `useSwap` compare son contenu par identité, et un objet refait à
+  // chaque rendu le faisait se reposer sans fin. Le compte à rebours, lui, ne la touche pas.
+  const face = useMemo(() => faceOf(status, digits, link), [status, digits, link]);
   const { shown, progress } = useSwap(keyOf(face), face, TV_MOTION.reveal.outMs, TV_MOTION.reveal.inMs);
   const turn = useAnimatedStyle(() => ({
     opacity: Math.min(1, progress.value * 4),
