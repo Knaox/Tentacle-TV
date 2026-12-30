@@ -1,8 +1,4 @@
-/** La dérive de l'image de la scène (artefact « Mue TV », `drv`). */
-export interface SceneDrift {
-  ms: number;
-  curve: readonly [number, number, number, number];
-}
+import type { SceneDrift } from "./sceneLayout";
 
 /** Android TV : l'image est posée, rien ne bouge. L'Apple TV : `sceneMotion.ios.ts`. */
 export const SCENE_DRIFT: SceneDrift | null = null;

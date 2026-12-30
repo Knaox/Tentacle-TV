@@ -37,3 +37,9 @@ const MEDIA_WIDTH = Math.round((SCENE.height * 16) / 9);
 
 /** Le rectangle de la scène pour le lecteur unique de la page (`PreviewStage`). */
 export const SCENE_STAGE_RECT: StageRect = { x: 0, y: 0, width: SCENE.width, height: SCENE.height, radius: 0, mediaWidth: MEDIA_WIDTH };
+
+/** La dérive de l'image de la scène (artefact « Mue TV », `drv`) ; par plateforme : `sceneMotion`. */
+export interface SceneDrift {
+  ms: number;
+  curve: readonly [number, number, number, number];
+}

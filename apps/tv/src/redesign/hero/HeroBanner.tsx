@@ -1,7 +1,8 @@
-import { memo, useCallback, useState } from "react";
+import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { usePreviewZoneHero } from "../cards/trailerPreviewPort";
+import { useCardFocused } from "../cards/useCardFocused";
 import { FocusSection, type FocusSectionReveal } from "../focus/FocusSection";
 import { FocusTarget } from "../focus/FocusTarget";
 import { useRemoteHints } from "../remote/remoteHints";
@@ -27,9 +28,12 @@ import { SCENE, SCENE_TARGET_HEIGHT } from "./sceneLayout";
  * Focalisée, elle le dit à la scène de sa page (`usePreviewZoneHero`) : sa
  * bande-annonce se joue DERRIÈRE l'image, qui s'efface.
  * Sa clé de focus est celle du titre (`hero.primary.focusKey`, l'entrée de
- * l'Accueil) ; sa section, `section:hero`. L'image est SOUS la cible, qui
- * commence au retrait du contenu : jamais sous le rail.
+ * l'Accueil) ; sa section, `section:hero`. Tout est dessiné SOUS la cible,
+ * qui ne porte rien (la parallaxe au pouce inclinerait le texte, comme la
+ * légende d'une carte : `CardShell`) et commence au retrait du contenu :
+ * jamais sous le rail.
  */
+const NOTHING = () => null;
 const HERO_REVEAL: FocusSectionReveal = { mode: "start" };
 
 export const HeroBanner = memo(function HeroBanner({ hero, okHint, onPress, onLongPress }: {
@@ -41,25 +45,26 @@ export const HeroBanner = memo(function HeroBanner({ hero, okHint, onPress, onLo
 }) {
   const { t } = useTranslation("cards");
   const hints = useRemoteHints();
-  const [focused, setFocused] = useState(false);
+  const focusKey = hero.primary.focusKey;
+  const { focused, onTargetFocusChange } = useCardFocused(focusKey);
   usePreviewZoneHero(focused);
-  const onFocusChange = useCallback((on: boolean) => setFocused(on), []);
   return (
     <FocusSection focusKey="section:hero" reveal={HERO_REVEAL} style={styles.section}>
       <SceneArtwork />
-      <View style={styles.frame}>
-        <FocusTarget
-          focusKey={hero.primary.focusKey}
-          form="card"
-          onPress={onPress}
-          onLongPress={onLongPress}
-          onFocusChange={onFocusChange}
-          accessibilityLabel={hero.title}
-          style={StyleSheet.absoluteFill}
-        >
-          {(on) => <HeroBannerArt hero={hero} focused={on} okHint={okHint ?? t("okOpenDetails")} holdHint={t(hints.holdForOptions)} />}
-        </FocusTarget>
+      <View style={styles.frame} pointerEvents="none">
+        <HeroBannerArt hero={hero} focused={focused} okHint={okHint ?? t("okOpenDetails")} holdHint={t(hints.holdForOptions)} />
       </View>
+      <FocusTarget
+        focusKey={focusKey}
+        form="card"
+        onPress={onPress}
+        onLongPress={onLongPress}
+        onFocusChange={onTargetFocusChange}
+        accessibilityLabel={hero.title}
+        style={styles.frame}
+      >
+        {NOTHING}
+      </FocusTarget>
     </FocusSection>
   );
 });

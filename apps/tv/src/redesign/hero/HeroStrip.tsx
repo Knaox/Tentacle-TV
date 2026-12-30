@@ -39,7 +39,7 @@ const Tile = memo(function Tile({ item, current, focused }: { item: HeroStripIte
   const p = useFocusProgress(focused);
   const lift = useAnimatedStyle(() => ({ transform: [{ scale: 1 + LIFT * p.value }] }));
   return (
-    <View style={[styles.tile, focused && styles.front]}>
+    <View collapsable={false} style={[styles.tile, focused && styles.front]}>
       <Animated.View style={lift}>
         <View style={[styles.image, { backgroundColor: skin.bg2 }]}>
           {item.imageUri ? <Image source={{ uri: item.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
