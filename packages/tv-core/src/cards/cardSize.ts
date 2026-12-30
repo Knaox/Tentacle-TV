@@ -2,11 +2,12 @@
  * La taille des cartes des téléviseurs — un réglage d'APPAREIL (Réglages ›
  * Apparence, Apple TV et Android TV) : Petite, Normale, Grande.
  *
- * « Normale » est la taille d'avant le réglage, à l'identique. « Grande » est
- * la taille Netflix — un peu plus de trois vignettes par rangée — et le DÉFAUT
- * depuis le 16/10 (choix de Damien) : un téléviseur qui n'a jamais choisi passe
- * en Grande, celui qui a choisi garde son choix (la clé n'est écrite qu'à un
- * choix). « Petite », un peu plus petite, pas trop — près de cinq vignettes.
+ * « Normale » porte les cotes de l'artefact « Mue TV » (30/12) : quatre
+ * vignettes par rangée, huit affiches par ligne de grille. Elle est le DÉFAUT,
+ * comme dans l'artefact, qui remplace le choix du 16/10 (Grande). « Grande » :
+ * un peu plus de trois vignettes ; « Petite » : un peu plus petite, pas trop.
+ * Un téléviseur qui a choisi garde son choix (la clé n'est écrite qu'à un
+ * choix).
  *
  * La règle tient en un facteur appliqué aux gabarits de la scène (vignette
  * 16:9, affiche 2:3) ; les grilles, elles, changent de nombre de colonnes —
@@ -19,23 +20,23 @@ export type CardSize = "small" | "normal" | "large";
 /** L'ordre du réglage, du plus petit au plus grand. */
 export const CARD_SIZES: readonly CardSize[] = ["small", "normal", "large"];
 
-export const DEFAULT_CARD_SIZE: CardSize = "large";
+export const DEFAULT_CARD_SIZE: CardSize = "normal";
 
 /** La clé de stockage (traversée par une chaîne : ne jamais la renommer). */
 export const CARD_SIZE_STORAGE_KEY = "tentacle_tv_card_size";
 
 /** Le facteur appliqué aux gabarits des rangées. */
 export const CARD_SIZE_SCALE: Readonly<Record<CardSize, number>> = {
-  small: 0.85,
+  small: 0.86,
   normal: 1,
-  large: 1.3,
+  large: 1.19,
 };
 
 /** Les colonnes d'une grille d'affiches (bibliothèque, collection, parcours). */
 export const CARD_SIZE_GRID_COLUMNS: Readonly<Record<CardSize, number>> = {
-  small: 7,
-  normal: 6,
-  large: 5,
+  small: 9,
+  normal: 8,
+  large: 6,
 };
 
 /** Une valeur lue du stockage → une taille connue, sinon la taille par défaut. */

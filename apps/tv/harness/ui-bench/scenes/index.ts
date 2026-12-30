@@ -4,6 +4,7 @@ import { BACK_SCENES } from "./backScenes";
 import { BENCH_SCENES } from "./benchScenes";
 import { BRICK_SCENES } from "./brickScenes";
 import { BROWSE_SCENES } from "./browseScenes";
+import { CARD_SCENES } from "./cardScenes";
 import { CARD_SIZE_SCENES } from "./cardSizeScenes";
 import { COLLECTION_SCENES } from "./collectionScenes";
 import { DETAIL_SCENES } from "./detailScenes";
@@ -11,6 +12,7 @@ import { FOR_YOU_SCENES } from "./forYouScenes";
 import { GAP_SCENES } from "./gapScenes";
 import { GLASS_SCENES } from "./glassScenes";
 import { HOME_SCENES } from "./homeScenes";
+import { HOME_TRAILER_SCENE } from "./homeTrailerScene";
 import { INTRO_SCENES } from "./introScenes";
 import { LEGIBILITY_SCENES } from "./legibilityScenes";
 import { LIBRARY_SCENES } from "./libraryScenes";
@@ -57,6 +59,9 @@ export const SCENES: BenchScene[] = [
   ...PIN_SETUP_SCENES,
   ...RAIL_SETUP_SCENES,
   ...HOME_SCENES,
+  HOME_TRAILER_SCENE,
+  // Les cartes seules : ouverte, sa bande-annonce, absente, ses états, les vignettes.
+  ...CARD_SCENES,
   ...NAV_SCENES,
   ...RAIL_SCENES,
   ...DETAIL_SCENES,
