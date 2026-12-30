@@ -42,6 +42,8 @@ export interface CardShellProps {
   accessibilityLabel?: string;
   /** L'image de la carte, qui s'envole vers la page que OK ouvre (`motion/ArrivalPage`) ; sans : la page arrive en fondu. */
   flightUri?: string | null;
+  /** Sa largeur, quand elle dépasse la carte à droite : une carte ouverte. */
+  flightWidth?: number;
   /** Les couleurs de cette image : la page qui s'ouvre les porte aussitôt. */
   flightPalette?: ArtworkPalette;
   style?: StyleProp<ViewStyle>;
@@ -50,12 +52,12 @@ export interface CardShellProps {
 }
 
 export const CardShell = memo(function CardShell(props: CardShellProps) {
-  const { focusKey, width, frameHeight, frame, centerFrame = false, front, onPress, onLongPress, onTargetFocusChange, accessibilityLabel, flightUri, flightPalette, style, children } = props;
+  const { focusKey, width, frameHeight, frame, centerFrame = false, front, onPress, onLongPress, onTargetFocusChange, accessibilityLabel, flightUri, flightWidth, flightPalette, style, children } = props;
   const renderFrame = useCallback(
     () => (centerFrame ? <View style={styles.center}>{frame}</View> : frame),
     [centerFrame, frame],
   );
-  const flight = useMemo(() => (flightUri ? { uri: flightUri, height: frameHeight, palette: flightPalette } : undefined), [flightUri, frameHeight, flightPalette]);
+  const flight = useMemo(() => (flightUri ? { uri: flightUri, height: frameHeight, width: flightWidth, palette: flightPalette } : undefined), [flightUri, frameHeight, flightWidth, flightPalette]);
   return (
     // Jamais aplatie (`collapsable={false}`) : sur Android, `zIndex` posé au
     // focus ferait créer la vue et re-parenter la cible — qui perdait le focus.

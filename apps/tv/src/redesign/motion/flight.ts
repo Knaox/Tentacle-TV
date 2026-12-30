@@ -23,6 +23,8 @@ export interface FlightSource {
   uri?: string;
   /** La hauteur de l'image, si la cible couvre aussi une légende. */
   height?: number;
+  /** Sa largeur, si elle dépasse la cible à droite : une carte ouverte. */
+  width?: number;
   palette?: ArtworkPalette;
 }
 
@@ -35,9 +37,9 @@ let ready: (Flight & { at: number }) | null = null;
 export function noteTakeoff(view: View | null, source: FlightSource | undefined): void {
   ready = null;
   if (!RENDER.travel || !MOTION_ENABLED || !view || !source?.uri) return;
-  const { uri, height: own, palette } = source;
+  const { uri, height: own, width: wide, palette } = source;
   view.measureInWindow((x, y, width, height) => {
-    if (width > 0 && height > 0) ready = { uri, x, y, width, height: own ?? height, palette, at: Date.now() };
+    if (width > 0 && height > 0) ready = { uri, x, y, width: wide ?? width, height: own ?? height, palette, at: Date.now() };
   });
 }
 
