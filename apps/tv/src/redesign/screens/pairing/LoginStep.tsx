@@ -5,19 +5,21 @@ import type { TFunction } from "i18next";
 import { loginKeyboardSubmits, loginSubmitPress } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { Icon } from "../../icons/Icon";
-import { colors, fonts, text } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts } from "../../theme/tokens";
 import { useRemoteHints } from "../../remote/remoteHints";
+import { FormStage } from "./FormStage";
 import { PairingError } from "./PairingError";
 import { PairingField, type PairingFieldHandle } from "./PairingField";
 import type { LoginError } from "./pairingTypes";
+import { serverHost, spacedCode } from "./readable";
 
 /**
  * L'identifiant et le mot de passe, après le serveur saisi à la main : le
  * serveur visé (on sait à QUI on donne son mot de passe), les deux champs,
- * libellés au-dessus d'eux, l'erreur de la connexion sous eux, puis « Se
- * connecter » et le recours, « Jumeler avec un code » (le code du serveur).
- * La croix Retour, en haut à gauche, est posée par `PairingView`.
+ * l'erreur de la connexion sous eux, puis « Se connecter » et le recours,
+ * « Jumeler avec un code » (le code du serveur ; absent sans `onUseCode`).
+ * `quickCode` : le code de connexion rapide d'un Jellyfin en direct. La croix Retour, en haut à gauche, est posée par `PairingView`.
  *
  * Un clavier ne s'ouvre que sur un appui : OK sur un champ, ou « Se
  * connecter », qui ouvre le premier champ vide au lieu d'envoyer un
@@ -40,6 +42,7 @@ export const LoginStep = memo(function LoginStep({
   error,
   onChangeUsername,
   onChangePassword,
+  quickCode,
   onSubmit,
   onUseCode,
 }: {
@@ -48,12 +51,14 @@ export const LoginStep = memo(function LoginStep({
   password: string;
   signingIn: boolean;
   error: LoginError | null;
+  quickCode?: string | null;
   onChangeUsername?: (username: string) => void;
   onChangePassword?: (password: string) => void;
   onSubmit?: () => void;
   onUseCode?: () => void;
 }) {
   const { t } = useTranslation(["auth", "pairing"]);
+  const skin = useSkin();
   const hints = useRemoteHints();
   const usernameField = useRef<PairingFieldHandle>(null);
   const passwordField = useRef<PairingFieldHandle>(null);
@@ -69,18 +74,19 @@ export const LoginStep = memo(function LoginStep({
   };
 
   return (
-    <View style={styles.center}>
-      <Text style={styles.title}>{t("auth:connectToAccount")}</Text>
-      <Text style={styles.subtitle}>{t("pairing:tvLoginSubtitle")}</Text>
-      <View style={styles.server}>
-        <Icon name="server" size={26} color={colors.textTertiary} />
-        <Text style={styles.serverLabel}>{t("pairing:tvServeur")}</Text>
-        <Text style={styles.serverUrl} numberOfLines={1}>{serverUrl}</Text>
-      </View>
+    <FormStage title={t("pairing:tvSignInTitle")} note={t("pairing:tvSignInNote", { server: serverHost(serverUrl) })} crying={error !== null} hint={t(hints.loginTyping)}>
+      {quickCode ? (
+        <View style={[styles.quick, { backgroundColor: skin.fill }]}>
+          <View style={styles.quickText}>
+            <Text style={[styles.quickTitle, { color: skin.ink }]}>{t("pairing:quick.nameJellyfin")}</Text>
+            <Text style={[styles.quickHint, { color: skin.ink3 }]}>{t("pairing:tvJellyfinQuickHint")}</Text>
+          </View>
+          <Text style={[styles.quickCode, { color: skin.ink }]}>{spacedCode(quickCode)}</Text>
+        </View>
+      ) : null}
       <View style={styles.fields}>
         <PairingField
           ref={usernameField}
-          caption
           focusKey="pairing:username"
           icon="user"
           label={t("auth:username")}
@@ -92,7 +98,6 @@ export const LoginStep = memo(function LoginStep({
         />
         <PairingField
           ref={passwordField}
-          caption
           secure
           focusKey="pairing:password"
           icon="lock"
@@ -107,19 +112,16 @@ export const LoginStep = memo(function LoginStep({
       {error ? <PairingError message={loginMessage(t, error)} /> : null}
       <FocusGroup focusKey="pairing:actions" style={styles.actions}>
         <PillButton
-          variant="primary"
-          icon="login"
+          variant="brand"
           label={signingIn ? t("auth:signingIn") : t("auth:signIn")}
           focusKey="pairing:signIn"
           onPress={signingIn ? undefined : submit}
         />
-        <PillButton icon="phone" label={t("pairing:pairWithCode")} focusKey="pairing:useCode" onPress={signingIn ? undefined : onUseCode} />
+        {quickCode === undefined ? (
+          <PillButton icon="phone" label={t("pairing:pairWithCode")} focusKey="pairing:useCode" onPress={signingIn ? undefined : onUseCode} />
+        ) : null}
       </FocusGroup>
-      <View style={styles.hint}>
-        <Icon name="remote" size={28} color={colors.textTertiary} />
-        <Text style={styles.hintText}>{t(hints.loginTyping)}</Text>
-      </View>
-    </View>
+    </FormStage>
   );
 });
 
@@ -146,14 +148,11 @@ function loginMessage(t: TFunction, error: LoginError): string {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  title: { ...text.title, fontSize: 64, lineHeight: 72, letterSpacing: -1.2, textAlign: "center" },
-  subtitle: { ...fonts.regular, fontSize: 30, lineHeight: 40, color: colors.textSecondary, marginTop: 12, textAlign: "center" },
-  server: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 22, maxWidth: 1100 },
-  serverLabel: { ...fonts.bold, fontSize: 22, letterSpacing: 2, textTransform: "uppercase", color: colors.textTertiary },
-  serverUrl: { ...fonts.semibold, fontSize: 26, color: colors.textSecondary, flexShrink: 1 },
-  fields: { gap: 26, marginTop: 40 },
-  actions: { flexDirection: "row", gap: 22, marginTop: 40 },
-  hint: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 44 },
-  hintText: { ...fonts.regular, fontSize: 24, lineHeight: 32, color: colors.textTertiary },
+  quick: { flexDirection: "row", alignItems: "center", gap: 24, borderRadius: 28, paddingHorizontal: 30, paddingVertical: 20, marginBottom: 18 },
+  quickText: { flex: 1 },
+  quickTitle: { ...fonts.bold, fontSize: 28, lineHeight: 38 },
+  quickHint: { ...fonts.medium, fontSize: 23, lineHeight: 31 },
+  quickCode: { ...fonts.displayMid, fontSize: 60, lineHeight: 70, letterSpacing: 3 },
+  fields: { gap: 14 },
+  actions: { flexDirection: "row", gap: 26, marginTop: 30 },
 });

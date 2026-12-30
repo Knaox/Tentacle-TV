@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { uiLanguage } from "@tentacle-tv/shared";
+import { buildPairTvLink, buildQuickConnectAppLink, uiLanguage } from "@tentacle-tv/shared";
 import { PairingView, type PairingStep } from "../../../src/redesign/screens/pairing/PairingView";
 import { patchBench } from "../control/benchRemote";
 import type { BenchData } from "../data/benchData";
@@ -28,6 +28,9 @@ import type { BenchScene } from "./types";
  */
 
 const noop = () => {};
+
+/** Un lien de connexion rapide sans rien de vrai, une clé de remplissage à la bonne longueur : la densité à l'écran est celle de l'app. */
+const QUICK_LINK = buildQuickConnectAppLink({ code: "482913", key: "a".repeat(43), serverId: "banc-tentacle-tv" });
 
 function PairingScene({ step, codeBack = false }: { step: PairingStep; codeBack?: boolean }) {
   const { i18n } = useTranslation();
@@ -84,6 +87,10 @@ export const PAIRING_SCENES: BenchScene[] = [
   scene("accueil", "Accueil (langue)", { kind: "welcome" }, ["pairing:showCode", "pairing:manual", "pairing:lang:fr", "pairing:lang:en"]),
   scene("code-chargement", "Code du relais — chargement", { kind: "relayCode", code: { status: "loading" } }, ["pairing:back"]),
   scene("code-actif", "Code du relais — actif", { kind: "relayCode", code: activeCode(RELAY_CODE) }, ["pairing:back"]),
+  scene("qr", "QR code — le jumelage", { kind: "relayCode", code: activeCode(RELAY_CODE, 272, { qrLink: buildPairTvLink(RELAY_CODE) }) }, ["pairing:back", "pairing:manual"]),
+  scene("qr-rapide", "QR code — la connexion rapide (six chiffres)", { kind: "relayCode", code: activeCode("482913", 121, { qrLink: QUICK_LINK }) }, ["pairing:manual"]),
+  scene("qr-refus", "QR code — la demande refusée (huit signes)", { kind: "relayCode", code: activeCode("K7M4PQ2X", 272, { qrLink: QUICK_LINK, refused: true }) }, ["pairing:manual"]),
+  scene("code-huit", "Code du relais — huit signes, sans lien", { kind: "relayCode", code: activeCode("K7M4PQ2X") }, ["pairing:manual"]),
   scene("code-erreur", "Code du relais — erreur", { kind: "relayCode", code: { status: "error" } }, ["pairing:retry", "pairing:manual", "pairing:back"]),
   scene("code-expire", "Code du relais — expiré", { kind: "relayCode", code: { status: "expired", code: RELAY_CODE } }, ["pairing:regenerate", "pairing:back"]),
   scene("serveur", "Serveur manuel — vide", manualServer(""), ["pairing:url", "pairing:check", "pairing:back"]),
@@ -107,6 +114,7 @@ export const PAIRING_SCENES: BenchScene[] = [
     ["pairing:signIn"],
   ),
   ...Object.keys(LOGIN_ERRORS).map(loginError),
+  scene("jellyfin", "Jellyfin en direct — avec Quick Connect", manualLogin("http://192.168.1.20:8096", { quickConnect: { code: "482913" } }), ["pairing:username", "pairing:signIn"]),
   serverCodeFromLogin,
   scene("code-serveur", "Code du serveur — actif", { kind: "serverCode", code: activeCode(SERVER_CODE, 187), serverUrl: DEV_SERVER }, ["pairing:changeServer"]),
   scene("code-serveur-erreur", "Code du serveur — erreur", { kind: "serverCode", code: { status: "error" }, serverUrl: DEV_SERVER }, ["pairing:retry", "pairing:changeServer"]),

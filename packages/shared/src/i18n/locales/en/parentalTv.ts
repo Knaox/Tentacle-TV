@@ -39,6 +39,7 @@ export default {
   more: {
     title: "More options on the desktop app or the web",
     detail: "Unrated titles, tags, time limits.",
+    line: "Unrated titles, tags, schedules: on desktop or the web.",
   },
   saving: "Saving…",
   saved: "Saved — Jellyfin applies it.",

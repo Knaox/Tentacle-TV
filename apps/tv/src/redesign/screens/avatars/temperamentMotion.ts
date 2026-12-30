@@ -20,8 +20,8 @@ const DURATION: Record<AvatarTemperament, number> = {
   doze: 1400,
 };
 
-/** `key` : le personnage — un nouveau rejoue le geste. */
-export function useTemperamentMotion(temperament: AvatarTemperament, key: string) {
+/** `key` : le personnage — un nouveau rejoue le geste. `strength` : son ampleur (un portrait plein cadre bouge moins). */
+export function useTemperamentMotion(temperament: AvatarTemperament, key: string, strength = 1) {
   const t = useSharedValue(1);
   useEffect(() => {
     if (!MOTION_ENABLED) return;
@@ -33,23 +33,23 @@ export function useTemperamentMotion(temperament: AvatarTemperament, key: string
     const fade = 1 - v;
     switch (temperament) {
       case "float":
-        return { transform: [{ translateY: -14 * Math.sin(v * Math.PI) }] };
+        return { transform: [{ translateY: -14 * strength * Math.sin(v * Math.PI) }] };
       case "wiggle":
-        return { transform: [{ rotate: `${7 * Math.sin(v * Math.PI * 4) * fade}deg` }] };
+        return { transform: [{ rotate: `${7 * strength * Math.sin(v * Math.PI * 4) * fade}deg` }] };
       case "shiver":
-        return { transform: [{ translateX: 5 * Math.sin(v * Math.PI * 10) * fade }] };
+        return { transform: [{ translateX: 5 * strength * Math.sin(v * Math.PI * 10) * fade }] };
       case "bounce":
         return {
           transform: [
-            { translateY: -16 * Math.abs(Math.sin(v * Math.PI * 2)) * fade },
-            { scale: 1 + 0.05 * Math.sin(v * Math.PI) },
+            { translateY: -16 * strength * Math.abs(Math.sin(v * Math.PI * 2)) * fade },
+            { scale: 1 + 0.05 * strength * Math.sin(v * Math.PI) },
           ],
         };
       case "sway":
-        return { transform: [{ rotate: `${5 * Math.sin(v * Math.PI * 2) * fade}deg` }] };
+        return { transform: [{ rotate: `${5 * strength * Math.sin(v * Math.PI * 2) * fade}deg` }] };
       default:
         // Somnoler : la tête penche, puis se redresse.
-        return { transform: [{ rotate: `${9 * Math.sin(v * Math.PI)}deg` }] };
+        return { transform: [{ rotate: `${9 * strength * Math.sin(v * Math.PI)}deg` }] };
     }
   });
 }

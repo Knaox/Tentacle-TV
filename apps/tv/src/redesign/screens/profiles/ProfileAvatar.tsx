@@ -2,9 +2,8 @@ import { memo, useEffect, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
 import type { FamilyProfileColor } from "@tentacle-tv/shared";
-import { fonts, white } from "../../theme/tokens";
-import { profileStops } from "./profileColors";
-import { DropShadow } from "../../render/DropShadow";
+import { fonts } from "../../theme/tokens";
+import { initialOf, profileStops } from "./profileColors";
 
 /**
  * Le rond d'un profil : son portrait Jellyfin quand il en a un, sinon son
@@ -31,8 +30,7 @@ export const ProfileAvatar = memo(function ProfileAvatar({ name, color, uri, siz
   const round = { width: size, height: size, borderRadius: size / 2 };
   const [from, to] = profileStops(color);
   return (
-    <View style={[round, styles.ring]}>
-      <DropShadow of={[round, styles.ring]} />
+    <View style={round}>
       <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[round, styles.center]}>
         <Text style={[styles.initial, { fontSize: size * 0.42, lineHeight: size * 0.5 }]}>{initialOf(name)}</Text>
       </LinearGradient>
@@ -52,21 +50,7 @@ export const ProfileAvatar = memo(function ProfileAvatar({ name, color, uri, siz
 /** Le délai avant de retenter un portrait qui n'a pas pu se lire. */
 const AVATAR_RETRY_MS = 1_500;
 
-/** La première lettre (ou le premier signe) du nom, en capitale. */
-function initialOf(name: string): string {
-  const first = Array.from(name.trim())[0];
-  return first ? first.toUpperCase() : "?";
-}
-
 const styles = StyleSheet.create({
-  ring: {
-    borderWidth: 2,
-    borderColor: white(0.16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.45,
-    shadowRadius: 24,
-  },
   center: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
   initial: { ...fonts.extrabold, color: "#fff" },
 });

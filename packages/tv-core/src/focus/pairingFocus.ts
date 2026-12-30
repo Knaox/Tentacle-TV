@@ -28,8 +28,10 @@ export interface PairingEntryInput {
 
 /**
  * L'entrée d'une étape (JU-1), réclamée à chaque changement — d'étape, d'état
- * du code, de refus : l'action principale, sinon la sortie. La croix du relais
- * l'a quand le code s'affiche ou se prépare : la seule chose à faire. Les
+ * du code, de refus : l'action principale, sinon la sortie. Le code du relais,
+ * affiché ou en préparation, entre par « Utiliser un mot de passe » : depuis la
+ * 1.30.0 la croix n'y est plus la seule action, et elle n'a jamais l'entrée
+ * quand il y a autre chose à viser (HAUT y mène). Les
  * identifiants entrent par le premier champ ; un refus vide le mot de passe et
  * lui rend le focus. Le succès n'a rien à focaliser (l'accueil s'ouvre seul).
  */
@@ -45,7 +47,7 @@ export function pairingEntryKey(step: PairingEntryInput): string | null {
     case "serverCode": {
       if (step.code?.status === "error") return "pairing:retry";
       if (step.code?.status === "expired") return "pairing:regenerate";
-      return step.kind === "relayCode" ? PAIRING_BACK_KEY : "pairing:changeServer";
+      return step.kind === "relayCode" ? "pairing:manual" : "pairing:changeServer";
     }
     case "success":
       return null;

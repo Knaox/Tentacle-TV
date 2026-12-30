@@ -30,6 +30,7 @@ import { PIN_SETUP_SCENES } from "./pinSetupScenes";
 import { PLAYER_SCENES } from "./playerScenes";
 import { PLAYER_WIRED_SCENES } from "./playerWiredScenes";
 import { PLAYHEAD_SCENES } from "./playheadScenes";
+import { PROFILES_SCENES } from "./profilesScenes";
 import { QUALITY_SCENES } from "./qualityScenes";
 import { RAIL_SCENES } from "./railScenes";
 import { RAIL_SETUP_SCENES } from "./railSetupScenes";
@@ -52,6 +53,8 @@ export const SCENES: BenchScene[] = [
   // L'ouverture du démarrage, avant tout (Apple TV) : figée étape par étape.
   ...INTRO_SCENES,
   ...PAIRING_SCENES,
+  // « Qui regarde ? », le code PIN, la famille, la photo.
+  ...PROFILES_SCENES,
   // Le premier passage dans un profil, avant l'accueil : le code PIN conseillé, puis la barre.
   ...PIN_SETUP_SCENES,
   ...RAIL_SETUP_SCENES,

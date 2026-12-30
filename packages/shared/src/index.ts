@@ -195,6 +195,7 @@ export * from "./pairing/pairingServerUrl";
 export * from "./quickConnect/quickConnectContract";
 export * from "./quickConnect/quickConnectInvite";
 export * from "./quickConnect/quickConnectScan";
+export * from "./quickConnect/qrMatrix";
 export * from "./quickConnect/tvLinks";
 // La mise à jour du serveur Tentacle : le contrat de /api/admin/server-update
 // (miroir backend), ce que la carte du tableau de bord en dit (à jour,

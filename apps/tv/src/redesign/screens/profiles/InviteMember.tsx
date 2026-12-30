@@ -1,22 +1,26 @@
-import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { memo, useState } from "react";
+import { StyleSheet, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import { INVITE_RESULTS_GROUP, INVITE_SEARCH_BAR, INVITE_SEARCH_KEY, inviteCandidateFocusable, inviteCandidateKey } from "@tentacle-tv/tv-core";
-import { Icon } from "../../icons/Icon";
-import { Chip } from "../../controls/Chip";
-import { FocusSection } from "../../focus/FocusSection";
-import { colors, fonts, text, white } from "../../theme/tokens";
-import { PairingField } from "../pairing/PairingField";
-import type { InviteCandidateView, ManageNotice } from "./manageTypes";
-import { ProfileAvatar } from "./ProfileAvatar";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
+import { FocusSection } from "../../focus/FocusSection";
+import { ListRow } from "../../list/ListRow";
+import { DisplayTitle } from "../../text/DisplayTitle";
+import { colors, text } from "../../theme/tokens";
+import { PairingField } from "../pairing/PairingField";
+import { DUO_WIDTH, DuoStage } from "./DuoStage";
+import type { InviteCandidateView, ManageNotice } from "./manageTypes";
+import { NoticeLine } from "./NoticeLine";
+import { ProfileAvatar } from "./ProfileAvatar";
+import { StaticRow } from "./StaticRow";
 
 /**
  * Inviter un membre : TOUS les comptes du serveur (v2), masqués compris,
- * affinés par la recherche (OK sur le champ : le clavier de l'Apple TV) — le
- * serveur seul en décide. « Inviter » envoie ; la personne accepte sur son
- * propre appareil, jamais ici. Un compte déjà dans une famille, ou qu'une
- * invitation attend, est montré mais ne s'invite pas : sa pastille le dit.
+ * affinés par la recherche (OK sur le champ : le clavier de la TV) — le
+ * serveur seul en décide. OK sur un compte l'invite ; la personne accepte sur
+ * son propre appareil, jamais ici. Un compte déjà dans une famille, ou qu'une
+ * invitation attend, se lit en retrait, sans prendre le focus : sa ligne dit
+ * pourquoi. Le portrait de droite est celui du compte désigné.
  *
  * Clés : `invite:search`, `invite:candidate:<i>` ; groupe `invite:results`.
  */
@@ -30,16 +34,18 @@ export const InviteMember = memo(function InviteMember({ query, candidates, more
   onInvite?: (id: string) => void;
 }) {
   const { t } = useTranslation("familyTv");
+  const [shownId, setShownId] = useState<string | null>(null);
+  const shown = candidates?.find((candidate) => candidate.id === shownId) ?? candidates?.[0];
   return (
-    <View>
-      <Text style={styles.explain}>{t("invite.explain")}</Text>
+    <DuoStage subject={shown ? { id: shown.id, name: shown.name, color: null, uri: shown.avatarUri } : null}>
+      <DisplayTitle max={116} width={DUO_WIDTH} lines={1}>{t("invite.title")}</DisplayTitle>
+      <NoticeLine notice={notice} idle={t("invite.explain")} lines={2} />
       {/* Pleine largeur : HAUT depuis n'importe quel résultat y remonte (tv-core `INVITE_SEARCH_BAR`). */}
       <FocusSection focusKey={INVITE_SEARCH_BAR} style={styles.searchBar}>
         <PairingField
           focusKey={INVITE_SEARCH_KEY}
           icon="search"
           label={t("invite.searchLabel")}
-          caption
           value={query}
           placeholder={t("invite.searchPlaceholder")}
           keyboard={{ returnKeyType: "search", textContentType: "username", autoComplete: "off" }}
@@ -47,7 +53,7 @@ export const InviteMember = memo(function InviteMember({ query, candidates, more
           onSubmitEditing={onSearch}
         />
       </FocusSection>
-      <Text style={styles.hidden}>{t("invite.hiddenHint")}</Text>
+      <Text style={styles.hidden} numberOfLines={1}>{more ? t("invite.more") : t("invite.hiddenHint")}</Text>
       {candidates === null ? (
         <ActivitySpinner size="large" color={colors.text} style={styles.spinner} />
       ) : candidates.length === 0 ? (
@@ -55,58 +61,49 @@ export const InviteMember = memo(function InviteMember({ query, candidates, more
       ) : (
         <FocusSection focusKey={INVITE_RESULTS_GROUP} list style={styles.results}>
           {candidates.map((candidate, index) => (
-            <View key={candidate.id} style={styles.row}>
-              <ProfileAvatar name={candidate.name} color={null} uri={candidate.avatarUri} size={68} />
-              <Text style={styles.name} numberOfLines={1}>{candidate.name}</Text>
-              <CandidateChip candidate={candidate} focusKey={inviteCandidateKey(index)} onInvite={onInvite} />
-            </View>
+            <Candidate key={candidate.id} candidate={candidate} focusKey={inviteCandidateKey(index)} onInvite={onInvite} onShow={setShownId} />
           ))}
         </FocusSection>
       )}
-      {more ? <Text style={styles.more}>{t("invite.more")}</Text> : null}
-      <Text style={[styles.notice, { color: notice?.tone === "error" ? colors.warningFg : colors.successFg }]}>{notice?.text ?? " "}</Text>
-    </View>
+    </DuoStage>
   );
 });
 
 /**
  * Inviter, ou ce qui l'empêche. Seul un compte invitable prend le focus — et
  * l'invitation qu'on vient d'envoyer, qui le garde (tv-core
- * `inviteCandidateFocusable`) ; « Déjà dans une famille » et « Invitation en
- * attente » se lisent, sans cible.
+ * `inviteCandidateFocusable`).
  */
-function CandidateChip({ candidate, focusKey, onInvite }: { candidate: InviteCandidateView; focusKey: string; onInvite?: (id: string) => void }) {
+function Candidate({ candidate, focusKey, onInvite, onShow }: {
+  candidate: InviteCandidateView;
+  focusKey: string;
+  onInvite?: (id: string) => void;
+  onShow: (id: string) => void;
+}) {
   const { t } = useTranslation("familyTv");
-  if (candidate.sent) return <Chip label={t("invite.sent", { name: candidate.name })} icon="check" selected size="md" focusKey={focusKey} />;
-  if (!inviteCandidateFocusable(candidate)) {
-    return (
-      <View style={styles.status}>
-        <Icon name={candidate.status === "invited" ? "clock" : "user"} size={22} color={colors.textTertiary} />
-        <Text style={styles.statusText} numberOfLines={1}>{t(candidate.status === "invited" ? "invite.pendingInvite" : "invite.inFamily")}</Text>
-      </View>
-    );
+  const avatar = <ProfileAvatar name={candidate.name} color={null} uri={candidate.avatarUri} size={64} />;
+  if (!candidate.sent && !inviteCandidateFocusable(candidate)) {
+    return <StaticRow quiet leading={avatar} title={candidate.name} value={t(candidate.status === "invited" ? "invite.pendingInvite" : "invite.inFamily")} />;
   }
-  return <Chip label={t("invite.invite")} icon="plus" size="md" focusKey={focusKey} onPress={onInvite ? () => onInvite(candidate.id) : undefined} />;
+  return (
+    <ListRow
+      focusKey={focusKey}
+      leading={avatar}
+      title={candidate.name}
+      value={candidate.sent ? t("invite.sentShort") : t("invite.invite")}
+      valueActive={candidate.sent}
+      onPress={!candidate.sent && onInvite ? () => onInvite(candidate.id) : undefined}
+      onFocusChange={(focused) => {
+        if (focused) onShow(candidate.id);
+      }}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
-  searchBar: { alignSelf: "stretch" },
-  status: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 20, height: 52 },
-  statusText: { ...fonts.medium, fontSize: 24, color: colors.textTertiary },
-  explain: { ...text.body, maxWidth: 1100, marginBottom: 34 },
-  hidden: { ...text.caption, marginTop: 14, marginLeft: 8 },
+  searchBar: { alignSelf: "stretch", marginTop: 22 },
+  hidden: { ...text.small, marginTop: 14 },
   spinner: { marginTop: 48, alignSelf: "flex-start" },
   empty: { ...text.body, marginTop: 40 },
-  results: { marginTop: 30, gap: 8, maxWidth: 1300 },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 26,
-    minHeight: 84,
-    borderBottomWidth: 1,
-    borderColor: white(0.08),
-  },
-  name: { ...text.rowTitle, flex: 1 },
-  more: { ...text.caption, marginTop: 16 },
-  notice: { ...fonts.semibold, fontSize: 26, lineHeight: 34, marginTop: 22 },
+  results: { marginTop: 10 },
 });

@@ -44,6 +44,9 @@ export function usePairingGroups(store: FocusStore): void {
     // géométrie, tvOS prenait le bouton le plus proche du centre du champ —
     // le recours (un `nextFocusDown` posé sur le champ n'y fait rien, mesuré).
     store.bind(PAIRING_ACTIONS_GROUP, { container: AutoFocusGuide });
+    // L'entrée de l'écran du QR code (tv-core `pairingEntryKey`) paraît sous l'OK
+    // de « Afficher le code » : seul un OK commencé sur elle y vaut.
+    store.bind("pairing:manual", { phantomPressGuard: true });
   });
 }
 
