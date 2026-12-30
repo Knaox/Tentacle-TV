@@ -2,6 +2,7 @@ import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffec
 import { Image, StyleSheet, View } from "react-native";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { TV_MOTION } from "@tentacle-tv/theme";
+import type { SceneDrift } from "../hero/sceneLayout";
 import { artMark, flightPose, type FlightBox } from "@tentacle-tv/tv-core";
 import { takeOff, type Flight } from "./flight";
 import { MOTION_ENABLED } from "./motion";
@@ -29,6 +30,9 @@ import { RENDER } from "../render/renderProfile";
  *   page (`ArrivalArt`, que `SceneArt` porte déjà).
  * - La page d'avant reste dessous le temps que le fond se ferme : la pile
  *   native la garde en place (repère `page:hold`, `TentaclePageFlight.m`).
+ * - `drift` : la dérive lente de l'image (`hero/sceneMotion`). Une seule horloge
+ *   pour toute la page (`useArrival().away`) : l'image en vol et celle de la
+ *   page sont au même point quand l'une cède la place à l'autre.
  * - AU RETOUR, tout est natif : l'image d'`ArrivalArt` (repère `page:art:…`)
  *   rentre dans la carte pendant que la page d'avant est déjà là.
  *
@@ -44,9 +48,11 @@ export interface ArrivalState {
   landed: boolean;
   /** La page a son image à l'écran : celle qui a volé peut s'en aller. */
   onArtReady: () => void;
+  /** Ce qu'il reste de la dérive : 1 au départ, 0 posée. Nul : la page n'en a pas. */
+  away: SharedValue<number> | null;
 }
 
-const HERE: ArrivalState = { flight: null, landed: true, onArtReady: () => undefined };
+const HERE: ArrivalState = { flight: null, landed: true, onArtReady: () => undefined, away: null };
 const ArrivalContext = createContext<ArrivalState>(HERE);
 
 export const useArrival = (): ArrivalState => useContext(ArrivalContext);
@@ -70,21 +76,27 @@ const FORGET_MS = 4000;
 
 const SCREEN: FlightBox = { x: 0, y: 0, width: 1920, height: 1080 };
 
-export function ArrivalPage({ ground, imageUri, art, children }: {
+export function ArrivalPage({ ground, imageUri, art, drift = null, children }: {
   ground: string;
   /** L'image de la page, à l'adresse exacte où elle la demande : elle paraît en vol dès qu'elle est chargée. */
   imageUri?: string | null;
   /** La place de cette image ; tout l'écran par défaut. */
   art?: Partial<FlightBox>;
+  /** La dérive de l'image, jouée une fois. */
+  drift?: SceneDrift | null;
   children: ReactNode;
 }) {
   const reduced = useReducedMotion();
+  const away = useDrift(drift, reduced);
   const [flight] = useState(() => (reduced ? null : takeOff()));
   const [landed, setLanded] = useState(flight === null);
   const [gone, setGone] = useState(flight === null);
   const onLanded = useCallback(() => setLanded(true), []);
   const onArtReady = useCallback(() => setGone(true), []);
-  const state = useMemo<ArrivalState>(() => (flight ? { flight, landed, onArtReady } : HERE), [flight, landed, onArtReady]);
+  const state = useMemo<ArrivalState>(
+    () => (flight || drift ? { flight, landed, onArtReady, away: drift ? away : null } : HERE),
+    [flight, landed, onArtReady, drift, away],
+  );
   useEffect(() => {
     if (!landed || gone) return undefined;
     const timer = setTimeout(onArtReady, FORGET_MS);
@@ -93,10 +105,28 @@ export function ArrivalPage({ ground, imageUri, art, children }: {
   return (
     <View nativeID={flight ? "page:hold" : "page"} style={[styles.page, flight && !landed ? null : { backgroundColor: ground }]}>
       {flight && !landed ? <Ground color={ground} /> : null}
-      {flight && !gone ? <Flying flight={flight} imageUri={imageUri} art={{ ...SCREEN, ...art }} onLanded={onLanded} /> : null}
+      {flight && !gone ? <Flying flight={flight} imageUri={imageUri} art={{ ...SCREEN, ...art }} drift={drift} away={away} onLanded={onLanded} /> : null}
       <ArrivalContext.Provider value={state}>{children}</ArrivalContext.Provider>
     </View>
   );
+}
+
+/** La dérive part à l'arrivée de la page, ou une fois l'ouverture du démarrage passée. */
+function useDrift(drift: SceneDrift | null, reduced: boolean): SharedValue<number> {
+  const calm = useStill();
+  const still = drift === null || reduced;
+  const away = useSharedValue(still ? 0 : 1);
+  useEffect(() => {
+    if (!drift || still || calm) return;
+    away.value = withTiming(0, { duration: drift.ms, easing: Easing.bezier(...drift.curve) });
+  }, [away, drift, still, calm]);
+  return away;
+}
+
+/** Où la dérive en est, pour une image de cette largeur. */
+export function driftAt(away: number, drift: SceneDrift, width: number) {
+  "worklet";
+  return [{ translateX: away * width * drift.shift }, { scale: 1 + away * (drift.scale - 1) }];
 }
 
 /** Sans envol, l'image d'une page qui arrive recule lentement à sa place. */
@@ -151,7 +181,14 @@ function Ground({ color }: { color: string }) {
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color }, style]} />;
 }
 
-const Flying = memo(function Flying({ flight, imageUri, art, onLanded }: { flight: Flight; imageUri?: string | null; art: FlightBox; onLanded: () => void }) {
+const Flying = memo(function Flying({ flight, imageUri, art, drift, away, onLanded }: {
+  flight: Flight;
+  imageUri?: string | null;
+  art: FlightBox;
+  drift: SceneDrift | null;
+  away: SharedValue<number>;
+  onLanded: () => void;
+}) {
   const at = useSharedValue(0);
   // Le départ et l'arrivée sont ceux du décollage : rien ne les change en vol.
   const [{ pose, place }] = useState(() => ({ pose: flightPose(flight, art), place: art }));
@@ -172,7 +209,8 @@ const Flying = memo(function Flying({ flight, imageUri, art, onLanded }: { fligh
   // …et l'image, qui défait son étirement : elle ne garde que l'agrandissement.
   const inside = useAnimatedStyle(() => {
     const p = springAt(at.value, FLY.response, FLY.dampingFraction);
-    return { transform: [{ scaleX: width / (width - 2 * pose.cutX * (1 - p)) }, { scaleY: height / (height - 2 * pose.cutY * (1 - p)) }] };
+    const whole = [{ scaleX: width / (width - 2 * pose.cutX * (1 - p)) }, { scaleY: height / (height - 2 * pose.cutY * (1 - p)) }];
+    return { transform: drift ? [...whole, ...driftAt(away.value, drift, width)] : whole };
   });
   return (
     <Animated.View pointerEvents="none" style={[styles.flying, { left: place.x, top: place.y, width, height }, frame]}>

@@ -1,17 +1,21 @@
-import { memo, useCallback, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { memo, useCallback, useMemo, useState } from "react";
+import { StyleSheet } from "react-native";
 import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
+import { SCENE_DRIFT } from "../../hero/sceneMotion";
+import { ArrivalPage } from "../../motion/ArrivalPage";
+import { openingPalette } from "../../motion/flight";
 import { PageBody } from "../../motion/PageBody";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { RowStageProvider } from "../../rows/rowStage";
+import { skinOfPalette } from "../../skin/artworkSkin";
 import type { Skin } from "../../skin/skin";
 import { SkinProvider, useSkin } from "../../skin/SkinProvider";
 import { StatusPanel } from "../shared/StatusPanel";
 import { DetailHeader } from "./DetailHeader";
 import { DETAIL_LEFT, SCENE_HEIGHT, SCENE_HEIGHT_SHORT } from "./detailLayout";
-import { DetailScene } from "./DetailScene";
+import { detailArtBox, DetailScene } from "./DetailScene";
 import { SectionStage } from "./DetailSection";
 import { DetailSections, planOf, type DetailSectionsProps } from "./DetailSections";
 import { DetailSkeleton } from "./DetailSkeleton";
@@ -25,7 +29,8 @@ import { useSectionAnchors } from "./useSectionAnchors";
  * 29 à 34) : la barre à gauche, aucune croix, la page dans la COULEUR du titre
  * (`skin`). Au premier écran, son image plein cadre sous un seul voile — sans
  * fond, son affiche à droite —, et à son pied le titre en géant, les infos, le
- * résumé, les boutons ; en descendant, un bloc après l'autre, ancré au même
+ * résumé, les boutons ; l'affiche de la carte qu'on vient d'ouvrir y devient
+ * cette image, et y retourne (`ArrivalPage`) ; en descendant, un bloc après l'autre, ancré au même
  * endroit, l'image éteinte.
  *
  * États : chargement (`header` nul : squelette immobile), erreur (`error` :
@@ -70,22 +75,33 @@ export interface DetailViewProps extends Omit<DetailSectionsProps, "onSectionLay
 /** L'en-tête se montre la page tout en haut. */
 const HEADER_REVEAL: FocusSectionReveal = { mode: "start" };
 
-export const DetailView = memo(function DetailView({ skin, nav, ...page }: DetailViewProps) {
+export const DetailView = memo(function DetailView({ skin, ...page }: DetailViewProps) {
+  // Avant ses données, la page est déjà dans la couleur de la carte qu'on vient d'ouvrir.
+  const [opening] = useState(openingSkin);
   return (
-    <SkinProvider skin={skin}>
-      <DetailPage {...page} pushed={nav.expanded} />
-      <NavRail {...nav} />
+    <SkinProvider skin={page.header || page.error ? skin : opening ?? skin}>
+      <DetailPage {...page} />
     </SkinProvider>
   );
 });
 
-function DetailPage({ pushed, ...props }: Omit<DetailViewProps, "nav" | "skin"> & { pushed: boolean }) {
-  const { header, error, onRetry } = props;
+function openingSkin(): Skin | null {
+  const palette = openingPalette();
+  return palette ? skinOfPalette(palette) : null;
+}
+
+/** Où se pose l'image qui s'envole de la carte : le fond du titre, ou son affiche à droite. */
+const WIDE_ART = detailArtBox(false, SCENE_HEIGHT);
+const TALL_ART = detailArtBox(true, SCENE_HEIGHT);
+
+function DetailPage({ nav, ...props }: Omit<DetailViewProps, "skin">) {
+  const { header, error, backdropUri, posterUri, onRetry } = props;
   const { t } = useTranslation();
   const { bg } = useSkin();
+  const tall = !backdropUri && !!posterUri;
   return (
-    <View style={[styles.fill, { backgroundColor: bg }]}>
-      <PageBody pushed={pushed}>
+    <ArrivalPage ground={bg} imageUri={backdropUri ?? posterUri} art={tall ? TALL_ART : WIDE_ART} drift={tall ? null : SCENE_DRIFT}>
+      <PageBody pushed={nav.expanded}>
         {error ? (
           <StatusPanel
             kind="error"
@@ -99,7 +115,8 @@ function DetailPage({ pushed, ...props }: Omit<DetailViewProps, "nav" | "skin"> 
           <DetailSkeleton />
         )}
       </PageBody>
-    </View>
+      <NavRail {...nav} />
+    </ArrivalPage>
   );
 }
 

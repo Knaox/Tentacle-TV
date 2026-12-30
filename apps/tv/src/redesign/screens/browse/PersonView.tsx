@@ -4,6 +4,7 @@ import { PERSON_ROW_KEY } from "@tentacle-tv/tv-core";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import type { CardModel } from "../../cards/cardTypes";
 import { PillButton } from "../../controls/PillButton";
+import { ArrivalPage } from "../../motion/ArrivalPage";
 import { PageBody } from "../../motion/PageBody";
 import { Rise, RiseGroup } from "../../motion/rise";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
@@ -52,21 +53,20 @@ export interface PersonViewProps {
 const TOP = 84;
 const NAME_MAX = 280;
 
-export const PersonView = memo(function PersonView({ skin, nav, ...page }: PersonViewProps) {
+export const PersonView = memo(function PersonView({ skin, ...page }: PersonViewProps) {
   return (
     <SkinProvider skin={skin}>
-      <PersonPage {...page} pushed={nav.expanded} />
-      <NavRail {...nav} />
+      <PersonPage {...page} />
     </SkinProvider>
   );
 });
 
-function PersonPage({ pushed, ...page }: Omit<PersonViewProps, "skin" | "nav"> & { pushed: boolean }) {
+function PersonPage({ nav, ...page }: Omit<PersonViewProps, "skin">) {
   const { bg } = useSkin();
   const { name, status, empty, onEmptyAction } = page;
   return (
-    <View style={[styles.fill, { backgroundColor: bg }]}>
-      <PageBody pushed={pushed}>
+    <ArrivalPage ground={bg}>
+      <PageBody pushed={nav.expanded}>
         {status ? (
           <StatusPanel {...status} />
         ) : empty ? (
@@ -77,7 +77,8 @@ function PersonPage({ pushed, ...page }: Omit<PersonViewProps, "skin" | "nav"> &
           <Titles {...page} />
         )}
       </PageBody>
-    </View>
+      <NavRail {...nav} />
+    </ArrivalPage>
   );
 }
 
@@ -121,7 +122,6 @@ function Titles({ name, summary, rowTitle, cards, loading, onPressCard, onLongPr
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   name: { marginTop: TOP, marginLeft: DETAIL_LEFT },
   summary: { marginTop: 30, marginLeft: DETAIL_LEFT, marginRight: TV_STAGE.safe.x },
   row: { marginTop: TV_STAGE.row.spacing },

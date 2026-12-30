@@ -7,6 +7,7 @@ import { FocusSection } from "../../focus/FocusSection";
 import { useEntrance } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
 import { DETAIL_LEFT } from "./detailLayout";
+import { usePageFocus } from "./DetailStage";
 import type { MissingSeasonTabModel, SeasonTabModel } from "./detailTypes";
 
 /**
@@ -34,7 +35,6 @@ export const SeasonTabs = memo(function SeasonTabs({
   onSelect,
   onFocusSeason,
   onRequestSeason,
-  onFocusChange,
 }: {
   seasons: SeasonTabModel[];
   missing?: MissingSeasonTabModel[];
@@ -42,10 +42,10 @@ export const SeasonTabs = memo(function SeasonTabs({
   onSelect?: (seasonId: string) => void;
   onFocusSeason?: (seasonId: string) => void;
   onRequestSeason?: (number: number) => void;
-  onFocusChange?: (focused: boolean) => void;
 }) {
   const scroll = useRef<ScrollView>(null);
   const placed = useRef(false);
+  const onFocusChange = usePageFocus();
   // Calée une fois, à l'arrivée : la bande ne saute plus ensuite sous le focus.
   const place = useCallback((x: number) => {
     if (placed.current) return;
@@ -77,7 +77,7 @@ export const SeasonTabs = memo(function SeasonTabs({
                   focusKey={`season:${index}`}
                   onPress={onSelect ? () => onSelect(season.id) : undefined}
                   onFocusChange={(focused) => {
-                    onFocusChange?.(focused);
+                    onFocusChange(focused);
                     if (focused) onFocusSeason?.(season.id);
                   }}
                 />

@@ -60,6 +60,7 @@ const Tile = memo(function Tile({ item, index, onPress, onLongPress, onFocus }: 
       onLongPress={onLongPress ? longPress : undefined}
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={[item.title, item.note].filter(Boolean).join(", ")}
+      flightUri={item.imageUri}
       frame={
         <CardFrame width={STRIP.width} height={STRIP.height} radius={STRIP.radius} focused={focused}>
           {item.imageUri ? <Image source={{ uri: item.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}

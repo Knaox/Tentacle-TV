@@ -3,11 +3,13 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Chip } from "../../controls/Chip";
 import { MetaLine } from "../../hero/MetaLine";
+import { useRiseDelay } from "../../motion/ArrivalPage";
 import { Rise, RiseGroup } from "../../motion/rise";
 import { useSkin } from "../../skin/SkinProvider";
 import { text } from "../../theme/tokens";
 import { DetailActions } from "./DetailActions";
 import { DETAIL_WIDTH } from "./detailLayout";
+import { usePageFocus } from "./DetailStage";
 import { GiantTitle } from "./GiantTitle";
 import type { DetailActionsModel, DetailCallbacks, DetailHeaderModel } from "./detailTypes";
 
@@ -42,13 +44,14 @@ const TITLE_MAX = 230;
 export const DetailHeader = memo(function DetailHeader({ header, actions, narrow = false, showTrailerHint, showMetadataHint, onOpenSeries, ...callbacks }: Props) {
   const { t } = useTranslation();
   const { ink2, ink3 } = useSkin();
+  const onFocusChange = usePageFocus();
   const { column, title } = narrow ? NARROW : WIDE;
   return (
-    <RiseGroup>
+    <RiseGroup delayMs={useRiseDelay()}>
       <View style={{ width: column }}>
         {header.seriesLink ? (
           <Rise index={0} style={styles.seriesLink}>
-            <Chip label={header.seriesLink} icon="tv" selected focusKey="detail:series" onPress={onOpenSeries} />
+            <Chip label={header.seriesLink} icon="tv" selected focusKey="detail:series" onFocusChange={onFocusChange} onPress={onOpenSeries} />
           </Rise>
         ) : null}
         <Rise index={1}>

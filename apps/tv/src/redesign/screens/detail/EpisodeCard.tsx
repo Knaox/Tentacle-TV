@@ -5,6 +5,7 @@ import { CardShell } from "../../cards/CardShell";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
+import { usePageFocus } from "./DetailStage";
 import type { EpisodeModel } from "./detailTypes";
 import { StillCaption } from "./StillCaption";
 import { StillMarks } from "./StillMarks";
@@ -33,7 +34,7 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, focusKey, onPres
   onPress?: () => void;
   onLongPress?: () => void;
 }) {
-  const { focused, onTargetFocusChange } = useCardFocused(focusKey);
+  const { focused, onTargetFocusChange } = useCardFocused(focusKey, usePageFocus());
   return (
     <CardShell
       focusKey={focusKey}

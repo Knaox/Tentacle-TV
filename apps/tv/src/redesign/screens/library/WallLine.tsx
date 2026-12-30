@@ -63,6 +63,7 @@ const WallCell = memo(function WallCell({ card, index, width, height, radius, fo
       onLongPress={onLongPressCard ? onLongPress : undefined}
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={card.title}
+      flightUri={card.posterUri}
       frame={
         <CardFrame width={width} height={height} radius={radius} focused={focused}>
           {card.posterUri ? <Image key={card.posterUri} source={{ uri: card.posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : <MissingArt title={card.title} />}

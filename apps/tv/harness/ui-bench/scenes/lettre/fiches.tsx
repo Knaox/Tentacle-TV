@@ -1,9 +1,8 @@
-import { useMemo, type ReactElement } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { i18n, type MediaItem, type MyTitle } from "@tentacle-tv/shared";
 import { oldestFirst, requestRowKey } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../../../src/redesign/cards/cardTypes";
-import { TrailerPreviewProvider } from "../../../../src/redesign/cards/trailerPreviewPort";
 import { PersonView } from "../../../../src/redesign/screens/browse/PersonView";
 import { DetailView, type DetailViewProps } from "../../../../src/redesign/screens/detail/DetailView";
 import type { EpisodesModel } from "../../../../src/redesign/screens/detail/detailTypes";
@@ -17,7 +16,6 @@ import { STILL_READING } from "../../../../src/redesignWiring/vigie/arrivalModel
 import { requestItemModel } from "../../../../src/redesignWiring/vigie/requestModels";
 import { DEMO, DEMO_EPISODES, DEMO_HERE, demoImage, demoItem, demoPalette, demoPoster, demoSkin, demoTitle } from "../../data/demo/demoData";
 import { demoNav } from "../../data/demo/demoNav";
-import { benchZone } from "../../data/demo/demoZone";
 import { cardOf, yearOf } from "../../data/models";
 import { wallOf } from "../../data/wallModels";
 import type { BenchScene } from "../types";
@@ -27,15 +25,11 @@ import { lettre } from "./lettreScene";
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string;
 const HOLD = () => undefined;
-const ZONE = benchZone(DEMO);
 const cardsOf = (ids: readonly string[], change?: (card: CardModel, id: string) => CardModel): CardModel[] =>
   ids.map((id) => {
     const card = cardOf(DEMO, demoItem(id), yearOf(demoItem(id)));
     return change ? change(card, id) : card;
   });
-
-/** Les cartes qui s'ouvrent lisent leurs détails de la scène de la page. */
-const WithZone = ({ children }: { children: ReactElement }) => <TrailerPreviewProvider zone={ZONE}>{children}</TrailerPreviewProvider>;
 
 /** La collection de l'artefact (`OPENF`). */
 const OPEN_FILMS = ["elephants", "bbb", "sintel", "tos", "cosmos", "coffee", "sprite", "charge"];
@@ -178,13 +172,13 @@ const FILM_KEYS = ["detail:primary", "detail:trailer", "detail:list", "saga:0", 
 
 export const FICHES: BenchScene[] = [
   lettre("demandes", "Mes demandes", { focus: [requestRowKey("movie:1"), requestRowKey("movie:3")], titles: ["sunset", "third", "rashomon"], render: () => <Requests /> }),
-  lettre("fiche-film", "Un film", { focus: FILM_KEYS, titles: ["tos"], render: () => <WithZone><DetailView {...film("tos")} /></WithZone> }),
-  lettre("fiche-film-suite", "Un film, la suite", { focus: "extra:0", titles: ["tos", ...OPEN_FILMS], images: ["tos1", "tos2", "tos3"].map(demoImage), render: () => <WithZone><DetailView {...film("tos")} /></WithZone> }),
-  lettre("fiche-sans-image", "Un film sans image de fond", { focus: ["detail:primary", "similar:0"], titles: ["forbidden"], render: () => <WithZone><DetailView {...film("forbidden")} /></WithZone> }),
-  lettre("fiche-serie", "Une série", { focus: ["detail:primary", "season:0", "season:1", "similar:0"], titles: ["cam"], render: () => <WithZone><DetailView {...series()} /></WithZone> }),
-  lettre("fiche-serie-episodes", "Une série, ses épisodes", { focus: "episode:2", titles: ["cam", "bbb", "sprite", "coffee", "spring", "sintel", "cosmos"], images: ["cam1", "cam2", "cam3"].map(demoImage), render: () => <WithZone><DetailView {...series()} /></WithZone> }),
-  lettre("fiche-episode", "Un épisode", { focus: ["detail:primary", "detail:series", "episode:0"], titles: ["cam"], images: ["cam1", "cam2", "cam3"].map(demoImage), render: () => <WithZone><DetailView {...episode()} /></WithZone> }),
+  lettre("fiche-film", "Un film", { focus: FILM_KEYS, titles: ["tos"], render: () => <DetailView {...film("tos")} /> }),
+  lettre("fiche-film-suite", "Un film, la suite", { focus: "extra:0", titles: ["tos", ...OPEN_FILMS], images: ["tos1", "tos2", "tos3"].map(demoImage), render: () => <DetailView {...film("tos")} /> }),
+  lettre("fiche-sans-image", "Un film sans image de fond", { focus: ["detail:primary", "similar:0"], titles: ["forbidden"], render: () => <DetailView {...film("forbidden")} /> }),
+  lettre("fiche-serie", "Une série", { focus: ["detail:primary", "season:0", "season:1", "similar:0"], titles: ["cam"], render: () => <DetailView {...series()} /> }),
+  lettre("fiche-serie-episodes", "Une série, ses épisodes", { focus: "episode:2", titles: ["cam", "bbb", "sprite", "coffee", "spring", "sintel", "cosmos"], images: ["cam1", "cam2", "cam3"].map(demoImage), render: () => <DetailView {...series()} /> }),
+  lettre("fiche-episode", "Un épisode", { focus: ["detail:primary", "detail:series", "episode:0"], titles: ["cam"], images: ["cam1", "cam2", "cam3"].map(demoImage), render: () => <DetailView {...episode()} /> }),
   lettre("collection", "Une collection", { focus: ["grid:0", "pill:here", "pill:sort"], titles: OPEN_FILMS, render: () => <Collection /> }),
-  lettre("personne", "Une personne", { focus: ["person:0", "person:2"], titles: ["friday", "nbnw", "charade"], render: () => <WithZone><Person /></WithZone> }),
+  lettre("personne", "Une personne", { focus: ["person:0", "person:2"], titles: ["friday", "nbnw", "charade"], render: () => <Person /> }),
   lettre("saisons", "Demander des saisons", { focus: ["sheet:season:2", "sheet:season:all"], titles: ["cam"], render: () => <><DetailView {...series()} /><SeasonsSheet sheet={seasonsSheet()} skin={demoSkin("cam")} /></> }),
 ];

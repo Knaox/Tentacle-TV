@@ -11,6 +11,7 @@ import { Icon } from "../../icons/Icon";
 import { useSkin } from "../../skin/SkinProvider";
 import { scrim, white } from "../../theme/tokens";
 import { DETAIL_LEFT } from "./detailLayout";
+import { usePageFocus } from "./DetailStage";
 import type { ExtraModel } from "./detailTypes";
 import { StillCaption } from "./StillCaption";
 
@@ -85,21 +86,20 @@ export const ExtrasRow = memo(function ExtrasRow({
   extras,
   stageRank,
   onOpen,
-  onFocusChange,
 }: {
   extras: ExtraModel[];
   /** Sa place dans une page échelonnée (`rowStage`, Android TV). */
   stageRank?: number;
   onOpen?: (extra: ExtraModel) => void;
-  onFocusChange?: (focused: boolean) => void;
 }) {
+  const onPageFocus = usePageFocus();
   const { shown, demand } = useStagedRow(stageRank, extras.length);
   const onItemFocus = useCallback(
     (focused: boolean) => {
       if (focused) demand();
-      onFocusChange?.(focused);
+      onPageFocus(focused);
     },
-    [demand, onFocusChange],
+    [demand, onPageFocus],
   );
   return (
     <FocusSection focusKey="detail:extras" rowReveal>

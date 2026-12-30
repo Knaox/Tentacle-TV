@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { cardToggleLabelKey } from "@tentacle-tv/shared";
 import { PillButton } from "../../controls/PillButton";
 import { RoundButton } from "../../controls/RoundButton";
+import { usePageFocus } from "./DetailStage";
 import type { DetailActionsModel, DetailCallbacks } from "./detailTypes";
 
 /**
@@ -35,15 +36,17 @@ export const DetailActions = memo(function DetailActions({
 }: Props) {
   const { t } = useTranslation();
   const score = actions.rating?.score ?? null;
+  const onFocusChange = usePageFocus();
   return (
     <View style={styles.row}>
-      {actions.play ? <PillButton variant="brand" icon="play" label={actions.play} focusKey="detail:primary" onPress={onPlay} /> : null}
-      {actions.trailer ? <PillButton icon="trailer" label={t("common:trailer")} focusKey="detail:trailer" onPress={onTrailer} /> : null}
+      {actions.play ? <PillButton variant="brand" icon="play" label={actions.play} focusKey="detail:primary" onFocusChange={onFocusChange} onPress={onPlay} /> : null}
+      {actions.trailer ? <PillButton icon="trailer" label={t("common:trailer")} focusKey="detail:trailer" onFocusChange={onFocusChange} onPress={onTrailer} /> : null}
       <RoundButton
         icon="bookmark"
         active={actions.watchlist}
         label={t(`cards:${cardToggleLabelKey("watchlist", actions.watchlist)}`)}
         focusKey="detail:list"
+        onFocusChange={onFocusChange}
         onPress={onToggleWatchlist}
       />
       <RoundButton
@@ -51,6 +54,7 @@ export const DetailActions = memo(function DetailActions({
         active={actions.favorite}
         label={t(`cards:${cardToggleLabelKey("favorite", actions.favorite)}`)}
         focusKey="detail:favorite"
+        onFocusChange={onFocusChange}
         onPress={onToggleFavorite}
       />
       <RoundButton
@@ -58,6 +62,7 @@ export const DetailActions = memo(function DetailActions({
         active={actions.watched}
         label={t(`cards:${cardToggleLabelKey("watched", actions.watched)}`)}
         focusKey="detail:watched"
+        onFocusChange={onFocusChange}
         onPress={onToggleWatched}
       />
       {actions.rating ? (
@@ -67,6 +72,7 @@ export const DetailActions = memo(function DetailActions({
           active={score !== null}
           label={score !== null ? t("media:detailYourScoreValue", { score }) : t("cards:rateTitle")}
           focusKey="detail:rate"
+          onFocusChange={onFocusChange}
           onPress={onRate}
         />
       ) : null}

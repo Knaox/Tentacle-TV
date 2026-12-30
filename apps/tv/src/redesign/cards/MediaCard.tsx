@@ -95,6 +95,8 @@ function CardBody({ card, variant, width: forcedWidth, focusKey, hideCaption = f
       onLongPress={onLongPress}
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={card.title}
+      flightUri={card.absent || card.opensWall ? null : uri}
+      flightPalette={card.palette}
       frame={
         <CardFrame width={width} height={height} radius={frame.radius} focused={focused}>
           {/* L'image est clée par son adresse : une carte RECYCLÉE (grille)

@@ -1,11 +1,9 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { TrailerPreviewProvider } from "../../../src/redesign/cards/trailerPreviewPort";
 import { PersonView } from "../../../src/redesign/screens/browse/PersonView";
 import { detailSkin } from "../../../src/redesignWiring/detail/detailImages";
 import type { BenchData } from "../data/benchData";
 import { personItems } from "../data/browseModels";
-import { benchZone } from "../data/demo/demoZone";
 import { cardOf, yearOf } from "../data/models";
 import { navOf } from "../data/screenModels";
 import type { BenchScene } from "./types";
@@ -21,21 +19,18 @@ function PersonScene({ data, name, of, variant }: { data: BenchData; name: strin
   const { t } = useTranslation();
   const items = useMemo(() => (variant === "ready" ? personItems(data, of) : []), [data, of, variant]);
   const cards = useMemo(() => items.map((item) => cardOf(data, item, yearOf(item))), [data, items]);
-  const zone = useMemo(() => benchZone(data), [data]);
   return (
-    <TrailerPreviewProvider zone={zone}>
-      <PersonView
-        nav={navOf(data, "")}
-        name={name}
-        summary={variant === "ready" ? t("tvDetail:personTitles", { role: t("media:roleActor"), count: items.length }) : undefined}
-        rowTitle={t("tvDetail:oldestFirst")}
-        cards={cards}
-        skin={detailSkin(items[0])}
-        loading={variant === "loading"}
-        empty={variant === "empty" ? { message: t("media:personLibraryEmpty"), actionLabel: t("nav:search") } : null}
-        status={variant === "error" ? { kind: "error", title: t("media:personLoadError"), message: t("common:contentErrorMessage"), primary: { label: t("common:retry"), icon: "refresh" } } : null}
-      />
-    </TrailerPreviewProvider>
+    <PersonView
+      nav={navOf(data, "")}
+      name={name}
+      summary={variant === "ready" ? t("tvDetail:personTitles", { role: t("media:roleActor"), count: items.length }) : undefined}
+      rowTitle={t("tvDetail:oldestFirst")}
+      cards={cards}
+      skin={detailSkin(items[0])}
+      loading={variant === "loading"}
+      empty={variant === "empty" ? { message: t("media:personLibraryEmpty"), actionLabel: t("nav:search") } : null}
+      status={variant === "error" ? { kind: "error", title: t("media:personLoadError"), message: t("common:contentErrorMessage"), primary: { label: t("common:retry"), icon: "refresh" } } : null}
+    />
   );
 }
 
