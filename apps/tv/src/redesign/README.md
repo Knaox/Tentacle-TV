@@ -51,11 +51,13 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 |---|---|
 | `skin/skin` · `SkinProvider` · `artworkSkin` | La peau : `skinColors(skin)`, `useSkin()` (sans fournisseur : la marque), `skinOfArtwork(blurHash)`, `skinOfPalette(palette)` ; `BRAND_SKIN`, `NEUTRAL_SKIN`, `GRAPHITE_SKIN` ; `alpha()`, `FOCUS_WHITE`, `FOCUS_INK`, `DANGER_INK` |
 | `theme/tokens.ts` | `colors` (la peau de la marque, pour une feuille de style écrite une fois), `fonts`, `text` (`d0` à `d3`, `body`, `meta`, `small`, `button`), `stage` |
-| `text/DisplayTitle` | UN titre en condensée, sur une ou plusieurs lignes : le plus grand corps qui tient, sans couper un mot. `text.d1`… ne servent que sur une ligne (iOS coupe les accents d'un interligne serré). `fitTitle(titre, max, largeur)` rend la taille seule |
+| `text/DisplayTitle` | UN titre en condensée, sur une ou plusieurs lignes : le plus grand corps qui tient, sans couper un mot (`steady` : il garde son corps, et prend une ligne de plus). `text.d1`… ne servent que sur une ligne (iOS coupe les accents d'un interligne serré). `fitTitle(titre, max, largeur)` rend la taille seule |
 | `list/ListRow` | LA ligne : réglages, listes, choix, profils, saisons (`icon` ou `leading`, `note`, `value`, `checked`, `chevron`, `danger`) |
 | `panel/SidePanel` | LE volet, à droite : tout ce qui se pose par-dessus une page. Il dessine (voile, verre, glissement) ; `Modal`, focus piégé et Retour restent à qui le monte |
 | `scene/SceneArt` | L'image de fond d'une page et son seul voile (`uri`, sinon `posterUri` calée à droite) |
-| `state/StatePage` | Un vide, une panne : le texte à gauche, la mascotte à droite (`crying`) |
+| `state/StatePage` · `StateMascot` | Un vide, une panne, un formulaire du jumelage : le texte à gauche, la mascotte à droite, en pied (`crying`). Son dessin, déjà rogné à l'écran, vient de `brand/screen_mascot.py` |
+| `screens/profiles/DuoStage` · `PortraitFrame` | Une page à deux moitiés : le texte à gauche (ses morceaux montent un à un), un portrait plein cadre à droite, qui suit le focus (`layerKey`) |
+| `screens/shared/typeset` | `raised()` : React Native arrondit l'interligne au-dessus, et pose le texte un point trop bas ; il remonte, sans changer la hauteur de la ligne |
 | `focus/FocusFrame` | Le cadre blanc autour d'une image (`radius`, et `focused` ou `progress`) |
 | `controls/ProgressBar` · `CheckMark` · `KeyHint` | Le pourcentage lu · la coche d'une ligne · « [Maintenir OK] plus d'options » |
 | `render/focusScale` | L'agrandissement du focus : `focusScale(1.07)` rend 1 sur Android TV |
@@ -79,7 +81,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `background/AmbientBackdrop` | Le fond d'une page : UN aplat, à la peau de l'œuvre (`palette`), en fondu quand elle change |
 | `background/SoftGradient` | Un dégradé linéaire dessiné au huitième puis agrandi par le GPU (`width`, `height` connus) — jamais un `LinearGradient` plein cadre ou de la taille d'une carte : il se peint sur le processeur |
 | `controls/PillButton` | La pilule : `brand` (lecture, dégradé), `primary` et `glass` (le même remplissage ; blanche au focus), `progress` pour « Reprendre » |
-| `controls/RoundButton` | Le rond (Ma liste, favori, vu, note), libellé au focus, signe plein à la couleur vive quand `active` |
+| `controls/RoundButton` | Le rond (Ma liste, favori, vu, note, nouveau code) : son signe seul, son nom pour VoiceOver ; plein à la couleur vive quand `active` |
 | `controls/Chip` | Pastille (filtres, genres, choix), `selected`, `detail`, `trailingIcon` |
 | `cards/MediaCard` | Carte `landscape` (16:9) ou `poster` (2:3), marqueurs du modèle partagé ; aucune action sur la carte : l'appui maintenu ouvre le grand panneau |
 | `cards/CardFocusFooter` | Sous la légende d'une carte focalisée, en absolu : la raison d'une reco (`CardFocusNote`) puis « Maintenir OK : plus d'options » (`CardHoldHint`) — sur toute carte qui s'ouvre par l'appui maintenu, un temps après le focus |
@@ -96,7 +98,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `brand/BrandMark` | La mascotte des ILLUSTRATIONS, toujours en couleurs (`brand/logo-color.svg`), `crying` pour une panne — jamais un logo d'interface |
 | `screens/shared/StatusPanel` | Chargement, erreur, vide d'un écran entier (sur `StatePage`) |
 | `screens/overlays/OpeningView` | L'ouverture de l'app (Apple TV) : la mascotte arrive, le nom paraît, tout s'efface sur la première page |
-| `screens/overlays/NoteCard` · `BlockingPage` | L'avis en haut à droite, sans focus · la page qui couvre tout tant que la panne dure |
+| `screens/overlays/NoteStack` · `NoteCard` · `NoticeToast` · `BlockingPage` | Les avis en haut à droite, l'un sous l'autre (messages, jumelage expiré), sans focus · le mot bref au pied de l'écran · la page qui couvre tout tant que la panne dure |
 | `icons/Icon` | Les pictogrammes Phosphor (`filled` : l'état posé), sous les noms de l'app ; en ajouter un : `scripts/generate-icons.mjs` |
 
 ## Une vue finie
