@@ -7,7 +7,6 @@ import {
 import type { FamilyProfileColor } from "@tentacle-tv/shared";
 import { AvatarGalleryView, type AvatarGalleryCharacter } from "../../../../src/redesign/screens/avatars/AvatarGalleryView";
 import { HomeView } from "../../../../src/redesign/screens/home/HomeView";
-import { BootView } from "../../../../src/redesign/screens/overlays/BootView";
 import { NoteStack } from "../../../../src/redesign/screens/overlays/NoteStack";
 import { OfflineOverlay } from "../../../../src/redesign/screens/overlays/OfflineOverlay";
 import { ScreenErrorView } from "../../../../src/redesign/screens/overlays/ScreenErrorView";
@@ -112,7 +111,6 @@ function OverHome({ children }: { children: ReactNode }) {
 }
 
 export const ENTRER: BenchScene[] = [
-  lettre("ouverture", "L'ouverture", { focus: "aucun", render: () => <BootView /> }),
   pairing("jumelage", "Jumelage par QR code", PAIRING_NEW_CODE_KEY, serverCode(activeCode("482913"), MAISON)),
   pairing("jumelage-distance", "Jumelage, serveur ailleurs", PAIRING_NEW_CODE_KEY, relayCode(activeCode("K7M4PQ2X"))),
   pairing("jumelage-refus", "Jumelage refusé", PAIRING_NEW_CODE_KEY, serverCode(activeCode("706154", true), MAISON)),

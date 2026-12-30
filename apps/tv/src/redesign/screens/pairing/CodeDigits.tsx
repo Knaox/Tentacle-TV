@@ -24,7 +24,7 @@ export const CodeDigits = memo(function CodeDigits({ code, pending, faded }: { c
   const color = faded ? alpha(skin.ink, 0.4) : skin.ink;
   let rank = 0;
   return (
-    <View key={code} accessible accessibilityLabel={code.split("").join(" ")} style={styles.code}>
+    <View key={code} accessible accessibilityLabel={code.split("").join(" ")} style={[styles.code, size < 70 ? styles.eight : null]}>
       {codeGroups(code).map((group, at) => (
         <View key={at} style={styles.group}>
           {group.split("").map((sign, i) => <Sign key={i} sign={sign} rank={rank++} size={size} color={color} />)}
@@ -61,6 +61,8 @@ const styles = StyleSheet.create({
   // Vingt-deux points entre les groupes : l'espace de l'artefact et ses deux jours.
   code: { flexDirection: "row", gap: 22 },
   group: { flexDirection: "row", gap: 2 },
+  // Le blanc que la dernière lettre porte à sa droite.
+  eight: { marginRight: -2, marginTop: -1, marginBottom: 1 },
   large: fonts.display,
   long: fonts.displayMid,
 });
