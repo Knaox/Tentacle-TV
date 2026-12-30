@@ -82,12 +82,18 @@ export default {
   externalSeeAll: "Tout voir dans {{name}}",
   externalSearching: "Recherche hors bibliothèque…",
   noLibraryResults: "Rien dans la bibliothèque pour « {{query}} »",
-  // Téléviseurs : le champ de tvOS ouvre le clavier système, qui porte la
-  // dictée de la télécommande (l'app n'a pas le droit au micro).
-  tvDictationHint: "Sélectionnez le champ pour dicter",
   tvBackspace: "Effacer une lettre",
   // La touche du clavier à l'écran qui efface toute la saisie : un mot court.
   tvClearKey: "Vider",
   // Le champ des téléviseurs, écrit en très grand : deux mots.
   tvFieldHint: "Titre, acteur…",
+  // La recherche des téléviseurs, à la lettre de l'artefact « Mue TV ».
+  tv: {
+    // Apple TV : le micro de la Siri Remote dicte dans le clavier système.
+    dictation: "Dictée : le micro de la télécommande.",
+    // Android TV : la touche micro du clavier système.
+    dictationKey: "Dictée : la touche micro.",
+    noResultsHint: "Vérifiez l’orthographe, ou cherchez un acteur, un réalisateur, un genre, un studio.",
+    titles: "Films et séries",
+  },
 } as const;

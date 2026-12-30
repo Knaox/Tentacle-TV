@@ -2,28 +2,21 @@ import { useMemo } from "react";
 import type { TFunction } from "i18next";
 import { useJellyfinClient } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
-import { TV_STAGE } from "@tentacle-tv/theme";
 import { blurHashOf, posterUriOf } from "../cards/cardArtwork";
 import { FOCUS_ZOOM, imagePixels } from "../cards/imagePixels";
 import { useCardModelFactory } from "../cards/cardModels";
-import { TOP_PORTRAIT } from "../../redesign/screens/search/searchViewModel";
+import { TILE, TOP_POSTER } from "../../redesign/screens/search/searchViewModel";
 import { skinOfArtwork } from "../../redesign/skin/artworkSkin";
-import { metaOf } from "../hero/heroModel";
 import type { SearchModelSources } from "./searchModels";
 
-/** Un portrait, à l'échelle de l'interface (`imagePixels` : net sur une Apple
- *  TV 4K, à sa taille sur Android TV) — par sa LARGEUR : l'image est en 2:3 et
- *  remplit un cercle, demandée par la hauteur elle s'y étirait. */
-const PORTRAIT_WIDTH = {
-  row: imagePixels(TV_STAGE.card.person.size, FOCUS_ZOOM),
-  top: imagePixels(TOP_PORTRAIT),
-} as const;
+/** Chaque image à la taille où elle s'affiche (`imagePixels` : le double sur une Apple TV 4K). */
+const POSTER_HEIGHT = { tile: imagePixels(TILE.height, FOCUS_ZOOM), top: imagePixels(TOP_POSTER.height) } as const;
+const PORTRAIT_WIDTH = imagePixels(TILE.width, FOCUS_ZOOM);
 
 /**
- * Ce que le modèle de la recherche tire de l'app : les cartes et la lumière
- * du socle, la ligne d'identité du héros, les adresses d'images du client
- * Jellyfin. Un résultat du moteur est un sous-ensemble de `MediaItem` : il se
- * lit tel quel.
+ * Ce que le modèle de la recherche tire de l'app : les adresses d'images du
+ * client Jellyfin, la vignette d'un épisode, la couleur d'un titre. Un résultat
+ * du moteur est un sous-ensemble de `MediaItem` : il se lit tel quel.
  */
 export function useSearchSources(t: TFunction): SearchModelSources {
   const client = useJellyfinClient();
@@ -32,16 +25,14 @@ export function useSearchSources(t: TFunction): SearchModelSources {
     () => ({
       t,
       full: (item) => item as unknown as MediaItem,
-      card: (item, subtitle, variant) => factory(item, { variant, subtitle: () => subtitle }),
-      // Un seul genre : la ligne tient à côté de l'affiche.
-      meta: (item) => metaOf(item, t, { quality: false, genres: 1 }),
-      poster: (item) => posterUriOf(client, item),
+      episode: (item, subtitle) => factory(item, { variant: "landscape", subtitle: () => subtitle }),
+      poster: (item, place) => posterUriOf(client, item, POSTER_HEIGHT[place]),
       skin: (item) => {
-        const hash = blurHashOf(item, "Primary") ?? blurHashOf(item, "Backdrop");
+        const hash = blurHashOf(item, "Backdrop") ?? blurHashOf(item, "Primary");
         return hash ? skinOfArtwork(hash) : undefined;
       },
-      portrait: (person, place) =>
-        person.imageTag ? client.getImageUrl(person.id, "Primary", { width: PORTRAIT_WIDTH[place], tag: person.imageTag, quality: 85 }) : undefined,
+      portrait: (person) =>
+        person.imageTag ? client.getImageUrl(person.id, "Primary", { width: PORTRAIT_WIDTH, tag: person.imageTag, quality: 85 }) : undefined,
     }),
     [t, client, factory],
   );

@@ -113,7 +113,7 @@ function RateScene({ data }: { data: BenchData }) {
   return (
     <>
       <DetailScene data={data} build={buildPride} />
-      {sheet ? <ActionSheetView header={sheet.header} actions={[]} rating={{ current: null }} /> : null}
+      {sheet ? <ActionSheetView header={sheet.header} actions={sheet.actions} rating={{ current: null }} /> : null}
     </>
   );
 }
@@ -180,7 +180,7 @@ export const DETAIL_SCENES: BenchScene[] = [
     id: "fiche/noter",
     group: "Fiche",
     label: "« Noter » : le panneau réduit à la note, sur la fiche",
-    focusKeys: ["sheet:scale:5", "sheet:scale:8", "sheet:close"],
+    focusKeys: ["sheet:scale:5", "sheet:scale:8", "sheet:action:play"],
     settleMs: 1800,
     images: (data) => imagesOf(buildPride(data)),
     render: (data) => <RateScene data={data} />,

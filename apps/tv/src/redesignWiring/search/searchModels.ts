@@ -1,67 +1,52 @@
 import {
-  completionFor,
   formatEpisodeCode,
   initials,
-  inlineCompletion,
-  matchReason,
-  personMeta,
-  suggestionsFrom,
+  personRoles,
   type MediaItem,
   type SearchItemHit,
   type SearchMediaItem,
   type SearchPersonHit,
   type SearchResponse,
-  type SearchTopHit,
 } from "@tentacle-tv/shared";
-import { tvSearchNotice, tvSearchSections } from "@tentacle-tv/tv-core";
+import { searchPageSections, tvRuntime, type RemoteHints } from "@tentacle-tv/tv-core";
 import type { TFunction } from "i18next";
 import { EMPTY_MARKERS, type CardModel } from "../../redesign/cards/cardTypes";
-import type { MetaItem } from "../../redesign/hero/MetaLine";
 import type { Skin } from "../../redesign/skin/skin";
 import type {
-  SearchDiscoverModel,
   SearchInputLabels,
-  SearchNoticeModel,
   SearchPersonModel,
+  SearchRestModel,
   SearchSectionModel,
-  SearchSuggestionModel,
   SearchTopModel,
 } from "../../redesign/screens/search/searchViewModel";
 
 /**
  * Les props de la vue « Recherche », tirées d'une réponse du moteur
- * (`/api/search`) avec les fonctions communes aux téléviseurs :
- * `tvSearchSections` / `tvSearchNotice` (tv-core), `suggestionsFrom` /
- * `completionFor` / `matchReason` / `personMeta` (shared). Pur : ce qui
- * dépend de l'app — cartes, couleur, images — arrive par `SearchModelSources`
- * (l'écran les tire du socle et du client Jellyfin, le banc de son instantané).
+ * (`/api/search`) : l'ordre des sections est la règle de tv-core
+ * (`searchPageSections`), les mots viennent d'ici. Pur : ce qui dépend de l'app
+ * (cartes, images, couleur) arrive par `SearchModelSources` (l'écran les tire du
+ * client Jellyfin, le banc de son instantané).
  */
-
-/** Cinq suggestions au plus : au D-pad, chaque ligne coûte un appui. */
-const MAX_SUGGESTIONS = 5;
 
 export interface SearchModelSources {
   t: TFunction;
   /** Le titre complet quand on l'a ; sinon le résultat du moteur, qui en est un sous-ensemble. */
   full: (item: SearchMediaItem) => MediaItem;
-  /** La carte d'un titre : images, marqueurs, lumière — et sa légende. Une
-   *  vignette (épisode) note l'épisode, une affiche sa série. */
-  card: (item: MediaItem, subtitle: string | undefined, variant: "poster" | "landscape") => CardModel;
-  /** La ligne d'identité du meilleur résultat : année, durée, genre, note. */
-  meta: (item: MediaItem) => MetaItem[];
-  /** L'affiche du meilleur résultat. */
-  poster: (item: MediaItem) => string | undefined;
-  /** Sa couleur, quand la réponse porte l'empreinte de son affiche. */
+  /** La vignette d'un épisode : image, marqueurs, légende. */
+  episode: (item: MediaItem, subtitle: string) => CardModel;
+  /** Une affiche, à la taille de sa place. */
+  poster: (item: MediaItem, place: "tile" | "top") => string | undefined;
+  /** La couleur d'un titre, quand on a l'empreinte de son image. */
   skin: (item: MediaItem) => Skin | undefined;
-  /** `place` : la rangée, ou la grande ligne du meilleur résultat. */
-  portrait: (person: { id: string; imageTag: string | null }, place: "row" | "top") => string | undefined;
+  portrait: (person: { id: string; imageTag: string | null }) => string | undefined;
 }
 
-export function searchInputLabels(t: TFunction): SearchInputLabels {
+/** `hints` : les mots qui nomment une touche, selon la télécommande. */
+export function searchInputLabels(t: TFunction, hints: Pick<RemoteHints, "searchDictation">): SearchInputLabels {
   return {
     placeholder: t("search:tvFieldHint"),
     field: t("search:launcher"),
-    dictationHint: t("search:tvDictationHint"),
+    dictation: t(hints.searchDictation),
     space: t("common:space"),
     delete: t("search:tvBackspace"),
     clear: t("search:clear"),
@@ -70,84 +55,45 @@ export function searchInputLabels(t: TFunction): SearchInputLabels {
   };
 }
 
-/** La complétion suit la saisie brute ; les suggestions, la réponse du moteur :
- *  d'abord le titre que la saisie commence, puis les requêtes proposées. */
-export function searchSuggestions(query: string, response: SearchResponse | undefined): {
-  completion: string | null;
-  suggestions: SearchSuggestionModel[];
-} {
-  if (!query.trim()) return { completion: null, suggestions: [] };
-  const model = suggestionsFrom(query, response, { correction: false });
-  const completion = completionFor(query, model);
-  const list: SearchSuggestionModel[] = [];
-  if (completion) {
-    const names = model.lead !== null ? [model.lead] : [...model.best.map((h) => h.item.Name), ...model.people.map((p) => p.name)];
-    const whole = names.find((name) => inlineCompletion(query, name) !== null);
-    if (whole) list.push({ query: whole, kind: "complete" });
-  }
-  for (const q of model.queries) list.push({ query: q, kind: "query" });
-  return { completion, suggestions: list.slice(0, MAX_SUGGESTIONS) };
+/** « 1959 · 2 h 16 · Thriller » ; une série dit ses saisons, une collection ses titres. */
+export function searchTopMeta(t: TFunction, item: MediaItem): string {
+  const year = item.ProductionYear ? String(item.ProductionYear) : null;
+  const genre = item.Genres?.[0] ?? null;
+  if (item.Type === "BoxSet") return item.ChildCount ? t("search:titles", { count: item.ChildCount }) : (year ?? "");
+  const length = item.Type === "Series" ? (item.ChildCount ? t("common:seasonsCount", { count: item.ChildCount }) : null) : tvRuntime(item.RunTimeTicks);
+  return [year, length, genre].filter(Boolean).join(" · ");
 }
 
-/** 0 à 1 : une lecture entamée. Le moteur donne la position, pas le pourcentage. */
-function progressOf(item: MediaItem): number | undefined {
-  const data = item.UserData;
-  if (!data || data.Played) return undefined;
-  const ticks = data.PlaybackPositionTicks ?? 0;
-  const pct = data.PlayedPercentage ?? (item.RunTimeTicks ? (ticks / item.RunTimeTicks) * 100 : 0);
-  return pct > 0 ? Math.min(1, pct / 100) : undefined;
-}
-
-function topOf(src: SearchModelSources, top: SearchTopHit): SearchTopModel {
-  const { t } = src;
-  if (top.kind === "person") {
-    return {
-      kind: "person",
-      id: top.hit.id,
-      name: top.hit.name,
-      imageUri: src.portrait(top.hit, "top"),
-      initials: initials(top.hit.name),
-      detail: personMeta(t, top.hit),
-      action: t("search:filmography"),
-    };
-  }
-  const item = src.full(top.hit.item);
+/** `fiche` : la fiche complète du titre, quand elle est lue. */
+function topOf(src: SearchModelSources, hit: SearchItemHit, fiche: MediaItem | undefined): SearchTopModel {
+  const item = src.full(hit.item);
+  const known = fiche?.Id === hit.item.Id ? fiche : item;
   return {
-    kind: "title",
-    id: item.Id,
-    title: item.Name ?? "",
-    posterUri: src.poster(item),
-    skin: src.skin(item),
-    meta: [t(`search:type_${top.hit.item.Type}`), ...src.meta(item)],
-    reason: matchReason(t, top.hit.match) ?? undefined,
-    progress: progressOf(item),
+    id: hit.item.Id,
+    title: hit.item.Name,
+    posterUri: src.poster(item, "top"),
+    meta: searchTopMeta(src.t, { ...item, ChildCount: known.ChildCount ?? item.ChildCount }),
+    overview: known.Overview || undefined,
+    skin: src.skin(known),
   };
 }
 
-function titleCard(src: SearchModelSources, hit: SearchItemHit): CardModel {
+/** Une affiche nue : son nom ne se dit qu'au lecteur d'écran, ou quand elle manque. */
+function posterCard(src: SearchModelSources, hit: SearchItemHit): CardModel {
   const item = src.full(hit.item);
-  if (hit.item.Type === "BoxSet") {
-    // Une collection : ni état de lecture ni marqueurs, le nombre de ses titres.
-    return {
-      ...src.card(item, undefined, "poster"),
-      id: hit.item.Id,
-      title: hit.item.Name,
-      subtitle: src.t("search:titles", { count: hit.item.ChildCount ?? 0 }),
-      markers: EMPTY_MARKERS,
-      progress: undefined,
-    };
-  }
-  const year = item.ProductionYear ? String(item.ProductionYear) : undefined;
-  return src.card(item, matchReason(src.t, hit.match) ?? year, "poster");
+  return { id: hit.item.Id, title: hit.item.Name, posterUri: src.poster(item, "tile"), markers: EMPTY_MARKERS };
 }
 
-const personOf = (src: SearchModelSources, person: SearchPersonHit): SearchPersonModel => ({
-  id: person.id,
-  name: person.name,
-  imageUri: src.portrait(person, "row"),
-  initials: initials(person.name),
-  detail: personMeta(src.t, person),
-});
+function personOf(src: SearchModelSources, person: SearchPersonHit): SearchPersonModel {
+  const { t } = src;
+  return {
+    id: person.id,
+    name: person.name,
+    imageUri: src.portrait(person),
+    initials: initials(person.name),
+    detail: [...personRoles(t, person), t("search:titles", { count: person.count })].join(", "),
+  };
+}
 
 /** « S1E2 · Le nom de l'épisode ». */
 function episodeLabel(item: MediaItem): string {
@@ -155,22 +101,39 @@ function episodeLabel(item: MediaItem): string {
   return item.Name ? `${code} · ${item.Name}` : code;
 }
 
-/** Les rangées, dans l'ordre commun aux téléviseurs (`tvSearchSections`). */
-export function searchSections(src: SearchModelSources, response: SearchResponse | undefined, episodes: SearchMediaItem[] = []): SearchSectionModel[] {
+export interface SearchSectionsInput {
+  response: SearchResponse | undefined;
+  episodes?: readonly SearchMediaItem[];
+  /** Les titres hors bibliothèque qu'on peut demander. */
+  absent?: readonly CardModel[];
+  /** La fiche du meilleur résultat. */
+  fiche?: MediaItem;
+}
+
+/** La colonne de droite, dans l'ordre de tv-core. */
+export function searchSections(src: SearchModelSources, { response, episodes = [], absent = [], fiche }: SearchSectionsInput): SearchSectionModel[] {
   const { t } = src;
-  return tvSearchSections(response, episodes).map((section): SearchSectionModel => {
+  return searchPageSections(response, { episodes, absent: absent.length > 0 }).map((section): SearchSectionModel => {
     switch (section.key) {
       case "top":
-        return { key: "top", label: t("search:topResult"), top: topOf(src, section.top) };
+        return { key: "top", top: topOf(src, section.hit, fiche) };
+      case "person":
+        return { key: "person", person: personOf(src, section.person) };
+      case "titles":
+        return { key: "titles", title: t("search:tv.titles"), count: String(section.total), cards: section.hits.map((hit) => posterCard(src, hit)) };
+      case "absent":
+        return { key: "absent", title: t("requests:searchRow"), cards: [...absent] };
+      case "collections":
+        return { key: "collections", title: t("search:collections"), count: String(section.total), cards: section.hits.map((hit) => posterCard(src, hit)) };
       case "people":
-        return { key: "people", title: t("search:people"), people: section.people.map((p) => personOf(src, p)) };
+        return { key: "people", title: t("search:people"), count: String(section.total), people: section.people.map((p) => personOf(src, p)) };
       case "episodes":
         return {
           key: "episodes",
           title: t("search:episodes"),
           cards: section.episodes.map((episode) => {
             const item = src.full(episode);
-            return src.card(item, episodeLabel(item), "landscape");
+            return src.episode(item, episodeLabel(item));
           }),
         };
       case "facets":
@@ -183,39 +146,21 @@ export function searchSections(src: SearchModelSources, response: SearchResponse
             detail: `${t(`search:${f.kind}`)} · ${t("search:countTitles", { count: f.count })}`,
           })),
         };
-      default:
-        return {
-          key: section.key,
-          title: t(`search:${section.key}`),
-          count: t("search:countTitles", { count: section.total }),
-          cards: section.hits.map((hit) => titleCard(src, hit)),
-        };
     }
   });
 }
 
-export function searchNotice(t: TFunction, response: SearchResponse | undefined): SearchNoticeModel | null {
-  const notice = tvSearchNotice(response);
-  if (!notice) return null;
-  if (notice.kind === "correction") return { kind: "correction", lead: t("search:resultsFor"), correction: notice.correction };
-  return { kind: notice.kind, text: t(notice.kind === "partial" ? "search:partial" : "search:indexing") };
-}
-
-/** Sans résultats à montrer — rien de tapé, ou rien de trouvé : ce que le
- *  moteur comprend, les recherches récentes, les genres à parcourir. */
-export function searchDiscover(
-  t: TFunction,
-  mode: "idle" | "empty",
-  query: string,
-  recents: string[],
-  genres: ReadonlyArray<{ name: string; count: number }>,
-): SearchDiscoverModel {
+/** Rien de tapé : les recherches récentes de l'appareil, et les genres les plus fournis. */
+export function searchRest(t: TFunction, recents: string[], genres: ReadonlyArray<{ name: string }>): SearchRestModel {
   return {
-    title: mode === "idle" ? t("search:emptyTitle") : t("search:noResults", { query }),
-    hint: mode === "idle" ? t("search:emptyHint") : t("search:noResultsHint"),
     recentsTitle: t("search:recent"),
     recents,
     genresTitle: t("search:browseGenres"),
-    genres: genres.map((genre) => ({ name: genre.name, detail: String(genre.count) })),
+    genres: genres.map((genre) => genre.name),
   };
+}
+
+/** Rien ne répond. Un index qui se construit encore le dit : la même recherche trouvera plus tard. */
+export function searchEmpty(t: TFunction, query: string, ready: boolean): { title: string; hint: string } {
+  return { title: t("search:noResults", { query }), hint: ready ? t("search:tv.noResultsHint") : t("search:indexing") };
 }

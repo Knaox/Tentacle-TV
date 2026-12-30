@@ -5,12 +5,11 @@ import { i18n, type MediaItem } from "@tentacle-tv/shared";
 import { DetailView, type DetailViewProps } from "../../../src/redesign/screens/detail/DetailView";
 import { PlayerChromeView, type PlayerChromeViewProps } from "../../../src/redesign/screens/player/PlayerChromeView";
 import { SearchView } from "../../../src/redesign/screens/search/SearchView";
-import type { SearchContentModel } from "../../../src/redesign/screens/search/searchViewModel";
 import type { BenchData } from "../data/benchData";
 import { tracksOf } from "../data/playerPanelModels";
 import { imageList, mediaOf, playerLabels, timelineOf, transportOf, videoFrameOf } from "../data/playerModels";
 import { searchResponse } from "../data/searchResponses";
-import { inputLabels, noticeOf, sectionsOf, suggestionsOf } from "../data/searchModels";
+import { inputLabels, resultsOf, sectionsOf } from "../data/searchModels";
 import { navOf } from "../data/screenModels";
 import { detailSkin } from "../../../src/redesignWiring/detail/detailImages";
 import { detailOf, imagesOf } from "./detailScenes";
@@ -128,17 +127,14 @@ function VitrineSearch({ data, query }: { data: BenchData; query: string }) {
   const { i18n: live } = useTranslation();
   const model = useMemo(() => {
     const response = searchResponse(data, query);
-    const { completion, suggestions } = suggestionsOf(query, response);
-    const sections = sectionsOf(data, response, []);
-    const content: SearchContentModel = { kind: "results", notice: noticeOf(response), stale: false, sections };
-    return { completion, suggestions, content, nav: navOf(data, "Search") };
+    const sections = sectionsOf(data, response);
+    const content = resultsOf(sections);
+    return { content, nav: navOf(data, "Search") };
   }, [data, query, live.language]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <SearchView
       nav={model.nav}
       query={query}
-      completion={model.completion}
-      suggestions={model.suggestions}
       content={model.content}
       labels={inputLabels()}
       dictation="system"

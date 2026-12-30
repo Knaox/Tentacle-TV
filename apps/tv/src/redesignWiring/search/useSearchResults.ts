@@ -1,22 +1,23 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchDiscover, useSearchEpisodes, useTentacleSearch } from "@tentacle-tv/api-client";
 import { foldForSearch, type MediaItem, type SearchMediaItem, type SearchResponse } from "@tentacle-tv/shared";
-import { searchFirstResultKey, searchSubmitAnswer, type SearchSubmitAnswer } from "@tentacle-tv/tv-core";
-import type { SearchContentModel, SearchSuggestionModel } from "../../redesign/screens/search/searchViewModel";
-import { searchDiscover, searchNotice, searchSections, searchSuggestions, type SearchModelSources } from "./searchModels";
+import { searchFirstResultKey, searchSubmitAnswer, searchTopTitleId, type SearchSubmitAnswer } from "@tentacle-tv/tv-core";
+import type { SearchContentModel } from "../../redesign/screens/search/searchViewModel";
+import { searchEmpty, searchRest, searchSections, type SearchModelSources } from "./searchModels";
 import type { AbsentTitle } from "../vigie/absentTitle";
 import { useSearchAbsent } from "../vigie/useSearchAbsent";
 import { useSearchGaps, type SearchGap } from "../vigie/useSearchGaps";
 import type { VigieGate } from "../vigie/useVigieGate";
 import type { SearchInput } from "./useSearchInput";
 import { createStableSectionsMemory, stabilizeSections } from "./stableSections";
+import { useTopFiche } from "./useTopFiche";
 
 const RESULTS_LIMIT = 12;
+/** Une réponse qui tarde plus que cela se dit : d'ici là, la page du repos reste. */
+const SLOW_MS = 400;
 
 export interface SearchResults {
   content: SearchContentModel;
-  completion: string | null;
-  suggestions: SearchSuggestionModel[];
   /** « Rechercher » au clavier système : où mener le focus (`searchSubmitAnswer`). */
   submitAnswer: SearchSubmitAnswer;
   /** La clé du premier résultat (le meilleur), ou rien. */
@@ -41,12 +42,27 @@ function titlesOf(data: SearchResponse | undefined, episodes: SearchMediaItem[])
   return titles;
 }
 
+/** Vrai quand `on` tient depuis `ms`. */
+function useLasting(on: boolean, ms: number): boolean {
+  const [lasting, setLasting] = useState(false);
+  useEffect(() => {
+    if (!on) return undefined;
+    const timer = setTimeout(() => setLasting(true), ms);
+    return () => {
+      clearTimeout(timer);
+      setLasting(false);
+    };
+  }, [on, ms]);
+  return on && lasting;
+}
+
 /**
- * La colonne de droite de la recherche, tirée du moteur de Tentacle — la
- * bibliothèque seule, comme sur Android TV : rien de tapé → les recherches
- * récentes et les genres ; première réponse attendue → le chargement ;
- * réponse → les rangées (atténuées tant qu'elles répondent à une frappe
- * précédente) ; rien trouvé → la même page que le repos, qui le dit.
+ * La colonne de droite de la recherche, tirée du moteur de Tentacle : rien de
+ * tapé → les recherches récentes et les genres ; réponse → les sections de
+ * tv-core, celles de la frappe précédente tant que la suivante n'est pas là ;
+ * rien trouvé → la phrase qui le dit. La première réponse ne se fait pas
+ * attendre : la page du repos reste jusqu'à elle, et une réponse qui tarde
+ * vraiment prend la forme d'aplats.
  */
 export function useSearchResults(src: SearchModelSources, input: SearchInput, gate: VigieGate | null): SearchResults {
   const { query, debounced, recents } = input;
@@ -56,8 +72,8 @@ export function useSearchResults(src: SearchModelSources, input: SearchInput, ga
   const data = search.data;
   const episodeItems = episodes.data?.episodes;
   const genres = discover.data?.genres;
-  // La réponse montrée peut être celle d'une frappe précédente (gardée pendant
-  // la requête suivante) : lisible, atténuée.
+  // La réponse montrée peut être celle d'une frappe précédente, gardée pendant
+  // la requête suivante.
   const current = data !== undefined && foldForSearch(data.query) === foldForSearch(debounced);
 
   // Hors bibliothèque, ce qu'on peut demander (l'entrée « recherche » des
@@ -66,31 +82,30 @@ export function useSearchResults(src: SearchModelSources, input: SearchInput, ga
   const absent = useSearchAbsent(gate, debounced, owned);
   // Les séries de la bibliothèque à qui il manque des saisons, en tête de la
   // même rangée (`useSearchGaps`) — leur affiche, celle de la bibliothèque.
-  const posterOf = useCallback((item: SearchMediaItem) => src.card(src.full(item), undefined, "poster").posterUri, [src]);
+  const posterOf = useCallback((item: SearchMediaItem) => src.poster(src.full(item), "tile"), [src]);
   const gaps = useSearchGaps(gate, data, posterOf);
+  const fiche = useTopFiche(useMemo(() => searchTopTitleId(data), [data]));
   // Ce qui n'a pas changé depuis la frappe précédente garde son modèle
   // (`stabilizeSections`) : seules les cartes neuves se dessinent.
   const memory = useRef(createStableSectionsMemory());
   const sections = useMemo(() => {
-    const found = searchSections(src, data, episodeItems ?? []);
     const cards = [...(gaps?.cards ?? []), ...(absent?.cards ?? [])];
-    const { t } = src;
-    const all = cards.length === 0 ? found : [...found, { key: "absent" as const, title: t("requests:searchRow"), count: t("search:countTitles", { count: cards.length }), cards }];
-    return stabilizeSections(memory.current, all);
-  }, [src, data, episodeItems, gaps, absent]);
-  const { completion, suggestions } = useMemo(() => searchSuggestions(query, data), [query, data]);
+    return stabilizeSections(memory.current, searchSections(src, { response: data, episodes: episodeItems, absent: cards, fiche }));
+  }, [src, data, episodeItems, gaps, absent, fiche]);
 
   const idle = debounced.length === 0;
   const loading = !idle && data === undefined && search.isFetching;
-  // Un moteur injoignable ne dit rien de plus qu'une recherche vaine : la page
-  // de la recherche vaine, qui propose ses recherches récentes et ses genres.
+  const slow = useLasting(loading, SLOW_MS);
+  // Un moteur injoignable ne dit rien de plus qu'une recherche vaine.
   const empty = !idle && ((current && !search.isFetching && sections.length === 0) || (data === undefined && search.isError));
   const { t } = src;
+  const ready = data?.ready ?? true;
   const content = useMemo<SearchContentModel>(() => {
-    if (idle || empty) return { kind: idle ? "idle" : "empty", discover: searchDiscover(t, idle ? "idle" : "empty", debounced, recents, genres ?? []) };
-    if (loading) return { kind: "loading", label: t("search:searching") };
-    return { kind: "results", notice: searchNotice(t, data), stale: !current, sections };
-  }, [idle, empty, loading, t, debounced, recents, genres, data, current, sections]);
+    if (empty) return { kind: "empty", ...searchEmpty(t, debounced, ready) };
+    if (slow) return { kind: "loading", label: t("search:searching") };
+    if (idle || loading) return { kind: "idle", rest: searchRest(t, recents, genres ?? []) };
+    return { kind: "results", sections };
+  }, [idle, empty, loading, slow, t, debounced, ready, recents, genres, sections]);
 
   const titles = useMemo(() => titlesOf(data, episodeItems ?? []), [data, episodeItems]);
   const itemOf = useCallback((id: string) => {
@@ -100,8 +115,6 @@ export function useSearchResults(src: SearchModelSources, input: SearchInput, ga
 
   return {
     content,
-    completion,
-    suggestions,
     submitAnswer: searchSubmitAnswer({
       typed: query, debounced, current, fetching: search.isFetching, failed: search.isError, sections: sections.length,
     }),

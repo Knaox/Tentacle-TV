@@ -1,230 +1,142 @@
 import { memo, useCallback, useMemo } from "react";
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from "react-native";
-import { TV_STAGE } from "@tentacle-tv/theme";
+import { ScrollView, StyleSheet, View } from "react-native";
 import type { CardModel } from "../../cards/cardTypes";
-import { useCardMetrics } from "../../cards/cardSizeMode";
 import { Chip } from "../../controls/Chip";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
-import { RENDER } from "../../render/renderProfile";
+import { ListRow } from "../../list/ListRow";
 import { MediaRow } from "../../rows/MediaRow";
-import { RowStageProvider, useRenewedRow } from "../../rows/rowStage";
-import { renewalHead } from "@tentacle-tv/tv-core";
 import { RowHeader } from "../../rows/RowHeader";
+import { RowStageProvider } from "../../rows/rowStage";
 import { useForcedFocusReveal } from "../shared/useForcedFocusReveal";
-import { PeopleRow } from "./PeopleRow";
-import { SearchNotice } from "./SearchNotice";
+import { PeopleRow, PosterRow } from "./ResultRows";
 import { SearchTopHit } from "./SearchTopHit";
 import {
   RESULTS_CLIP,
-  RESULTS_LEFT,
   RESULTS_WIDTH,
   SEARCH_TOP,
   type SearchFacetModel,
-  type SearchNoticeModel,
   type SearchPersonModel,
   type SearchSectionModel,
 } from "./searchViewModel";
 
 /**
- * Les résultats, en rangées, dans l'ordre de `tvSearchSections` : la grande
- * ligne du meilleur résultat, puis la catégorie de ce résultat, puis les
- * autres (films, séries, collections en affiches ; personnes en portraits ;
- * épisodes en 16:9 ; genres et studios en pastilles). Une réponse périmée —
- * celle d'une frappe précédente — reste lisible, atténuée.
+ * Les résultats (artefact « Mue TV », `found`), de haut en bas : la grande ligne
+ * du meilleur titre, la ligne de la personne, « Films et séries », « À
+ * demander » ; puis ce que l'artefact ne montre pas et que l'app sait trouver
+ * aussi, sous la même forme de rangée.
  *
- * Chaque rangée est une SECTION (`FocusSection`, clé `section:<rangée>`) :
- * HAUT / BAS passe à la voisine, au plus proche, et la rangée focalisée vient
- * entière dans la colonne, en un seul mouvement.
+ * Chaque section est une `FocusSection` (`section:<clé>`) : HAUT / BAS passe à
+ * la voisine, et la section visée vient entière dans la colonne, en un seul
+ * mouvement.
  */
 
-const ROW_REVEAL: FocusSectionReveal = { mode: "nearest" };
-
-/** La largeur d'une vignette d'épisode dans les résultats, à la taille normale. */
-const EPISODE_WIDTH = 340;
+/** Ce qui reste sous une section qu'on vient de viser : 66 points, comme l'artefact. */
+const REVEAL: FocusSectionReveal = { mode: "nearest", margin: 66 };
+/** Une vignette d'épisode : celle de l'artefact (`.wide`). */
+const EPISODE_WIDTH = 414;
 
 export interface SearchResultsProps {
-  notice: SearchNoticeModel | null;
-  stale: boolean;
   sections: SearchSectionModel[];
   onOpenTop?: () => void;
-  onFocusTop?: (focused: boolean) => void;
+  onLongPressTop?: () => void;
   onPressCard?: (sectionKey: string, card: CardModel) => void;
   onLongPressCard?: (sectionKey: string, card: CardModel) => void;
-  onFocusCard?: (sectionKey: string, card: CardModel) => void;
   onOpenPerson?: (person: SearchPersonModel) => void;
   onOpenFacet?: (facet: SearchFacetModel) => void;
 }
 
-const STALE_OPACITY = 0.45;
+/** Le blanc au-dessus d'une section : 16 avant la personne, 34 avant les films, 44 ailleurs. */
+function spaceAbove(key: SearchSectionModel["key"], index: number): number {
+  if (index === 0) return 0;
+  if (key === "person") return 16;
+  return key === "titles" ? 34 : 44;
+}
 
-/** Ce que la piste des résultats montre, d'affiches ou de vignettes d'épisodes (`renewalHead`). */
-const RESULTS_TRACK = 1920 - RESULTS_LEFT;
-const headOf = (cardWidth: number) => renewalHead(RESULTS_TRACK, cardWidth + TV_STAGE.row.gap);
-
-export const SearchResults = memo(function SearchResults({
-  notice,
-  stale,
-  sections,
-  onOpenTop,
-  onFocusTop,
-  onPressCard,
-  onLongPressCard,
-  onFocusCard,
-  onOpenPerson,
-  onOpenFacet,
-}: SearchResultsProps) {
-  const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal();
-  const dim = stale ? styles.stale : null;
-  // La place de chaque rangée de cartes, de haut en bas : son tour quand une
+export const SearchResults = memo(function SearchResults({ sections, onOpenTop, onLongPressTop, onPressCard, onLongPressCard, onOpenPerson, onOpenFacet }: SearchResultsProps) {
+  const { scrollRef, sectionLayout, onViewportLayout } = useForcedFocusReveal(66);
+  // La place de chaque rangée d'affiches, de haut en bas : son tour quand une
   // réponse les renouvelle par échelons (Android TV, `useRenewedRow`).
   const ranks = useMemo(() => {
     const out = new Map<string, number>();
     for (const section of sections) if ("cards" in section) out.set(section.key, out.size);
     return out;
   }, [sections]);
+  const pressEpisode = useCallback((card: CardModel) => onPressCard?.("episodes", card), [onPressCard]);
+  const holdEpisode = useCallback((card: CardModel) => onLongPressCard?.("episodes", card), [onLongPressCard]);
+
+  const drawn = (section: SearchSectionModel) => {
+    switch (section.key) {
+      case "top":
+        return <View style={styles.line}><SearchTopHit top={section.top} onPress={onOpenTop} onLongPress={onLongPressTop} /></View>;
+      case "person":
+        return (
+          <View style={styles.line}>
+            <ListRow focusKey="person" icon="user" title={section.person.name} note={section.person.detail} chevron onPress={() => onOpenPerson?.(section.person)} />
+          </View>
+        );
+      case "people":
+        return <PeopleRow title={section.title} count={section.count} people={section.people} onOpen={onOpenPerson} />;
+      case "episodes":
+        return (
+          <MediaRow
+            rowKey="episodes"
+            title={section.title}
+            cards={section.cards}
+            variant="landscape"
+            cardWidth={EPISODE_WIDTH}
+            inset={RESULTS_CLIP}
+            onPressCard={pressEpisode}
+            onLongPressCard={holdEpisode}
+          />
+        );
+      case "facets":
+        return (
+          <View style={styles.line}>
+            <RowHeader title={section.title} inset={0} />
+            <View style={styles.chips}>
+              {section.facets.map((facet, index) => (
+                <Chip key={`${facet.kind}:${facet.name}`} label={facet.name} detail={facet.detail} focusKey={`facets:${index}`} onPress={() => onOpenFacet?.(facet)} />
+              ))}
+            </View>
+          </View>
+        );
+      default:
+        return (
+          <PosterRow
+            sectionKey={section.key}
+            rank={ranks.get(section.key)}
+            title={section.title}
+            count={section.count}
+            cards={section.cards}
+            onPressCard={onPressCard}
+            onLongPressCard={onLongPressCard}
+          />
+        );
+    }
+  };
+
   return (
     <RowStageProvider>
-      <ScrollView
-        ref={scrollRef}
-        style={styles.fill}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        onLayout={onViewportLayout}
-      >
-        {notice ? (
-          <View style={[styles.notice, dim]}>
-            <SearchNotice notice={notice} />
-          </View>
-        ) : null}
-        {sections.map((section) => {
-          const layout = sectionLayout(section.key, [section.key]);
-          switch (section.key) {
-            case "top":
-              return (
-                <FocusSection key="top" focusKey="section:top" reveal={ROW_REVEAL} style={[styles.top, dim]} onLayout={layout}>
-                  <SearchTopHit
-                    top={section.top}
-                    label={section.label}
-                    width={RESULTS_WIDTH}
-                    onPress={onOpenTop}
-                    onFocusChange={onFocusTop}
-                  />
-                </FocusSection>
-              );
-            case "people":
-              return (
-                <FocusSection key="people" focusKey="section:people" reveal={ROW_REVEAL} style={dim} onLayout={layout}>
-                  <PeopleRow title={section.title} people={section.people} inset={RESULTS_CLIP} onOpen={onOpenPerson} />
-                </FocusSection>
-              );
-            case "facets":
-              return (
-                <FocusSection key="facets" focusKey="section:facets" reveal={ROW_REVEAL} style={[styles.facets, dim]} onLayout={layout}>
-                  <RowHeader title={section.title} inset={0} />
-                  <View style={styles.chips}>
-                    {section.facets.map((facet, index) => (
-                      <Chip
-                        key={RENDER.recycleResultCards ? index : `${facet.kind}:${facet.name}`}
-                        label={facet.name}
-                        detail={facet.detail}
-                        focusKey={`facets:${index}`}
-                        onPress={onOpenFacet ? () => onOpenFacet(facet) : undefined}
-                      />
-                    ))}
-                  </View>
-                </FocusSection>
-              );
-            default:
-              return (
-                <ResultRow
-                  key={section.key}
-                  sectionKey={section.key}
-                  rank={ranks.get(section.key)}
-                  title={section.title}
-                  cards={section.cards}
-                  count={section.count}
-                  stale={stale}
-                  onLayout={layout}
-                  onPressCard={onPressCard}
-                  onLongPressCard={onLongPressCard}
-                  onFocusCard={onFocusCard}
-                />
-              );
-          }
-        })}
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} onLayout={onViewportLayout}>
+        {sections.map((section, index) => (
+          <FocusSection
+            key={section.key}
+            focusKey={`section:${section.key}`}
+            reveal={REVEAL}
+            rowReveal
+            style={{ marginTop: spaceAbove(section.key, index) }}
+            onLayout={sectionLayout(section.key, [section.key])}
+          >
+            {drawn(section)}
+          </FocusSection>
+        ))}
       </ScrollView>
     </RowStageProvider>
   );
 });
 
-type SectionHandler = (sectionKey: string, card: CardModel) => void;
-
-/**
- * Une rangée de résultats, ses gestionnaires liés à SA section une fois pour
- * toutes : une frappe qui redessine les résultats ne redessine pas une rangée
- * dont les cartes n'ont pas changé, ni ses cartes.
- */
-const ResultRow = memo(function ResultRow({
-  sectionKey,
-  rank,
-  title,
-  cards,
-  count,
-  stale,
-  onLayout,
-  onPressCard,
-  onLongPressCard,
-  onFocusCard,
-}: {
-  sectionKey: string;
-  /** Sa place parmi les rangées de cartes (renouvellement échelonné). */
-  rank?: number;
-  title: string;
-  cards: CardModel[];
-  count?: string;
-  stale: boolean;
-  onLayout: (event: LayoutChangeEvent) => void;
-  onPressCard?: SectionHandler;
-  onLongPressCard?: SectionHandler;
-  onFocusCard?: SectionHandler;
-}) {
-  const press = useMemo(() => (onPressCard ? (card: CardModel) => onPressCard(sectionKey, card) : undefined), [onPressCard, sectionKey]);
-  const longPress = useMemo(() => (onLongPressCard ? (card: CardModel) => onLongPressCard(sectionKey, card) : undefined), [onLongPressCard, sectionKey]);
-  // Les cartes à la taille réglée — les vignettes d'épisodes suivent le même facteur.
-  const metrics = useCardMetrics();
-  const episodes = sectionKey === "episodes";
-  const cardWidth = episodes ? Math.round(EPISODE_WIDTH * metrics.scale) : metrics.poster.width;
-  // À l'écran d'abord, le reste par échelons ; parcourue, sa suite passe devant.
-  const { shown, demand } = useRenewedRow(rank, cards, headOf(cardWidth));
-  const focus = useCallback((card: CardModel) => {
-    demand();
-    onFocusCard?.(sectionKey, card);
-  }, [demand, onFocusCard, sectionKey]);
-  return (
-    <FocusSection focusKey={`section:${sectionKey}`} reveal={ROW_REVEAL} style={stale ? styles.stale : null} onLayout={onLayout}>
-      <MediaRow
-        rowKey={sectionKey}
-        title={title}
-        note={count}
-        cards={shown as CardModel[]}
-        variant={episodes ? "landscape" : "poster"}
-        cardWidth={episodes ? cardWidth : undefined}
-        inset={RESULTS_CLIP}
-        recycleCards={RENDER.recycleResultCards}
-        onPressCard={press}
-        onLongPressCard={longPress}
-        onFocusCard={focus}
-      />
-    </FocusSection>
-  );
-});
-
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  content: { paddingTop: SEARCH_TOP, paddingBottom: 200 },
-  stale: { opacity: STALE_OPACITY },
-  notice: { paddingLeft: RESULTS_CLIP, marginBottom: 26 },
-  top: { paddingLeft: RESULTS_CLIP, marginBottom: 44 },
-  facets: { paddingLeft: RESULTS_CLIP, paddingRight: TV_STAGE.safe.x, marginBottom: TV_STAGE.row.spacing },
+  content: { paddingTop: SEARCH_TOP, paddingBottom: 90 },
+  line: { width: RESULTS_WIDTH + RESULTS_CLIP, paddingLeft: RESULTS_CLIP },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
 });

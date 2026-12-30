@@ -7,7 +7,7 @@ const DEBOUNCE_MS = 150;
 
 /**
  * La saisie de la recherche : ce qui est tapé (clavier à l'écran, clavier
- * système et sa dictée, suggestion ou recherche récente choisie), sa version
+ * système et sa dictée, recherche récente choisie), sa version
  * débattue, qui interroge le moteur, et les recherches récentes de l'appareil.
  * Mêmes règles que l'écran d'Android TV.
  */
