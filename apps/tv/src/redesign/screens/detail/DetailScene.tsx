@@ -19,8 +19,8 @@ import { SCENE_HEIGHT } from "./detailLayout";
  *
  * Elle vit DANS la page et s'en va avec le premier écran : sur Apple TV elle
  * part moins vite que lui (`SCENE_PARALLAX`), et s'éteint avant que le contenu
- * ne la recouvre. Son opacité est la sienne, jamais celle d'un groupe : une
- * image seule se fond sans passe hors écran ; de même chaque dégradé du voile.
+ * ne la recouvre. Aucun de ses fondus ne demande de surface hors écran
+ * (`needsOffscreenAlphaCompositing`).
  *
  * Son mouvement (Apple TV) : elle s'envole de la carte d'où l'on vient
  * (`ArrivalPage`) — sans carte, elle fond une fois chargée — et dérive
@@ -110,13 +110,11 @@ export const DetailScene = memo(function DetailScene({ uri, posterUri, height, s
     <Animated.View pointerEvents="none" style={[styles.art, tall ? styles.right : styles.left, { width, height }, SCENE_PARALLAX > 0 ? follow : null]}>
       <ArrivalArt ready={ready}>
         <View style={[styles.clip, tall ? { left: POSTER.clipLeft, right: 0, height: image * POSTER.clip } : { left: 0, right: 0, height: image }]}>
-          {tall ? (
-            <Animated.View needsOffscreenAlphaCompositing={false} style={[styles.poster, posterBox(ratio), face]}>
-              <Image source={{ uri: posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
-            </Animated.View>
-          ) : (
-            <Animated.Image source={{ uri }} style={[StyleSheet.absoluteFill, face]} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
-          )}
+          {/* Le fondu est à une enveloppe SANS opacité de groupe : posé sur l'image, il demande une surface plein cadre, et une
+              de plus à chaque taille quand la page recule sous un volet (22 en 0,4 s, mesuré le 30/12). */}
+          <Animated.View needsOffscreenAlphaCompositing={false} style={[tall ? [styles.poster, posterBox(ratio)] : StyleSheet.absoluteFill, face]}>
+            <Image source={{ uri: uri ?? posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
+          </Animated.View>
         </View>
       </ArrivalArt>
       <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, veiled]}>
