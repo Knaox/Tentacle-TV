@@ -6,6 +6,7 @@ import type { RootStackParamList } from "../../navigation/types";
 import { useDevicePhotoAccess } from "./devicePhotoAccess";
 import { useGuestPhotoCapable } from "./useGuestPhotoCapable";
 import { AvatarGalleryScreen } from "./AvatarGalleryScreen";
+import { FocusAnchor } from "../../redesign/focus/FocusAnchor";
 
 type Props = NativeStackScreenProps<RootStackParamList, "AvatarGallery">;
 
@@ -36,5 +37,6 @@ export function AvatarGalleryRoute({ navigation, route }: Props) {
   useEffect(() => {
     if (decided && !capable) back();
   }, [decided, capable, back]);
-  return capable ? <AvatarGalleryScreen target={target} onDone={back} onSkip={back} /> : null;
+  // Tant que le serveur n'a pas dit si le compte le peut, l'ancre tient le focus : Retour recule.
+  return capable ? <AvatarGalleryScreen target={target} onDone={back} onSkip={back} /> : <FocusAnchor />;
 }

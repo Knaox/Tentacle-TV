@@ -329,6 +329,8 @@ dans le compte des réglages (T7, `AccountPanel`) :
   l'administrateur : jamais focalisables.
 - **`StatusPanel`** : chargement / erreur / vide ; `status:primary`,
   `status:secondary` ; l'entrée sur `status:primary` est décidée par l'écran.
+  Sans bouton, une ancre invisible tient le focus (`status:anchor`, SC-1 de
+  `ecrans.md`).
 
 ## 4. Ce qui est dans tv-core, ce qui reste à l'adaptateur
 

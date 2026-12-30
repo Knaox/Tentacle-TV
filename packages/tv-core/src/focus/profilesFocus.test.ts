@@ -48,7 +48,8 @@ describe("le focus de « Qui regarde ? »", () => {
 
   it("une erreur entre par « Réessayer », un chargement par rien", () => {
     expect(profilesEntryKey({ phase: "error" })).toBe("status:primary");
-    expect(profilesEntryKey({ phase: "loading" })).toBeNull();
+    // Une page a toujours une cible : sans elle, Retour quitterait l'app.
+    expect(profilesEntryKey({ phase: "loading" })).toBe("status:anchor");
   });
 });
 
@@ -61,7 +62,7 @@ describe("le focus de « Gérer les profils »", () => {
     expect(manageEntryKey(alone)).toBe(MANAGE_CREATE_KEY);
     expect(manageEntryKey({ ...alone, canCreateGuest: false })).toBe(MANAGE_INVITE_KEY);
     expect(manageEntryKey({ ...alone, canCreateGuest: false, canInvite: false })).toBe(manageRowKey(0));
-    expect(manageEntryKey({ ...alone, canCreateGuest: false, canInvite: false, selfRow: null })).toBeNull();
+    expect(manageEntryKey({ ...alone, canCreateGuest: false, canInvite: false, selfRow: null })).toBe("status:anchor");
   });
 
   it("entre dans un invité par son nom, puis par « Créer » ; dans une invitation par la recherche", () => {
@@ -158,7 +159,7 @@ describe("le retour du focus sur les pages de profils", () => {
   it("entre dans une fiche par son premier geste, dans le code d'un invité par le milieu du pavé", () => {
     const list = { view: "profile" as const, canCreateGuest: true, canInvite: true, actionRows: [1] };
     expect(manageEntryKey({ ...list, sheetEntry: "manage:sheet:photo" })).toBe("manage:sheet:photo");
-    expect(manageEntryKey({ ...list, sheetEntry: null })).toBeNull();
+    expect(manageEntryKey({ ...list, sheetEntry: null })).toBe("status:anchor");
     expect(manageEntryKey({ ...list, view: "guestPin" })).toBe(pinDigitKey("5"));
   });
 });

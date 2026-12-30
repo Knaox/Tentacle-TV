@@ -1,5 +1,5 @@
 import { FAMILY_MAX_PROFILES, FAMILY_PROFILE_COLORS, type FamilyCandidateStatus } from "@tentacle-tv/shared";
-import { STATUS_PRIMARY_KEY } from "./homeEntry";
+import { STATUS_ANCHOR_KEY, STATUS_PRIMARY_KEY } from "./homeEntry";
 import { manageSheetGuardedKeys } from "./manageSheetFocus";
 
 /**
@@ -49,13 +49,13 @@ export interface ProfilesEntryInput {
  * L'entrée de l'écran, réclamée à chaque changement de phase : le profil
  * qu'on vient de quitter (sinon le premier) — ou « Gérer les profils » quand
  * on en revient ; sur le pavé, sa touche du milieu — ou la sortie quand il est
- * bloqué ; sur une erreur, « Réessayer » ; pendant un chargement, rien (rien
- * n'est focalisable).
+ * bloqué ; sur une erreur, « Réessayer » ; pendant un chargement, l'ancre de son
+ * panneau : une page a toujours une cible.
  */
-export function profilesEntryKey(input: ProfilesEntryInput): string | null {
+export function profilesEntryKey(input: ProfilesEntryInput): string {
   switch (input.phase) {
     case "loading":
-      return null;
+      return STATUS_ANCHOR_KEY;
     case "error":
       return STATUS_PRIMARY_KEY;
     case "picker":
@@ -73,7 +73,7 @@ export function profilesEntryKey(input: ProfilesEntryInput): string | null {
  * au milieu du pavé au lieu de rester sur la dernière touche tapée.
  */
 export function profilesEntryRound(input: ProfilesEntryInput): string {
-  const key = profilesEntryKey(input) ?? "";
+  const key = profilesEntryKey(input);
   return input.phase === "pin" ? `${key}#${input.pinRestarts ?? 0}` : key;
 }
 
@@ -176,10 +176,10 @@ export interface ManageEntryInput {
  * propre ligne) — et, au retour d'une page, par le bouton ou la ligne qui
  * l'avait ouverte s'il est encore là ; l'invité, par son nom — ou par « Créer »
  * une fois nommé ; l'invitation, par la recherche ; la fiche d'un profil, par
- * son premier geste ; le code d'un invité, par le milieu du pavé. `null` : rien
- * n'y prend le focus, Retour reste.
+ * son premier geste ; le code d'un invité, par le milieu du pavé. Rien à viser :
+ * l'ancre, sans quoi Retour quitterait l'app au lieu de reculer.
  */
-export function manageEntryKey(input: ManageEntryInput): string | null {
+export function manageEntryKey(input: ManageEntryInput): string {
   switch (input.view) {
     case "list":
       if (input.returnFrom === "profile" && input.returnRow != null && input.actionRows.includes(input.returnRow)) {
@@ -190,13 +190,13 @@ export function manageEntryKey(input: ManageEntryInput): string | null {
       if (input.actionRows.length > 0) return manageRowKey(input.actionRows[0]);
       if (input.canCreateGuest) return MANAGE_CREATE_KEY;
       if (input.canInvite) return MANAGE_INVITE_KEY;
-      return input.selfRow != null ? manageRowKey(input.selfRow) : null;
+      return input.selfRow != null ? manageRowKey(input.selfRow) : STATUS_ANCHOR_KEY;
     case "guest":
       return input.guestNamed ? GUEST_CREATE_KEY : GUEST_NAME_KEY;
     case "invite":
       return INVITE_SEARCH_KEY;
     case "profile":
-      return input.sheetEntry ?? null;
+      return input.sheetEntry ?? STATUS_ANCHOR_KEY;
     case "guestPin":
       return pinDigitKey(PIN_ENTRY_DIGIT);
   }
@@ -207,7 +207,7 @@ export function manageEntryKey(input: ManageEntryInput): string | null {
  * la précédente, sinon l'entrée de la liste — le focus ne tombe jamais dans
  * le vide. `actionRows` : les rangs AVANT le retrait.
  */
-export function manageFocusAfterRemoval(input: ManageEntryInput, removedRow: number): string | null {
+export function manageFocusAfterRemoval(input: ManageEntryInput, removedRow: number): string {
   const remaining = input.actionRows.filter((row) => row !== removedRow).map((row) => (row > removedRow ? row - 1 : row));
   const next = remaining.find((row) => row >= removedRow) ?? remaining[remaining.length - 1];
   return next !== undefined ? manageRowKey(next) : manageEntryKey({ ...input, view: "list", actionRows: [] });

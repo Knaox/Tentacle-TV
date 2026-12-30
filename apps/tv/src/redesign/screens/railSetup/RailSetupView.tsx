@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { FocusAnchor } from "../../focus/FocusAnchor";
 import { MOTION_ENABLED } from "../../motion/motion";
 import { useSkin } from "../../skin/SkinProvider";
 import { RailSetupApply } from "./RailSetupApply";
@@ -15,7 +16,8 @@ export type { RailSetupLibrary, RailSetupModel, RailSetupTarget, RailSetupViewPr
  * bibliothèques dans votre barre ? ». Aux couleurs du thème.
  *
  * Trois visages, que l'intégration choisit (`model`) :
- * - `waiting` : le socle ne sait pas encore — le fond seul, rien à lire ;
+ * - `waiting` : le socle ne sait pas encore — le fond seul, rien à lire, et
+ *   l'ancre qui tient le focus (un serveur lent la fait durer cinq secondes) ;
  * - `libraries` : la liste, la barre, « Continuer » et « Passer » ;
  * - `apply` : l'étape du propriétaire, « Appliquer aussi à d'autres profils ? ».
  *
@@ -31,7 +33,7 @@ export const RailSetupView = memo(function RailSetupView(props: RailSetupViewPro
   const skin = useSkin();
   return (
     <View style={[styles.root, { backgroundColor: skin.bg }]}>
-      {model.kind === "waiting" ? null : (
+      {model.kind === "waiting" ? <FocusAnchor /> : (
         <Animated.View key={model.kind} entering={MOTION_ENABLED ? FadeIn.duration(260) : undefined} style={styles.fill}>
           {model.kind === "libraries" ? (
             <RailSetupLibraries

@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { FocusAnchor } from "../../focus/FocusAnchor";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
@@ -60,6 +61,7 @@ export const ParentalView = memo(function ParentalView(props: ParentalViewProps)
           />
         ) : null}
         {model.kind === "ready" ? <Ready model={model} onAge={props.onAge} onLibrary={props.onLibrary} /> : null}
+        {model.kind === "ready" && !model.age && !model.libraries?.rows.length ? <FocusAnchor /> : null}
       </PageArrival>
     </View>
   );
