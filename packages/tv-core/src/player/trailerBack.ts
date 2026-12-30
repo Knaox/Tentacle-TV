@@ -15,7 +15,7 @@ import type { TrailerPanel } from "./trailerPanels";
  *   pause : désépinglé, `isOsdPinned`) — comme le grand lecteur ; un second
  *   Retour quitte ;
  * - page : rien d'affiché, ou rien à lire (chargement, « indisponible ») —
- *   Retour quitte, comme la croix.
+ *   Retour quitte, comme « Voir la fiche ».
  */
 
 export type TrailerBackAction = "routeTransient" | "closePanel" | "hideChrome" | "leave";

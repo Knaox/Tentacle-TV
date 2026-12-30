@@ -742,3 +742,39 @@ mettre en pause — est celui qu'on reproche au lecteur de Plex.
 - **tv-core** : `osdRevealTarget`, `scrubInputProfileOf`,
   `playerRemoteSteps` (relâchement des touches média), table
   `ANDROIDTV_BINDINGS` (⏩/⏪ aux trois phases).
+
+## 14. « Mue TV » : sans croix, la barre se focalise (30/12/2026)
+
+L'artefact « Mue TV » fait foi pour ce que le lecteur MONTRE ; il a changé cinq choses dans la navigation, sur les deux téléviseurs. Tout
+le reste des §§ 4 à 13 vaut : sauts, maintien, pavé, décompte, gardes, minuteries, relais. Les traces du banc
+(`harness/player-trace`) sont restées identiques, à la milliseconde.
+
+| Avant | Maintenant |
+|---|---|
+| Une croix (`player:back`, `end:leave` en haut à gauche, `trouble:back`, `<volet>:close`) | Aucune. Retour ferme un volet, masque l'habillage, quitte la lecture : la pile du § 6, inchangée. « Retour » est ÉCRIT là où c'est la seule chose à faire (l'ouverture : `loading:back`, à droite de « Réessayer » après un échec) ; la fin d'un épisode dit « Retour à la fiche » (`end:leave`), à droite de « Lire maintenant », verrouillé tant que celui-ci n'a pas eu le focus. |
+| Le bouton ⏩ (`player:scrub`) dans la rangée ; la barre, passive | La BARRE est une cible et porte la clé `player:scrub` (tv-core `PLAYER_BAR_KEY`). OK l'ouvre sans bouger, comme ⏩ avant elle. |
+| Habillage affiché, ←/→ parcourent toujours les boutons | Sauf sur la barre : un appui ouvre l'avance et déplace la cible (+30 / −10), un maintien l'ouvre et accélère (`barHoldsFocus`, `scrubController`). À la sortie, le focus revient sur la barre (Android TV : sur Lecture/Pause, § 13.2). |
+| La frise, pont vers la pilule ou la croix | HAUT depuis une commande rejoint la barre ; HAUT depuis elle, la pilule de saut s'il y en a une. BAS depuis la barre rend la dernière commande visitée, Lecture/Pause sinon : le pont `player:bar-bridge`, armé seulement quand la barre a le focus (`barBridgeTarget`, `rememberRowKey`). |
+| La pilule : HAUT et GAUCHE vers la croix | Seule la sortie du BAS reste, vers Lecture/Pause. |
+
+- **Volet des épisodes qui charge** : `episodes:waiting`, les lignes fantômes, tient le focus jusqu'à l'arrivée des épisodes ; rien ne
+  s'y dessine, OK n'y fait rien.
+- **Volet des pistes d'une vidéo sans audio** : l'entrée est la piste de sous-titres retenue (`sheetEntryKey` prend la première liste
+  qui a des options).
+- **Fin d'un épisode** : BAS mène aux étoiles (`end:rate`), qui ouvrent le volet de l'épisode (« Maintenir OK »), sur sa note ; « Lire » y relance l'épisode. S'y engager arrête le décompte de la suite
+  (`cancelNextCountdown`, le geste du web) : elle reste proposée, elle ne part plus toute seule.
+- **« Baisser la qualité »** paraît dès qu'un palier existe dessous, quelle que soit la cause de l'arrêt.
+- **Bande-annonce** : la barre (`trailer:timeline`), puis UNE rangée : `trailer:playpause`, `trailer:subtitles`, `trailer:quality`,
+  `trailer:close` (« Voir la fiche »). HAUT rejoint la barre, BAS rend le dernier bouton visité (`trailer:bar-bridge`). L'entrée est
+  Lecture/Pause, la barre quand l'habillage est estompé ; au chargement, « Retour » (la même clé, `trailer:close`).
+
+### Deux dessins de l'habillage
+
+Sous un volet, et pendant l'avance, l'artefact laisse voir l'habillage. Le vrai (`LiveOsd`) reste pourtant CACHÉ dans ces moments,
+comme avant : pour tvOS, rien n'a changé, et aucun bouton n'est focalisable sous un volet. Ce qu'on voit est sa copie sans cible
+(`OsdStill`), posée dessous d'un coup. Toute commande ajoutée à l'un doit l'être à l'autre : elles partagent `OsdControls` (`inert`).
+
+### À réenregistrer
+
+Les scénarios `lec-02`, `lec-03`, `lec-04`, `lec-05`, `lec-09` et `ba-lec-01` à `04` disent la nouvelle navigation ; `lec-10` (les
+flèches sur la barre) est neuf. Leurs références datent d'avant : `record` sur le code de la Mue, une fois relues.

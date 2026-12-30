@@ -1,8 +1,9 @@
 import { Image, StyleSheet, View } from "react-native";
 import type { MediaItem } from "@tentacle-tv/shared";
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from "@tentacle-tv/tv-core";
+import { PageBody } from "../../../src/redesign/motion/PageBody";
 import { PlayerChromeView, type PlayerChromeViewProps } from "../../../src/redesign/screens/player/PlayerChromeView";
-import { scrubCountdownLabels, seekFlashLabel, skipPillLabel } from "../../../src/redesign/screens/player/playerLabels";
+import { scrubSay, seekFlashLabel, skipPillLabel } from "../../../src/redesign/screens/player/playerLabels";
 import type { BenchData } from "../data/benchData";
 import {
   byName, endScreenOf, episodeAt, imageList, mediaOf, neighbours, playerLabels, subtitleCue, t, timelineOf, transportOf,
@@ -78,10 +79,7 @@ export const aimedWith = (
   scrub: {
     target: stage.props.timeline.position + offset,
     frame: withFrame && stage.frame ? { uri: stage.frame } : null,
-    countdown: remaining === null ? null : {
-      outcome,
-      ...scrubCountdownLabels(t, outcome, remaining, stage.props.timeline.position),
-    },
+    say: scrubSay(t, remaining === null ? null : { outcome, remaining }, stage.props.timeline.position),
   },
 });
 
@@ -103,7 +101,10 @@ const passages: Patch = (_data, stage) => {
 function PlayerStage({ stage }: { stage: Stage | null }) {
   return (
     <View style={styles.stage}>
-      {stage?.frame ? <Image source={{ uri: stage.frame }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+      {/* Comme la vidéo dans l'app : elle recule sous un volet. */}
+      <PageBody>
+        {stage?.frame ? <Image source={{ uri: stage.frame }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+      </PageBody>
       {stage ? <PlayerChromeView {...stage.props} /> : null}
     </View>
   );
@@ -113,8 +114,7 @@ function imagesOf(stage: Stage | null): string[] {
   if (!stage) return [];
   const { media, upNext, endScreen, panel, scrub, reloadFrame } = stage.props;
   return imageList(
-    stage.frame, media.logoUri, media.backdropUri, upNext?.imageUri, endScreen?.imageUri, endScreen?.backdropUri,
-    endScreen?.logoUri, scrub?.frame?.uri, reloadFrame?.uri,
+    stage.frame, media.backdropUri, upNext?.imageUri, endScreen?.imageUri, scrub?.frame?.uri, reloadFrame?.uri,
     ...(panel?.kind === "episodes" ? panel.episodes.episodes.slice(0, 6).map((row) => row.imageUri) : []),
   );
 }
@@ -129,14 +129,14 @@ export const scene = (id: string, label: string, build: Build, focusKeys?: strin
   render: (data) => <PlayerStage stage={build(data)} />,
 });
 
-const TRANSPORT = ["player:playpause", "player:back", "player:seekback", "player:seekforward", "player:scrub", "player:tracks"];
+const TRANSPORT = ["player:playpause", "player:scrub", "player:seekback", "player:seekforward", "player:tracks"];
 
 export const PLAYER_SCENES: BenchScene[] = [
   scene("resolution", "Ouverture · étape PrismCore", patch(film, () => ({
-    phase: { kind: "resolving", step: { label: t("player:prismIndexing"), index: 2, count: 4 } },
+    phase: { kind: "resolving", step: { label: t("player:prismIndexing") } },
   })), ["loading:back"]),
   scene("resolution-episode", "Ouverture · épisode", patch(episode, () => ({
-    phase: { kind: "resolving", step: { label: t("player:prismOpening"), index: 0, count: 4 } },
+    phase: { kind: "resolving", step: { label: t("player:prismOpening") } },
   })), ["loading:back"]),
   scene("demarrage", "Démarrage", patch(film, () => ({ phase: { kind: "starting" } })), ["loading:back"]),
   scene("echec", "Échec de l'ouverture", patch(episode, () => ({
@@ -149,28 +149,14 @@ export const PLAYER_SCENES: BenchScene[] = [
   scene("tampon", "Mémoire tampon", patch(episode, () => ({ osdVisible: false, buffering: true }))),
   scene("sous-titres", "Sous-titres, habillage caché", patch(film, () => ({ osdVisible: false, subtitle: subtitleCue() }))),
   scene("sous-titres-osd", "Sous-titres relevés", patch(film, () => ({ subtitle: subtitleCue() })), ["player:playpause"]),
-  scene("defilement", "Défilement ×4", patch(film, (_data, stage) => ({
-    scrub: { target: stage.props.timeline.position + 750, speed: { factor: 4, backward: false }, frame: stage.frame ? { uri: stage.frame } : null },
-  }))),
-  scene("defilement-recul", "Défilement arrière ×2", patch(episode, (_data, stage) => ({
-    scrub: { target: stage.props.timeline.position - 95, speed: { factor: 2, backward: true }, frame: stage.frame ? { uri: stage.frame } : null },
-  }))),
-  scene("defilement-passages", "Défilement · passages marqués (posés à la main)", patch(patch(episode, passages), (_data, stage) => ({
-    scrub: { target: stage.props.timeline.duration * 0.06, speed: { factor: 2, backward: true }, frame: stage.frame ? { uri: stage.frame } : null },
-  }))),
-  scene("defilement-glisser", "Défilement · glisser du pavé (sans vitesse)", patch(film, (_data, stage) => ({
-    scrub: { target: stage.props.timeline.position + 212, frame: stage.frame ? { uri: stage.frame } : null },
-  }))),
-  scene("defilement-sans-vignette", "Défilement · serveur sans vignettes", patch(film, (_data, stage) => ({
-    scrub: { target: stage.props.timeline.position + 1800, speed: { factor: 8, backward: false }, frame: null },
-  }))),
-  // La bulle reste dans la zone sûre aux deux bouts de la frise.
-  scene("defilement-debut", "Défilement · tout au début", patch(episode, (_data, stage) => ({
-    scrub: { target: 4, frame: stage.frame ? { uri: stage.frame } : null },
-  }))),
-  scene("defilement-fin", "Défilement · tout à la fin", patch(film, (_data, stage) => ({
-    scrub: { target: stage.props.timeline.duration - 6, speed: { factor: 4, backward: false }, frame: stage.frame ? { uri: stage.frame } : null },
-  }))),
+  scene("defilement", "Avance tenue (aucun décompte)", patch(film, aimedWith(null, 750))),
+  scene("defilement-recul", "Recul tenu", patch(episode, aimedWith(null, -95))),
+  scene("defilement-passages", "Avance · passages marqués (posés à la main)", patch(patch(episode, passages), aimedWith(5, 700, false, true, "resume"))),
+  scene("defilement-sans-vignette", "Avance · serveur sans vignettes", patch(film, aimedWith(null, 1800, false, false))),
+  // La vignette reste entière aux deux bouts de la barre.
+  scene("defilement-debut", "Avance · tout au début", patch(episode, (data, stage) => aimedWith(5, 4 - stage.props.timeline.position)(data, stage))),
+  scene("defilement-fin", "Avance · tout à la fin", patch(film, (data, stage) =>
+    aimedWith(null, stage.props.timeline.duration - 6 - stage.props.timeline.position)(data, stage))),
   // Le décompte, figé — une règle pour toutes
   // les entrées : en lecture, il se ferme seul (réglage « Avance rapide » :
   // revenir, le défaut, ou reprendre à la cible) ; en pause, rien.
@@ -183,8 +169,8 @@ export const PLAYER_SCENES: BenchScene[] = [
   scene("decompte-sans-vignette", "Défilement · sans vignettes, retour dans 5 s", patch(film, aimedWith(5, 212, false, false))),
   scene("decompte-fin", "Défilement · tout à la fin, lecture dans 1 s", patch(film, (data, stage) =>
     aimedWith(1, stage.props.timeline.duration - 6 - stage.props.timeline.position, false, true, "resume")(data, stage))),
-  scene("saut-avant", `Saut +${SKIP_FORWARD_SECONDS} s (un appui →, habillage caché)`, patch(film, () => ({ osdVisible: false, seekFlash: { forward: true, label: seekFlashLabel(t, SKIP_FORWARD_SECONDS) } }))),
-  scene("saut-arriere", `Saut −${2 * SKIP_BACK_SECONDS} s cumulé (deux appuis ←)`, patch(film, () => ({ osdVisible: false, seekFlash: { forward: false, label: seekFlashLabel(t, -2 * SKIP_BACK_SECONDS) } }))),
+  scene("saut-avant", `Saut +${SKIP_FORWARD_SECONDS} s (un appui →, habillage caché)`, patch(film, () => ({ osdVisible: false, seekFlash: { label: seekFlashLabel(t, SKIP_FORWARD_SECONDS) } }))),
+  scene("saut-arriere", `Saut −${2 * SKIP_BACK_SECONDS} s cumulé (deux appuis ←)`, patch(film, () => ({ osdVisible: false, seekFlash: { label: seekFlashLabel(t, -2 * SKIP_BACK_SECONDS) } }))),
   scene("intro-manuelle", "Passer l'intro · manuel", patch(episode, skip("skipIntro", "segment", null)), ["player:skip"]),
   scene("intro-auto", "Passer l'intro · auto, décompte", patch(episode, skip("skipIntro", "segment", 5)), ["player:skip-dismiss", "player:skip"]),
   scene("intro-sourdine", "Passer l'intro · en sourdine (habillage)", patch(episode, skip("skipIntro", "segment", null, true)), ["player:playpause", "player:skip"]),
@@ -204,19 +190,19 @@ export const PLAYER_SCENES: BenchScene[] = [
   scene("fin", "Fin d'épisode · décompte", patch(episode, (data) => {
     const upcoming = next(data);
     return { endScreen: upcoming ? endScreenOf(data, upcoming, 7) : null };
-  }), ["end:play", "end:leave"]),
-  scene("fin-proposition", "Fin d'épisode · sans lecture auto", patch(episode, (data) => {
+  }), ["end:play", "end:leave", "end:rate"]),
+  scene("fin-proposition", "Fin d'épisode · sans lecture auto, déjà noté", patch(episode, (data) => {
     const upcoming = next(data);
-    return { endScreen: upcoming ? endScreenOf(data, upcoming, null) : null };
-  }), ["end:play"]),
+    return { endScreen: upcoming ? endScreenOf(data, upcoming, null, 7) : null };
+  }), ["end:play", "end:rate"]),
   scene("episodes", "Panneau des épisodes", patch(episode, (data) => {
     const current = onePieceE3(data);
     const series = byName(data, "One Piece");
     return { panel: series && current ? { kind: "episodes", episodes: episodesPanelOf(data, series, 1, { currentId: current.Id }) } : null };
-  }), ["episodes:episode:2", "episodes:episode:3", "episodes:season:1", "episodes:close"], 1600),
+  }), ["episodes:episode:2", "episodes:episode:3", "episodes:season:1"], 1600),
   scene("episodes-saison-vue", "Épisodes · saison vue (état forcé)", patch(episode, (data) => {
     const series = byName(data, "One Piece");
-    return { panel: series ? { kind: "episodes", episodes: episodesPanelOf(data, series, 1, { forceWatchedSeason: true }) } : null };
+    return { panel: series ? { kind: "episodes", episodes: episodesPanelOf(data, series, 1, { forceWatched: true }) } : null };
   }), ["episodes:episode:0"], 1600),
   scene("episodes-bleach", "Épisodes · 15 saisons (Bleach S14)", patch(episode, (data) => {
     const series = byName(data, "Bleach");
@@ -225,11 +211,11 @@ export const PLAYER_SCENES: BenchScene[] = [
   scene("episodes-chargement", "Épisodes · chargement", patch(episode, (data) => {
     const series = byName(data, "One Piece");
     return { panel: series ? { kind: "episodes", episodes: { ...episodesPanelOf(data, series, 1), loading: true } } : null };
-  }), ["episodes:close"]),
+  }), ["episodes:season:1"]),
   scene("pistes", "Pistes · audio, sous-titres", patch(darkKnight, (data) => {
     const item = byName(data, "The Dark Knight : Le Chevalier noir");
     return { panel: item ? { kind: "tracks", tracks: tracksOf(item, { subtitle: 4 }) } : null };
-  }), ["tracks:audio:2", "tracks:subtitle:5", "tracks:close"], 1400),
+  }), ["tracks:audio:2", "tracks:subtitle:5"], 1400),
   scene("rechargement", "Rechargement doux (image figée)", patch(film, (_data, stage) => ({
     osdVisible: false,
     reloadFrame: stage.frame ? { uri: stage.frame } : null,
@@ -254,11 +240,11 @@ export const PLAYER_SCENES: BenchScene[] = [
   scene("panne-active", "Jellyfin coupé · panneau activé (focus)", patch(film, (_data, stage) => ({
     osdVisible: false, troubleCovers: true,
     trouble: troublePanel({ kind: "waiting", cause: "media", since: 0 }, stage, { nextIn: 2, stillDown: true, active: true }),
-  })), ["trouble:retry", "trouble:back"]),
+  })), ["trouble:retry"]),
   scene("panne-debit", "Serveur joignable, lecture qui ne suit pas", patch(film, (_data, stage) => ({
     osdVisible: false, troubleCovers: true,
     trouble: troublePanel({ kind: "stuck", cause: "stall", since: 0 }, stage, { active: true, lower: true }),
-  })), ["trouble:retry", "trouble:quality", "trouble:back"]),
+  })), ["trouble:retry", "trouble:quality"]),
   scene("panne-reprise", "Le serveur revient · reprise en cours", patch(episode, (_data, stage) => ({
     osdVisible: false, trouble: troublePanel({ kind: "recovering", cause: "media", since: 0 }, stage, {}),
   }))),
@@ -268,7 +254,7 @@ export const PLAYER_SCENES: BenchScene[] = [
   })), ["loading:retry"]),
 ];
 
-/** Le panneau du message-outil sur une scène : la position est celle de la frise. */
+/** Le panneau du message-outil sur une scène : la position est celle de la barre. */
 export function troublePanel(
   phase: Parameters<typeof panelOf>[0]["phase"],
   stage: Stage,

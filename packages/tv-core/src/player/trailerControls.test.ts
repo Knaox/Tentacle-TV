@@ -9,7 +9,7 @@ import { TRAILER_CLOSE_KEY, TRAILER_IDLE_MS, type TrailerState } from "./trailer
 import {
   createTrailerControls, trailerControlsReads, trailerRemoteSteps, trailerSelectAction, type TrailerControlsView,
 } from "./trailerControls";
-import { TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY } from "./trailerFocus";
+import { TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY } from "./trailerFocus";
 import type { TrailerPanel } from "./trailerPanels";
 
 const TIMERS = {
@@ -100,7 +100,7 @@ describe("avancer et reculer : la barre tient les flèches", () => {
   });
 
   it("un bouton focalisé : les flèches naviguent, la vidéo ne bouge pas", () => {
-    for (const focused of [TRAILER_CLOSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY]) {
+    for (const focused of [TRAILER_CLOSE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY]) {
       const t = trailer({ chrome: true, focused });
       t.send(RIGHT);
       t.send(LEFT);
@@ -198,6 +198,13 @@ describe("OK puis OK, sur les deux plateformes", () => {
     t.press();
     expect(t.s.scrubbing).toBe(false);
     expect(t.log).not.toContain("pause");
+  });
+
+  it("OK sur Lecture/Pause : la pause, puis la lecture", () => {
+    const t = trailer({ chrome: true, focused: TRAILER_PLAYPAUSE_KEY });
+    t.press();
+    t.press();
+    expect(t.log).toEqual(["pause", "play"]);
   });
 
   it("OK sur les boutons : quitter, ouvrir un panneau", () => {

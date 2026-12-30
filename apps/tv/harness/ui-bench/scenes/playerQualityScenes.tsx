@@ -4,7 +4,7 @@ import { episode, film, hailMary, patch, scene, troublePanel } from "./playerSce
 import type { BenchScene } from "./types";
 
 /**
- * L'onglet « Réglages » du lecteur (la qualité, sortie de « Pistes ») et le
+ * Le volet « Qualité » du lecteur et le
  * transcodage lent, état par état : l'ouverture qui se fait attendre, la
  * lecture arrêtée qui le dit sans rien bloquer, les deux minutes sans rien,
  * et le réseau accusé seulement MESURÉ trop lent (chiffres posés à la main,
@@ -14,12 +14,12 @@ import type { BenchScene } from "./types";
 const MB = 1_000_000;
 
 export const PLAYER_QUALITY_SCENES: BenchScene[] = [
-  scene("osd-reglages", "Habillage · Pistes, puis Réglages", film, ["player:settings", "player:tracks"]),
-  scene("reglages", "Réglages · qualité (film 4K HDR)", patch(film, (data) => {
+  scene("osd-reglages", "Habillage · Pistes, puis Qualité", film, ["player:settings", "player:tracks"]),
+  scene("reglages", "Qualité (film 4K HDR)", patch(film, (data) => {
     const item = byName(data, "Interstellar");
     return { panel: item ? { kind: "settings", settings: settingsOf(item) } : null };
-  }), ["settings:quality:original", "settings:quality:quality720p", "settings:close"], 1400),
-  scene("reglages-auto", "Réglages · qualité réduite (Auto)", patch(hailMary, (data) => {
+  }), ["settings:quality:original", "settings:quality:quality720p"], 1400),
+  scene("reglages-auto", "Qualité réduite (Auto)", patch(hailMary, (data) => {
     const item = byName(data, "Projet Dernière Chance");
     return { panel: item ? { kind: "settings", settings: settingsOf(item, { quality: "quality1080p", auto: true }) } : null };
   }), ["settings:quality:quality1080p"], 1400),
@@ -41,7 +41,7 @@ export const PLAYER_QUALITY_SCENES: BenchScene[] = [
   scene("transcodage-bloque", "Transcodage · aucune image depuis deux minutes", patch(film, (_data, stage) => ({
     osdVisible: false, troubleCovers: true,
     trouble: troublePanel({ kind: "stuck", cause: "transcode", since: 0 }, stage, { active: true, lower: true }),
-  })), ["trouble:retry", "trouble:quality", "trouble:back"]),
+  })), ["trouble:retry", "trouble:quality"]),
   scene("reseau-lent", "Réseau MESURÉ trop lent · lecture arrêtée", patch(episode, (_data, stage) => ({
     osdVisible: false,
     trouble: troublePanel({ kind: "waiting", cause: "slow", since: 0, network: { measuredBps: 3.1 * MB, neededBps: 8 * MB } }, stage, { lower: true }),

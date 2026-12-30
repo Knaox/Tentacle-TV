@@ -125,7 +125,7 @@ export type PlayerBackAction = "routeTransient" | "keepWatching" | "closeSetting
  *   le menu, la lecture continue ;
  * - surimpression : l'habillage À L'ÉCRAN se masque (en pause : désépinglé),
  *   la lecture continue ;
- * - page : rien d'affiché — Retour quitte la lecture, comme la croix.
+ * - page : rien d'affiché — Retour quitte la lecture.
  */
 export function playerBackLayers(state: {
   transient: boolean;

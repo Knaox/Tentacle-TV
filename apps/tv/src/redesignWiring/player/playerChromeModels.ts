@@ -1,18 +1,14 @@
-import {
-  extractMediaQuality, formatEpisodeCode, type MediaItem, type PlayerOverlay, type ResolvedSegment,
-} from "@tentacle-tv/shared";
+import type { MediaItem, PlayerOverlay, ResolvedSegment } from "@tentacle-tv/shared";
 import { playerOpened, type ScrubCountdownState } from "@tentacle-tv/tv-core";
-import type { MetaItem } from "../../redesign/hero/MetaLine";
 import {
-  nextCountdownLabel, scrubCountdownLabels, skipPillLabel, type Translate,
+  endKicker, episodeLine, nextCountdownLabel, scrubSay, skipPillLabel, upNextKicker, type EpisodeNumbers, type Translate,
 } from "../../redesign/screens/player/playerLabels";
+import type { Skin } from "../../redesign/skin/skin";
 import type {
   EndScreenModel,
   FrameImage,
   PlayerMedia,
   PlayerPhase,
-  ScrubCountdownModel,
-  ScrubModel,
   SkipPillModel,
   StillWatchingModel,
   TimelineSegment,
@@ -28,42 +24,16 @@ import { REMOTE_BINDINGS } from "../../platform/input";
  * l'état ; ici, on les TRADUIT.
  */
 
-/** « S1 · E3 », ou rien quand Jellyfin ne numérote pas l'épisode. */
-export function episodeCodeOf(item: MediaItem): string | undefined {
-  if (item.ParentIndexNumber == null || item.IndexNumber == null) return undefined;
-  return formatEpisodeCode(item.ParentIndexNumber, item.IndexNumber);
-}
+/** La saison et le numéro d'un épisode ; Jellyfin ne les connaît pas toujours. */
+export const numbersOf = (item: MediaItem): EpisodeNumbers => ({ season: item.ParentIndexNumber, episode: item.IndexNumber });
 
-/** Les pastilles de la source : définition, dynamique, son. */
-function sourceBadges(item: MediaItem): MetaItem[] {
-  const quality = extractMediaQuality(item);
-  const badges: MetaItem[] = [];
-  if (quality.resolution === "4K") badges.push({ badge: "4K", strong: true });
-  if (quality.isDolbyVision) badges.push({ badge: "Dolby Vision" });
-  else if (quality.isHDR) badges.push({ badge: "HDR" });
-  if (quality.isDolbyAtmos) badges.push({ badge: "Atmos" });
-  else if (quality.surroundLabel) badges.push({ badge: quality.surroundLabel });
-  return badges;
-}
-
-/**
- * Ce qu'on regarde. Les pastilles de la source ne se montrent que si c'est
- * bien ELLE qui joue (lecture directe) : un transcodage en 1080p d'un fichier
- * 4K HDR ne porte ni « 4K » ni « HDR ».
- */
-export function buildPlayerMedia(
-  item: MediaItem,
-  art: { logoUri?: string; backdropUri?: string },
-  sourcePlaying: boolean,
-): PlayerMedia {
+/** Ce qu'on regarde : le film ; pour un épisode, sa série, et la ligne qui le nomme. */
+export function buildPlayerMedia(item: MediaItem, backdropUri: string | undefined, t: Translate): PlayerMedia {
   const episode = item.Type === "Episode";
-  const code = episode ? episodeCodeOf(item) : undefined;
   return {
     title: (episode ? item.SeriesName : undefined) ?? item.Name ?? "",
-    logoUri: art.logoUri,
-    subtitle: episode ? (code ? `${code} · ${item.Name ?? ""}` : item.Name) : undefined,
-    backdropUri: art.backdropUri,
-    badges: sourcePlaying ? sourceBadges(item) : undefined,
+    subtitle: episode ? episodeLine(t, numbersOf(item), item.Name) : undefined,
+    backdropUri,
   };
 }
 
@@ -73,7 +43,7 @@ export function buildPhase(args: {
   failed: boolean;
   hasStarted: boolean;
   videoError: string | null;
-  step: { label: string; index: number; count: number } | null;
+  step: { label: string } | null;
   t: Translate;
   /** L'échec dit qui manque quand c'est une panne (cf. usePlaybackRecovery). */
   failedMessage?: string | null;
@@ -120,27 +90,29 @@ export function buildSkipPill(overlay: PlayerOverlay, t: Translate, skipTotalMs:
 /**
  * La carte « À suivre » du générique. Le décompte ne s'annonce que si la
  * suite part VRAIMENT toute seule : minuteur réglé mais lecture auto éteinte,
- * il irait au bout sans rien lancer — ni échéance, ni anneau, une simple
- * proposition.
+ * il irait au bout sans rien lancer — aucune échéance, une simple proposition.
  */
 export function buildUpNext(args: {
   next: MediaItem;
   imageUri?: string;
   countdownSeconds: number | null;
   autoPlay: boolean;
-  nextTotalMs: number;
   t: Translate;
 }): UpNextModel {
   const { next, countdownSeconds, t } = args;
-  const timed = args.autoPlay && countdownSeconds !== null;
   return {
     imageUri: args.imageUri,
-    code: episodeCodeOf(next),
+    kicker: upNextKicker(t, numbersOf(next)),
     title: next.Name ?? "",
-    overview: plainText(next.Overview),
-    countdownLabel: timed ? nextCountdownLabel(t, countdownSeconds) : undefined,
-    countdown: timed ? { remaining: countdownSeconds, total: Math.max(countdownSeconds, args.nextTotalMs / 1000) } : null,
+    countdownLabel: args.autoPlay && countdownSeconds !== null ? nextCountdownLabel(t, countdownSeconds) : undefined,
   };
+}
+
+/** La vraie fin d'un épisode : la même suite, dite en grand, et la note de celui qu'on quitte. */
+export function buildEndScreen(
+  upNext: UpNextModel, next: MediaItem, t: Translate, extra: { skin: Skin; rating: number | null | undefined },
+): EndScreenModel {
+  return { ...upNext, kicker: endKicker(t, numbersOf(next)), overview: plainText(next.Overview), ...extra };
 }
 
 /**
@@ -168,44 +140,15 @@ export function buildStillWatching(
   };
 }
 
-/** L'affiche de la vraie fin : la carte, plus la série qui l'entoure. */
-export function buildEndScreen(
-  upNext: UpNextModel,
-  series: { title: string; logoUri?: string; backdropUri?: string; palette: EndScreenModel["palette"] },
-): EndScreenModel {
-  return { ...upNext, seriesTitle: series.title, logoUri: series.logoUri, backdropUri: series.backdropUri, palette: series.palette };
-}
-
-/** Le décompte du défilement (`scrubCountdown.ts`) dit en clair : revenir à
- *  `origin`, la position d'où l'on défile (« Retour à 12:34 dans 5 s »), ou
- *  lire à la position visée (« Lecture dans 5 s ») — et l'autre choix. */
-export function buildScrubCountdown(
-  state: ScrubCountdownState | null, t: Translate, origin: number,
-): ScrubCountdownModel | null {
-  if (!state) return null;
-  return {
-    outcome: state.outcome,
-    ...scrubCountdownLabels(t, state.outcome, state.remaining, origin, REMOTE_BINDINGS.hints),
-  };
+/** Ce qui va se passer pendant l'avance (tv-core `scrubCountdown`), sous l'heure visée. `origin` : d'où elle est partie. */
+export function buildScrubSay(state: ScrubCountdownState | null, t: Translate, origin: number): string {
+  return scrubSay(t, state, origin, REMOTE_BINDINGS.hints);
 }
 
 /**
- * La vitesse du défilement, lue sur le libellé du moteur partagé : « >>4x »
- * (maintien d'une touche, `useScrubController`) ou « ▶▶ 4x » (glissé de la
- * Siri Remote, `useScrubGestures.ios`). Un libellé inconnu ne montre rien.
- */
-const SPEED = /^(>>|<<|▶▶|◀◀)\s*(\d+(?:\.\d+)?)x$/;
-
-export function parseSpeedLabel(label: string | null | undefined): ScrubModel["speed"] {
-  const match = label ? SPEED.exec(label.trim()) : null;
-  if (!match) return null;
-  return { factor: Number(match[2]), backward: match[1] === "<<" || match[1] === "◀◀" };
-}
-
-/**
- * Les passages que la frise marque, d'après les segments RÉSOLUS du serveur
+ * Les passages que la barre marque, d'après les segments RÉSOLUS du serveur
  * (les mêmes que l'arbitre lit). Les publicités n'ont de surface nulle part —
- * aucun réglage, aucun bouton — : la frise les tait aussi.
+ * aucun réglage, aucun bouton — : la barre les tait aussi.
  */
 export function timelineSegments(segments: readonly ResolvedSegment[]): TimelineSegment[] {
   return segments

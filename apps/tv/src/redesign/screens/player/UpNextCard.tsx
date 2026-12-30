@@ -1,8 +1,10 @@
 import { memo } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { CORNER_ACTIONS, CornerBox, LEAD_WIDTH } from "./Corner";
+import { DisplayTitle } from "../../text/DisplayTitle";
+import { fonts } from "../../theme/tokens";
+import { CORNER_ACTIONS, CORNER_BOX_INNER, CornerBox } from "./Corner";
 import type { PlayerLabels, UpNextModel } from "./playerTypes";
 import { PLAYER } from "./surfaces";
 
@@ -14,33 +16,27 @@ import { PLAYER } from "./surfaces";
  * `upnext:actions` — les deux gestes, où l'intégration retient le focus.
  */
 
-/** « À suivre · S1 · E4 ». */
-export function upNextLine(upNext: string, ...parts: Array<string | undefined>): string {
-  return [upNext, ...parts].filter(Boolean).join(" · ");
-}
+const IMAGE = { width: 240, height: 135 };
+const GAP = 24;
 
-export const UpNextCard = memo(function UpNextCard({
-  model,
-  labels,
-  onPlayNext,
-  onDismiss,
-}: {
+export const UpNextCard = memo(function UpNextCard({ model, labels, onPlayNext, onDismiss }: {
   model: UpNextModel;
-  labels: Pick<PlayerLabels, "upNext" | "playNow" | "dismiss">;
+  labels: Pick<PlayerLabels, "playNow" | "dismiss">;
   onPlayNext?: () => void;
   onDismiss?: () => void;
 }) {
   return (
-    <CornerBox
-      title={model.title}
-      over={upNextLine(labels.upNext, model.code)}
-      lead={(
+    <CornerBox>
+      <View style={styles.head}>
         <View style={styles.image}>
-          {model.imageUri ? <Image source={{ uri: model.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+          {model.imageUri ? <Image source={{ uri: model.imageUri }} style={styles.picture} resizeMode="cover" fadeDuration={0} /> : null}
         </View>
-      )}
-    >
-      <FocusGroup focusKey="upnext:actions" style={styles.actions}>
+        <View accessible accessibilityLiveRegion="polite" style={styles.words}>
+          <Text style={styles.kicker} numberOfLines={1}>{model.kicker}</Text>
+          <DisplayTitle max={62} lines={2} width={CORNER_BOX_INNER - IMAGE.width - GAP}>{model.title}</DisplayTitle>
+        </View>
+      </View>
+      <FocusGroup focusKey="upnext:actions" style={CORNER_ACTIONS}>
         <PillButton variant="brand" icon="play" label={model.countdownLabel ?? labels.playNow} focusKey="upnext:play" onPress={onPlayNext} />
         <PillButton variant="glass" label={labels.dismiss} focusKey="upnext:dismiss" onPress={onDismiss} />
       </FocusGroup>
@@ -49,6 +45,10 @@ export const UpNextCard = memo(function UpNextCard({
 });
 
 const styles = StyleSheet.create({
-  image: { width: LEAD_WIDTH, height: 135, borderRadius: 16, overflow: "hidden", backgroundColor: PLAYER.bg3 },
-  actions: CORNER_ACTIONS,
+  head: { flexDirection: "row", alignItems: "center", gap: GAP, marginBottom: 26 },
+  image: { ...IMAGE, borderRadius: 16, borderCurve: "circular", backgroundColor: PLAYER.bg3 },
+  picture: { ...IMAGE, borderRadius: 16, borderCurve: "circular" },
+  // Centré contre l'image, le texte tombait un point trop bas.
+  words: { paddingBottom: 2 },
+  kicker: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink3 },
 });

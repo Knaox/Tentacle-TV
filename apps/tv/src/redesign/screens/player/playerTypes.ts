@@ -1,6 +1,5 @@
 import type { SubtitleCue } from "@tentacle-tv/shared";
-import type { ArtworkPalette } from "../../color/artworkPalette";
-import type { MetaItem } from "../../hero/MetaLine";
+import type { Skin } from "../../skin/skin";
 
 /**
  * Le contrat de l'habillage du lecteur : ce que `PlayerChromeView` reçoit,
@@ -21,19 +20,16 @@ export interface FrameImage {
 export interface PlayerMedia {
   /** Le film, ou la série d'un épisode. */
   title: string;
-  logoUri?: string;
-  /** « S1 · E3 · Morgan VS Luffy ! » — absent pour un film. */
+  /** « Saison 1, épisode 3 · Llamigos » — absent pour un film. */
   subtitle?: string;
-  /** Le fond de l'écran de chargement (Backdrop du film ou de la série). */
+  /** Le fond de l'écran d'ouverture (Backdrop du film ou de la série). */
   backdropUri?: string;
-  /** Les pastilles de la source (4K, Dolby Vision, Atmos…), à côté de l'heure de fin. */
-  badges?: MetaItem[];
 }
 
 /** L'ouverture du média — l'écran de chargement couvre tout tant qu'elle dure. */
 export type PlayerPhase =
-  /** Résolution du flux ; `step` : le jalon PrismCore (tvOS), « étape 3 sur 4 ». */
-  | { kind: "resolving"; step?: { label: string; index: number; count: number } | null }
+  /** Résolution du flux ; `step` : ce qui se fait en ce moment (les jalons PrismCore, tvOS). */
+  | { kind: "resolving"; step?: { label: string } | null }
   /** Flux trouvé, première image attendue. `hint` : la ligne discrète d'une
    *  ouverture qui se fait attendre (« Le transcodage peut prendre… »). */
   | { kind: "starting"; hint?: string | null }
@@ -53,7 +49,7 @@ export interface PlayerTimeline {
   duration: number;
   /** Jusqu'où le flux est en mémoire. */
   buffered: number;
-  /** Les passages que la frise marque d'une coupure (`OsdTimeline`). */
+  /** Les passages que la barre marque d'une coupure (`OsdTimeline`). */
   segments?: TimelineSegment[];
 }
 
@@ -66,31 +62,18 @@ export interface PlayerTransport {
   seekForwardSeconds: number;
 }
 
-/** Le défilement plein écran : l'image visée, où, et à quelle vitesse. */
+/** L'avance : l'image visée, où, et ce qui va se passer. */
 export interface ScrubModel {
   target: number;
-  speed?: { factor: number; backward: boolean } | null;
   frame?: FrameImage | null;
-  /** Quand il se fermera seul si l'on ne bouge plus, et pour quoi. */
-  countdown?: ScrubCountdownModel | null;
+  /** « Lecture dans 5 s · OK : lire ici » (`scrubSay`) ; sans décompte, le geste seul. */
+  say: string;
 }
 
 /** Un décompte : ce qui reste, sur combien. */
 export interface Countdown {
   remaining: number;
   total: number;
-}
-
-/** Le décompte du défilement (`ScrubCountdown`) : ce qui se passera à son
- *  terme, et comment faire l'autre choix. */
-export interface ScrubCountdownModel {
-  /** Revenir où l'on était, ou lire à la position visée (le réglage
-   *  « Avance rapide »). */
-  outcome: "return" | "resume";
-  /** « Retour à 12:34 dans 5 s » / « Lecture dans 5 s » (`scrubCountdownLabels`). */
-  label: string;
-  /** L'autre choix : « OK : lire ici » / « Retour : revenir à 12:34 ». */
-  hint?: string;
 }
 
 /**
@@ -109,13 +92,11 @@ export interface SkipPillModel {
 /** La carte « À suivre » du générique. */
 export interface UpNextModel {
   imageUri?: string;
-  /** « S1 · E4 ». */
-  code?: string;
+  /** « À suivre · S1 · É3 » ; à la fin d'un épisode, « À suivre, saison 1, épisode 3 ». */
+  kicker: string;
   title: string;
-  overview?: string;
   /** Le geste et son décompte, « Lire maintenant dans 8 s » ; absent : lecture auto éteinte. */
   countdownLabel?: string;
-  countdown?: Countdown | null;
 }
 
 /** « Vous regardez encore ? » — l'encart du coin (`StillWatchingCard`). */
@@ -133,13 +114,13 @@ export interface StillWatchingModel {
   resumeLabel: string;
 }
 
-/** L'affiche plein écran de la vraie fin d'un épisode. */
+/** La vraie fin d'un épisode, plein écran. */
 export interface EndScreenModel extends UpNextModel {
-  seriesTitle: string;
-  logoUri?: string;
-  backdropUri?: string;
-  /** Les couleurs de la série : l'affiche de fin en tire sa peau. */
-  palette?: ArtworkPalette;
+  overview?: string;
+  /** La peau du titre suivant : ses couleurs font le décor. */
+  skin: Skin;
+  /** La note de l'épisode qu'on vient de voir, sur 10 (`null` : pas encore) ; absent : rien à noter. */
+  rating?: number | null;
 }
 
 export interface SeasonTabModel {
@@ -147,20 +128,15 @@ export interface SeasonTabModel {
   label: string;
   /** Nombre d'épisodes. */
   count?: number;
-  /** La saison de l'épisode en cours. */
-  current?: boolean;
-  watched?: boolean;
 }
 
 export interface EpisodeRowModel {
   id: string;
-  /** « Épisode 3 · 59 min · 23/11/1999 ». */
-  kicker: string;
+  /** « 3. Llamigos ». */
   title: string;
-  overview?: string;
+  /** « Vu · 2:26 », « Encore 12 min · 24:10 », « En cours de visionnage ». */
+  note?: string;
   imageUri?: string;
-  /** 0 à 1, épisode entamé. */
-  progress?: number;
   watched?: boolean;
   /** L'épisode en cours de lecture. */
   current?: boolean;
@@ -177,12 +153,10 @@ export interface EpisodesPanelModel {
 export interface TrackOptionModel {
   key: string;
   label: string;
-  /** Une seconde ligne : le débit d'un palier, la définition de l'original. */
+  /** Une seconde ligne : « Dolby Atmos », « 4K · HDR · 42 Mb/s ». */
   detail?: string;
-  /** Pastilles de texte (DV, HDR, Atmos). */
-  badges?: string[];
   selected: boolean;
-  /** Choisi par le plafond automatique de débit : pastille « Auto ». */
+  /** Choisi par le plafond automatique de débit : « Auto », à droite. */
   auto?: boolean;
 }
 
@@ -204,21 +178,20 @@ export type PlayerPanel =
 
 /** Les textes fixes de l'habillage (`playerChromeLabels`). */
 export interface PlayerLabels {
-  /** « Retour », écrit sur l'écran d'ouverture ; ailleurs, la croix le dit elle-même. */
+  /** « Retour », sur l'écran d'ouverture. */
   back: string;
   play: string;
   pause: string;
   seekBack: string;
   seekForward: string;
-  seekMode: string;
+  /** La barre, pour un lecteur d'écran. */
+  bar: string;
   previous: string;
   next: string;
   episodes: string;
   tracks: string;
   dismiss: string;
   playNow: string;
-  upNext: string;
-  nowPlaying: string;
   /** L'ouverture sans jalon à dire. */
   opening: string;
   retry: string;
@@ -227,10 +200,12 @@ export interface PlayerLabels {
   /** Le bouton et le volet de la qualité (clé `player:settings`). */
   quality: string;
   auto: string;
-  qualityGuideOriginal: string;
-  qualityGuideConverted: string;
-  scrubConfirm: string;
-  scrubCancel: string;
+  /** Sous le titre du volet de la qualité. */
+  qualityNote: string;
+  /** La fin d'un épisode. */
+  leaveEnd: string;
+  rateEpisode: string;
+  rate: string;
 }
 
 export type { SubtitleCue };

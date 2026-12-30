@@ -30,14 +30,13 @@ export function usePlayerEpisodesPanel(args: {
   store: FocusStore;
   image: ImageUrl;
   t: Translate;
-  locale: string;
 }): {
   model: EpisodesPanelModel | null;
   selectSeason: (seasonId: string) => void;
   episodeById: (id: string) => MediaItem | undefined;
   activeSeasonIndex: number;
 } {
-  const { item, open, store, image, t, locale } = args;
+  const { item, open, store, image, t } = args;
   const browser = useSeasonBrowser({
     seriesId: open ? item?.SeriesId : undefined,
     preferredSeasonId: item?.SeasonId,
@@ -60,14 +59,12 @@ export function usePlayerEpisodesPanel(args: {
     seriesTitle: item.SeriesName ?? "",
     seasons,
     activeSeasonId: selectedSeasonId,
-    currentSeasonId: item.SeasonId,
     episodes,
     currentEpisodeId: item.Id,
     loading: browser.episodesLoading,
     image,
     t,
-    locale,
-  }) : null), [open, item, seasons, selectedSeasonId, episodes, browser.episodesLoading, image, t, locale]);
+  }) : null), [open, item, seasons, selectedSeasonId, episodes, browser.episodesLoading, image, t]);
 
   // L'entrée : l'épisode en cours s'il est dans la saison affichée, sinon la
   // première ligne — à l'ouverture, puis à chaque saison choisie.

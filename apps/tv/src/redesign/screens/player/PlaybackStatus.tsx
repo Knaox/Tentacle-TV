@@ -1,10 +1,10 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import { ActivitySpinner } from "../../controls/ActivitySpinner";
 import { Presented } from "../../motion/Presented";
 import { colors, fonts } from "../../theme/tokens";
 import { PlayerNotice } from "./PlayerNotice";
+import { RingSpinner } from "./RingSpinner";
 import { FLOATING, PLAYER } from "./surfaces";
 
 /**
@@ -36,7 +36,7 @@ export const BufferingBadge = memo(function BufferingBadge({ hint }: { hint?: st
     <View pointerEvents="none" style={styles.center}>
       <View>
         <View style={styles.badge}>
-          <ActivitySpinner size="large" color={PLAYER.ink} />
+          <RingSpinner />
         </View>
         <Presented value={hint ?? null} motion="reveal">{(text, appear) => <BufferingHint text={text} appear={appear} />}</Presented>
       </View>

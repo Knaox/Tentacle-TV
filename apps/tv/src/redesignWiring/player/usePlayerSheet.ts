@@ -22,10 +22,12 @@ export interface PlayerSheet {
 /** La pilule de l'habillage qui ouvre chaque onglet. */
 const OPENERS: Readonly<Record<SheetTab, string>> = { tracks: "player:tracks", settings: "player:settings" };
 
-/** Le choix retenu de la première colonne, sinon la croix (tv-core `sheetEntryKey`). */
-function entryKeyOf(panel: NonNullable<PlayerSheet["panel"]>): string {
-  if (panel.kind === "settings") return sheetEntryKey("settings", "quality", panel.settings.quality);
-  return sheetEntryKey("tracks", "audio", panel.tracks.audio);
+/** Le choix retenu de la première liste qui en a un (tv-core `sheetEntryKey`). */
+function entryKeyOf(panel: NonNullable<PlayerSheet["panel"]>): string | null {
+  if (panel.kind === "settings") return sheetEntryKey("settings", [{ column: "quality", options: panel.settings.quality }]);
+  return sheetEntryKey("tracks", [
+    { column: "audio", options: panel.tracks.audio }, { column: "subtitle", options: panel.tracks.subtitles },
+  ]);
 }
 
 /**
@@ -35,26 +37,28 @@ function entryKeyOf(panel: NonNullable<PlayerSheet["panel"]>): string {
  * l'onglet, c'est la pilule pressée. L'entrée du focus — le choix retenu —
  * est figée à l'ouverture : choisir ne déplace pas la préférence sous le doigt.
  */
-export function usePlayerSheet(p: PlayerRedesignStageProps, t: Translate): PlayerSheet {
+export function usePlayerSheet(p: PlayerRedesignStageProps, t: Translate, locale: string): PlayerSheet {
   const [tab, setTab] = useState<SheetTab>("tracks");
+  const sourceBitrate = p.item?.MediaSources?.[0]?.Bitrate;
   const panel = useMemo<PlayerSheet["panel"]>(() => {
     if (!p.showSettings) return null;
     if (tab === "settings") {
       return {
         kind: "settings",
         settings: buildSettingsPanel({
-          qualityKey: p.qualityKey, qualityPresets: p.qualityPresets, source: p.sourceQuality, autoCap: !!p.autoCapActive, t,
+          qualityKey: p.qualityKey, qualityPresets: p.qualityPresets, source: p.sourceQuality, sourceBitrate,
+          autoCap: !!p.autoCapActive, t, locale,
         }),
       };
     }
     return {
       kind: "tracks",
       tracks: buildTracksPanel({
-        audio: p.audioTracksList, subtitles: p.subtitleTracksList, audioIndex: p.audioIndex, subtitleIndex: p.subtitleIndex, t,
+        audio: p.audioTracksList, subtitles: p.subtitleTracksList, audioIndex: p.audioIndex, subtitleIndex: p.subtitleIndex, t, locale,
       }),
     };
-  }, [p.showSettings, tab, p.qualityKey, p.qualityPresets, p.sourceQuality, p.autoCapActive, p.audioTracksList,
-    p.subtitleTracksList, p.audioIndex, p.subtitleIndex, t]);
+  }, [p.showSettings, tab, p.qualityKey, p.qualityPresets, p.sourceQuality, sourceBitrate, p.autoCapActive, p.audioTracksList,
+    p.subtitleTracksList, p.audioIndex, p.subtitleIndex, t, locale]);
 
   const entry = useRef<string | null>(null);
   if (!panel) entry.current = null;

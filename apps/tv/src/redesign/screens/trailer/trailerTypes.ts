@@ -10,10 +10,10 @@ import type { TrackOptionModel } from "../player/playerTypes";
  * celles de tv-core (`player/trailerFocus.ts`, `player/trailerPanels.ts`) ;
  * la vue n'y ajoute que les libellés.
  *
- * Clés de focus : `trailer:close`, `trailer:timeline`, `trailer:subtitles`,
- * `trailer:quality` ; les panneaux, par `PlayerSheet` : `<préfixe>:close`,
- * `<préfixe>:list:<clé>` (préfixes `trailerSubtitles`, `trailerQuality` ;
- * groupes `<préfixe>:panel` et `<préfixe>:back`).
+ * Clés de focus : `trailer:timeline`, `trailer:playpause`,
+ * `trailer:subtitles`, `trailer:quality`, `trailer:close` (la sortie) ; les
+ * volets, par `PlayerSheet` : `<préfixe>:list:<clé>` (préfixes
+ * `trailerSubtitles`, `trailerQuality` ; groupe `<préfixe>:panel`).
  */
 
 /** La barre de temps, en secondes. */

@@ -8,10 +8,10 @@
  * l'identique sur Android : le FOND (`TouchableOpacity` focalisable, préféré),
  * et les GUIDES de l'habillage (`TVFocusGuideView` : `autoFocus`,
  * `destinations`, `trapFocus*` sont implémentés par `ReactViewGroup`).
- * Propre à Android : la croix verrouillée (`tvFocusable`, pas
+ * Propre à Android : la sortie verrouillée (`tvFocusable`, pas
  * `isTVSelectable`), et les guides vides (`focus/guideFocusable`, commun à tous les guides).
  */
 export { PlayerBackground } from "../../tvos/player/PlayerBackground";
-export { createSheetBackGroup, PLAYER_GROUP_CONTAINERS, PlayerFocusStateProvider, type PlayerFocusState } from "../../tvos/player/playerFocusContainers";
+export { PLAYER_GROUP_CONTAINERS, PlayerFocusStateProvider, type PlayerFocusState } from "../../tvos/player/playerFocusContainers";
 export { END_EXIT_LOCK, withExitLock, withPreferredFocus } from "./playerFocusBindings";
 

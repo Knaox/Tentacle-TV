@@ -11,7 +11,7 @@ import { PlayerChromeView } from "../../../src/redesign/screens/player/PlayerChr
 import { seekFlashLabel } from "../../../src/redesign/screens/player/playerLabels";
 import type { ScrubModel } from "../../../src/redesign/screens/player/playerTypes";
 import { BackScope } from "../../../src/redesignWiring/back/BackScope";
-import { buildScrubCountdown, parseSpeedLabel } from "../../../src/redesignWiring/player/playerChromeModels";
+import { buildScrubSay } from "../../../src/redesignWiring/player/playerChromeModels";
 import type { PlayerRedesignStageProps } from "../../../src/redesignWiring/player/playerStageTypes";
 import { useOsdPin, usePlayerBackLayers } from "../../../src/redesignWiring/player/usePlayerBackLayers";
 import { usePlayerChromeActions, type PlayerActionSources } from "../../../src/redesignWiring/player/usePlayerChromeActions";
@@ -90,7 +90,7 @@ const noop = () => {};
 /** Ce que les gestes de l'habillage appellent hors du transport : rien au banc. */
 const IDLE_SOURCES = {
   overlay: { kind: "none" }, autoPlay: { navigateToNextEpisode: noop, cancelAutoPlay: noop },
-  onRetry: noop, onPrevEpisode: noop, onNextEpisode: noop, onToggleSettings: noop, onCloseSettings: noop,
+  onRetry: noop, onPrevEpisode: noop, onNextEpisode: noop, onToggleSettings: noop,
   onSkipSegment: noop, onDismissSegment: noop, onPlayNextNow: noop, onSelectAudio: noop, onSelectSubtitle: noop,
   onSelectQuality: noop, onSelectSeason: noop, episodeById: () => undefined, onOpenSheet: noop,
 };
@@ -150,8 +150,7 @@ function LivePlayer({ data, startPaused, policy }: { data: BenchData; startPause
   if (!item) return <View style={styles.stage} />;
   const scrub: ScrubModel | null = controls.scrubbing
     ? {
-      target: controls.scrubPosition, speed: parseSpeedLabel(controls.speedLabel), frame: frame ? { uri: frame } : null,
-      countdown: buildScrubCountdown(controls.scrubCountdown, t, time),
+      target: controls.scrubPosition, frame: frame ? { uri: frame } : null, say: buildScrubSay(controls.scrubCountdown, t, time),
     }
     : null;
   const flash = controls.skipFlash;
@@ -180,7 +179,7 @@ function LivePlayer({ data, startPaused, policy }: { data: BenchData; startPause
         paused={paused}
         osdVisible={osdVisible}
         scrub={scrub}
-        seekFlash={flash ? { forward: flash.delta > 0, label: seekFlashLabel(t, flash.delta) } : null}
+        seekFlash={flash ? { label: seekFlashLabel(t, flash.delta) } : null}
       />
     </View>
   );

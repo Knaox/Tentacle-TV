@@ -31,6 +31,7 @@ import { PLAYER_QUALITY_SCENES } from "./playerQualityScenes";
 import { PIN_SETUP_SCENES } from "./pinSetupScenes";
 import { PLAYER_SCENES } from "./playerScenes";
 import { PLAYER_WIRED_SCENES } from "./playerWiredScenes";
+import { PLAYER_HARD_SCENES } from "./playerHardScenes";
 import { PLAYHEAD_SCENES } from "./playheadScenes";
 import { PROFILES_SCENES } from "./profilesScenes";
 import { QUALITY_SCENES } from "./qualityScenes";
@@ -85,7 +86,7 @@ export const SCENES: BenchScene[] = [
   // La carte en aperçu passe en tête de sa rangée, jusqu'à la butée.
   ...PLAYER_SCENES,
   ...PLAYER_QUALITY_SCENES,
-  ...PLAYHEAD_SCENES,
+  ...PLAYER_HARD_SCENES, ...PLAYHEAD_SCENES,
   ...SHEET_SCENES,
   ...SHEET_WIRED_SCENES,
   ...REQUEST_SCENES,

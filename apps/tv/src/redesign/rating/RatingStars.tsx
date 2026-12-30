@@ -17,12 +17,14 @@ const SIZE = 55.2;
 const GAP = 10;
 const STARS = [1, 2, 3, 4, 5] as const;
 
-export const RatingStars = memo(function RatingStars({ score }: {
+export const RatingStars = memo(function RatingStars({ score, empty }: {
   /** Sur 10 ; `null` : cinq étoiles éteintes. */
   score: number | null;
+  /** La teinte des étoiles éteintes, sur un fond où celle de la page se perdrait (le blanc du focus). */
+  empty?: string;
 }) {
   const { key, fill2 } = useSkin();
-  const color = { full: key, half: alpha(key, 0.5), empty: fill2 };
+  const color = { full: key, half: alpha(key, 0.5), empty: empty ?? fill2 };
   return (
     <View style={styles.row}>
       {STARS.map((star) => (

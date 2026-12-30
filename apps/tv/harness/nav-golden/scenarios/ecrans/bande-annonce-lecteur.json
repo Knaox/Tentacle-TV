@@ -7,7 +7,7 @@
   "scenarios": [
     {
       "id": "ba-lec-01",
-      "title": "Bande-annonce lisible : premier focus sur le premier bouton (la croix au chargement seulement) ; chrome estompé, la barre ; ↑ le rallume sans bouger ; le tour des cibles ; Menu masque puis quitte",
+      "title": "Bande-annonce lisible : la sortie a le focus au chargement seulement ; habillage estompé, la barre ; ↑ le rallume sans bouger ; le tour des cibles ; Menu masque puis quitte",
       "rules": ["BA-1", "BA-2", "BA-7", "BA-9", "BA-4"],
       "start": {
         "fixtures": ["base/vigie-off", "ecrans/bande-annonce-lisible"],
@@ -16,16 +16,16 @@
       },
       "steps": [
         { "do": "right", "expect": { "focus": "detail:trailer" } },
-        { "do": "select", "settleMs": 1500, "expect": { "route": "Trailer", "focus": "trailer:subtitles" }, "why": "la lecture lancée, le premier focus est le premier bouton ; la croix ne l'a qu'au chargement (relevé à 1,5 s : l'APK debug d'Android charge plus lentement)" },
-        { "do": "wait:5", "expect": { "route": "Trailer", "focus": "trailer:timeline" }, "why": "3 s sans geste : le chrome s'estompe, la barre reprend le focus" },
-        { "do": "up", "expect": { "focus": "trailer:timeline" }, "why": "chrome estompé : ↑ le rallume, rien d'autre n'est focalisable" },
-        { "do": "up", "expect": { "focus": "trailer:subtitles" } },
+        { "do": "select", "settleMs": 1500, "expect": { "route": "Trailer", "focus": "trailer:timeline" }, "why": "la lecture lancée, elle commence nue : la barre a le focus (relevé à 1,5 s : l'APK debug d'Android charge plus lentement)" },
+        { "do": "wait:5", "expect": { "route": "Trailer", "focus": "trailer:timeline" } },
+        { "do": "up", "expect": { "focus": "trailer:timeline" }, "why": "habillage estompé : ↑ le rallume, rien d'autre n'est focalisable" },
+        { "do": "down", "expect": { "focus": "trailer:playpause" }, "why": "la rangée, sous la barre" },
+        { "do": "right", "expect": { "focus": "trailer:subtitles" } },
         { "do": "right", "expect": { "focus": "trailer:quality" } },
-        { "do": "right", "expect": { "focus": "trailer:quality" }, "why": "le dernier bouton : on reste" },
-        { "do": "up", "expect": { "focus": "trailer:close" } },
-        { "do": "down", "expect": { "focus": "trailer:subtitles" }, "why": "↓ depuis la croix : le premier bouton" },
-        { "do": "down", "expect": { "focus": "trailer:timeline" } },
-        { "do": "up", "expect": { "focus": "trailer:subtitles" }, "why": "le dernier bouton visité" },
+        { "do": "right", "expect": { "focus": "trailer:close" }, "why": "« Voir la fiche », à l'autre bout" },
+        { "do": "right", "expect": { "focus": "trailer:close" }, "why": "le dernier bouton : on reste" },
+        { "do": "up", "expect": { "focus": "trailer:timeline" } },
+        { "do": "down", "expect": { "focus": "trailer:close" }, "why": "le dernier bouton visité" },
         { "do": "menu", "expect": { "route": "Trailer", "focus": "trailer:timeline" }, "why": "chrome à l'écran : Menu le masque, le focus revient à la barre" },
         { "do": "menu", "settleMs": 600, "expect": { "route": "MediaDetail", "focus": "detail:trailer" } }
       ]
@@ -40,7 +40,7 @@
         "keys": ["wait:5", "right", "select", "wait:6", "up"]
       },
       "steps": [
-        { "do": "up", "expect": { "focus": "trailer:subtitles" } },
+        { "do": ["down", "right"], "expect": { "focus": "trailer:subtitles" }, "why": "Lecture/Pause, puis Sous-titres" },
         { "do": "select", "expect": { "focus": "trailerSubtitles:list:off" } },
         { "do": "down", "expect": { "focus": "trailerSubtitles:list:fr" } },
         { "do": "select", "expect": { "focus": "trailer:subtitles" }, "why": "un choix ferme le panneau (une feuille du lecteur, pas une Modal : le focus le dit)" },
@@ -72,8 +72,8 @@
         { "do": "select", "expect": { "route": "Trailer", "focus": "trailer:timeline" }, "why": "chrome estompé : OK le montre" },
         { "do": "select", "expect": { "focus": "trailer:timeline" }, "why": "chrome affiché : OK met en pause" },
         { "do": "wait:5", "expect": { "focus": "trailer:timeline" } },
-        { "do": "up", "expect": { "focus": "trailer:subtitles" }, "why": "en pause, le chrome est resté : ↑ atteint les boutons" },
-        { "do": "down", "expect": { "focus": "trailer:timeline" } },
+        { "do": "down", "expect": { "focus": "trailer:playpause" }, "why": "en pause, l'habillage est resté : ↓ atteint la rangée" },
+        { "do": "up", "expect": { "focus": "trailer:timeline" } },
         { "do": "play", "expect": { "focus": "trailer:timeline" }, "why": "Lecture/Pause relance" },
         { "do": "wait:5", "expect": { "focus": "trailer:timeline" } },
         { "do": "menu", "settleMs": 600, "expect": { "route": "MediaDetail", "focus": "detail:trailer" }, "why": "chrome estompé : Menu quitte d'un coup" }
@@ -81,7 +81,7 @@
     },
     {
       "id": "ba-lec-04",
-      "title": "Serveur sans `trailers.player` : ni sous-titres ni qualité ; la croix et la barre, avancer et reculer restent",
+      "title": "Serveur sans `trailers.player` : ni sous-titres ni qualité ; la barre, la pause et la fiche, avancer et reculer restent",
       "rules": ["BA-1", "BA-5", "BA-7", "BA-9"],
       "start": {
         "fixtures": ["base/vigie-off", "ecrans/bande-annonce-ancien-serveur"],
@@ -90,15 +90,15 @@
       },
       "steps": [
         { "do": "up", "expect": { "route": "Trailer", "focus": "trailer:timeline" } },
-        { "do": "up", "expect": { "focus": "trailer:close" }, "why": "aucun bouton : ↑ depuis la barre mène à la croix" },
-        { "do": "right", "expect": { "focus": "trailer:close" } },
-        { "do": "down", "expect": { "focus": "trailer:timeline" } },
+        { "do": "down", "expect": { "focus": "trailer:playpause" } },
+        { "do": "right", "expect": { "focus": "trailer:close" }, "why": "rien à choisir : « Voir la fiche » est le voisin" },
+        { "do": "up", "expect": { "focus": "trailer:timeline" } },
         { "do": "right", "expect": { "focus": "trailer:timeline" }, "why": "→ saute dans la vidéo, le focus reste" },
         { "do": "left", "expect": { "focus": "trailer:timeline" } },
-        { "do": "holdright:1.5", "expect": { "focus": "trailer:timeline" }, "why": "le maintien ouvre le défilement, la barre seule à l'écran" },
+        { "do": "holdright:1.5", "expect": { "focus": "trailer:timeline" }, "why": "le maintien ouvre le défilement, la barre va où l'on vise" },
         { "do": "menu", "expect": { "route": "Trailer", "focus": "trailer:timeline" }, "why": "défilement ouvert : Menu l'annule, on reste" },
-        { "do": "up", "expect": { "focus": "trailer:close" }, "why": "le chrome est revenu à la sortie du défilement" },
-        { "do": "select", "settleMs": 600, "expect": { "route": "MediaDetail", "focus": "detail:trailer" }, "why": "OK sur la croix" }
+        { "do": "down", "expect": { "focus": "trailer:close" }, "why": "l'habillage est revenu à la sortie du défilement ; le dernier bouton visité" },
+        { "do": "select", "settleMs": 600, "expect": { "route": "MediaDetail", "focus": "detail:trailer" }, "why": "OK sur « Voir la fiche »" }
       ]
     }
   ]

@@ -1,94 +1,73 @@
 import { memo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { TV_MOTION } from "@tentacle-tv/theme";
 import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
-import { FocusGroup } from "../../focus/FocusGroup";
+import { PageBody } from "../../motion/PageBody";
 import { Presented } from "../../motion/Presented";
 import { useExit, useMotion } from "../../motion/useMotion";
 import { SWAP_FLOOR } from "../../motion/useSwap";
 import { SkinProvider } from "../../skin/SkinProvider";
 import { EndScreen } from "./EndScreen";
-import { EpisodesPanel } from "./EpisodesPanel";
 import { FrameView } from "./FrameView";
-import { OsdControls, type OsdControlsProps } from "./OsdControls";
-import { OsdTimeline } from "./OsdTimeline";
-import { OsdTitle } from "./OsdTitle";
+import { LiveOsd } from "./LiveOsd";
+import type { OsdControlsProps } from "./OsdControls";
+import { OsdStill } from "./OsdStill";
 import { BufferingBadge, ErrorBanner, QualityNotice } from "./PlaybackStatus";
 import { PlaybackTrouble } from "./PlaybackTrouble";
 import type { PlaybackTroubleModel, TroubleActionKey } from "./playbackTroubleTypes";
-import { PlayerBack } from "./PlayerBack";
-import { CONTROLS_TOP, CORNER_BUTTON, CORNER_GAP, CORNER_RAISE, PLAYER_EDGE, TIMELINE_TOP } from "./playerLayout";
+import { CORNER_BUTTON, CORNER_GAP, CORNER_RAISE } from "./playerLayout";
 import { PlayerLoading } from "./PlayerLoading";
+import { PlayerPanels, type PlayerPanelActions } from "./PlayerPanels";
 import type {
   EndScreenModel, FrameImage, PlayerLabels, PlayerMedia, PlayerPanel, PlayerPhase, PlayerTimeline, ScrubModel,
   SkipPillModel, StillWatchingModel, SubtitleCue, UpNextModel,
 } from "./playerTypes";
 import { ScrubOverlay } from "./ScrubOverlay";
 import { SeekFlash } from "./SeekFlash";
-import { SettingsPanel } from "./SettingsPanel";
 import { SkipPill } from "./SkipPill";
 import { StillWatchingCard } from "./StillWatchingCard";
 import { SubtitleLayer } from "./SubtitleLayer";
 import { BOTTOM_SHADE, PLAYER_SKIN } from "./surfaces";
-import { TracksPanel } from "./TracksPanel";
 import { UpNextCard } from "./UpNextCard";
 
 /**
  * L'HABILLAGE du lecteur TV — tout ce qui se pose sur la vidéo, jamais la
  * vidéo elle-même (le moteur vit sous la vue, l'intégration le monte).
  *
- * Contrat : un état résolu en entrée, des gestes en sortie. Alimenté par :
- * - `usePlayerMediaState` : `paused`, `timeline` (displayTime, bufferedTime),
- *   `buffering` (isLoading && hasStarted), `error` (videoError, 8 s) ;
- * - `useTVPlayerControls` : `osdVisible` (overlayVisible, ou pause hors
- *   défilement), `scrub` (scrubbing, scrubPosition, speedLabel), `seekFlash`
- *   (skipFlash), et les gestes du transport ;
- * - `useTVTrickplay` : `scrub.frame`, `reloadFrame` (vignette de la position) ;
- * - `useTVPlaybackOverlay` (arbitre partagé) : `skip` (overlay skip ou
- *   nextButton, libellé par `skipPillLabel`), `upNext` (nextCard du
- *   générique), `endScreen` (nextCard final) — images et titres par
- *   `useNextEpisodeMedia` ;
- * - `useTVPrismProgress` : `phase.step` ; `useTVTrackLists` + qualité
- *   (`buildQualityLadder`, `extractSourceQuality`) : `panel` pistes et réglages ;
- *   `useSeasonBrowser` : `panel` épisodes ; `useTVSubtitleSync` : `subtitle` ;
- *   `useTVAutoQualityCap` : `notice`.
- * Les clés de focus sont listées dans chaque sous-vue ; aucune décision de
- * focus ici (entrée, Retour, restauration : l'intégration).
+ * Contrat : un état résolu en entrée, des gestes en sortie (l'intégration :
+ * `redesignWiring/player/usePlayerChrome`). Les clés de focus sont listées
+ * dans chaque sous-vue ; aucune décision de focus ici (entrée, Retour,
+ * restauration : l'intégration).
  *
  * L'image d'abord : du graphite (`PLAYER_SKIN`), un seul voile au pied, et de
- * bas en haut une rangée de commandes, la barre, le titre (`playerLayout`).
- * Tout ce que le lecteur PROPOSE tient dans le même coin (`Corner`).
+ * bas en haut une rangée de commandes, les durées, la barre, le titre
+ * (`playerLayout`). Rien d'autre. Tout ce que le lecteur PROPOSE tient dans le
+ * même coin (`Corner`).
  *
- * Groupes (`FocusGroup`) : `player:osd` — tout l'habillage (Retour, frise,
- * commandes), là où l'intégration pose sa mémoire du dernier bouton ;
- * `player:timeline` — la frise, passive, que le focus TRAVERSE en montant des
- * commandes vers la pilule de saut.
+ * DEUX dessins de l'habillage, au même endroit. Le vrai (`LiveOsd`) tient la
+ * télécommande ; il se cache dès qu'autre chose la prend, et tvOS ne le voit
+ * plus. Sa copie inerte (`OsdStill`) se montre alors à sa place : sous un
+ * volet, et pendant l'avance, où la barre suit la cible. Le passage de l'un à
+ * l'autre ne se voit pas : la copie est posée d'un coup, dessous.
  *
- * Mouvement (Apple TV) : l'habillage paraît vite — la frise et les commandes
- * montent de quelques points, la croix descend — et s'efface
- * posément à l'inactivité (préréglage `chrome`) ; le badge de saut et la vue
- * du défilement entrent et sortent en fondu ; panneaux, carte « À suivre » et
- * écran de fin entrent en glissant (chacun chez lui). Un panneau REFERMÉ
- * s'efface d'un seul fondu, focus compris, pendant que l'habillage revient
- * dessous, sur place (préréglage `handoff`) : leur somme ne retombe jamais
- * sous le plein. Avant, le panneau disparaissait d'un coup et l'habillage
- * repartait de rien — la vidéo à nu une image ou deux, le clignotement de
- * Retour (filmé).
+ * Mouvement (Apple TV) : l'habillage monte, un morceau après l'autre
+ * (`playerMotion`) ; un volet glisse depuis la droite et l'image recule derrière
+ * lui (`PageBody`), puis il s'efface d'un seul fondu, focus compris, quand il se
+ * referme (`handoff`).
  */
 
-export interface PlayerChromeViewProps extends Omit<OsdControlsProps, "transport" | "paused" | "labels"> {
+export interface PlayerChromeViewProps extends Omit<OsdControlsProps, "inert">, PlayerPanelActions {
   media: PlayerMedia;
   labels: PlayerLabels;
   phase: PlayerPhase;
   timeline: PlayerTimeline;
-  transport: OsdControlsProps["transport"];
-  paused: boolean;
-  /** L'habillage à l'écran (commandes, frise, titre). */
+  /** L'habillage à l'écran (commandes, barre, titre). */
   osdVisible: boolean;
+  /** OK sur la barre : l'avance s'ouvre, sans bouger. */
+  onScrub?: () => void;
   buffering?: boolean;
   scrub?: ScrubModel | null;
-  seekFlash?: { forward: boolean; label: string } | null;
+  seekFlash?: { label: string } | null;
   skip?: SkipPillModel | null;
   upNext?: UpNextModel | null;
   endScreen?: EndScreenModel | null;
@@ -101,21 +80,18 @@ export interface PlayerChromeViewProps extends Omit<OsdControlsProps, "transport
   notice?: string | null;
   error?: { title: string; message?: string } | null;
   subtitle?: SubtitleCue | null;
+  /** « Retour », sur l'écran d'ouverture. */
   onBack?: () => void;
   onRetry?: () => void;
   onSkip?: () => void;
   onDismissSkip?: () => void;
   onPlayNext?: () => void;
   onDismissNext?: () => void;
-  /** L'affiche de fin refusée : retour à la fiche. */
+  /** La fin d'un épisode refusée : retour à la fiche. */
   onLeaveEnd?: () => void;
-  onSelectSeason?: (id: string) => void;
-  onSelectEpisode?: (id: string) => void;
-  onSelectAudio?: (key: string) => void;
-  onSelectSubtitle?: (key: string) => void;
-  onSelectQuality?: (key: string) => void;
-  onClosePanel?: () => void;
-  /** Le panneau refermé a fini de s'effacer (il gardait le focus pendant son
+  /** Noter l'épisode qu'on vient de voir. */
+  onRateEpisode?: () => void;
+  /** Le volet refermé a fini de s'effacer (il gardait le focus pendant son
    *  fondu) : l'intégration rend le focus au bouton qui l'avait ouvert. */
   onPanelExited?: () => void;
   /** Le message-outil quand un serveur ne répond plus (`PlaybackTrouble`). */
@@ -147,10 +123,22 @@ export const PlayerChromeView = memo(function PlayerChromeView(props: PlayerChro
   );
 });
 
+/** Le seul voile, au pied : sous l'habillage, sa copie et l'avance — il ne bouge pas de l'un à l'autre. */
+const Shade = memo(function Shade({ shown }: { shown: boolean }) {
+  const p = useMotion(shown, "chrome");
+  const fade = useAnimatedStyle(() => ({ opacity: p.value }));
+  return (
+    <Animated.View needsOffscreenAlphaCompositing={false} pointerEvents="none" style={[styles.shade, fade]}>
+      <SoftGradient width={STAGE_SIZE.width} height={BOTTOM_SHADE.height} colors={BOTTOM_SHADE.colors} locations={BOTTOM_SHADE.locations} />
+    </Animated.View>
+  );
+});
+
 function Chrome(props: PlayerChromeViewProps) {
-  const { media, labels, phase, timeline, paused, osdVisible, scrub, panel, endScreen, upNext, skip } = props;
+  const { media, labels, phase, timeline, transport, paused, osdVisible, panel, endScreen, upNext, skip } = props;
   const playing = phase.kind === "playing";
-  // L'habillage recule devant ce qui le recouvre : panneau, défilement, fin,
+  const scrub = playing ? props.scrub ?? null : null;
+  // L'habillage recule devant ce qui le recouvre : volet, avance, fin,
   // message-outil activé.
   const covers = !!props.troubleCovers;
   const chrome = playing && osdVisible && !panel && !scrub && !endScreen && !covers;
@@ -158,79 +146,59 @@ function Chrome(props: PlayerChromeViewProps) {
   const cornerTaken = !!props.stillWatching;
   const trouble = playing ? props.trouble ?? null : null;
   const troublePanel = trouble?.mode === "panel";
-  // Le panneau, gardé le temps de sa sortie : il s'efface d'un bloc, focus
-  // compris, pendant que l'habillage revient — le même relais (`handoff`)
-  // pour les deux ; aucun geste n'y agit plus.
+  // Le volet, gardé le temps de sa sortie : il s'efface d'un bloc, focus
+  // compris, pendant que l'habillage revient ; aucun geste n'y agit plus.
   const exit = useExit(!!panel, "handoff", props.onPanelExited);
-  const live = !exit.leaving;
   const lastPanel = useRef<PlayerPanel | null>(null);
   if (panel) lastPanel.current = panel;
   const shownPanel = exit.mounted ? lastPanel.current : null;
-  const shown = useMotion(chrome, shownPanel !== null ? "handoff" : "chrome");
-  const shownTop = useMotion(chrome, shownPanel !== null ? "handoffTop" : "chrome");
-  // Sous un panneau, l'habillage s'éteint et se rallume SUR PLACE : il ne
-  // monte ni ne descend — seule l'inactivité le fait partir en glissant.
-  const lift = useMotion(chrome || shownPanel !== null, "chrome");
-  const chromeStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
-  // Le haut a sa propre courbe sous un panneau (`handoffTop`) : sa part de
-  // l'opacité de l'ensemble, jamais plus.
-  const topStyle = useAnimatedStyle(() => ({
-    opacity: shown.value > 0.001 ? Math.min(1, shownTop.value / shown.value) : 1,
-    transform: [{ translateY: -TV_MOTION.player.chromeDrop * (1 - lift.value) }],
-  }));
-  const bottomStyle = useAnimatedStyle(() => ({ transform: [{ translateY: TV_MOTION.player.chromeRise * (1 - lift.value) }] }));
   // Jamais tout à fait 0 : tvOS tiendrait pour caché le focus qu'il garde, et
   // le chercherait ailleurs avant que l'intégration ne le rende (`SWAP_FLOOR`).
   const exitStyle = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, exit.progress.value) }));
   const free = playing && !scrub && !panel && !endScreen && !covers && !cornerTaken;
   const pill = free ? skip : null;
   const card = free ? upNext : null;
+  const osd = { media, timeline, transport, paused, labels };
+  // Une copie de l'habillage est à l'écran : le vrai s'efface et revient sur place, par-dessus elle.
+  const still = shownPanel !== null && !endScreen;
+  // Le vrai habillage vient de l'avance, ou y va : la même grille, sans qu'il monte ni descende.
+  const wasScrubbing = useRef(false);
+  const relayed = still || !!scrub || wasScrubbing.current;
+  wasScrubbing.current = !!scrub;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      {props.reloadFrame ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <FrameView frame={props.reloadFrame} />
-        </View>
-      ) : null}
-      {props.subtitle && playing && !scrub && !endScreen ? <SubtitleLayer cue={props.subtitle} raised={chrome} /> : null}
-      <Animated.View style={[StyleSheet.absoluteFill, chromeStyle]} pointerEvents={chrome ? "box-none" : "none"}>
-        <FocusGroup focusKey="player:osd" style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <SoftGradient width={STAGE_SIZE.width} height={BOTTOM_SHADE.height} colors={BOTTOM_SHADE.colors} locations={BOTTOM_SHADE.locations} style={styles.shade} />
-          <Animated.View style={[StyleSheet.absoluteFill, topStyle]} pointerEvents="box-none">
-            <PlayerBack focusKey="player:back" onPress={props.onBack} />
-          </Animated.View>
-          <Animated.View style={[StyleSheet.absoluteFill, bottomStyle]} pointerEvents="box-none">
-            <OsdTitle
-              media={media}
-              remaining={timeline.duration > 0 ? Math.max(0, timeline.duration - timeline.position) : null}
-              shown={chrome}
-            />
-            <FocusGroup focusKey="player:timeline" style={styles.timeline} pointerEvents="none">
-              <OsdTimeline position={timeline.position} duration={timeline.duration} buffered={timeline.buffered} segments={timeline.segments} />
-            </FocusGroup>
-            <View style={styles.controls} pointerEvents="box-none">
-              <OsdControls
-                transport={props.transport}
-                paused={paused}
-                labels={labels}
-                onPlayPause={props.onPlayPause}
-                onSeekBack={props.onSeekBack}
-                onSeekForward={props.onSeekForward}
-                onScrub={props.onScrub}
-                onPrevious={props.onPrevious}
-                onNext={props.onNext}
-                onOpenEpisodes={props.onOpenEpisodes}
-                onOpenTracks={props.onOpenTracks}
-                onOpenSettings={props.onOpenSettings}
-              />
-            </View>
-          </Animated.View>
-        </FocusGroup>
-      </Animated.View>
+      {/* Le corps de la page : sous un volet, il recule avec la vidéo (`PlayerRedesignStage`). */}
+      <PageBody>
+        {props.reloadFrame ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <FrameView frame={props.reloadFrame} />
+          </View>
+        ) : null}
+        {props.subtitle && playing && !scrub && !endScreen ? <SubtitleLayer cue={props.subtitle} raised={chrome || still} /> : null}
+        <Shade shown={chrome || still || !!scrub} />
+        {still ? <OsdStill {...osd} /> : null}
+        <Presented value={scrub} motion="reveal">
+          {(value, appear) => <ScrubOverlay {...osd} scrub={value} appear={appear} />}
+        </Presented>
+        <LiveOsd
+          {...osd}
+          shown={chrome}
+          relayed={relayed}
+          onScrub={props.onScrub}
+          onPlayPause={props.onPlayPause}
+          onSeekBack={props.onSeekBack}
+          onSeekForward={props.onSeekForward}
+          onPrevious={props.onPrevious}
+          onNext={props.onNext}
+          onOpenEpisodes={props.onOpenEpisodes}
+          onOpenTracks={props.onOpenTracks}
+          onOpenSettings={props.onOpenSettings}
+        />
+      </PageBody>
       {(props.buffering || props.reloadFrame) && !troublePanel ? <BufferingBadge hint={props.bufferingHint} /> : null}
       <PlaybackTrouble model={trouble} lift={troubleLift(chrome, !!pill, !!card || cornerTaken)} onAction={props.onTroubleAction} />
       <Presented value={props.seekFlash && !scrub ? props.seekFlash : null} motion="reveal">
-        {(flash, appear) => <SeekFlash forward={flash.forward} label={flash.label} appear={appear} />}
+        {(flash, appear) => <SeekFlash label={flash.label} appear={appear} />}
       </Presented>
       {props.notice && playing && !trouble ? <QualityNotice text={props.notice} /> : null}
       {props.error && !troublePanel ? <ErrorBanner title={props.error.title} message={props.error.message} /> : null}
@@ -238,42 +206,25 @@ function Chrome(props: PlayerChromeViewProps) {
         <SkipPill model={pill} raised={chrome} dismissLabel={labels.dismiss} onSkip={props.onSkip} onDismiss={props.onDismissSkip} />
       ) : null}
       {card ? <UpNextCard model={card} labels={labels} onPlayNext={props.onPlayNext} onDismiss={props.onDismissNext} /> : null}
-      <Presented value={scrub && playing ? scrub : null} motion="reveal">
-        {(value, appear) => (
-          <ScrubOverlay scrub={value} timeline={timeline} confirmLabel={labels.scrubConfirm} cancelLabel={labels.scrubCancel} appear={appear} />
-        )}
-      </Presented>
       {shownPanel ? (
         <Animated.View style={[StyleSheet.absoluteFill, exitStyle]} pointerEvents="box-none">
-          {shownPanel.kind === "episodes" ? (
-            <EpisodesPanel
-              model={shownPanel.episodes}
-              labels={labels}
-              onSelectSeason={live ? props.onSelectSeason : undefined}
-              onSelectEpisode={live ? props.onSelectEpisode : undefined}
-              onClose={live ? props.onClosePanel : undefined}
-            />
-          ) : null}
-          {shownPanel.kind === "tracks" ? (
-            <TracksPanel
-              model={shownPanel.tracks}
-              labels={labels}
-              onSelectAudio={live ? props.onSelectAudio : undefined}
-              onSelectSubtitle={live ? props.onSelectSubtitle : undefined}
-              onClose={live ? props.onClosePanel : undefined}
-            />
-          ) : null}
-          {shownPanel.kind === "settings" ? (
-            <SettingsPanel
-              model={shownPanel.settings}
-              labels={labels}
-              onSelectQuality={live ? props.onSelectQuality : undefined}
-              onClose={live ? props.onClosePanel : undefined}
-            />
-          ) : null}
+          <PlayerPanels
+            panel={shownPanel}
+            labels={labels}
+            live={!exit.leaving}
+            onSelectSeason={props.onSelectSeason}
+            onSelectEpisode={props.onSelectEpisode}
+            onSelectAudio={props.onSelectAudio}
+            onSelectSubtitle={props.onSelectSubtitle}
+            onSelectQuality={props.onSelectQuality}
+          />
         </Animated.View>
       ) : null}
-      {endScreen ? <EndScreen model={endScreen} labels={labels} onPlayNext={props.onPlayNext} onLeave={props.onLeaveEnd} /> : null}
+      {endScreen ? (
+        <PageBody>
+          <EndScreen model={endScreen} labels={labels} onPlayNext={props.onPlayNext} onLeave={props.onLeaveEnd} onRate={props.onRateEpisode} />
+        </PageBody>
+      ) : null}
       {props.stillWatching && playing ? (
         <StillWatchingCard
           model={props.stillWatching}
@@ -288,7 +239,5 @@ function Chrome(props: PlayerChromeViewProps) {
 }
 
 const styles = StyleSheet.create({
-  shade: { top: STAGE_SIZE.height - BOTTOM_SHADE.height },
-  timeline: { position: "absolute", left: PLAYER_EDGE, right: PLAYER_EDGE, top: TIMELINE_TOP },
-  controls: { position: "absolute", left: PLAYER_EDGE, right: PLAYER_EDGE, top: CONTROLS_TOP },
+  shade: { position: "absolute", left: 0, top: STAGE_SIZE.height - BOTTOM_SHADE.height, width: STAGE_SIZE.width, height: BOTTOM_SHADE.height },
 });

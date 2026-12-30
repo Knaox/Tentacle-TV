@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ComponentType } from "react";
 import { StyleSheet, TVFocusGuideView, View, type FocusDestination } from "react-native";
-import { PLAYER_SCREEN_ENTRIES, timelineBridgeTarget, troubleBridgeTarget } from "@tentacle-tv/tv-core";
+import { barBridgeTarget, PLAYER_SCREEN_ENTRIES } from "@tentacle-tv/tv-core";
 import type { FocusGroupContainerProps } from "../../../redesign/focus/focusBinding";
-import { osdPlayPauseNodeRef, useSkipNode } from "../../../components/player/focus/osdFocusBus";
+import { osdPlayPauseNodeRef } from "../../../components/player/focus/osdFocusBus";
 import { AutoFocusGuide, TrapFocusGuide } from "../focus/focusGuides";
 import { guideFocusable } from "../focus/guideFocusable";
 import type { FocusStore } from "../focus/focusStore";
@@ -14,18 +14,16 @@ import type { FocusStore } from "../focus/focusStore";
  * `TVPlayerEpisodePanel`, `TVSeasonPills`) :
  * - l'habillage MÉMORISE son dernier bouton (`autoFocus`) : c'est là que le
  *   focus revient de la pilule, et là qu'il se pose quand l'habillage revient ;
- * - la frise est le pont MONTANT vers la pilule de saut ; le message-outil a
- *   le sien, entre sa croix et son panneau ;
+ * - sous la BARRE, un pont rend la dernière commande visitée : elle court d'un
+ *   bord à l'autre, la géométrie en choisirait une au hasard ;
  * - la pilule retient le focus entre « Passer » et « Masquer » pendant un
  *   décompte ; quand l'habillage est là, elle en ressort vers lecture/pause
- *   (BAS) et vers Retour (HAUT, GAUCHE) ;
- * - cartes, affiche et panneaux le retiennent tant qu'ils sont ouverts ; les
- *   écrans qui couvrent la vidéo (ouverture, affiche de fin) et le
- *   message-outil activé aussi, croix Retour comprise, sans choisir par où
- *   l'on y entre (`ScreenTrap`) ;
- * - l'en-tête des épisodes renvoie toute montée vers la croix, la bande des
- *   saisons fait entrer par la saison AFFICHÉE ; la marge de la feuille
- *   (Pistes, Réglages) mène à sa croix depuis toute sa première colonne.
+ *   (BAS) ;
+ * - cartes, fin d'épisode et panneaux le retiennent tant qu'ils sont ouverts ;
+ *   les écrans qui couvrent la vidéo (ouverture, fin) et le message-outil
+ *   activé aussi, leur sortie comprise, sans choisir par où l'on y entre
+ *   (`ScreenTrap`) ;
+ * - la bande des saisons fait entrer par la saison AFFICHÉE.
  *
  * Chaque conteneur est un composant de MODULE (identité stable, exigée par le
  * port) ; ce qui varie se lit dans `PlayerFocusState`. La mémoire et le piège
@@ -42,6 +40,8 @@ export interface PlayerFocusState {
   islandExit: boolean;
   /** Le rang de la saison affichée dans la bande du panneau des épisodes. */
   activeSeasonIndex: number;
+  /** La dernière commande visitée de la rangée (tv-core `rememberRowKey`), lue au moment où la barre prend le focus. */
+  readRowKey: () => string | null;
 }
 
 const PlayerFocusContext = createContext<PlayerFocusState | null>(null);
@@ -92,8 +92,7 @@ function useLiveDestination(store: FocusStore, keys: readonly string[]): FocusDe
  * par une direction, ni vers l'habillage qu'il cache (infocalisable dessous :
  * mesuré, un saut y laissait l'app sans aucun focus). Sa destination est
  * l'entrée de l'écran, pour un focus qui y ARRIVE d'ailleurs ; pas
- * d'`autoFocus`, qui entrerait par la cible la plus en haut à gauche — la
- * croix Retour.
+ * d'`autoFocus`, qui entrerait par la cible la plus en haut à gauche.
  */
 function ScreenTrap({ destinations, style, pointerEvents, children }: FocusGroupContainerProps & { destinations: FocusDestination[] }) {
   return (
@@ -112,19 +111,19 @@ function ScreenTrap({ destinations, style, pointerEvents, children }: FocusGroup
   );
 }
 
-/** L'ouverture : « Réessayer » quand elle a échoué, sinon la croix — la seule action. */
+/** L'ouverture : « Réessayer » quand elle a échoué, sinon « Retour » — la seule action. */
 function LoadingScreenGroup(props: FocusGroupContainerProps) {
   const { store } = usePlayerFocusState();
   return <ScreenTrap {...props} destinations={useLiveDestination(store, PLAYER_SCREEN_ENTRIES.loading)} />;
 }
 
-/** L'affiche de fin : « Lire maintenant » ; la croix s'atteint par HAUT. */
+/** La fin d'un épisode : « Lire maintenant » ; « Retour à la fiche » est à sa droite, la note dessous. */
 function EndScreenGroup(props: FocusGroupContainerProps) {
   const { store } = usePlayerFocusState();
   return <ScreenTrap {...props} destinations={useLiveDestination(store, PLAYER_SCREEN_ENTRIES.end)} />;
 }
 
-/** Le message-outil : « Réessayer maintenant » ; la croix s'atteint par HAUT. */
+/** Le message-outil : « Réessayer maintenant » ; Retour quitte la lecture. */
 function TroubleScreenGroup(props: FocusGroupContainerProps) {
   const { store } = usePlayerFocusState();
   return <ScreenTrap {...props} destinations={useLiveDestination(store, PLAYER_SCREEN_ENTRIES.trouble)} />;
@@ -150,100 +149,49 @@ export function BridgeGuide({ destinations, style, pointerEvents, children }: Fo
   );
 }
 
-/**
- * La frise : le pont entre les commandes et ce qui est au-dessus d'elles —
- * rien d'aligné, donc rien d'atteignable sans lui. Il a un SENS, lu sur le
- * focus : depuis les commandes, il monte vers la pilule de saut, ou vers
- * Retour s'il n'y en a pas ; depuis Retour, il redescend vers lecture/pause.
- * (Un guide ne sait pas d'où l'on vient : un pont vers Retour posé en
- * permanence y renverrait aussi la descente, et Retour deviendrait un piège.)
- */
-function TimelineGroup(props: FocusGroupContainerProps) {
-  const { store } = usePlayerFocusState();
-  const subscribe = useCallback((notify: () => void) => store.subscribe(() => notify()), [store]);
-  const focusedKey = useSyncExternalStore(subscribe, store.focusedKey, store.focusedKey);
-  const skipNode = useSkipNode();
-  const back = useStoreDestination(store, "player:back");
-  const playPause = useStoreDestination(store, "player:playpause");
-  const skip = useMemo(() => (skipNode ? [skipNode] : []), [skipNode]);
-  const target = timelineBridgeTarget(focusedKey, skipNode !== null);
-  return <BridgeGuide {...props} destinations={target === "player:playpause" ? playPause : target === "player:skip" ? skip : back} />;
+/** Armé : un guide ; désarmé : une simple vue, que le moteur de focus ignore —
+ *  un guide sans destination garde son `UIFocusGuide` et intercepte encore
+ *  (mesuré sur la bande-annonce). */
+export function ArmedBridge({ destinations, ...props }: FocusGroupContainerProps & { destinations: FocusDestination[] }) {
+  if (destinations.length === 0) return <View style={props.style} pointerEvents={props.pointerEvents}>{props.children}</View>;
+  return <BridgeGuide {...props} destinations={destinations} />;
 }
 
 /**
- * La pilule de saut et ses SORTIES, montées seulement tant que l'habillage est
- * là et que le focus est DANS l'îlot : posées en permanence, leurs zones
- * recouvriraient ce que le focus traverse ailleurs (la sortie du bas recouvre
- * la frise, et happait la remontée depuis les commandes).
- * - BAS mène à lecture/pause ;
- * - HAUT et GAUCHE mènent à Retour. Rien n'est au-dessus ni à gauche de la
- *   pilule relevée : sans elles, l'îlot était une impasse — les commandes
- *   montent vers la pilule, et Retour devenait inatteignable tant qu'elle
- *   était à l'écran. « Masquer » est à droite de « Passer » : GAUCHE depuis
- *   lui reste dans l'îlot, la sortie de gauche borde « Passer ».
+ * Le pont SOUS LA BARRE (tv-core `barBridgeTarget`), entre elle et la rangée
+ * de commandes : BAS depuis la barre rend la dernière commande visitée,
+ * lecture/pause sinon. Il n'existe que tant que la barre a le focus : HAUT
+ * depuis une commande le traverse et rejoint la barre.
+ */
+function BarBridgeGroup(props: FocusGroupContainerProps) {
+  const { store, readRowKey } = usePlayerFocusState();
+  const subscribe = useCallback((notify: () => void) => store.subscribe(() => notify()), [store]);
+  const focusedKey = useSyncExternalStore(subscribe, store.focusedKey, store.focusedKey);
+  const target = barBridgeTarget(focusedKey, readRowKey());
+  // Une commande partie (l'épisode suivant n'a plus de précédent) : lecture/pause.
+  const node = target ? store.node(target) ?? store.node("player:playpause") : null;
+  const destinations = useMemo(() => (node ? [node as unknown as FocusDestination] : []), [node]);
+  return <ArmedBridge {...props} destinations={destinations} />;
+}
+
+/**
+ * La pilule de saut et sa SORTIE, montée seulement tant que l'habillage est
+ * là et que le focus est DANS l'îlot : posée en permanence, sa zone
+ * recouvrirait la barre et happerait la remontée depuis les commandes. BAS
+ * mène à lecture/pause.
  */
 function IslandGroup({ style, pointerEvents, children }: FocusGroupContainerProps) {
-  const { store, islandTrap, islandExit } = usePlayerFocusState();
+  const { islandTrap, islandExit } = usePlayerFocusState();
   const playPause = islandExit ? osdPlayPauseNodeRef.current : null;
   const exit = useMemo(() => (playPause ? [playPause] : null), [playPause]);
-  const back = useStoreDestination(store, "player:back");
-  const toBack = islandExit && back.length > 0 ? back : null;
   return (
     <View pointerEvents="box-none">
       <TVFocusGuideView autoFocus trapFocusLeft={islandTrap} trapFocusRight={islandTrap} style={style} pointerEvents={pointerEvents}>
         {children}
       </TVFocusGuideView>
       {exit ? <TVFocusGuideView destinations={exit} style={styles.islandExit} /> : null}
-      {toBack ? <TVFocusGuideView destinations={toBack} style={styles.islandUp} /> : null}
-      {toBack ? <TVFocusGuideView destinations={toBack} style={styles.islandLeft} /> : null}
     </View>
   );
-}
-
-/**
- * Le pont du message-outil, entre la croix (en haut à gauche) et le panneau
- * (au centre) : rien d'aligné, donc rien d'atteignable sans lui (mesuré :
- * HAUT depuis « Réessayer maintenant » n'y menait pas). Il a un SENS, lu sur
- * le focus, comme la frise : depuis la croix, il descend vers l'entrée ;
- * depuis le panneau, il monte vers la croix.
- */
-function TroubleBridgeGroup(props: FocusGroupContainerProps) {
-  const { store } = usePlayerFocusState();
-  const subscribe = useCallback((notify: () => void) => store.subscribe(() => notify()), [store]);
-  const focusedKey = useSyncExternalStore(subscribe, store.focusedKey, store.focusedKey);
-  const back = useStoreDestination(store, "trouble:back");
-  const retry = useStoreDestination(store, "trouble:retry");
-  return <BridgeGuide {...props} destinations={troubleBridgeTarget(focusedKey) === "trouble:retry" ? retry : back} />;
-}
-
-function EpisodesHeaderGroup(props: FocusGroupContainerProps) {
-  const { store } = usePlayerFocusState();
-  return <BridgeGuide {...props} destinations={useStoreDestination(store, "episodes:close")} />;
-}
-
-/** La marge des pistes : GAUCHE depuis toute la colonne Audio y entre et rejoint la croix. */
-function TracksBackGroup(props: FocusGroupContainerProps) {
-  const { store } = usePlayerFocusState();
-  return <BridgeGuide {...props} destinations={useStoreDestination(store, "tracks:close")} />;
-}
-
-/** La marge des réglages : GAUCHE depuis toute la colonne Qualité y entre et rejoint la croix. */
-function SettingsBackGroup(props: FocusGroupContainerProps) {
-  const { store } = usePlayerFocusState();
-  return <BridgeGuide {...props} destinations={useStoreDestination(store, "settings:close")} />;
-}
-
-/**
- * La marge d'une feuille à UNE colonne (`PlayerSheet`) — les panneaux de la
- * bande-annonce : GAUCHE depuis toute la colonne y entre et rejoint sa croix,
- * comme « Pistes » et « Réglages ». À créer au niveau du module (le port veut
- * un conteneur stable).
- */
-export function createSheetBackGroup(closeKey: string): ComponentType<FocusGroupContainerProps> {
-  return function SheetBackGroup(props: FocusGroupContainerProps) {
-    const { store } = usePlayerFocusState();
-    return <BridgeGuide {...props} destinations={useStoreDestination(store, closeKey)} />;
-  };
 }
 
 function SeasonsGroup(props: FocusGroupContainerProps) {
@@ -254,25 +202,22 @@ function SeasonsGroup(props: FocusGroupContainerProps) {
 /** Les groupes que le lecteur lie, et leur guide. */
 export const PLAYER_GROUP_CONTAINERS: Readonly<Record<string, ComponentType<FocusGroupContainerProps>>> = {
   "player:osd": AutoFocusGuide,
-  "player:timeline": TimelineGroup,
+  "player:bar-bridge": BarBridgeGroup,
   "player:skip-island": IslandGroup,
   "upnext:actions": TrapFocusGuide,
   "stillwatching:actions": TrapFocusGuide,
   "loading:screen": LoadingScreenGroup,
   "end:screen": EndScreenGroup,
+  // Les deux étages de la fin : rien n'y est aligné, chaque rangée se prend tout entière.
+  "end:actions": AutoFocusGuide,
+  "end:rating": AutoFocusGuide,
   "trouble:screen": TroubleScreenGroup,
-  "trouble:bridge": TroubleBridgeGroup,
   "tracks:panel": TrapFocusGuide,
-  "tracks:back": TracksBackGroup,
   "settings:panel": TrapFocusGuide,
-  "settings:back": SettingsBackGroup,
   "episodes:panel": TrapFocusGuide,
-  "episodes:header": EpisodesHeaderGroup,
   "episodes:seasons": SeasonsGroup,
 };
 
 const styles = StyleSheet.create({
   islandExit: { position: "absolute", top: "100%", left: -80, right: 0, height: 140 },
-  islandUp: { position: "absolute", bottom: "100%", left: 0, right: 0, height: 120 },
-  islandLeft: { position: "absolute", right: "100%", top: 0, bottom: 0, width: 160 },
 });

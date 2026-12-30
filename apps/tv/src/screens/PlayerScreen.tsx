@@ -263,7 +263,7 @@ export function PlayerScreen({ route, navigation }: Props) {
   const stage: PlayerRedesignStageProps = {
     item: item ?? placeholderItem, streamUrl, failed: p.failed || s.openFailed, refusal: p.refusal, prismStep: prismProgress.step,
     onRetry: () => (s.openFailed && streamUrl ? void p.restartStream({ reason: "manual" }) : p.setReloadNonce((n) => n + 1)),
-    countdownTotals: playback.countdownTotals, qualityPresets: quality.qualityPresets,
+    countdownTotals: playback.countdownTotals, onRatingEngage: playback.cancelNextCountdown, qualityPresets: quality.qualityPresets,
     // Android : le moteur reste en pause jusqu'à sa première image (tv-core `startGate`).
     paused, playerPaused: paused || reloadHold || startHeld(hasStarted), isLoading, hasStarted,
     videoError, displayTime, bufferedTime: p.prefetch.bufferedTime, displayDuration, showSettings,

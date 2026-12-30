@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TRAILER_CLOSE_KEY } from "./trailerChrome";
 import {
-  TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY,
+  TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY,
   trailerEntryKey, trailerFocusable, trailerFocusClaim, trailerNeighbor, trailerPanelReturnKey, trailerStartClaim, trailerTargets,
   type TrailerFocusView,
 } from "./trailerFocus";
@@ -13,34 +13,35 @@ const view = (init: Partial<TrailerFocusView> = {}): TrailerFocusView => ({
 });
 
 describe("les cibles et l'entrée", () => {
-  it("en lecture : la croix, les boutons présents, la barre — dans l'ordre de lecture", () => {
-    expect(trailerTargets(view())).toEqual([TRAILER_CLOSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY, TRAILER_TIMELINE_KEY]);
+  it("en lecture : la barre, puis sa rangée — Lecture/Pause, les boutons présents, « Voir la fiche »", () => {
+    expect(trailerTargets(view())).toEqual([
+      TRAILER_TIMELINE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY, TRAILER_CLOSE_KEY,
+    ]);
     expect(trailerTargets(view({ tools: { subtitles: false, quality: true } }))).toEqual([
-      TRAILER_CLOSE_KEY, TRAILER_QUALITY_KEY, TRAILER_TIMELINE_KEY,
+      TRAILER_TIMELINE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_CLOSE_KEY,
     ]);
   });
 
-  it("sans la capacité du serveur (aucun bouton) : la croix et la barre — avancer et reculer restent", () => {
-    expect(trailerTargets(view({ tools: NONE }))).toEqual([TRAILER_CLOSE_KEY, TRAILER_TIMELINE_KEY]);
+  it("sans la capacité du serveur (rien à choisir) : la barre, la pause, la fiche — avancer et reculer restent", () => {
+    expect(trailerTargets(view({ tools: NONE }))).toEqual([TRAILER_TIMELINE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_CLOSE_KEY]);
   });
 
-  it("hors lecture, la croix seule", () => {
+  it("hors lecture, la sortie seule", () => {
     expect(trailerTargets(view({ state: "loading" }))).toEqual([TRAILER_CLOSE_KEY]);
     expect(trailerTargets(view({ state: "unavailable" }))).toEqual([TRAILER_CLOSE_KEY]);
   });
 
-  it("le premier focus : la croix au chargement ou sans rien d'autre ; en lecture le premier bouton, sinon la barre", () => {
+  it("le premier focus : la sortie au chargement ou sans rien d'autre ; en lecture, Lecture/Pause ; estompé, la barre", () => {
     expect(trailerEntryKey(view({ state: "loading" }))).toBe(TRAILER_CLOSE_KEY);
     expect(trailerEntryKey(view({ state: "unavailable" }))).toBe(TRAILER_CLOSE_KEY);
-    expect(trailerEntryKey(view())).toBe(TRAILER_SUBTITLES_KEY);
-    expect(trailerEntryKey(view({ tools: { subtitles: false, quality: true } }))).toBe(TRAILER_QUALITY_KEY);
-    expect(trailerEntryKey(view({ tools: NONE }))).toBe(TRAILER_TIMELINE_KEY);
+    expect(trailerEntryKey(view())).toBe(TRAILER_PLAYPAUSE_KEY);
+    expect(trailerEntryKey(view({ tools: NONE }))).toBe(TRAILER_PLAYPAUSE_KEY);
     expect(trailerEntryKey(view({ chromeShown: false }))).toBe(TRAILER_TIMELINE_KEY);
   });
 
-  it("la lecture commence : l'entrée se réclame, même depuis la croix du chargement (qui reste atteignable)", () => {
-    expect(trailerStartClaim("loading", view())).toBe(TRAILER_SUBTITLES_KEY);
-    expect(trailerStartClaim(null, view({ tools: NONE }))).toBe(TRAILER_TIMELINE_KEY);
+  it("la lecture commence : l'entrée se réclame, même depuis la sortie du chargement", () => {
+    expect(trailerStartClaim("loading", view())).toBe(TRAILER_PLAYPAUSE_KEY);
+    expect(trailerStartClaim(null, view({ chromeShown: false }))).toBe(TRAILER_TIMELINE_KEY);
     expect(trailerFocusable(TRAILER_CLOSE_KEY, view())).toBe(true);
   });
 
@@ -59,7 +60,7 @@ describe("ce qui se focalise", () => {
   it("chrome estompé : la barre seule — ce qu'on ne voit pas ne se focalise pas", () => {
     const dim = view({ chromeShown: false });
     expect(trailerFocusable(TRAILER_TIMELINE_KEY, dim)).toBe(true);
-    for (const key of [TRAILER_CLOSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY]) expect(trailerFocusable(key, dim)).toBe(false);
+    for (const key of [TRAILER_CLOSE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY]) expect(trailerFocusable(key, dim)).toBe(false);
   });
 
   it("un bouton absent, ou un panneau ouvert : rien sur l'écran", () => {
@@ -76,9 +77,9 @@ describe("les réclamations", () => {
   });
 
   it("un focus perdu ou sur une cible disparue : l'entrée ; un focus valable reste", () => {
-    expect(trailerFocusClaim(view(), null)).toBe(TRAILER_SUBTITLES_KEY);
+    expect(trailerFocusClaim(view(), null)).toBe(TRAILER_PLAYPAUSE_KEY);
     expect(trailerFocusClaim(view({ state: "unavailable" }), TRAILER_TIMELINE_KEY)).toBe(TRAILER_CLOSE_KEY);
-    expect(trailerFocusClaim(view({ tools: NONE }), TRAILER_QUALITY_KEY)).toBe(TRAILER_TIMELINE_KEY);
+    expect(trailerFocusClaim(view({ tools: NONE }), TRAILER_QUALITY_KEY)).toBe(TRAILER_PLAYPAUSE_KEY);
     expect(trailerFocusClaim(view(), TRAILER_QUALITY_KEY)).toBeNull();
   });
 
@@ -94,37 +95,35 @@ describe("les réclamations", () => {
 });
 
 describe("les voisins", () => {
-  it("la barre garde ←/→ (la vidéo) ; ↑ retrouve le dernier bouton, sinon le premier, sinon la croix", () => {
+  it("la barre garde ←/→ (la vidéo) ; ↓ retrouve le dernier bouton, sinon Lecture/Pause ; rien au-dessus", () => {
     expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "gauche", view())).toBe("stay");
     expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "droite", view())).toBe("stay");
-    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "bas", view())).toBe("stay");
-    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "haut", view())).toBe(TRAILER_SUBTITLES_KEY);
-    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "haut", view(), TRAILER_QUALITY_KEY)).toBe(TRAILER_QUALITY_KEY);
-    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "haut", view({ tools: NONE }))).toBe(TRAILER_CLOSE_KEY);
-    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "haut", view({ tools: NONE }), TRAILER_QUALITY_KEY)).toBe(TRAILER_CLOSE_KEY);
+    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "haut", view())).toBe("stay");
+    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "bas", view())).toBe(TRAILER_PLAYPAUSE_KEY);
+    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "bas", view(), TRAILER_QUALITY_KEY)).toBe(TRAILER_QUALITY_KEY);
+    // Un bouton disparu ne se retrouve pas.
+    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "bas", view({ tools: NONE }), TRAILER_QUALITY_KEY)).toBe(TRAILER_PLAYPAUSE_KEY);
   });
 
-  it("chrome estompé : ↑ depuis la barre ne mène nulle part (il rallume le chrome)", () => {
-    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "haut", view({ chromeShown: false }))).toBe("stay");
+  it("chrome estompé : ↓ depuis la barre ne mène nulle part (il rallume le chrome)", () => {
+    expect(trailerNeighbor(TRAILER_TIMELINE_KEY, "bas", view({ chromeShown: false }))).toBe("stay");
   });
 
-  it("les boutons : entre eux à l'horizontale, la croix en haut, la barre en bas", () => {
+  it("la rangée : de l'un à l'autre à l'horizontale, la barre en haut, rien en bas", () => {
+    expect(trailerNeighbor(TRAILER_PLAYPAUSE_KEY, "droite", view())).toBe(TRAILER_SUBTITLES_KEY);
     expect(trailerNeighbor(TRAILER_SUBTITLES_KEY, "droite", view())).toBe(TRAILER_QUALITY_KEY);
-    expect(trailerNeighbor(TRAILER_QUALITY_KEY, "gauche", view())).toBe(TRAILER_SUBTITLES_KEY);
-    expect(trailerNeighbor(TRAILER_SUBTITLES_KEY, "gauche", view())).toBe("stay");
-    expect(trailerNeighbor(TRAILER_QUALITY_KEY, "droite", view())).toBe("stay");
-    expect(trailerNeighbor(TRAILER_SUBTITLES_KEY, "haut", view())).toBe(TRAILER_CLOSE_KEY);
-    expect(trailerNeighbor(TRAILER_QUALITY_KEY, "bas", view())).toBe(TRAILER_TIMELINE_KEY);
-  });
-
-  it("la croix : ↓ vers le premier bouton, sinon la barre ; ailleurs elle reste", () => {
-    expect(trailerNeighbor(TRAILER_CLOSE_KEY, "bas", view())).toBe(TRAILER_SUBTITLES_KEY);
-    expect(trailerNeighbor(TRAILER_CLOSE_KEY, "bas", view({ tools: NONE }))).toBe(TRAILER_TIMELINE_KEY);
+    expect(trailerNeighbor(TRAILER_QUALITY_KEY, "droite", view())).toBe(TRAILER_CLOSE_KEY);
+    expect(trailerNeighbor(TRAILER_CLOSE_KEY, "gauche", view({ tools: NONE }))).toBe(TRAILER_PLAYPAUSE_KEY);
+    expect(trailerNeighbor(TRAILER_PLAYPAUSE_KEY, "gauche", view())).toBe("stay");
     expect(trailerNeighbor(TRAILER_CLOSE_KEY, "droite", view())).toBe("stay");
-    expect(trailerNeighbor(TRAILER_CLOSE_KEY, "bas", view({ state: "unavailable" }))).toBe("stay");
+    for (const key of [TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_CLOSE_KEY]) {
+      expect(trailerNeighbor(key, "haut", view())).toBe(TRAILER_TIMELINE_KEY);
+      expect(trailerNeighbor(key, "bas", view())).toBe("stay");
+    }
   });
 
-  it("une clé inconnue reste", () => {
+  it("hors lecture, ou une clé inconnue : on reste", () => {
+    expect(trailerNeighbor(TRAILER_CLOSE_KEY, "haut", view({ state: "unavailable" }))).toBe("stay");
     expect(trailerNeighbor("ailleurs", "bas", view())).toBe("stay");
   });
 });

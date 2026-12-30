@@ -6,10 +6,9 @@ import { SIDE_PANEL } from "../../panel/SidePanel";
 import type { SeasonTabModel } from "./playerTypes";
 
 /**
- * Les onglets de saisons : une pastille par saison — retenue quand elle est
- * ouverte, le triangle de lecture sur celle de l'épisode en cours, la coche
- * sur une saison vue, le nombre d'épisodes à droite. Jusqu'à 15 saisons et
- * plus : la bande défile, ouverte sur la saison active, jusqu'aux bords du volet.
+ * Les onglets de saisons : une pastille par saison — son nom, son nombre
+ * d'épisodes —, retenue quand elle est ouverte. Jusqu'à 15 saisons et plus : la
+ * bande défile, ouverte sur la saison active, jusqu'aux bords du volet.
  * Clé : `episodes:season:<n>` (rang dans la bande) ; groupe `episodes:seasons`
  * — la bande, où l'intégration peut faire entrer le focus par la saison
  * AFFICHÉE plutôt que par la pastille la plus proche.
@@ -17,7 +16,7 @@ import type { SeasonTabModel } from "./playerTypes";
 
 /** Largeur moyenne d'une pastille (« Saison 12 · 56 ») : l'ouverture de la
  *  bande sur la saison active n'a pas besoin d'être au point près. */
-const CHIP_STEP = 214;
+const CHIP_STEP = 198;
 
 export const SeasonTabs = memo(function SeasonTabs({
   seasons,
@@ -43,8 +42,6 @@ export const SeasonTabs = memo(function SeasonTabs({
             key={season.id}
             label={season.label}
             detail={season.count !== undefined ? String(season.count) : undefined}
-            icon={season.current ? "play" : undefined}
-            trailingIcon={season.watched ? "check" : undefined}
             selected={season.id === activeId}
             focusKey={`episodes:season:${index}`}
             onPress={onSelect ? () => onSelect(season.id) : undefined}
@@ -56,7 +53,7 @@ export const SeasonTabs = memo(function SeasonTabs({
 });
 
 const styles = StyleSheet.create({
-  strip: { flexGrow: 0, marginHorizontal: -SIDE_PANEL.padX },
+  strip: { flexGrow: 0, marginTop: -3, marginHorizontal: -SIDE_PANEL.padX },
   // La marge du haut et du bas : une pastille focalisée grandit d'un rien.
-  content: { gap: 14, paddingHorizontal: SIDE_PANEL.padX + 20, paddingTop: 4, paddingBottom: 22 },
+  content: { gap: 16, paddingHorizontal: SIDE_PANEL.padX + 20, paddingTop: 4, paddingBottom: 22 },
 });

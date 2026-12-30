@@ -25,6 +25,8 @@ export interface PlayerRedesignStageProps extends Omit<PlayerStageBaseProps, "st
   countdownTotals: { skipMs: number; nextMs: number };
   /** Les paliers de qualité proposés pour ce fichier. */
   qualityPresets: readonly QualityPreset[];
+  /** L'utilisateur va noter l'épisode qu'il vient de voir : la suite ne part plus toute seule. */
+  onRatingEngage: () => void;
   /** Ce que la pile de couches du Retour lit de l'orchestration (Apple TV). */
   back?: PlayerBackSource;
   /** « Vous regardez encore ? » — le contrôleur de l'écran (`useTVStillWatching`). */

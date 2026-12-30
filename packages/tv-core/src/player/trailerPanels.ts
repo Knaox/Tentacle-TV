@@ -16,7 +16,7 @@ import { sheetEntryKey } from "./playerFocus";
  *   bouton qui l'a ouvert.
  *
  * Les clés suivent `PlayerSheet` (la feuille du grand lecteur, réutilisée) :
- * pour un panneau `p`, sa croix `p:close`, ses options `p:list:<clé>`.
+ * pour un panneau `p`, ses options `p:list:<clé>`. Retour le ferme.
  */
 
 export type TrailerPanel = "subtitles" | "quality";
@@ -61,14 +61,9 @@ export function trailerOptionKey(panel: TrailerPanel, optionKey: string): string
   return `${TRAILER_PANEL_PREFIX[panel]}:${TRAILER_PANEL_COLUMN}:${optionKey}`;
 }
 
-/** La croix d'un panneau. */
-export function trailerPanelCloseKey(panel: TrailerPanel): string {
-  return `${TRAILER_PANEL_PREFIX[panel]}:close`;
-}
-
-/** L'entrée d'un panneau ouvert : l'option retenue, sinon la première, sinon sa croix. */
-export function trailerPanelEntryKey(panel: TrailerPanel, options: readonly TrailerOption[]): string {
-  return sheetEntryKey(TRAILER_PANEL_PREFIX[panel], TRAILER_PANEL_COLUMN, options);
+/** L'entrée d'un panneau ouvert : l'option retenue, sinon la première. */
+export function trailerPanelEntryKey(panel: TrailerPanel, options: readonly TrailerOption[]): string | null {
+  return sheetEntryKey(TRAILER_PANEL_PREFIX[panel], [{ column: TRAILER_PANEL_COLUMN, options }]);
 }
 
 /** Ce qu'un choix décide : appliquer (sauf l'option déjà retenue), fermer, et le bouton à refocaliser. */

@@ -1,172 +1,147 @@
 import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import { TV_STAGE } from "@tentacle-tv/theme";
+import { TRAILER_CLOSE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY } from "@tentacle-tv/tv-core";
 import { SoftGradient, STAGE_SIZE } from "../../background/SoftGradient";
-import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusTarget } from "../../focus/FocusTarget";
-import { usePresence } from "../../motion/useMotion";
-import { SWAP_FLOOR } from "../../motion/useSwap";
-import { useSkin } from "../../skin/SkinProvider";
+import { useMotion } from "../../motion/useMotion";
 import { DisplayTitle } from "../../text/DisplayTitle";
-import { text } from "../../theme/tokens";
-import { OsdTimeline, TIMELINE_ROW, TIMELINE_WIDTH } from "../player/OsdTimeline";
-import { BOTTOM_SHADE } from "../player/surfaces";
-import { TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY } from "@tentacle-tv/tv-core";
+import { fonts } from "../../theme/tokens";
+import { OsdTimeline } from "../player/OsdTimeline";
+import { PlayerButton } from "../player/PlayerButton";
+import {
+  BAR_ROW, CONTROLS_GAP, CONTROLS_HEIGHT, CONTROLS_TOP, PLAYER_EDGE, TIMELINE_WIDTH, TRAILER_TIMELINE_TOP, TRAILER_TITLE_BOTTOM,
+} from "../player/playerLayout";
+import { useChromeMotion, useChromeRow } from "../player/playerMotion";
+import { BOTTOM_SHADE, PLAYER } from "../player/surfaces";
 import type { TrailerTimeline, TrailerTools } from "./trailerTypes";
 
 /**
- * Le bas de la bande-annonce, dans le graphite du lecteur : le titre à
- * gauche, [Sous-titres] [Qualité] à droite, AU-DESSUS de la barre ; la barre
- * de temps tout en bas (`OsdTimeline` du grand lecteur : écoulé, chargé,
- * restant qui décompte).
+ * L'habillage de la bande-annonce, celui du lecteur en plus court : la ligne
+ * qui la nomme, le titre de l'œuvre, la barre, et UNE rangée — Lecture/Pause,
+ * [Sous-titres] [Qualité], et « Voir la fiche » à l'autre bout.
  *
  * La barre est une CIBLE (`trailer:timeline`) : focalisée, ←/→ avancent et
- * reculent (règles de tv-core, posées par l'adaptateur) ; au focus, elle
- * s'épaissit et sa tête grossit (`OsdTimeline focused`), dans la même rangée. `scrubTarget` : la
- * position visée d'un défilement, le trait rose de la frise ; pendant un
- * défilement, la barre reste SEULE (`trailerChromeShown`, tv-core).
+ * reculent (règles de tv-core, posées par l'adaptateur). Pendant un
+ * défilement (`scrubTarget`), elle montre où l'on vise, et la rangée n'est
+ * plus qu'un dessin.
  *
- * Les pilules sont du VERRE : montées à la demande, jamais masquées par
- * l'opacité — estompé, le chrome les laisse partir en fondu puis les démonte.
- * La barre (de simples vues) reste montée en lecture, à l'opacité plancher
- * (`SWAP_FLOOR` : tvOS tiendrait pour caché le focus qu'elle garde). Rien ne
- * dessine PAR-DESSUS une cible : le voile et le titre sont posés avant elles.
- *
- * Deux bandes vides, des ponts que l'intégration arme selon le focus (rien
- * ne s'y voit) : `trailer:bridge-timeline`, entre les pilules et la barre
- * (HAUT depuis la barre → le dernier bouton visité), et
- * `trailer:bridge-tools`, au-dessus des pilules (HAUT depuis un bouton → la
- * croix).
+ * Éteint, la barre reste montée, à l'opacité plancher : elle garde le focus.
+ * La rangée, elle, se démonte ; une bande vide sous la barre
+ * (`trailer:bar-bridge`) est le pont que l'intégration arme quand elle a le
+ * focus : BAS → le dernier bouton visité.
  */
 
 export interface TrailerChromeLabels {
+  /** « Bande-annonce, VOSTFR ». */
   kicker: string;
   /** Le nom lu de la barre (accessibilité). */
   timeline: string;
+  play: string;
+  pause: string;
   subtitles: string;
   quality: string;
+  /** « Voir la fiche ». */
+  leave: string;
 }
 
-const SAFE = TV_STAGE.safe;
-/** Ce que les deux pilules laissent au titre. */
-const TITLE_WIDTH = 1140;
-/** Le haut de la rangée de la barre, tout en bas de la scène. */
-const TIMELINE_TOP = STAGE_SIZE.height - SAFE.y - TIMELINE_ROW - 10;
-/** L'écart entre la rangée du titre et des pilules et la barre. */
-const ROW_GAP = 34;
-/** Le pont tient dans cet écart sans toucher les pilules ni la barre. */
-const BRIDGE_INSET = { top: 6, bottom: 24 };
-
-export const TrailerChrome = memo(function TrailerChrome({
-  title,
-  labels,
-  timeline,
-  tools,
-  lit,
-  timelineLit,
-  controlsShown,
-  scrubTarget,
-  onOpenSubtitles,
-  onOpenQuality,
-  onPressTimeline,
-}: {
+export interface TrailerChromeProps {
   title: string;
   labels: TrailerChromeLabels;
   timeline: TrailerTimeline;
   tools: TrailerTools;
-  /** 0 → 1 : le chrome allumé (titre, pilules). */
-  lit: SharedValue<number>;
-  /** 0 → 1 : la barre et son voile — seuls à l'écran pendant un défilement. */
-  timelineLit: SharedValue<number>;
-  /** Les pilules à l'écran : le chrome allumé, aucun panneau ouvert. */
-  controlsShown: boolean;
+  paused: boolean;
+  /** L'habillage à l'écran — pendant un défilement aussi. */
+  shown: boolean;
+  /** Un volet est ouvert : l'habillage se voit dessous, sans se focaliser. */
+  covered: boolean;
   scrubTarget?: number | null;
+  onPlayPause?: () => void;
   onOpenSubtitles?: () => void;
   onOpenQuality?: () => void;
-  /** OK sur la barre : montrer le chrome, puis la pause (« OK puis OK »). */
+  onLeave?: () => void;
+  /** OK sur la barre : montrer l'habillage, puis la pause (« OK puis OK »). */
   onPressTimeline?: () => void;
-}) {
-  const { ink2 } = useSkin();
-  const faded = useAnimatedStyle(() => ({ opacity: lit.value }));
-  const veil = useAnimatedStyle(() => ({ opacity: timelineLit.value }));
-  const floored = useAnimatedStyle(() => ({ opacity: Math.max(SWAP_FLOOR, timelineLit.value) }));
+}
+
+const Shade = memo(function Shade({ shown }: { shown: boolean }) {
+  const p = useMotion(shown, "chrome");
+  const fade = useAnimatedStyle(() => ({ opacity: p.value }));
+  return (
+    <Animated.View needsOffscreenAlphaCompositing={false} pointerEvents="none" style={[styles.shade, fade]}>
+      <SoftGradient width={STAGE_SIZE.width} height={BOTTOM_SHADE.height} colors={BOTTOM_SHADE.colors} locations={BOTTOM_SHADE.locations} />
+    </Animated.View>
+  );
+});
+
+/** Présente, ou partie : à l'opacité plancher, un titre se verrait encore sur l'image. */
+function usePresent(fade: SharedValue<number>) {
+  return useAnimatedStyle(() => ({ opacity: fade.value > 0.001 ? 1 : 0 }));
+}
+
+export const TrailerChrome = memo(function TrailerChrome({ title, labels, timeline, shown, scrubTarget, onPressTimeline, ...row }: TrailerChromeProps) {
+  const scrubbing = scrubTarget != null;
+  const motion = useChromeMotion(shown, false);
+  const present = usePresent(motion.fade);
+  const caption = useChromeRow(motion, 0);
+  const bar = useChromeRow(motion, 1);
+  const buttons = useChromeRow(motion, 2);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <Animated.View pointerEvents="none" style={[styles.scrim, veil]}>
-        <SoftGradient width={STAGE_SIZE.width} height={BOTTOM_SHADE.height} colors={BOTTOM_SHADE.colors} locations={BOTTOM_SHADE.locations} />
-      </Animated.View>
-      <View style={styles.row} pointerEvents="box-none">
-        <Animated.View pointerEvents="none" style={[styles.caption, faded]}>
-          <Text style={[text.small, { color: ink2 }]}>{labels.kicker}</Text>
-          <DisplayTitle width={TITLE_WIDTH} max={62} style={styles.title}>{title}</DisplayTitle>
+      <Shade shown={shown} />
+      <Animated.View pointerEvents="none" style={[styles.caption, present]}>
+        <Animated.View style={caption}>
+          <Text style={styles.kicker} numberOfLines={1}>{labels.kicker}</Text>
+          <DisplayTitle width={TIMELINE_WIDTH} max={62} style={styles.title}>{title}</DisplayTitle>
         </Animated.View>
-        <Tools tools={tools} labels={labels} shown={controlsShown} onOpenSubtitles={onOpenSubtitles} onOpenQuality={onOpenQuality} />
-      </View>
-      <FocusGroup focusKey="trailer:bridge-timeline" style={styles.bridge} pointerEvents="none" />
-      <Animated.View style={[styles.timeline, floored]} pointerEvents="box-none">
+      </Animated.View>
+      <Animated.View style={[styles.timeline, bar]} pointerEvents="box-none">
         <FocusTarget focusKey={TRAILER_TIMELINE_KEY} onPress={onPressTimeline} accessibilityLabel={labels.timeline}>
-          {(focused) => (
-            <OsdTimeline position={timeline.position} duration={timeline.duration} buffered={timeline.buffered} ghost={scrubTarget ?? null} focused={focused} />
-          )}
+          {(focused) => <OsdTimeline {...timeline} position={scrubTarget ?? timeline.position} focused={focused || scrubbing} />}
         </FocusTarget>
       </Animated.View>
+      <FocusGroup focusKey="trailer:bar-bridge" style={styles.bridge} pointerEvents="none" />
+      {shown ? (
+        <Animated.View style={[styles.row, buttons]} pointerEvents="box-none">
+          <Row {...row} labels={labels} inert={scrubbing || row.covered} />
+        </Animated.View>
+      ) : null}
     </View>
   );
 });
 
-function Tools({ tools, labels, shown, onOpenSubtitles, onOpenQuality }: {
-  tools: TrailerTools;
+const Row = memo(function Row({ tools, labels, paused, inert, onPlayPause, onOpenSubtitles, onOpenQuality, onLeave }: {
   labels: TrailerChromeLabels;
-  shown: boolean;
-  onOpenSubtitles?: () => void;
-  onOpenQuality?: () => void;
-}) {
-  const any = tools.subtitles || tools.quality;
-  const presence = usePresence(shown && any, "chrome");
-  const appear = useAnimatedStyle(() => ({ opacity: presence.progress.value }));
-  if (!presence.mounted) return null;
+  inert: boolean;
+} & Pick<TrailerChromeProps, "tools" | "paused" | "onPlayPause" | "onOpenSubtitles" | "onOpenQuality" | "onLeave">) {
   return (
-    <View style={styles.tools}>
-      <FocusGroup focusKey="trailer:bridge-tools" style={styles.toolsBridge} pointerEvents="none" />
-      <Animated.View style={[styles.toolsRow, appear]}>
-        {tools.subtitles ? (
-          <PillButton variant="glass" icon="subtitles" label={labels.subtitles} focusKey={TRAILER_SUBTITLES_KEY} onPress={onOpenSubtitles} />
-        ) : null}
-        {tools.quality ? (
-          <PillButton variant="glass" icon="gauge" label={labels.quality} focusKey={TRAILER_QUALITY_KEY} onPress={onOpenQuality} />
-        ) : null}
-      </Animated.View>
-    </View>
+    <>
+      <PlayerButton icon={paused ? "play" : "pause"} label={paused ? labels.play : labels.pause} focusKey={TRAILER_PLAYPAUSE_KEY} onPress={onPlayPause} inert={inert} />
+      {tools.subtitles ? (
+        <PlayerButton icon="subtitles" label={labels.subtitles} text={labels.subtitles} focusKey={TRAILER_SUBTITLES_KEY} onPress={onOpenSubtitles} inert={inert} />
+      ) : null}
+      {tools.quality ? (
+        <PlayerButton icon="gauge" label={labels.quality} text={labels.quality} focusKey={TRAILER_QUALITY_KEY} onPress={onOpenQuality} inert={inert} />
+      ) : null}
+      <View style={styles.grow} pointerEvents="none" />
+      <PlayerButton label={labels.leave} text={labels.leave} focusKey={TRAILER_CLOSE_KEY} onPress={onLeave} inert={inert} />
+    </>
   );
-}
+});
 
 const styles = StyleSheet.create({
-  scrim: { position: "absolute", left: 0, right: 0, bottom: 0, height: BOTTOM_SHADE.height },
-  // Le titre et les pilules, alignés sur leur bas, juste au-dessus de la barre.
+  shade: { position: "absolute", left: 0, top: STAGE_SIZE.height - BOTTOM_SHADE.height, width: STAGE_SIZE.width, height: BOTTOM_SHADE.height },
+  caption: { position: "absolute", left: PLAYER_EDGE, bottom: STAGE_SIZE.height - TRAILER_TITLE_BOTTOM },
+  kicker: { ...fonts.text[500], fontSize: 28, lineHeight: 40, color: PLAYER.ink3 },
+  // Un point plus haut que ne le poserait iOS (cf. `OsdTitle`).
+  title: { marginTop: 3, marginBottom: 1 },
+  timeline: { position: "absolute", left: PLAYER_EDGE, top: TRAILER_TIMELINE_TOP, width: TIMELINE_WIDTH },
+  // Entre la barre et ses boutons : ne chevauche aucune cible.
+  bridge: { position: "absolute", left: PLAYER_EDGE, width: TIMELINE_WIDTH, top: TRAILER_TIMELINE_TOP + BAR_ROW + 4, height: 12 },
   row: {
-    position: "absolute",
-    left: SAFE.x,
-    right: SAFE.x,
-    bottom: STAGE_SIZE.height - TIMELINE_TOP + ROW_GAP,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 48,
+    position: "absolute", left: PLAYER_EDGE, top: CONTROLS_TOP, width: TIMELINE_WIDTH, height: CONTROLS_HEIGHT,
+    flexDirection: "row", alignItems: "center", gap: CONTROLS_GAP,
   },
-  caption: { flex: 1 },
-  title: { marginTop: 8 },
-  tools: { flexShrink: 0 },
-  // Au-dessus des pilules, de leur largeur, sans les toucher (leur soulèvement au focus compris).
-  toolsBridge: { position: "absolute", left: 0, right: 0, bottom: "100%", marginBottom: 18, height: 12 },
-  toolsRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  timeline: { position: "absolute", left: SAFE.x, top: TIMELINE_TOP, width: TIMELINE_WIDTH },
-  // Entre le bas des pilules et la barre : ne chevauche aucune cible.
-  bridge: {
-    position: "absolute",
-    left: SAFE.x,
-    width: TIMELINE_WIDTH,
-    top: TIMELINE_TOP - ROW_GAP + BRIDGE_INSET.top,
-    height: ROW_GAP - BRIDGE_INSET.bottom,
-  },
+  grow: { flex: 1 },
 });

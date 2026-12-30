@@ -1,3 +1,4 @@
+import { RENDER } from "../../render/renderProfile";
 import { alpha, GRAPHITE_SKIN, skinColors } from "../../skin/skin";
 
 /**
@@ -7,6 +8,9 @@ import { alpha, GRAPHITE_SKIN, skinColors } from "../../skin/skin";
  */
 export const PLAYER_SKIN = GRAPHITE_SKIN;
 export const PLAYER = skinColors(GRAPHITE_SKIN);
+
+/** Ce que l'on voit autour du film quand il recule sous un volet (Apple TV). */
+export const FILM_GROUND = RENDER.travel ? PLAYER.bg : "#000";
 
 /** Le noir du lecteur à l'alpha voulu : le voile du bas, celui de l'ouverture. */
 export const shade = (a: number) => alpha("#08080A", a);

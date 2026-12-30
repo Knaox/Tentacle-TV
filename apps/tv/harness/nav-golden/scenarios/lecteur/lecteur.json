@@ -67,8 +67,8 @@
     },
     {
       "id": "lec-02",
-      "title": "Habillage : la rangée au clic, HAUT vers Retour, BAS vers lecture/pause, Menu masque puis quitte",
-      "why": "§ 4.4 et § 5.4 : ←/→ parcourent les boutons sans sauter ; la frise-pont monte vers Retour (pas de pilule) et redescend vers lecture/pause ; couche surimpression puis page",
+      "title": "Habillage : la rangée au clic, HAUT vers la barre, BAS vers la dernière commande, Menu masque puis quitte",
+      "why": "§ 14 : ←/→ parcourent les boutons sans sauter ; la barre est au-dessus de la rangée, et BAS rend la commande quittée ; couche surimpression puis page",
       "start": {
         "fixtures": [
           "lecteur/flux-mp4"
@@ -128,12 +128,6 @@
         {
           "do": "right",
           "expect": {
-            "focus": "player:scrub"
-          }
-        },
-        {
-          "do": "right",
-          "expect": {
             "focus": "player:tracks"
           }
         },
@@ -146,14 +140,23 @@
         {
           "do": "up",
           "expect": {
-            "focus": "player:back"
-          }
+            "focus": "player:scrub"
+          },
+          "why": "la barre, juste au-dessus"
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "player:scrub"
+          },
+          "why": "rien au-dessus : aucune croix"
         },
         {
           "do": "down",
           "expect": {
-            "focus": "player:playpause"
-          }
+            "focus": "player:settings"
+          },
+          "why": "la dernière commande visitée"
         },
         {
           "do": "menu",
@@ -175,8 +178,8 @@
     },
     {
       "id": "lec-03",
-      "title": "Feuille Pistes : entrée sur la piste retenue, GAUCHE vers la croix, Menu rend le focus à « Pistes »",
-      "why": "§ 4.13 et § 5.3 : entrée figée sur l'option retenue ; marge-pont vers la croix ; couche menu ; le focus revient au bouton qui a ouvert, à la fin du fondu",
+      "title": "Feuille Pistes : entrée sur la piste retenue, GAUCHE n'en sort pas, Menu rend le focus à « Pistes »",
+      "why": "§ 4.13, § 5.3 et § 14 : entrée figée sur l'option retenue ; aucune croix ; couche menu ; le focus revient au bouton qui a ouvert, à la fin du fondu",
       "start": {
         "fixtures": [
           "lecteur/flux-mp4"
@@ -218,7 +221,6 @@
         {
           "do": [
             "right",
-            "right",
             "right"
           ],
           "expect": {
@@ -236,8 +238,9 @@
         {
           "do": "left",
           "expect": {
-            "focus": "tracks:close"
-          }
+            "focus": "tracks:audio:1"
+          },
+          "why": "rien à gauche : on reste sur la piste"
         },
         {
           "do": "menu",
@@ -264,8 +267,8 @@
     },
     {
       "id": "lec-04",
-      "title": "Feuille Réglages : entrée sur la qualité retenue, Menu rend le focus à « Réglages »",
-      "why": "§ 4.13 : l'onglet Réglages, son entrée, et le retour du focus à SA pilule (jamais « Pistes »)",
+      "title": "Feuille Qualité : entrée sur la qualité retenue, Menu rend le focus à « Qualité »",
+      "why": "§ 4.13 : la feuille Qualité, son entrée, et le retour du focus à SA pilule (jamais « Pistes »)",
       "start": {
         "fixtures": [
           "lecteur/flux-mp4"
@@ -306,7 +309,6 @@
         },
         {
           "do": [
-            "right",
             "right",
             "right",
             "right"
@@ -344,7 +346,7 @@
     },
     {
       "id": "lec-05",
-      "title": "Bouton ⏩ : défilement, → déplace la cible, OK valide ; rouvert, Retour l'annule",
+      "title": "La barre : OK ouvre l'avance, → déplace la cible, OK valide ; rouverte, Retour l'annule",
       "why": "§ 4.4, § 4.7 : le jumeau de l'OK qui ouvre est avalé ; OK valide ; Retour (couche passagère) annule et rend l'habillage",
       "start": {
         "fixtures": [
@@ -385,13 +387,11 @@
           "why": "HAUT, habillage masqué : il se rallume, le focus revient au dernier bouton (lecture/pause)"
         },
         {
-          "do": [
-            "right",
-            "right"
-          ],
+          "do": "up",
           "expect": {
             "focus": "player:scrub"
-          }
+          },
+          "why": "la barre"
         },
         {
           "do": [
@@ -406,7 +406,7 @@
             "route": "Player",
             "focus": "player:scrub"
           },
-          "why": "⏩ ouvre le défilement (le jumeau de l'OK est avalé), → déplace la cible, OK valide : seek, l'habillage revient sur ⏩. Sans relevé entre les gestes : un relevé sans focus attend 4 s de calme, et la reprise automatique (5 s) courait contre lui"
+          "why": "OK sur la barre ouvre l'avance (le jumeau de l'OK est avalé), → déplace la cible, OK valide : seek, l'habillage revient sur la barre. Sans relevé entre les gestes : un relevé sans focus attend 4 s de calme, et la reprise automatique (5 s) courait contre lui"
         },
         {
           "do": [
@@ -419,7 +419,7 @@
             "route": "Player",
             "focus": "player:scrub"
           },
-          "why": "⏩ de nouveau, puis Retour (couche passagère) annule, sans seek ; l'habillage revient sur ⏩"
+          "why": "OK de nouveau, puis Retour (couche passagère) annule, sans seek ; l'habillage revient sur la barre"
         },
         {
           "do": [
@@ -653,7 +653,7 @@
     {
       "id": "lec-09",
       "title": "Ouverture en échec (aucun flux) : l'écran retient le focus, Menu quitte",
-      "why": "§ 4.14 : piège d'écran de l'ouverture (directions sans issue), « Réessayer », la sortie",
+      "why": "§ 4.14 : piège d'écran de l'ouverture (seule la rangée des deux boutons se parcourt), « Réessayer », la sortie",
       "start": {
         "route": {
           "name": "Home"
@@ -695,8 +695,10 @@
         {
           "do": "right",
           "expect": {
-            "route": "Player"
-          }
+            "route": "Player",
+            "focus": "loading:back"
+          },
+          "why": "« Retour », à côté de « Réessayer »"
         },
         {
           "do": "menu",
@@ -704,6 +706,96 @@
           "expect": {
             "route": "Home",
             "focus": "hero:primary"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec-10",
+      "title": "La barre : → ouvre l'avance et déplace la cible, sans OK préalable ; Retour l'annule ; un maintien aussi l'ouvre",
+      "why": "§ 14 : la barre focalisée, les flèches sont à la vidéo ; le focus reste sur la barre à la sortie",
+      "start": {
+        "fixtures": [
+          "lecteur/flux-mp4"
+        ],
+        "route": {
+          "name": "Home"
+        },
+        "keys": [
+          "wait:1",
+          "left",
+          "right",
+          "down",
+          "wait:0.9"
+        ],
+        "focus": "resume:0"
+      },
+      "steps": [
+        {
+          "do": "select",
+          "settleMs": 4000,
+          "expect": {
+            "route": "Player"
+          },
+          "why": "le lecteur s'ouvre sur « Orgueil et Préjugés » (MP4 du banc)"
+        },
+        {
+          "do": "wait:6",
+          "expect": {
+            "route": "Player"
+          },
+          "why": "l'habillage s'éteint (5 s) : le fond reprend le focus"
+        },
+        {
+          "do": "up",
+          "settleMs": 900,
+          "expect": {
+            "focus": "player:playpause"
+          },
+          "why": "HAUT, habillage masqué : il se rallume, le focus revient au dernier bouton (lecture/pause)"
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "player:scrub"
+          }
+        },
+        {
+          "do": [
+            "right",
+            "wait:1",
+            "left",
+            "wait:1",
+            "menu"
+          ],
+          "settleMs": 1500,
+          "expect": {
+            "route": "Player",
+            "focus": "player:scrub"
+          },
+          "why": "→ ouvre l'avance à +30 s, ← la ramène de 10 s, Retour l'annule sans seek"
+        },
+        {
+          "do": [
+            "holdright:1.5",
+            "menu"
+          ],
+          "settleMs": 1500,
+          "expect": {
+            "route": "Player",
+            "focus": "player:scrub"
+          },
+          "why": "le maintien ouvre l'avance habillage affiché"
+        },
+        {
+          "do": [
+            "menu",
+            "wait:1",
+            "menu"
+          ],
+          "settleMs": 1500,
+          "expect": {
+            "route": "Home"
           }
         }
       ]

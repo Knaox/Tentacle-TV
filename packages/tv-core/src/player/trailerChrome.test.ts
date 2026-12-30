@@ -10,7 +10,7 @@ import {
 } from "./trailerChrome";
 
 describe("l'écran de bande-annonce", () => {
-  it("la croix est la seule cible, donc l'entrée", () => {
+  it("la sortie est la seule cible, donc l'entrée", () => {
     expect(TRAILER_CLOSE_KEY).toBe("trailer:close");
   });
 

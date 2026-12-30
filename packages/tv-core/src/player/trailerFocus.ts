@@ -4,29 +4,26 @@ import { TRAILER_CLOSE_KEY, type TrailerState } from "./trailerChrome";
 import type { TrailerPanel, TrailerTools } from "./trailerPanels";
 
 /**
- * Le FOCUS de la bande-annonce (lecteur simplifié), en règles pures. Quatre
- * cibles, sur trois étages :
+ * Le FOCUS de la bande-annonce (lecteur simplifié), en règles pures. La même
+ * disposition que le grand lecteur : la barre, et sous elle UNE rangée.
  *
  * ```
- *  [×]                                   ← trailer:close (haut, à gauche)
- *
- *                     [Sous-titres] [Qualité]   ← trailer:subtitles, trailer:quality
- *  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   ← trailer:timeline (la barre)
+ *  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   ← trailer:timeline (la barre)
+ *  (❚❚) [Sous-titres] [Qualité]        [Voir la fiche]
+ *    trailer:playpause, :subtitles, :quality   trailer:close
  * ```
  *
- * - Le PREMIER focus : la croix pendant le chargement, ou quand rien d'autre
- *   n'est à cibler (« indisponible ») ; sinon le premier élément hors croix —
- *   le premier bouton (sous-titres, sinon qualité), sinon la barre ; la barre
- *   quand le chrome est estompé (choix de Damien, 2026-10-11). La croix reste
- *   atteignable. La lecture qui commence RÉCLAME cette entrée
- *   (`trailerStartClaim`) : la croix du chargement garderait sinon un focus
- *   valable. Sur la barre, ←/→ avancent et reculent (`trailerControls.ts`),
- *   OK met en pause.
+ * - Le PREMIER focus : la sortie pendant le chargement, ou quand rien d'autre
+ *   n'est à cibler (« indisponible ») — « Retour » y est écrit sous le titre ;
+ *   en lecture, Lecture/Pause ; la barre quand le chrome est estompé. La
+ *   lecture qui commence RÉCLAME cette entrée (`trailerStartClaim`) : la
+ *   sortie du chargement garderait sinon un focus valable. Sur la barre, ←/→
+ *   avancent et reculent (`trailerControls.ts`), OK met en pause.
  * - Chrome estompé, seule la barre reste focalisable — le focus y revient
  *   (`trailerFocusClaim`) : à la réapparition, le premier OK montre, le
  *   second met en pause (la règle « OK puis OK » du grand lecteur, la même
  *   sur les deux plateformes, `osdReveal.ts`).
- * - Les boutons n'existent que si `trailerTools` les rend (capacité
+ * - Sous-titres et qualité n'existent que si `trailerTools` les rend (capacité
  *   `trailers.player`, quelque chose à choisir).
  * - Un panneau ouvert retient le focus (feuille) ; refermé, il le rend au
  *   bouton qui l'a ouvert.
@@ -37,11 +34,13 @@ import type { TrailerPanel, TrailerTools } from "./trailerPanels";
  */
 
 export const TRAILER_TIMELINE_KEY = "trailer:timeline";
+export const TRAILER_PLAYPAUSE_KEY = "trailer:playpause";
 export const TRAILER_SUBTITLES_KEY = "trailer:subtitles";
 export const TRAILER_QUALITY_KEY = "trailer:quality";
 
 export type TrailerTargetKey =
   | typeof TRAILER_CLOSE_KEY
+  | typeof TRAILER_PLAYPAUSE_KEY
   | typeof TRAILER_SUBTITLES_KEY
   | typeof TRAILER_QUALITY_KEY
   | typeof TRAILER_TIMELINE_KEY;
@@ -62,34 +61,33 @@ export const TRAILER_PANEL_OPENERS: Readonly<Record<TrailerPanel, TrailerTargetK
   quality: TRAILER_QUALITY_KEY,
 };
 
-/** Les boutons présents, dans l'ordre de lecture (gauche → droite). */
-export function trailerToolKeys(tools: TrailerTools): TrailerTargetKey[] {
-  const keys: TrailerTargetKey[] = [];
+/** La rangée sous la barre, de gauche à droite : Lecture/Pause, les boutons présents, « Voir la fiche ». */
+export function trailerRowKeys(tools: TrailerTools): TrailerTargetKey[] {
+  const keys: TrailerTargetKey[] = [TRAILER_PLAYPAUSE_KEY];
   if (tools.subtitles) keys.push(TRAILER_SUBTITLES_KEY);
   if (tools.quality) keys.push(TRAILER_QUALITY_KEY);
+  keys.push(TRAILER_CLOSE_KEY);
   return keys;
 }
 
-/** Les cibles montées, dans l'ordre de lecture : la croix, les boutons, la barre. */
+/** Les cibles montées, dans l'ordre de lecture : la barre, puis sa rangée. */
 export function trailerTargets(view: Pick<TrailerFocusView, "state" | "tools">): TrailerTargetKey[] {
   if (view.state !== "playing") return [TRAILER_CLOSE_KEY];
-  return [TRAILER_CLOSE_KEY, ...trailerToolKeys(view.tools), TRAILER_TIMELINE_KEY];
+  return [TRAILER_TIMELINE_KEY, ...trailerRowKeys(view.tools)];
 }
 
 /**
- * L'entrée : hors lecture, la croix (rien d'autre à cibler) ; en lecture, le
- * premier élément hors croix — le premier bouton, sinon la barre ; la barre
- * quand le chrome est estompé.
+ * L'entrée : hors lecture, la sortie (rien d'autre à cibler) ; en lecture,
+ * Lecture/Pause ; la barre quand le chrome est estompé.
  */
 export function trailerEntryKey(view: Pick<TrailerFocusView, "state" | "tools" | "chromeShown">): TrailerTargetKey {
   if (view.state !== "playing") return TRAILER_CLOSE_KEY;
-  if (!view.chromeShown) return TRAILER_TIMELINE_KEY;
-  return trailerToolKeys(view.tools)[0] ?? TRAILER_TIMELINE_KEY;
+  return view.chromeShown ? TRAILER_PLAYPAUSE_KEY : TRAILER_TIMELINE_KEY;
 }
 
 /**
  * La lecture COMMENCE (l'état précédent n'était pas la lecture) : l'entrée se
- * réclame, même si la croix du chargement garde un focus valable. Sinon,
+ * réclame, même si la sortie du chargement garde un focus valable. Sinon,
  * `null`. Panneau ouvert : la feuille a la main.
  */
 export function trailerStartClaim(previous: TrailerState | null, view: TrailerFocusView): TrailerTargetKey | null {
@@ -111,7 +109,7 @@ export function trailerFocusable(key: string, view: TrailerFocusView): boolean {
 
 /**
  * La cible à RÉCLAMER, ou `null` : le focus est hors des cibles focalisables
- * (bouton disparu, chrome estompé sur la croix, rien encore) → l'entrée.
+ * (bouton disparu, chrome estompé sur la rangée, rien encore) → l'entrée.
  * Panneau ouvert : la feuille a la main.
  */
 export function trailerFocusClaim(view: TrailerFocusView, focusedKey: string | null): TrailerTargetKey | null {
@@ -129,34 +127,28 @@ export function trailerPanelReturnKey(panel: TrailerPanel, chromeShown: boolean)
 export type TrailerNeighbor = TrailerTargetKey | "stay";
 
 /**
- * Le voisin d'une cible dans une direction. Rien d'aligné entre les étages :
- * ce sont des ponts, pas la géométrie. HAUT depuis la barre retrouve le
- * dernier bouton visité (`lastTool`), sinon le premier, sinon la croix ; BAS
- * depuis la croix, le premier bouton, sinon la barre. Une cible infocalisable
- * (chrome estompé, panneau) n'est jamais un voisin : on reste.
+ * Le voisin d'une cible dans une direction. La barre court d'un bord à
+ * l'autre : BAS depuis elle retrouve le dernier bouton visité de sa rangée
+ * (`lastButton`), sinon Lecture/Pause ; HAUT depuis un bouton la rejoint. Une
+ * cible infocalisable (chrome estompé, panneau) n'est jamais un voisin : on
+ * reste.
  */
 export function trailerNeighbor(
   key: string,
   direction: Direction,
   view: TrailerFocusView,
-  lastTool: string | null = null,
+  lastButton: string | null = null,
 ): TrailerNeighbor {
-  const tools = trailerToolKeys(view.tools);
+  if (view.state !== "playing") return "stay";
+  const row = trailerRowKeys(view.tools);
   const pick = (target: TrailerTargetKey | undefined): TrailerNeighbor =>
     target !== undefined && trailerFocusable(target, view) ? target : "stay";
-  const index = tools.indexOf(key as TrailerTargetKey);
-  switch (key) {
-    case TRAILER_CLOSE_KEY:
-      return direction === "bas" ? pick(tools[0] ?? TRAILER_TIMELINE_KEY) : "stay";
-    case TRAILER_TIMELINE_KEY: {
-      if (direction !== "haut") return "stay";
-      const remembered = tools.find((t) => t === lastTool);
-      return pick(remembered ?? tools[0] ?? TRAILER_CLOSE_KEY);
-    }
-    default:
-      if (index < 0) return "stay";
-      if (direction === "haut") return pick(TRAILER_CLOSE_KEY);
-      if (direction === "bas") return pick(TRAILER_TIMELINE_KEY);
-      return pick(tools[index + (direction === "droite" ? 1 : -1)]);
+  if (key === TRAILER_TIMELINE_KEY) {
+    return direction === "bas" ? pick(row.find((k) => k === lastButton) ?? row[0]) : "stay";
   }
+  const index = row.indexOf(key as TrailerTargetKey);
+  if (index < 0) return "stay";
+  if (direction === "haut") return pick(TRAILER_TIMELINE_KEY);
+  if (direction === "bas") return "stay";
+  return pick(row[index + (direction === "droite" ? 1 : -1)]);
 }

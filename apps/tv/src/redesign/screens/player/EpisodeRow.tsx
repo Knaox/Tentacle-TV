@@ -1,30 +1,23 @@
 import { memo } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { ProgressBar } from "../../controls/ProgressBar";
 import { ListRow } from "../../list/ListRow";
 import type { EpisodeRowModel } from "./playerTypes";
 import { PLAYER } from "./surfaces";
 
 /**
- * Une ligne d'épisode : sa vignette (la part lue au dégradé), son titre,
- * « Épisode 3 · 59 min · date », une coche s'il est vu. Celui qui se lit est
- * sur un fond léger, et le dit.
+ * Une ligne d'épisode : sa vignette, « 2. Gran Dillama », où l'on en est
+ * (« Vu · 2:26 »), une coche s'il est vu. Celui qui se lit est sur un fond
+ * léger, et le dit : « En cours de visionnage ».
  *
  * Hauteur FIXE (`EPISODE_ROW_HEIGHT`) : la liste calcule son défilement au
- * point près. Deux lignes de précision y tiennent.
+ * point près.
  */
 
 const THUMB = { width: 178, height: 100 };
-export const EPISODE_ROW_HEIGHT = 132;
+export const EPISODE_ROW_HEIGHT = 128;
 
-export const EpisodeRow = memo(function EpisodeRow({
-  episode,
-  nowPlayingLabel,
-  focusKey,
-  onPress,
-}: {
+export const EpisodeRow = memo(function EpisodeRow({ episode, focusKey, onPress }: {
   episode: EpisodeRowModel;
-  nowPlayingLabel: string;
   focusKey: string;
   onPress?: () => void;
 }) {
@@ -34,12 +27,11 @@ export const EpisodeRow = memo(function EpisodeRow({
       minHeight={EPISODE_ROW_HEIGHT}
       leading={(
         <View style={styles.thumb}>
-          {episode.imageUri ? <Image source={{ uri: episode.imageUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
-          {episode.progress !== undefined && !episode.watched ? <ProgressBar value={episode.progress} style={styles.progress} /> : null}
+          {episode.imageUri ? <Image source={{ uri: episode.imageUri }} style={styles.image} resizeMode="cover" fadeDuration={0} /> : null}
         </View>
       )}
       title={episode.title}
-      note={episode.current ? `${episode.kicker} · ${nowPlayingLabel}` : episode.kicker}
+      note={episode.note}
       selected={episode.current}
       trailingIcon={episode.watched && !episode.current ? "check" : undefined}
       onPress={onPress}
@@ -48,6 +40,7 @@ export const EpisodeRow = memo(function EpisodeRow({
 });
 
 const styles = StyleSheet.create({
-  thumb: { ...THUMB, borderRadius: 13, overflow: "hidden", backgroundColor: PLAYER.bg3 },
-  progress: { position: "absolute", left: 10, right: 10, bottom: 10 },
+  // L'image porte son arrondi elle-même : rogner une vue qui a un enfant coûterait une surface par ligne.
+  thumb: { ...THUMB, borderRadius: 13, borderCurve: "circular", backgroundColor: PLAYER.bg3 },
+  image: { ...THUMB, borderRadius: 13, borderCurve: "circular" },
 });

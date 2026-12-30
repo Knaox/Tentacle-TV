@@ -25,11 +25,9 @@ const layoutOf = (_: unknown, index: number) => ({ length: STRIDE, offset: STRID
 
 export const EpisodeList = memo(function EpisodeList({
   episodes,
-  nowPlayingLabel,
   onSelectEpisode,
 }: {
   episodes: EpisodeRowModel[];
-  nowPlayingLabel: string;
   onSelectEpisode?: (id: string) => void;
 }) {
   const [height, setHeight] = useState(0);
@@ -43,13 +41,12 @@ export const EpisodeList = memo(function EpisodeList({
       <View style={styles.cell}>
         <EpisodeRow
           episode={item}
-          nowPlayingLabel={nowPlayingLabel}
           focusKey={`episodes:episode:${index}`}
           onPress={onSelectEpisode ? () => onSelectEpisode(item.id) : undefined}
         />
       </View>
     ),
-    [nowPlayingLabel, onSelectEpisode],
+    [onSelectEpisode],
   );
 
   const current = episodes.findIndex((episode) => episode.current);

@@ -11,7 +11,7 @@ import type { BenchScene } from "./types";
  * banc, l'image de l'œuvre tient lieu de vidéo : la vue ne reçoit le lecteur
  * que par son emplacement `video`. Le lecteur simplifié : la barre, et — chez
  * un serveur qui déclare `trailers.player` — [Sous-titres] [Qualité] et leurs
- * panneaux.
+ * volets.
  */
 
 function trailerItem(data: BenchData): MediaItem | undefined {
@@ -65,16 +65,16 @@ const scene = (id: string, label: string, focusKeys: string[], variant: Variant)
 });
 
 export const TRAILER_SCENES: BenchScene[] = [
-  scene("lecture", "Lecture : barre, sous-titres, qualité", ["trailer:timeline", "trailer:subtitles", "trailer:quality", "trailer:close"], { state: "playing", timeline: TIMELINE, tools: TOOLS }),
-  // Le serveur d'avant `trailers.player` : la barre seule, avancer et reculer.
-  scene("ancien-serveur", "Lecture, serveur sans sous-titres ni qualité", ["trailer:timeline", "trailer:close"], { state: "playing", timeline: TIMELINE }),
-  // La barre garde le focus pendant que le chrome s'estompe ; la croix reste à peine visible.
+  scene("lecture", "Lecture : barre, sous-titres, qualité", ["trailer:playpause", "trailer:timeline", "trailer:subtitles", "trailer:quality", "trailer:close"], { state: "playing", timeline: TIMELINE, tools: TOOLS }),
+  // Le serveur d'avant `trailers.player` : la barre, la pause, la fiche.
+  scene("ancien-serveur", "Lecture, serveur sans sous-titres ni qualité", ["trailer:playpause", "trailer:timeline", "trailer:close"], { state: "playing", timeline: TIMELINE }),
+  // La barre garde le focus pendant que le chrome s'estompe .
   scene("estompee", "Lecture, chrome estompé, sous-titre", ["trailer:timeline"], { state: "playing", timeline: TIMELINE, tools: TOOLS, chromeShown: false, subtitle: subtitleCue() }),
-  scene("defilement", "Défilement : la barre seule, la cible visée", ["trailer:timeline"], { state: "playing", timeline: TIMELINE, tools: TOOLS, chromeShown: false, timelineShown: true, scrubTarget: 96 }),
-  scene("saut", "Saut de +30 s", ["trailer:timeline"], { state: "playing", timeline: TIMELINE, tools: TOOLS, seekFlash: { forward: true, label: "+30 s" } }),
+  scene("defilement", "Défilement : la barre va où l'on vise", ["trailer:timeline"], { state: "playing", timeline: TIMELINE, tools: TOOLS, chromeShown: false, timelineShown: true, scrubTarget: 96 }),
+  scene("saut", "Saut de +30 s", ["trailer:timeline"], { state: "playing", timeline: TIMELINE, tools: TOOLS, seekFlash: { label: "+30 s" } }),
   scene("pause", "En pause", ["trailer:timeline"], { state: "playing", timeline: TIMELINE, tools: TOOLS, paused: true }),
-  scene("sous-titres", "Panneau des sous-titres", ["trailerSubtitles:list:fr", "trailerSubtitles:close"], { state: "playing", timeline: TIMELINE, tools: TOOLS, panel: SUBTITLES_PANEL }),
-  scene("qualite", "Panneau de la qualité", ["trailerQuality:list:1080", "trailerQuality:close"], { state: "playing", timeline: TIMELINE, tools: TOOLS, panel: QUALITY_PANEL }),
+  scene("sous-titres", "Panneau des sous-titres", ["trailerSubtitles:list:fr"], { state: "playing", timeline: TIMELINE, tools: TOOLS, panel: SUBTITLES_PANEL }),
+  scene("qualite", "Panneau de la qualité", ["trailerQuality:list:1080"], { state: "playing", timeline: TIMELINE, tools: TOOLS, panel: QUALITY_PANEL }),
   // Le flux ne suit plus : la roue sur la dernière image.
   scene("attente", "Lecture qui attend le réseau", ["trailer:timeline"], { state: "playing", timeline: TIMELINE, tools: TOOLS, chromeShown: false, waiting: true }),
   scene("chargement", "Chargement", ["trailer:close"], { state: "loading" }),

@@ -46,3 +46,5 @@ export * from "./trailerStream";
 export * from "./trailerSubtitleMemory";
 export * from "./trailerRequest";
 export * from "./prefetchVolume";
+export * from "./trackNames";
+export * from "./trailerKicker";
