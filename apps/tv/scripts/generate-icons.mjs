@@ -23,7 +23,7 @@ const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 const NAMES = {
   search: ["MagnifyingGlass"], home: ["House"], tv: ["Television"], film: ["FilmSlate"], filmStrip: ["FilmStrip"],
   sparkles: ["Sparkle"], bookmark: ["BookmarkSimple"], heart: ["Heart"], heartFilled: ["Heart", "fill"], tag: ["Tag"],
-  eye: ["Eye"], eyeOff: ["EyeSlash"], settings: ["Gear"], play: ["Play", "fill"], pause: ["Pause", "fill"], plus: ["Plus", "bold"],
+  eye: ["Eye"], eyeOff: ["EyeSlash"], settings: ["Gear"], playOutline: ["Play"], play: ["Play", "fill"], pause: ["Pause", "fill"], plus: ["Plus", "bold"],
   minus: ["Minus", "bold"], check: ["Check", "bold"], watched: ["CheckCircle"], dot: ["Dot", "fill"], starOutline: ["Star"], star: ["Star", "fill"],
   info: ["Info"], close: ["X", "bold"], chevronLeft: ["CaretLeft", "bold"], chevronRight: ["CaretRight", "bold"],
   chevronDown: ["CaretDown", "bold"], chevronUp: ["CaretUp", "bold"], moveVertical: ["ArrowsDownUp"], circleDot: ["RadioButton"],
@@ -39,7 +39,7 @@ const NAMES = {
   userGear: ["UserGear"], userPlus: ["UserPlus"], image: ["ImageSquare"], trash: ["Trash"], shield: ["ShieldCheck"],
   envelope: ["EnvelopeSimple"], translate: ["Translate"], palette: ["Palette"], rows: ["Rows"], file: ["FileText"],
   shuffle: ["Shuffle"], calendar: ["CalendarBlank"], compass: ["Compass"], bell: ["Bell"], books: ["Books"], prohibit: ["Prohibit"],
-  pencil: ["PencilSimple"], arrowUp: ["ArrowUp", "bold"], arrowDown: ["ArrowDown", "bold"], arrowLeft: ["ArrowLeft", "bold"],
+  pencil: ["PencilSimple"], arrowUp: ["ArrowUp"], arrowDown: ["ArrowDown"], arrowLeft: ["ArrowLeft", "bold"],
   arrowRight: ["ArrowRight", "bold"], cardSize: ["ArrowsOutSimple"], imageOff: ["ImageBroken"],
 };
 

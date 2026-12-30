@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from "react";
+import { memo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
@@ -7,56 +7,50 @@ import {
   RAIL_SETUP_CONTINUE_KEY,
   RAIL_SETUP_LIST_GROUP,
   RAIL_SETUP_SKIP_KEY,
+  railSetupRowKey,
 } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { MIN_EXPANDED_WIDTH, RAIL_LEFT } from "../../nav/navGeometry";
+import { ListRow } from "../../list/ListRow";
+import { NavRail } from "../../nav/NavRail";
 import { useSkin } from "../../skin/SkinProvider";
 import { DisplayTitle } from "../../text/DisplayTitle";
 import { fonts } from "../../theme/tokens";
-import { LibraryRow } from "./LibraryRow";
-import { RailPreview } from "./RailPreview";
 import type { RailSetupModel, RailSetupViewProps } from "./railSetupTypes";
 
 type LibrariesModel = Extract<RailSetupModel, { kind: "libraries" }>;
 
 /**
- * « Quelles bibliothèques dans votre barre ? » — à gauche, la barre OUVERTE, à
- * sa place réelle et dans son dessin ; à droite, la question, la liste des
- * bibliothèques du profil (elle défile s'il y en a beaucoup), et le pied :
- * « Continuer » (l'action principale), « Passer » (la disposition d'avant).
- * La bibliothèque que le focus vise s'éclaire dans la barre.
+ * « Quelles bibliothèques dans votre barre ? » (artefact « Mue TV »,
+ * `votre-barre`) — à gauche, la VRAIE barre, ouverte et à sa place, où rien ne
+ * se vise ; à droite, la question, les bibliothèques du profil (elles défilent
+ * s'il y en a beaucoup), et le pied : « Continuer », l'action principale, puis
+ * « Passer », la disposition d'avant. Ce que l'on coche paraît aussitôt dans la
+ * barre.
  */
-export const RailSetupLibraries = memo(function RailSetupLibraries({ model, onTogglePin, onMove, onContinue, onSkip }: {
+export const RailSetupLibraries = memo(function RailSetupLibraries({ model, onTogglePin, onContinue, onSkip }: {
   model: LibrariesModel;
-} & Pick<RailSetupViewProps, "onTogglePin" | "onMove" | "onContinue" | "onSkip">) {
+} & Pick<RailSetupViewProps, "onTogglePin" | "onContinue" | "onSkip">) {
   const { t } = useTranslation("nav");
-  const [focusedKey, setFocusedKey] = useState<string | null>(null);
-  const onRowFocus = useCallback((key: string, focused: boolean) => {
-    if (focused) setFocusedKey(key);
-    else setFocusedKey((current) => (current === key ? null : current));
-  }, []);
   const skin = useSkin();
-  const kicker = model.profileName ? t("railSetup.kickerFor", { name: model.profileName }) : t("railSetup.kicker");
-
   return (
     <View style={styles.fill}>
-      <RailPreview entries={model.preview} focusedKey={focusedKey} movingKey={model.movingKey} />
+      <NavRail {...model.preview} still />
       <View style={styles.content}>
-        <Text style={[styles.kicker, { color: skin.key }]} numberOfLines={1}>{kicker}</Text>
         <DisplayTitle width={CONTENT_WIDTH} max={116}>{t("railSetup.title")}</DisplayTitle>
         <Text style={[styles.subtitle, { color: skin.ink2 }]}>{t("railSetup.subtitle")}</Text>
         <FocusGroup focusKey={RAIL_SETUP_LIST_GROUP} style={styles.listBox}>
-          <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+          <ScrollView showsVerticalScrollIndicator={false}>
             {model.libraries.map((library, index) => (
-              <LibraryRow
-                key={`slot:${index}`}
-                index={index}
-                library={library}
-                moving={library.key === model.movingKey}
-                onToggle={onTogglePin}
-                onMove={onMove}
-                onFocusChange={onRowFocus}
+              <ListRow
+                key={library.key}
+                focusKey={railSetupRowKey(index)}
+                title={library.label}
+                note={library.note}
+                icon={library.icon}
+                checked={library.pinned}
+                accessibilityLabel={`${library.label}, ${t(library.pinned ? "railSetup.pinned" : "railSetup.notPinned")}`}
+                onPress={onTogglePin ? () => onTogglePin(library.key) : undefined}
               />
             ))}
           </ScrollView>
@@ -70,18 +64,14 @@ export const RailSetupLibraries = memo(function RailSetupLibraries({ model, onTo
   );
 });
 
-/** Le bord gauche du contenu : la barre ouverte et un large souffle. */
-const CONTENT_LEFT = RAIL_LEFT + MIN_EXPANDED_WIDTH + 116;
+const CONTENT_LEFT = 560;
 const CONTENT_WIDTH = 1920 - CONTENT_LEFT - TV_STAGE.safe.x;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { position: "absolute", left: CONTENT_LEFT, width: CONTENT_WIDTH, top: 84, bottom: TV_STAGE.safe.y },
-  kicker: { ...fonts.bold, fontSize: 25, lineHeight: 34, marginBottom: 14 },
-  subtitle: { ...fonts.medium, fontSize: 28, lineHeight: 40, maxWidth: 1080, marginTop: 20, marginBottom: 26 },
+  content: { position: "absolute", left: CONTENT_LEFT, width: CONTENT_WIDTH, top: 110, bottom: TV_STAGE.safe.y },
+  subtitle: { ...fonts.medium, fontSize: 28, lineHeight: 39, marginTop: 20.4, marginBottom: 34.4 },
   // Haute comme ses lignes, bornée par la page : le pied la suit, et elle défile quand elle déborde.
   listBox: { flexShrink: 1 },
-  list: { paddingVertical: 4 },
-  // De la place pour un bouton qui grossit au focus.
-  actions: { flexDirection: "row", gap: 16, alignItems: "center", paddingTop: 30, paddingBottom: 8 },
+  actions: { flexDirection: "row", gap: 16, alignItems: "center", marginTop: 34 },
 });

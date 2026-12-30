@@ -12,7 +12,7 @@ import { RAIL_PROFILE_KEY, RAIL_SEARCH_KEY, isNavKey, navKeyOf } from "./railKey
  * - rail focalisé : la zone à droite du rail OUVERT rend le focus à la
  *   dernière cible de contenu (sinon l'entrée de l'écran).
  *
- * Les raccourcis, rail focalisé, hors menu et déplacement :
+ * Les raccourcis, rail focalisé, hors menu :
  * - HAUT depuis Rechercher : Rechercher — le rail s'ARRÊTE à son bout ;
  * - BAS depuis le profil : le profil — de même (décidé par l'utilisateur le
  *   2026-10-04 : la navigation ne boucle plus ; elle bouclait sur le profil
@@ -39,9 +39,9 @@ export const RAIL_SHORTCUT_TARGETS = {
   left: navKeyOf(RAIL_PROFILE_KEY),
 } as const;
 
-/** Les raccourcis existent : le focus est dans le rail, ni menu d'une entrée, ni déplacement. */
-export function railShortcutsActive(state: { railFocused: boolean; heldKey: string | null; movingKey: string | null }): boolean {
-  return state.railFocused && state.heldKey === null && state.movingKey === null;
+/** Les raccourcis existent : le focus est dans le rail, aucun menu d'entrée ouvert. */
+export function railShortcutsActive(state: { railFocused: boolean; heldKey: string | null }): boolean {
+  return state.railFocused && state.heldKey === null;
 }
 
 /** Un focus qui date l'arrivée en rafale : un focus de CONTENU. */

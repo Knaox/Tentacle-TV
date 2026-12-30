@@ -42,7 +42,13 @@ const DEVICE_KEYS: Record<string, string> = {
 };
 
 /** Rangées par identifiant de profil : chacune n'appartient qu'à lui. */
-const PER_PROFILE_PREFIXES = [SCRUB_COUNTDOWN_KEY_PREFIX, TRAILER_SUBTITLE_KEY_PREFIX];
+const PER_PROFILE_PREFIXES = [
+  SCRUB_COUNTDOWN_KEY_PREFIX,
+  TRAILER_SUBTITLE_KEY_PREFIX,
+  // Son thème, et ce que les films en font (`packages/theme`, `tvSkin/themes.ts` : les clés du bureau et du mobile).
+  "tentacle_theme_skin:",
+  "tentacle_theme_film:",
+];
 
 /** Une seule clé, mais un objet rangé par identifiant de profil : chaque identité n'y lit que SON entrée. */
 const PER_PROFILE_MAPS: Record<string, string> = {

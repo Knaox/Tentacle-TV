@@ -43,9 +43,13 @@ export const TV_MOTION = {
     /** L'appui relâché : l'élément remonte avec un soupçon de rebond. */
     press: { response: 0.3, dampingFraction: 0.62 } as TvSpring,
     /** Un panneau qui surgit (grand panneau, listes, liste de choix). */
-    panel: { response: 0.42, dampingFraction: 0.86 } as TvSpring,
-    /** La navigation qui se déplie. */
-    unfold: { response: 0.36, dampingFraction: 0.88 } as TvSpring,
+    panel: { response: 0.42, dampingFraction: 0.82 } as TvSpring,
+    /** Un morceau de page qui monte à sa place, la page qu'on pousse ou qui recule : aucun rebond. */
+    page: { response: 0.5, dampingFraction: 0.999 } as TvSpring,
+    /** L'affiche qui s'envole et devient la page. */
+    fly: { response: 0.62, dampingFraction: 0.94 } as TvSpring,
+    /** Ce qui surgit ou se penche : le seul franc rebond. */
+    pop: { response: 0.5, dampingFraction: 0.62 } as TvSpring,
     /** La page qui suit le focus d'une section à l'autre : UN mouvement, sans
      *  rebond, même courbe et même durée quelle que soit la distance (joué par
      *  la section native, `redesign/focus/FocusSection`). */
