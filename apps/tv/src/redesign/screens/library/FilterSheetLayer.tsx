@@ -30,6 +30,7 @@ export const FilterSheetLayer = memo(function FilterSheetLayer(props: FilterShee
           {menu ? (
             <FilterMenu
               menu={menu}
+              covered={choice !== null}
               onSheetRow={leaving ? undefined : props.onSheetRow}
               onSheetClear={leaving ? undefined : props.onSheetClear}
               onSheetApply={leaving ? undefined : props.onSheetApply}
