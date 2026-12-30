@@ -1,77 +1,51 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  RAIL_HOME_KEY,
-  RAIL_SEARCH_KEY,
-  applyRailOrder,
-  arrangeOnFocus,
-  railLayoutFromSetup,
-  railSetupArrangeReading,
-  railSetupLibraryKeys,
-  rowsSelectWhileArranging,
-  startArrange,
-  type ArrangeMove,
-  type RailLayout,
-} from "@tentacle-tv/tv-core";
-import type { FocusStore } from "../../platform/tvos/focus/focusStore";
-import { useRailSetupMoveFocus } from "../../platform/tvos/screens/railSetup";
-import type { RailPreviewEntry, RailSetupLibrary } from "../../redesign/screens/railSetup/railSetupTypes";
+import { useLibraries } from "@tentacle-tv/api-client";
+import { RAIL_HOME_KEY, applyRailOrder, libraryRailKey, railLayoutFromSetup, railSetupLibraryKeys, type RailLayout } from "@tentacle-tv/tv-core";
+import type { NavEntry, NavRailProps } from "../../redesign/nav/NavRail";
+import type { RailSetupLibrary } from "../../redesign/screens/railSetup/railSetupTypes";
 import { useNavCatalog } from "../nav/useNavCatalog";
+import { useNavEntries } from "../nav/useNavEntries";
+import { useRequestsAccessory } from "../vigie/RequestsEntry";
 
 /**
  * Le BROUILLON de la préconfiguration : la disposition actuelle du profil
- * (`useNavCatalog`, pré-rempli), ce qu'on y change à la télécommande, et la
- * disposition qui en découle (`railLayoutFromSetup`, le socle) — rien n'est
- * enregistré ici : « Continuer » le confie à la porte (`useRailSetupGate`).
+ * (`useNavCatalog`, pré-rempli), ce qu'on y coche, et la disposition qui en
+ * découle (`railLayoutFromSetup`, le socle) — rien n'est enregistré ici :
+ * « Continuer » le confie à la porte (`useRailSetupGate`).
  *
  * - OK sur une ligne épingle ou retire la bibliothèque (une surcharge du
- *   brouillon ; une bibliothèque arrivée depuis garde son état d'avant).
- * - « Déplacer » la soulève : la machine commune (`nav/arrange`) — la liste
- *   est rendue par position, la pastille voisine prend le focus et l'ordre en
- *   cours y amène la bibliothèque ; OK sur sa pastille la pose, Retour annule
- *   (la case et le focus d'avant). Pendant ce temps, lignes et pied sont
- *   verrouillés (`useRailSetupMoveFocus`).
- * - L'aperçu se calcule sur la disposition qui serait enregistrée, déplacement
- *   en cours compris : Rechercher, Accueil, puis ce qui reste affiché.
+ *   brouillon ; une bibliothèque arrivée depuis garde son état d'avant). Leur
+ *   ordre se règle dans Réglages › Navigation.
+ * - La barre dessinée à côté est la VRAIE (`useNavEntries`, les demandes en
+ *   cours), sur la disposition qui serait enregistrée.
  */
-
-interface Draft {
-  /** L'ordre des bibliothèques posé ; null : celui de la barre. */
-  order: string[] | null;
-  /** Les bibliothèques basculées sur cette page : épinglée (vrai) ou retirée. */
-  pinned: Record<string, boolean>;
-}
-
-const EMPTY_DRAFT: Draft = { order: null, pinned: {} };
-
-export function useRailSetupEditor(focus: FocusStore, current: RailLayout) {
+export function useRailSetupEditor(current: RailLayout) {
   const { t } = useTranslation("nav");
   const catalog = useNavCatalog();
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
-  const [moving, setMovingState] = useState<ArrangeMove | null>(null);
-  const movingRef = useRef(moving);
-  const setMoving = useCallback((next: ArrangeMove | null) => {
-    movingRef.current = next;
-    setMovingState(next);
-  }, []);
-  const { lockOthers, returnToSlot } = useRailSetupMoveFocus(focus);
+  const { data } = useLibraries();
+  const nav = useNavEntries();
+  const accessory = useRequestsAccessory();
+  /** Les bibliothèques basculées sur cette page : épinglée (vrai) ou retirée. */
+  const [pinned, setPinned] = useState<Record<string, boolean>>({});
 
-  const libraryEntries = useMemo(() => {
+  const notes = useMemo(() => {
+    const said = new Map<string, string>();
+    for (const library of data ?? []) {
+      const count = library.RecursiveItemCount;
+      if (count == null) continue;
+      const series = library.CollectionType?.toLowerCase() === "tvshows";
+      said.set(libraryRailKey(library.Id), t(series ? "librarySeries" : "libraryTitles", { count }));
+    }
+    return said;
+  }, [data, t]);
+
+  const libraries = useMemo<RailSetupLibrary[]>(() => {
     const keys = new Set(railSetupLibraryKeys(catalog.keys));
-    return catalog.entries.filter((entry) => keys.has(entry.key));
-  }, [catalog]);
-  const order = moving?.order ?? draft.order ?? libraryEntries.map((entry) => entry.key);
-
-  const libraries = useMemo<RailSetupLibrary[]>(
-    () =>
-      applyRailOrder(libraryEntries, order, (entry) => entry.key).map(({ key, label, icon, hidden }) => ({
-        key,
-        label,
-        icon,
-        pinned: draft.pinned[key] ?? !hidden,
-      })),
-    [libraryEntries, order, draft.pinned],
-  );
+    return catalog.entries
+      .filter((entry) => keys.has(entry.key))
+      .map(({ key, label, icon, hidden }) => ({ key, label, icon, note: notes.get(key), pinned: pinned[key] ?? !hidden }));
+  }, [catalog, notes, pinned]);
   const librariesRef = useRef(libraries);
   librariesRef.current = libraries;
 
@@ -85,71 +59,17 @@ export function useRailSetupEditor(focus: FocusStore, current: RailLayout) {
     [current, catalog.keys, libraries],
   );
 
-  const preview = useMemo<RailPreviewEntry[]>(() => {
+  const preview = useMemo<NavRailProps>(() => {
     const hidden = new Set(layout.masquees);
     const shown = applyRailOrder(catalog.entries, layout.order, (entry) => entry.key).filter((entry) => !hidden.has(entry.key));
-    return [
-      { key: RAIL_SEARCH_KEY, label: t("search"), icon: "search" },
-      { key: RAIL_HOME_KEY, label: t("home"), icon: "home" },
-      ...shown.map(({ key, label, icon }) => ({ key, label, icon })),
-    ];
-  }, [catalog.entries, layout, t]);
+    const home: NavEntry = { key: RAIL_HOME_KEY, label: t("home"), icon: "home" };
+    return { ...nav, accessory, entries: [home, ...shown.map(({ key, label, icon }) => ({ key, label, icon }))], activeKey: RAIL_HOME_KEY, expanded: true };
+  }, [catalog.entries, layout, nav, accessory, t]);
 
   const togglePin = useCallback((key: string) => {
-    if (movingRef.current) return;
     const library = librariesRef.current.find((entry) => entry.key === key);
-    if (!library) return;
-    setDraft((previous) => ({ ...previous, pinned: { ...previous.pinned, [key]: !library.pinned } }));
+    if (library) setPinned((previous) => ({ ...previous, [key]: !library.pinned }));
   }, []);
 
-  const end = useCallback(
-    (commit: boolean): ArrangeMove | null => {
-      const move = movingRef.current;
-      if (!move) return null;
-      lockOthers(false, librariesRef.current.length);
-      if (commit) setDraft((previous) => ({ ...previous, order: move.order }));
-      setMoving(null);
-      return move;
-    },
-    [lockOthers, setMoving],
-  );
-
-  const move = useCallback(
-    (key: string) => {
-      const active = movingRef.current;
-      if (active) {
-        // OK sur la pastille de la bibliothèque soulevée : elle est posée ; ailleurs, rien.
-        if (rowsSelectWhileArranging(active, key) === "drop") end(true);
-        return;
-      }
-      const keys = librariesRef.current.map((entry) => entry.key);
-      lockOthers(true, keys.length);
-      setMoving(startArrange(key, keys, keys.indexOf(key)));
-    },
-    [end, lockOthers, setMoving],
-  );
-
-  const isMoving = moving !== null;
-  useEffect(() => {
-    if (!isMoving) return undefined;
-    return focus.subscribe((key, focused) => {
-      const active = movingRef.current;
-      if (!focused || !active) return;
-      const outcome = arrangeOnFocus(active, railSetupArrangeReading(key, active.order));
-      if (outcome.kind === "drop") end(true);
-      else if (outcome.kind === "reorder") setMoving(outcome.move);
-    });
-  }, [focus, isMoving, end, setMoving]);
-
-  // Démontée en plein déplacement (la page s'en va) : rien ne reste verrouillé.
-  useEffect(() => () => void end(false), [end]);
-
-  /** Retour pendant un déplacement : la bibliothèque revient, le focus avec elle. Vrai s'il a été pris. */
-  const cancelMove = useCallback(() => {
-    const cancelled = end(false);
-    if (cancelled && cancelled.from >= 0) returnToSlot(cancelled.from);
-    return cancelled !== null;
-  }, [end, returnToSlot]);
-
-  return { libraries, preview, layout, movingKey: moving?.key ?? null, togglePin, move, cancelMove };
+  return { libraries, preview, layout, togglePin };
 }

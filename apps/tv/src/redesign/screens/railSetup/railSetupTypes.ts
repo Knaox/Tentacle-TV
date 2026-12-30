@@ -1,5 +1,6 @@
 import type { FamilyProfileColor } from "@tentacle-tv/shared";
 import type { IconName } from "../../icons/Icon";
+import type { NavRailProps } from "../../nav/navTypes";
 
 /**
  * Le contrat de la préconfiguration de la barre : ce que l'intégration résout
@@ -7,20 +8,15 @@ import type { IconName } from "../../icons/Icon";
  * noms (bibliothèques, profils) arrivent résolus.
  */
 
-/** Une bibliothèque de la liste, à sa case dans l'ordre EN COURS. */
+/** Une bibliothèque de la liste, dans l'ordre de la barre. */
 export interface RailSetupLibrary {
   key: string;
   label: string;
   icon: IconName;
+  /** « 19 titres », « 1 série » ; absent tant qu'on ne le sait pas. */
+  note?: string;
   /** Épinglée : elle paraît dans la barre. */
   pinned: boolean;
-}
-
-/** Une entrée de l'aperçu : la barre telle qu'elle sera (Rechercher, Accueil, puis ce qui est affiché). */
-export interface RailPreviewEntry {
-  key: string;
-  label: string;
-  icon: IconName;
 }
 
 /** Un autre profil de la famille sur cette TV, que le propriétaire peut cocher. */
@@ -39,12 +35,9 @@ export type RailSetupModel =
   | { kind: "waiting" }
   | {
       kind: "libraries";
-      /** Le prénom du profil ouvert (« La barre de Léa ») ; null sans famille. */
-      profileName: string | null;
       libraries: RailSetupLibrary[];
-      /** La bibliothèque soulevée, ou null. */
-      movingKey: string | null;
-      preview: RailPreviewEntry[];
+      /** La barre telle qu'elle sera : la vraie, dessinée ouverte à côté. */
+      preview: NavRailProps;
     }
   | {
       kind: "apply";
@@ -58,8 +51,6 @@ export type RailSetupModel =
 export interface RailSetupViewProps {
   model: RailSetupModel;
   onTogglePin?: (key: string) => void;
-  /** OK sur « Déplacer » : soulève la bibliothèque, ou pose celle qui l'est. */
-  onMove?: (key: string) => void;
   onContinue?: () => void;
   onSkip?: () => void;
   onToggleTarget?: (userId: string) => void;

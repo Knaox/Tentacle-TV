@@ -13,7 +13,7 @@ import { isNavKey } from "./railKeys";
  *   l'écran — dans une Modal qui a son propre magasin de focus (la fenêtre
  *   des demandes) — : le rail reste ouvert dessous. Replié sous la Modal, il
  *   se redépliait à sa fermeture (filmé : replié quatre images, puis déplié).
- * - Le menu d'une entrée ouvert ou un déplacement en cours le gardent ouvert.
+ * - Le menu d'une entrée le garde ouvert.
  */
 
 export const RAIL_COLLAPSE_DELAY_MS = 30;
@@ -40,7 +40,7 @@ export function railCollapseAfterBlur(focusedNow: string | null): boolean {
   return focusedNow !== null && !isNavKey(focusedNow);
 }
 
-/** Le rail est ouvert : le focus y est, son menu est ouvert, ou une entrée s'y déplace. */
-export function railExpanded(state: { railFocused: boolean; heldKey: string | null; movingKey: string | null }): boolean {
-  return state.railFocused || state.heldKey !== null || state.movingKey !== null;
+/** Le rail est ouvert : le focus y est, ou le menu d'une entrée est ouvert. */
+export function railExpanded(state: { railFocused: boolean; heldKey: string | null }): boolean {
+  return state.railFocused || state.heldKey !== null;
 }

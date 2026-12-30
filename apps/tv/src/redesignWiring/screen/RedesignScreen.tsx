@@ -33,7 +33,7 @@ export function RedesignScreen({ screen, children }: { screen: RedesignScreenMod
     <View style={styles.fill}>
       <FocusBindingProvider bind={screen.focus.binder}>
         <RowRewindProvider value={screen.rows?.port ?? null}>{children}</RowRewindProvider>
-        <NavMenuModal arrange={screen.arrange} focus={screen.focus} railWidth={screen.railGeometry?.expandedWidth} />
+        <NavMenuModal arrange={screen.arrange} focus={screen.focus} />
       </FocusBindingProvider>
       <RailBridges
         focus={screen.focus}
@@ -46,7 +46,6 @@ export function RedesignScreen({ screen, children }: { screen: RedesignScreenMod
         focus={screen.focus}
         railFocused={screen.railFocused}
         heldKey={screen.arrange.heldKey}
-        movingKey={screen.arrange.movingKey}
         railGeometry={screen.railGeometry}
       />
     </View>

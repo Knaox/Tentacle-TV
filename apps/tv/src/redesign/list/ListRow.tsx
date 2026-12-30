@@ -87,7 +87,7 @@ function Body({
       </View>
       {value ? <Text style={[styles.value, { color: side }]} numberOfLines={1}>{value}</Text> : null}
       {trailingIcon ? <Icon name={trailingIcon} size={30} color={focused ? FOCUS_INK_SOFT : skin.key} /> : null}
-      {checked !== undefined ? <CheckMark checked={checked} focused={focused} /> : null}
+      {checked !== undefined ? <CheckMark checked={checked} /> : null}
       {chevron ? <Icon name="chevronRight" size={26} color={focused ? FOCUS_INK_SOFT : skin.ink2} /> : null}
     </Animated.View>
   );
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   icon: { opacity: 0.85 },
   texts: { flex: 1 },
-  title: { ...fonts.semibold, fontSize: 28, lineHeight: 38 },
-  note: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 2 },
+  title: { ...fonts.semibold, fontSize: 28, lineHeight: 39 },
+  note: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 2.8 },
   value: { ...fonts.semibold, fontSize: 25, lineHeight: 34, maxWidth: "46%" },
 });

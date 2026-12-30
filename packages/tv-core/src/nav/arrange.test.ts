@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   arrangeOnFocus, railArrangeReading, rowsArrangeReading, rowsSelectWhileArranging, startArrange, type ArrangeMove,
 } from "./arrange";
-import { RAIL_LOCKED_WHILE_MOVING, isMovableRailKey, isNavKey, isNavMenuKey, libraryIdOf, libraryRailKey, navEntryOf, navKeyOf } from "./railKeys";
+import { isMovableRailKey, isNavKey, isNavMenuKey, libraryIdOf, libraryRailKey, navEntryOf, navKeyOf } from "./railKeys";
 
 const ORDER = ["Recommendations", "Watchlist", "Favorites", "Library_a", "Library_b", "Library_c"];
 
@@ -110,7 +110,4 @@ describe("railKeys — les clés du rail", () => {
     for (const key of ["Search", "Home", "RailShowAll", "Settings", "Requests"]) expect(isMovableRailKey(key)).toBe(false);
   });
 
-  it("verrouillés pendant un déplacement", () => {
-    expect([...RAIL_LOCKED_WHILE_MOVING]).toEqual(["Search", "Home", "RailShowAll", "SwitchProfile", "Settings"]);
-  });
 });

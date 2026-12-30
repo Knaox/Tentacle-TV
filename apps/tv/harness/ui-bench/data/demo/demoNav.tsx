@@ -1,4 +1,6 @@
+import type { NavMenuItem } from "../../../../src/redesign/nav/NavEntryMenu";
 import type { NavEntry, NavRailProps } from "../../../../src/redesign/nav/NavRail";
+import { REQUESTS_DOCK_HEIGHT, RequestsDock } from "../../../../src/redesign/requests/RequestsDock";
 import { DEMO_USERS, demoFace } from "./demoData";
 
 /**
@@ -25,10 +27,19 @@ export function demoNav(activeKey: DemoNavKey, extra: Partial<NavRailProps> = {}
       { key: "Favorites", label: "Mes favoris", icon: "heart" },
       ...LIBRARIES,
     ],
-    switcher: { key: "SwitchProfile", label: "Changer de profil", current: null, badge: null },
+    accessory: { height: REQUESTS_DOCK_HEIGHT, node: <RequestsDock label="Mes demandes" count={2} /> },
+    switcher: { key: "SwitchProfile", label: "Changer de profil" },
     account: { key: "Settings", label: DEMO_USERS.nora.name, caption: "Réglages", icon: "settings", portrait: { uri: demoFace("nora"), color: null } },
     activeKey,
     expanded: false,
     ...extra,
   };
 }
+
+/** Le menu d'une entrée (« Organiser la barre »). */
+export const DEMO_NAV_MENU: NavMenuItem[] = [
+  { key: "up", label: "Monter", icon: "arrowUp" },
+  { key: "down", label: "Descendre", icon: "arrowDown" },
+  { key: "hide", label: "Masquer", icon: "eyeOff" },
+  { key: "settings", label: "Réglages de la navigation", icon: "settings" },
+];
