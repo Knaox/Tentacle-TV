@@ -6,7 +6,7 @@
  * Module pur.
  */
 
-/** Cinq titres au plus : ce que la bande montre d'un coup. */
+/** Cinq titres : ce que la bande montre d'un coup, et tout ce qu'elle a d'une suggestion. Les reprises vont au-delà (`heroItemsFrom`). */
 export const HERO_MAX_ITEMS = 5;
 
 /**

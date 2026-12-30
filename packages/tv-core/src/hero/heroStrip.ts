@@ -1,11 +1,17 @@
 import { HERO_PRIMARY_KEY } from "../focus/homeEntry";
 import type { Direction } from "../remote/intents";
+import { HERO_MAX_ITEMS } from "./heroShown";
 
 /**
  * La SCÈNE de l'Accueil et de « Pour vous » se commande par sa BANDE (« Mue
- * TV », décision de Damien du 30/12) : cinq vignettes au plus, chacune une
+ * TV », décision de Damien du 30/12) : cinq vignettes à l'écran, chacune une
  * cible, comme les cartes d'une rangée. Elle remplace la bannière à une cible
  * qui tournait, et la rangée « Reprendre » que cette bannière doublait.
+ *
+ * Les reprises vont au-delà de cinq : DROITE depuis la cinquième fait avancer la
+ * bande d'une vignette, comme une rangée (`heroStripFirst`). Celles qui n'y sont
+ * pas entières ne se voient pas du tout (`heroStripInView`) : au repos, la bande
+ * est la même qu'avec cinq titres.
  *
  * - DROITE, GAUCHE : la vignette d'à côté ; rien au bout, et le rail depuis la
  *   première — comme depuis la première carte d'une rangée ;
@@ -52,6 +58,34 @@ export function heroStripShown(index: number, count: number): number {
 export function heroStripFollow(shownId: string | null, index: number, ids: readonly string[]): number {
   const moved = shownId === null ? -1 : ids.indexOf(shownId);
   return moved >= 0 ? moved : heroStripShown(index, ids.length);
+}
+
+/** Ce que la bande montre d'un coup : cinq vignettes, toute la largeur du contenu. */
+export const HERO_STRIP_VISIBLE = HERO_MAX_ITEMS;
+
+/**
+ * La première vignette à l'écran une fois le focus à `index` : la bande bouge le
+ * MOINS possible pour le montrer. C'est la règle des rangées (`focus/burstFollow`,
+ * `rowRevealOffset`), qui joue le défilement : celle-ci dit ce qu'elle montre.
+ */
+export function heroStripFirst(first: number, index: number, count: number): number {
+  const last = Math.max(0, count - HERO_STRIP_VISIBLE);
+  const wanted = Math.max(index - HERO_STRIP_VISIBLE + 1, Math.min(first, index));
+  return Math.max(0, Math.min(wanted, last));
+}
+
+/** La vignette `index` est-elle à l'écran, entière ? */
+export function heroStripInView(first: number, index: number): boolean {
+  return index >= first && index < first + HERO_STRIP_VISIBLE;
+}
+
+/**
+ * Les titres dont la scène prépare l'image et la fiche : ceux autour de la
+ * vignette visée, jamais toute la bande. De `start` compris à `end` exclu.
+ */
+export function heroArtWindow(index: number, count: number): { start: number; end: number } {
+  const start = Math.max(0, Math.min(index - Math.floor(HERO_STRIP_VISIBLE / 2), count - HERO_STRIP_VISIBLE));
+  return { start, end: Math.min(count, start + HERO_STRIP_VISIBLE) };
 }
 
 /** Où HAUT entre dans la bande : la vignette montrée ; `null` : aucune bande. */
