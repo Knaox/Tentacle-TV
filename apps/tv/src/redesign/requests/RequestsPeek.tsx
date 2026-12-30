@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { BrandGradient } from "../brand/BrandGradient";
 import { Icon } from "../icons/Icon";
-import { colors, fonts, white } from "../theme/tokens";
+import { useSkin } from "../skin/SkinProvider";
+import { colors, fonts } from "../theme/tokens";
 import { ArrivalArtwork } from "./ArrivalArtwork";
 import type { RequestsDockModel } from "./requestTypes";
 import { useArrivalPercent } from "./useArrivalPercent";
@@ -12,7 +13,7 @@ import { useArrivalPercent } from "./useArrivalPercent";
  * L'APERÇU des demandes en cours, à la place du pictogramme d'une entrée de la
  * navigation (64 × 64) : une affiche s'il n'y en a qu'une ; deux ou trois, en
  * éventail léger, la plus récente devant, et la pastille du nombre au dégradé
- * de la marque s'il y en a plusieurs. Aucune demande : le bac vide, discret,
+ * de la marque s'il y en a plusieurs. Aucune demande : un sablier, discret,
  * comme un pictogramme du rail.
  *
  * Chaque affiche ARRIVE comme dans la fenêtre (`ArrivalArtwork`) : grise, elle
@@ -34,11 +35,12 @@ const FAN: Record<number, Array<{ x: number; deg: number }>> = {
 };
 
 export const RequestsPeek = memo(function RequestsPeek({ model, dark }: { model: RequestsDockModel; dark: boolean }) {
+  const { ink2, bg1, bg2 } = useSkin();
   const shown = model.posters.slice(0, 3);
   if (shown.length === 0) {
     return (
       <View style={styles.box}>
-        <Icon name="inbox" size={N.icon} color={dark ? colors.ctaFg : colors.textSecondary} />
+        <Icon name="hourglass" size={N.icon} color={dark ? colors.ctaFg : ink2} />
       </View>
     );
   }
@@ -50,7 +52,7 @@ export const RequestsPeek = memo(function RequestsPeek({ model, dark }: { model:
       {back.map((poster, i) => (
         <View
           key={poster.key}
-          style={[styles.poster, { transform: [{ translateX: fan[i].x }, { rotate: `${fan[i].deg}deg` }] }]}
+          style={[styles.poster, { backgroundColor: bg2, borderColor: bg1 }, { transform: [{ translateX: fan[i].x }, { rotate: `${fan[i].deg}deg` }] }]}
         >
           <PeekPoster poster={poster} front={i === back.length - 1} />
         </View>
@@ -88,12 +90,10 @@ const styles = StyleSheet.create({
     height: POSTER.height,
     borderRadius: 6,
     overflow: "hidden",
-    backgroundColor: colors.surface3,
-    borderWidth: 1,
-    borderColor: white(0.28),
+    borderWidth: 2,
   },
-  // Android ne rogne pas un dégradé enfant d'un parent arrondi sans fond : il prend l'arrondi lui-même (dans la bordure).
-  badgeFill: { borderRadius: 13 - 1.5 },
+  // Android ne rogne pas un dégradé enfant d'un parent arrondi sans fond : il prend l'arrondi lui-même.
+  badgeFill: { borderRadius: 13 },
   badge: {
     position: "absolute",
     right: 0,
@@ -105,8 +105,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1.5,
-    borderColor: white(0.9),
   },
-  badgeText: { ...fonts.extrabold, fontSize: 15, color: colors.onAccent, fontVariant: ["tabular-nums"] },
+  badgeText: { ...fonts.text[700], fontSize: 16, color: colors.onPlay, fontVariant: ["tabular-nums"] },
 });

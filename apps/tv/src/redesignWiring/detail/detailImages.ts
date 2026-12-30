@@ -4,7 +4,11 @@ import { backdropWidthFor } from "@tentacle-tv/tv-core";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { RENDER_TIER } from "../../platform/renderTier";
 import { isLogoLegibleOnDark } from "../../redesign/color/artworkPalette";
-import { blurHashOf } from "../cards/cardArtwork";
+import { EPISODE_CARD } from "../../redesign/screens/detail/EpisodeCard";
+import { EXTRA_CARD } from "../../redesign/screens/detail/ExtrasRow";
+import { skinOfArtwork } from "../../redesign/skin/artworkSkin";
+import type { Skin } from "../../redesign/skin/skin";
+import { blurHashOf, posterUriOf } from "../cards/cardArtwork";
 import { FOCUS_ZOOM, imagePixels } from "../cards/imagePixels";
 
 /**
@@ -20,20 +24,22 @@ import { FOCUS_ZOOM, imagePixels } from "../cards/imagePixels";
 const BACKDROP_WIDTH = backdropWidthFor(RENDER_TIER, 1920);
 /** Le logo tient dans 680 × 210 points. */
 const LOGO_HEIGHT = imagePixels(210);
-/** La vignette d'épisode : 460 points de large, agrandie au focus. */
-const STILL_WIDTH = imagePixels(460, FOCUS_ZOOM);
+/** La vignette d'épisode, agrandie au focus. */
+const STILL_WIDTH = imagePixels(EPISODE_CARD.width, FOCUS_ZOOM);
 /** Le portrait rond : 176 points, agrandi au focus. */
 const PORTRAIT_WIDTH = imagePixels(TV_STAGE.card.person.size, FOCUS_ZOOM);
-/** La vignette d'un extra : 380 points de large, agrandie au focus. */
-const EXTRA_WIDTH = imagePixels(TV_STAGE.card.landscape.width, FOCUS_ZOOM);
+/** La vignette d'un extra, agrandie au focus. */
+const EXTRA_WIDTH = imagePixels(EXTRA_CARD.width, FOCUS_ZOOM);
+/** L'affiche calée à droite, quand le titre n'a pas d'image de fond : la hauteur de la scène. */
+const SCENE_POSTER_HEIGHT = 1080;
 
 const withTag = (tag: string | undefined) => (tag ? { tag } : {});
 
 /**
  * Le fond plein cadre : celui de l'œuvre (sinon celui dont elle hérite) ;
  * pour un épisode, SON image 16:9, sinon le fond de sa série
- * (`resolveBannerImage`). Jamais une affiche 2:3 étirée : sans fond, la
- * lumière de l'œuvre suffit.
+ * (`resolveBannerImage`). Jamais une affiche 2:3 étirée : sans fond, elle se
+ * cale à droite de la scène (`detailPosterUri`).
  */
 export function detailBackdropUri(client: JellyfinClient, item: MediaItem): string | undefined {
   const options = { width: BACKDROP_WIDTH, quality: 80 };
@@ -48,6 +54,23 @@ export function detailBackdropUri(client: JellyfinClient, item: MediaItem): stri
     return client.getImageUrl(item.ParentBackdropItemId, "Backdrop", { ...options, tag: inherited });
   }
   return undefined;
+}
+
+/** L'affiche de la scène, demandée seulement quand le titre n'a pas d'image de fond. */
+export function detailPosterUri(client: JellyfinClient, item: MediaItem): string | undefined {
+  return posterUriOf(client, item, SCENE_POSTER_HEIGHT);
+}
+
+/**
+ * La couleur du titre, tirée de l'empreinte de l'image que la fiche montre :
+ * son fond, sinon son affiche, sinon sa vignette — sinon celles de sa série.
+ */
+export function detailSkin(item: MediaItem | undefined, series?: MediaItem): Skin {
+  for (const source of [item, series]) {
+    const hash = blurHashOf(source, "Backdrop") ?? blurHashOf(source, "Primary") ?? blurHashOf(source, "Thumb");
+    if (hash) return skinOfArtwork(hash);
+  }
+  return skinOfArtwork();
 }
 
 /**

@@ -1,33 +1,33 @@
 import { memo, useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { useTranslation } from "react-i18next";
 import { TV_MOTION, TV_STAGE } from "@tentacle-tv/theme";
 import { REQUESTS_VISIBLE_ROWS } from "@tentacle-tv/tv-core";
-import { BackButton } from "../controls/BackButton";
-import { GlassSurface } from "../glass/GlassSurface";
-import { useNativeGlassBacking } from "../glass/glassBacking";
-import { Icon } from "../icons/Icon";
+import { BACK_TOP, BackButton } from "../controls/BackButton";
 import { usePresence } from "../motion/useMotion";
 import { SWAP_FLOOR } from "../motion/useSwap";
-import { colors, fonts, scrim } from "../theme/tokens";
+import { BRAND_SKIN } from "../skin/skin";
+import { SkinProvider, useSkin } from "../skin/SkinProvider";
+import { StatePage } from "../state/StatePage";
+import { text } from "../theme/tokens";
+import { ArrivalPoster } from "./ArrivalPoster";
 import { RequestRow, ROW_GAP, ROW_PITCH } from "./RequestRow";
 import type { RequestItemModel } from "./requestTypes";
 import { useLeavingItems } from "./useLeavingItems";
 
 /**
- * « Mes demandes », en grand : le MÊME panneau que celui de l'appui maintenu
- * sur une carte (`ActionSheetView`) — centré, verre dense, sur le même voile —,
- * un peu plus large pour se lire de loin. La croix Retour dans son coin, le
- * titre et le nombre, puis la liste, en lecture seule (`RequestRow`).
+ * « Mes demandes », en grand : à gauche, la croix Retour, le titre, le nombre,
+ * puis la liste, en lecture seule (`RequestRow`) ; à droite, l'affiche d'une
+ * demande qui reprend ses couleurs à mesure que le titre arrive
+ * (`ArrivalPoster`) — celle de la ligne focalisée, sinon la première.
  *
  * Vue pure. Contrat :
- * - `items` : `null` tant qu'ils ne sont pas lus ; vide : « Vous n'avez rien
- *   en file d'attente. » ;
+ * - `items` : `null` tant qu'ils ne sont pas lus ; vide : la page d'état,
+ *   « Vous n'avez rien en file d'attente. » et la mascotte ;
  * - une demande qui disparaît des données en avançant est ARRIVÉE : toute sa
  *   couleur, son camembert qui s'efface, « Disponible », puis elle sort en
- *   douceur (`useLeavingItems`) ; et la fenêtre ne saute pas : centrée à
- *   l'ouverture, son HAUT reste ensuite où il est — seul le bas suit la liste
- *   (`usePanelAnchor`) ;
+ *   douceur (`useLeavingItems`) ; l'en-tête et l'affiche ne bougent pas ;
  * - `closing` joue la sortie, puis `onClosed` — c'est alors seulement que le
  *   câblage retire sa `Modal`.
  *
@@ -39,9 +39,12 @@ import { useLeavingItems } from "./useLeavingItems";
 
 export const REQUESTS_CLOSE_KEY = "requests:close";
 
-const WIDTH = 1320;
-const PAD = 56;
+const LEFT = TV_STAGE.contentLeft;
+const COLUMN = 880;
+const POSTER = { width: 573, height: 860, radius: 34, right: 150, top: 110 };
 const LIST_MAX = ROW_PITCH * (REQUESTS_VISIBLE_ROWS + 0.5);
+/** Ce que la page monte en arrivant. */
+const RISE = 34;
 /** Une demande qui part s'efface en ce temps, puis s'en va : les suivantes remontent aussitôt. */
 const LEAVING_MS = TV_MOTION.overlay.veilOutMs + 60;
 /** Une demande ARRIVÉE se montre ainsi — sa couleur, « Disponible » — avant de partir. */
@@ -59,117 +62,88 @@ export interface RequestsPanelViewProps {
   onClosed?: () => void;
 }
 
-export const RequestsPanelView = memo(function RequestsPanelView({
-  title,
-  subtitle,
-  items,
-  emptyText,
-  loadingText,
-  onClose,
-  closing = false,
-  onClosed,
-}: RequestsPanelViewProps) {
-  const { rise, veil } = usePanelMotion(closing, onClosed);
-  const backing = useNativeGlassBacking("strong");
-  const rows = useLeavingItems(items, { leavingMs: LEAVING_MS, arrivedMs: ARRIVED_MS });
-  const { anchored, onLayout } = usePanelAnchor();
+export const RequestsPanelView = memo(function RequestsPanelView(props: RequestsPanelViewProps) {
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil, veil]} />
-      {/* `box-none`, jamais `none` : sur tvOS, un parent qui refuse les
-          interactions rend ses enfants infocalisables. */}
-      <View pointerEvents="box-none" style={styles.center}>
-        <Animated.View style={[styles.frame, anchored, rise]}>
-          <View onLayout={onLayout}>
-            <View style={[styles.base, backing]} />
-            <GlassSurface radius={TV_STAGE.radius.sheet} tone="strong" elevated style={styles.panel}>
-              <View style={styles.header}>
-                <View style={styles.back}>
-                  <BackButton focusKey={REQUESTS_CLOSE_KEY} onPress={onClose} />
-                </View>
-                <View style={styles.headerText}>
-                  <Text style={styles.title} numberOfLines={1}>{title}</Text>
-                  {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
-                </View>
-              </View>
-              {items === null ? <Message icon={null} text={loadingText} /> : null}
-              {items !== null && rows.length === 0 ? <Message icon="inbox" text={emptyText} /> : null}
-              {rows.length > 0 ? (
-                <ScrollView style={{ maxHeight: LIST_MAX }} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-                  {rows.map((row, index) => (
-                    <RequestRow key={row.item.key} item={row.item} index={index} leaving={row.leaving} fresh={row.fresh} />
-                  ))}
-                </ScrollView>
-              ) : null}
-            </GlassSurface>
-          </View>
-        </Animated.View>
-      </View>
-    </View>
+    <SkinProvider skin={BRAND_SKIN}>
+      <Page {...props} />
+    </SkinProvider>
   );
 });
 
-function Message({ icon, text }: { icon: "inbox" | null; text: string }) {
+function Page({ title, subtitle, items, emptyText, loadingText, onClose, closing = false, onClosed }: RequestsPanelViewProps) {
+  const { t } = useTranslation("requests");
+  const { bg, ink, ink2, ink3 } = useSkin();
+  const { rise, veil } = usePageMotion(closing, onClosed);
+  const rows = useLeavingItems(items, { leavingMs: LEAVING_MS, arrivedMs: ARRIVED_MS });
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const onFocused = useCallback((key: string) => setFocusedKey(key), []);
+  const shown = (rows.find((row) => row.item.key === focusedKey) ?? rows[0])?.item;
+  const empty = items !== null && rows.length === 0;
   return (
-    <View style={styles.message}>
-      {icon ? <Icon name={icon} size={64} color={colors.textTertiary} strokeWidth={1.6} /> : null}
-      <Text style={styles.messageText}>{text}</Text>
+    <View style={StyleSheet.absoluteFill}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: bg }, veil]} />
+      {/* `box-none`, jamais `none` : sur tvOS, un parent qui refuse les
+          interactions rend ses enfants infocalisables. */}
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, rise]}>
+        {empty ? (
+          <StatePage title={title} note={emptyText} />
+        ) : (
+          <>
+            <View pointerEvents="none" style={styles.poster}>
+              {shown ? (
+                <ArrivalPoster key={shown.key} uri={shown.imageUri} width={POSTER.width} height={POSTER.height} radius={POSTER.radius} arrival={shown.arrival} />
+              ) : null}
+            </View>
+            <View style={styles.column}>
+              <View style={styles.heading}>
+                <Text style={[text.d1, { color: ink }]} numberOfLines={1}>{title}</Text>
+                {subtitle ? <Text style={[text.body, { color: ink3 }]} numberOfLines={1}>{subtitle}</Text> : null}
+              </View>
+              <Text style={[styles.note, { color: ink2 }]} numberOfLines={2}>{items === null ? loadingText : t("panelNote")}</Text>
+              {rows.length > 0 ? (
+                <ScrollView style={styles.list} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
+                  {rows.map((row, index) => (
+                    <RequestRow key={row.item.key} item={row.item} index={index} leaving={row.leaving} fresh={row.fresh} onFocused={onFocused} />
+                  ))}
+                </ScrollView>
+              ) : null}
+            </View>
+          </>
+        )}
+        {/* En dernier : rien ne recouvre la croix, et elle garde le focus quand la liste se vide. */}
+        <View style={styles.back}>
+          <BackButton focusKey={REQUESTS_CLOSE_KEY} onPress={onClose} />
+        </View>
+      </Animated.View>
     </View>
   );
 }
 
-const SCREEN = { width: 1920, height: 1080 };
-const MARGIN = 40;
-
-/**
- * Centrée à l'ouverture, la fenêtre garde ensuite son haut : une demande qui
- * part ou arrive ne fait bouger que le bas, jamais l'en-tête ni les lignes qui
- * restent. Elle ne remonte que pour ne pas sortir de l'écran.
- */
-function usePanelAnchor() {
-  const [layout, setLayout] = useState<{ top: number; height: number } | null>(null);
-  const onLayout = useCallback((event: LayoutChangeEvent) => {
-    const { height } = event.nativeEvent.layout;
-    setLayout((current) => {
-      const anchor = current ? current.top : (SCREEN.height - height) / 2;
-      const top = Math.max(MARGIN, Math.min(anchor, SCREEN.height - height - MARGIN));
-      return current && current.top === top && current.height === height ? current : { top, height };
-    });
-  }, []);
-  const anchored = layout ? { position: "absolute" as const, top: layout.top, left: (SCREEN.width - WIDTH) / 2 } : null;
-  return { anchored, onLayout };
-}
-
-/** Le même mouvement que le grand panneau : il surgit sur le ressort `panel`,
- *  le voile en fondu ; la fin de la sortie du voile appelle `onClosed`. */
-function usePanelMotion(closing: boolean, onClosed?: () => void) {
-  const panel = usePresence(!closing, "panel");
+/** La page monte sur le ressort `panel`, son fond en fondu ; la fin de la
+ *  sortie du fond appelle `onClosed`. */
+function usePageMotion(closing: boolean, onClosed?: () => void) {
+  const page = usePresence(!closing, "panel");
   const veil = usePresence(!closing, "veil");
   useEffect(() => {
     if (!veil.mounted) onClosed?.();
   }, [veil.mounted, onClosed]);
-  const from = TV_MOTION.overlay.panelScale;
-  const p = panel.progress;
+  const p = page.progress;
   const v = veil.progress;
   return {
     // Jamais tout à fait 0 : tvOS tiendrait pour cachés ses focalisables (`SWAP_FLOOR`).
-    rise: useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(SWAP_FLOOR, p.value)), transform: [{ scale: from + (1 - from) * p.value }] })),
+    rise: useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(SWAP_FLOOR, p.value)), transform: [{ translateY: RISE * (1 - p.value) }] })),
     veil: useAnimatedStyle(() => ({ opacity: v.value })),
   };
 }
 
 const styles = StyleSheet.create({
-  veil: { backgroundColor: scrim(0.72) },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
-  frame: { width: WIDTH },
-  base: { ...StyleSheet.absoluteFillObject, borderRadius: TV_STAGE.radius.sheet, backgroundColor: "rgba(12, 12, 16, 0.95)" },
-  panel: { paddingHorizontal: PAD, paddingVertical: 44, gap: 34 },
-  header: { flexDirection: "row", alignItems: "center", gap: 24 },
-  back: { alignSelf: "flex-start" },
-  headerText: { flex: 1, gap: 6 },
-  title: { ...fonts.bold, fontSize: 40, lineHeight: 46, color: colors.text },
-  subtitle: { ...fonts.medium, fontSize: 26, color: colors.textTertiary },
-  list: { gap: ROW_GAP },
-  message: { alignItems: "center", justifyContent: "center", gap: 22, paddingVertical: 56 },
-  messageText: { ...fonts.semibold, fontSize: 32, color: colors.textSecondary, textAlign: "center" },
+  poster: { position: "absolute", right: POSTER.right, top: POSTER.top, width: POSTER.width, height: POSTER.height },
+  back: { position: "absolute", left: LEFT, top: BACK_TOP },
+  // Sous la croix et son « Retour ».
+  column: { position: "absolute", left: LEFT, top: 188, width: COLUMN },
+  heading: { flexDirection: "row", alignItems: "baseline", gap: 28 },
+  note: { ...text.body, marginTop: 14 },
+  // Les lignes commencent sur la colonne du titre : leur blanc déborde à gauche.
+  list: { maxHeight: LIST_MAX, marginTop: 26, marginLeft: -10 },
+  rows: { gap: ROW_GAP },
 });

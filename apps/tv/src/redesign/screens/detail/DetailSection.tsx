@@ -1,14 +1,14 @@
 import { createContext, memo, useContext, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
 import { useStagedMount } from "../../motion/useStagedMount";
-import { text } from "../../theme/tokens";
+import { RowHeader } from "../../rows/RowHeader";
 import type { DetailSectionKey } from "./detailTypes";
 
 /**
- * Une section de la fiche, sous l'en-tête : son titre de rangée (36 pt),
- * un accessoire à sa droite (le résumé d'une saga), puis son contenu. Quand
+ * Une section de la fiche, sous l'en-tête : son titre et sa note, l'en-tête
+ * de toute rangée (`RowHeader`), puis son contenu. Quand
  * le focus y entre, la page s'y ANCRE — son titre à `SECTION_ANCHOR_TOP` du
  * haut de l'écran —, en un seul mouvement (`FocusSection`) ; elle dit aussi
  * sa position à la page (le pied de page, le focus figé du banc).
@@ -43,13 +43,14 @@ export function SectionStage({ children }: { children: ReactNode }) {
 export const DetailSection = memo(function DetailSection({
   sectionKey,
   title,
-  accessory,
+  note,
   onLayout,
   children,
 }: {
   sectionKey: DetailSectionKey;
   title?: string;
-  accessory?: ReactNode;
+  /** À côté du titre : le résumé d'une saga. */
+  note?: string;
   onLayout: (key: DetailSectionKey, y: number, height: number) => void;
   children: ReactNode;
 }) {
@@ -60,18 +61,12 @@ export const DetailSection = memo(function DetailSection({
       style={styles.section}
       onLayout={(event) => onLayout(sectionKey, event.nativeEvent.layout.y, event.nativeEvent.layout.height)}
     >
-      {title ? (
-        <View style={styles.header}>
-          <Text style={text.rowTitle} numberOfLines={1}>{title}</Text>
-          {accessory}
-        </View>
-      ) : null}
+      {title ? <RowHeader title={title} note={note} inset={DETAIL_LEFT} /> : null}
       {shown ? children : null}
     </FocusSection>
   );
 });
 
 const styles = StyleSheet.create({
-  section: { marginTop: TV_STAGE.row.spacing - 16 },
-  header: { flexDirection: "row", alignItems: "baseline", gap: 20, paddingLeft: DETAIL_LEFT, paddingRight: TV_STAGE.safe.x, marginBottom: TV_STAGE.row.titleGap - 8 },
+  section: { marginTop: TV_STAGE.row.spacing },
 });

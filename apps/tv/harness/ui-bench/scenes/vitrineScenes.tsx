@@ -3,7 +3,7 @@ import { Image, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { i18n, type MediaItem } from "@tentacle-tv/shared";
 import type { CardModel } from "../../../src/redesign/cards/cardTypes";
-import { NEUTRAL_PALETTE, type ArtworkPalette } from "../../../src/redesign/color/artworkPalette";
+import type { ArtworkPalette } from "../../../src/redesign/color/artworkPalette";
 import { DetailView, type DetailViewProps } from "../../../src/redesign/screens/detail/DetailView";
 import { PlayerChromeView, type PlayerChromeViewProps } from "../../../src/redesign/screens/player/PlayerChromeView";
 import { SearchView } from "../../../src/redesign/screens/search/SearchView";
@@ -14,6 +14,7 @@ import { imageList, mediaOf, playerLabels, timelineOf, transportOf, videoFrameOf
 import { searchResponse } from "../data/searchResponses";
 import { inputLabels, noticeOf, paletteOfResponse, sectionsOf, suggestionsOf } from "../data/searchModels";
 import { navOf } from "../data/screenModels";
+import { detailSkin } from "../../../src/redesignWiring/detail/detailImages";
 import { detailOf, imagesOf } from "./detailScenes";
 import type { BenchScene } from "./types";
 
@@ -34,7 +35,7 @@ function byOriginal(data: BenchData, title: string): MediaItem | undefined {
 }
 
 function Missing({ what }: { what: string }) {
-  return <DetailView header={null} palette={NEUTRAL_PALETTE} error={{ title: `Vitrine : ${what} absent — instantané vitrine requis` }} />;
+  return <DetailView header={null} skin={detailSkin(undefined)} error={{ title: `Vitrine : ${what} absent — instantané vitrine requis` }} />;
 }
 
 // ─── La fiche : un film, une série ──────────────────────────────────────────

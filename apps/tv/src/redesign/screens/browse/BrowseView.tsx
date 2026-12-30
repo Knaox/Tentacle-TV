@@ -3,12 +3,12 @@ import { StyleSheet, View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { AmbientBackdrop } from "../../background/AmbientBackdrop";
 import { useAmbientOf, type AmbientSource } from "../../background/ambientSource";
+import { BrandMark } from "../../brand/BrandMark";
 import type { CardModel } from "../../cards/cardTypes";
 import type { ArtworkPalette } from "../../color/artworkPalette";
 import { BACK_BUTTON_SIZE, BACK_TOP, BackButton } from "../../controls/BackButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
-import { EmptyState } from "../library/EmptyState";
 import { GridSkeleton } from "../library/GridSkeleton";
 import { PosterGrid, useGridColumns } from "../library/PosterGrid";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
@@ -16,8 +16,8 @@ import { BrowseHeader, type BrowseKind } from "./BrowseHeader";
 
 /**
  * Parcourir : la filmographie d'une personne, un genre ou un studio, DANS la
- * bibliothèque — une étagère, pas un catalogue. En tête, la croix Retour, le portrait
- * (ou le pictogramme du genre, du studio), le nom en grand et « N titres ·
+ * bibliothèque — une étagère, pas un catalogue. En tête, la croix Retour, le
+ * nom en géant (avec son portrait, pour une personne) et « N titres ·
  * ordre » ; puis la grille d'affiches. Le fond prend la lumière de l'affiche
  * focalisée ; la navigation garde « Rechercher » allumé (on vient de là).
  *
@@ -50,8 +50,9 @@ export interface BrowseViewProps {
   /** Colonnes de la grille ; absentes : celles de la taille des cartes réglée (`useCardMetrics`). */
   columns?: number;
   loading?: boolean;
-  /** Rien de cette personne, ce genre, ce studio dans la bibliothèque — la
-   *  croix Retour reste la sortie, le vide n'en ajoute pas une deuxième. */
+  /** Rien de cette personne, ce genre, ce studio dans la bibliothèque : la phrase
+   *  sous le nom, la mascotte à droite — la croix Retour, au même endroit, reste
+   *  la sortie ; le vide n'en ajoute pas une deuxième. */
   empty?: { title: string; message?: string } | null;
   /** Erreur de chargement : le panneau remplace l'en-tête et la grille ; la
    *  croix reste à sa place, dans une bande à elle (groupe `browse:header`). */
@@ -62,6 +63,9 @@ export interface BrowseViewProps {
   onFocusCard?: (card: CardModel) => void;
 }
 
+/** La mascotte d'une page vide, à la place de celle des pages d'état (`StatePage`). */
+const MARK = { size: 1180, left: 827, top: 80 } as const;
+
 export const BrowseView = memo(function BrowseView(props: BrowseViewProps) {
   const { nav, cards, loading, empty, status } = props;
   const columns = useGridColumns(props.columns);
@@ -71,28 +75,21 @@ export const BrowseView = memo(function BrowseView(props: BrowseViewProps) {
       kind={props.kind}
       kicker={props.kicker}
       name={props.name}
-      meta={loading || empty ? undefined : props.meta}
+      meta={empty ? [empty.title, empty.message].filter(Boolean).join(" ") : loading ? undefined : props.meta}
+      narrow={!!empty}
       portraitUri={props.portraitUri}
       initials={props.initials}
-      palette={palette}
       onBack={props.onBack}
     />
   );
-  const placeholder = loading ? (
-    <GridSkeleton columns={columns} rows={2} />
-  ) : empty ? (
-    <View style={styles.empty}>
-      <EmptyState
-        icon={props.kind === "person" ? "user" : props.kind === "genre" ? "tag" : "trailer"}
-        title={empty.title}
-        message={empty.message}
-        palette={palette}
-      />
-    </View>
-  ) : null;
   return (
     <View style={styles.root}>
       <AmbientBackdrop palette={palette} />
+      {empty && !status ? (
+        <View style={styles.mark} pointerEvents="none">
+          <BrandMark size={MARK.size} />
+        </View>
+      ) : null}
       {status ? (
         <>
           <StatusPanel {...status} />
@@ -105,7 +102,7 @@ export const BrowseView = memo(function BrowseView(props: BrowseViewProps) {
           cards={loading ? [] : cards}
           columns={columns}
           header={header}
-          empty={placeholder}
+          empty={loading ? <GridSkeleton columns={columns} rows={2} /> : null}
           onPressCard={props.onPressCard}
           onLongPressCard={props.onLongPressCard}
           onFocusCard={props.onFocusCard}
@@ -117,8 +114,8 @@ export const BrowseView = memo(function BrowseView(props: BrowseViewProps) {
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
-  empty: { paddingTop: 20 },
+  root: { flex: 1, overflow: "hidden" },
+  mark: { position: "absolute", left: MARK.left, top: MARK.top, width: MARK.size, height: MARK.size },
   // La place de la croix dans l'en-tête, sur toute la largeur du contenu : HAUT
   // depuis le panneau y monte.
   backBar: {

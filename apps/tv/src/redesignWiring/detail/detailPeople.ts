@@ -16,10 +16,9 @@ import type { Translate } from "./detailModels";
 const CAST_LIMIT = 16;
 
 const CREW: ReadonlyArray<readonly [type: string, key: string]> = [
-  ["Director", "media:crewDirector"],
-  ["Writer", "media:crewWriter"],
-  ["Producer", "media:crewProducer"],
-  ["Composer", "media:crewComposer"],
+  ["Writer", "media:creditWriter"],
+  ["Producer", "media:creditProducer"],
+  ["Composer", "media:creditComposer"],
 ];
 
 export function castOf(client: JellyfinClient, item: MediaItem): PersonModel[] {
@@ -41,14 +40,19 @@ export function castOf(client: JellyfinClient, item: MediaItem): PersonModel[] {
   return cast;
 }
 
-/** L'équipe en colonnes : réalisation, scénario, production, musique, studio. */
+/** Le générique : « un film de… » en tête (« une série de… »), puis scénario, production, musique, studio. */
 export function crewOf(item: MediaItem, t: Translate): CrewGroupModel[] {
+  const namesOf = (type: string) => [...new Set((item.People ?? []).filter((p) => p.Type === type).map((p) => p.Name))];
   const groups: CrewGroupModel[] = [];
+  const directors = namesOf("Director");
+  if (directors.length) {
+    groups.push({ key: "Director", label: t(item.Type === "Series" ? "media:creditSeriesBy" : "media:creditFilmBy"), names: directors, lead: true });
+  }
   for (const [type, key] of CREW) {
-    const names = [...new Set((item.People ?? []).filter((p) => p.Type === type).map((p) => p.Name))];
+    const names = namesOf(type);
     if (names.length) groups.push({ key: type, label: t(key), names });
   }
   const studios = (item.Studios ?? []).map((s) => s.Name);
-  if (studios.length) groups.push({ key: "Studio", label: t("media:studioLabel"), names: studios });
+  if (studios.length) groups.push({ key: "Studio", label: t("media:creditStudio"), names: studios });
   return groups;
 }

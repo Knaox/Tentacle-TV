@@ -1,24 +1,26 @@
-import { memo, useLayoutEffect, useRef } from "react";
+import { memo, useCallback, useLayoutEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import { FocusTarget } from "../focus/FocusTarget";
-import { useFocusProgress } from "../focus/useFocusProgress";
 import { motionTo } from "../motion/motion";
 import { useEntrance, useMotion } from "../motion/useMotion";
-import { colors, fonts, white } from "../theme/tokens";
+import { ProgressBar } from "../controls/ProgressBar";
+import { FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../skin/skin";
+import { useSkin } from "../skin/SkinProvider";
+import { fonts } from "../theme/tokens";
 import { ArrivalArtwork } from "./ArrivalArtwork";
 import { RequestStateLine } from "./RequestStateLine";
 import type { RequestItemModel } from "./requestTypes";
 import { useArrivalPercent } from "./useArrivalPercent";
 
 /**
- * Une demande de la liste, en LECTURE SEULE : l'affiche — grise, elle reprend
- * sa couleur au prorata de l'avancement, le camembert au centre
- * (`ArrivalArtwork`) —, le titre, l'année et les saisons, puis où elle en est
- * (`RequestStateLine`), à la même seconde que le camembert. OK n'y fait rien ; le
- * focus, quand l'intégration le permet (une longue liste), ne sert qu'à
- * faire défiler — d'où un focus discret : le verre s'éclaire, sans le blanc
- * d'un bouton.
+ * Une demande de la liste, en LECTURE SEULE : sa petite affiche — grise, elle
+ * reprend sa couleur au prorata de l'avancement, le camembert au centre
+ * (`ArrivalArtwork`) —, le titre, l'année et les saisons, puis à droite où elle
+ * en est (`RequestStateLine`) et, en route, sa jauge : la même seconde partout.
+ * OK n'y fait rien ; le focus, quand l'intégration le permet (une longue
+ * liste), fait défiler et choisit l'affiche montrée en grand (`onFocused`).
+ * Focalisée, elle est blanche, comme toute ligne.
  *
  * Mouvement : une demande arrivée prend d'abord toute sa couleur, son
  * camembert s'efface (« Disponible ») ; puis elle SORT en douceur (`leaving` :
@@ -26,12 +28,13 @@ import { useArrivalPercent } from "./useArrivalPercent";
  * une demande nouvelle (`fresh`) entre en fondu. Transform et opacité seulement.
  */
 
-export const ROW_HEIGHT = 148;
-export const ROW_GAP = 12;
+export const ROW_HEIGHT = 136;
+export const ROW_GAP = 8;
 export const ROW_PITCH = ROW_HEIGHT + ROW_GAP;
-const POSTER = { width: 88, height: 132 };
+const POSTER = { width: 80, height: 120 };
 /** Le camembert au centre de la petite affiche. */
-const SIGN = 40;
+const SIGN = 36;
+const RADIUS = 26;
 
 export const requestRowKey = (key: string) => `requests:row:${key}`;
 
@@ -40,9 +43,12 @@ export interface RequestRowProps {
   index: number;
   leaving: boolean;
   fresh: boolean;
+  /** La ligne prend le focus : son affiche se montre en grand. */
+  onFocused?: (key: string) => void;
 }
 
-export const RequestRow = memo(function RequestRow({ item, index, leaving, fresh }: RequestRowProps) {
+export const RequestRow = memo(function RequestRow({ item, index, leaving, fresh, onFocused }: RequestRowProps) {
+  const onFocusChange = useCallback((focused: boolean) => (focused ? onFocused?.(item.key) : undefined), [onFocused, item.key]);
   const reduced = useReducedMotion();
   const presence = useMotion(!leaving, "veil");
   const entrance = useEntrance("reveal");
@@ -63,7 +69,7 @@ export const RequestRow = memo(function RequestRow({ item, index, leaving, fresh
   });
   return (
     <Animated.View style={motion}>
-      <FocusTarget focusKey={requestRowKey(item.key)} form="row" disabled={leaving} accessibilityLabel={describe(item)}>
+      <FocusTarget focusKey={requestRowKey(item.key)} form="row" disabled={leaving} onFocusChange={onFocusChange} accessibilityLabel={describe(item)}>
         {(focused) => <Body item={item} focused={focused} />}
       </FocusTarget>
     </Animated.View>
@@ -75,14 +81,12 @@ function describe(item: RequestItemModel): string {
 }
 
 function Body({ item, focused }: { item: RequestItemModel; focused: boolean }) {
-  const p = useFocusProgress(focused);
-  const lit = useAnimatedStyle(() => ({ opacity: p.value }));
-  const lift = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.012 * p.value }] }));
-  // Une seule projection pour la ligne : le camembert et le pour cent écrit disent la même chose.
+  const { ink, ink3 } = useSkin();
+  // Une seule projection pour la ligne : le camembert, la jauge et le pour cent écrit disent la même chose.
   const percent = useArrivalPercent(item.arrival);
+  const arriving = item.arrival.state === "arriving" && percent !== null;
   return (
-    <Animated.View style={[styles.row, lift]}>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.lit, lit]} />
+    <View style={[styles.row, focused && styles.lit]}>
       <View style={styles.poster}>
         <ArrivalArtwork
           uri={item.imageUri ?? undefined}
@@ -94,31 +98,25 @@ function Body({ item, focused }: { item: RequestItemModel; focused: boolean }) {
         />
       </View>
       <View style={styles.texts}>
-        <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
-        {item.detail ? <Text style={styles.detail} numberOfLines={1}>{item.detail}</Text> : null}
-        <View style={styles.state}>
-          <RequestStateLine item={item} percent={percent} />
-        </View>
+        <Text style={[styles.title, { color: focused ? FOCUS_INK : ink }]} numberOfLines={1}>{item.title}</Text>
+        {item.detail ? <Text style={[styles.detail, { color: focused ? FOCUS_INK_SOFT : ink3 }]} numberOfLines={1}>{item.detail}</Text> : null}
+        {arriving ? (
+          <View style={styles.gauge}>
+            <ProgressBar value={percent / 100} onWhite={focused} />
+          </View>
+        ) : null}
       </View>
-    </Animated.View>
+      <RequestStateLine item={item} percent={percent} focused={focused} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    height: ROW_HEIGHT,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 28,
-    paddingHorizontal: 12,
-    borderRadius: 24,
-    backgroundColor: white(0.05),
-  },
-  // Le focus d'une ligne qu'on ne fait que parcourir : le verre s'éclaire.
-  lit: { borderRadius: 24, backgroundColor: white(0.1), borderWidth: 1, borderColor: white(0.22) },
-  poster: { ...POSTER, borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface3 },
-  texts: { flex: 1, gap: 6 },
-  title: { ...fonts.bold, fontSize: 32, lineHeight: 38, color: colors.text },
-  detail: { ...fonts.medium, fontSize: 24, color: colors.textTertiary },
-  state: { marginTop: 6 },
+  row: { height: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 26, paddingLeft: 10, paddingRight: 26, borderRadius: RADIUS },
+  lit: { backgroundColor: FOCUS_WHITE },
+  poster: { ...POSTER, borderRadius: 14, overflow: "hidden" },
+  texts: { flex: 1 },
+  title: { ...fonts.text[600], fontSize: 30, lineHeight: 38 },
+  detail: { ...fonts.text[500], fontSize: 24, lineHeight: 32 },
+  gauge: { marginTop: 12, maxWidth: 420 },
 });

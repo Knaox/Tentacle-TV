@@ -1,27 +1,26 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { TV_MOTION } from "@tentacle-tv/theme";
-import Svg, { Path } from "react-native-svg";
 import { useTranslation } from "react-i18next";
-import { STAR_PATH, STAR_VIEWBOX, formatUserScore } from "@tentacle-tv/shared";
+import { formatUserScore } from "@tentacle-tv/shared";
 import { Chip } from "../../controls/Chip";
-import { MetaLine } from "../../hero/MetaLine";
-import { useEntrance } from "../../motion/useMotion";
+import { MetaLine, type MetaItem } from "../../hero/MetaLine";
 import { TitleArt } from "../../hero/TitleArt";
-import { BrandGradient } from "../../brand/BrandGradient";
-import { colors, fonts, text, white } from "../../theme/tokens";
+import { Icon } from "../../icons/Icon";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts, text } from "../../theme/tokens";
 import { DetailActions } from "./DetailActions";
+import { GiantTitle } from "./GiantTitle";
+import { HeaderRise } from "./HeaderRise";
 import type { DetailActionsModel, DetailCallbacks, DetailHeaderModel } from "./detailTypes";
 
 /**
- * L'en-tête de la fiche, posé sur l'image : le logo de l'œuvre (sinon son
- * titre en très grand), la ligne de métadonnées, les pastilles de qualité et
- * de langues, les actions, le synopsis — et, sous condition, la phrase du
- * rappel « bandes-annonces », jamais focalisable.
+ * L'en-tête de la fiche, posé au pied de l'image comme le titre d'une
+ * affiche : le logo de l'œuvre, sinon son titre en GÉANT ; les faits et la
+ * qualité sur une même ligne ; le résumé ; les actions — et, sous condition,
+ * la phrase du rappel « bandes-annonces », jamais focalisable.
  *
- * Fiche d'épisode : le logo de la SÉRIE en petit, le titre de l'épisode, et
- * la pastille « One Piece — S1 · E2 › » qui mène à la série.
+ * Fiche d'épisode : la pastille « One Piece — S1 · E2 › » qui mène à la
+ * série, puis le titre de l'épisode en géant.
  *
  * Contrat : `useMediaItem` (titre, images, métadonnées), `extractMediaQuality`
  * (pastilles), `useCardRatingTarget` (note perso), `useTrailerHint` (rappel).
@@ -33,29 +32,32 @@ type Props = Pick<
 > & {
   header: DetailHeaderModel;
   actions?: DetailActionsModel;
+  /** L'affiche est calée à droite (aucune image de fond) : la colonne se resserre. */
+  narrow?: boolean;
   showTrailerHint?: boolean;
   /** Titre que Jellyfin n'a pas trouvé : une phrase, rien de focalisable. */
   showMetadataHint?: boolean;
   onFocusChange?: (focused: boolean) => void;
 };
 
-/** Entrée de l'en-tête : un fondu et un léger glissé, une fois, à l'ouverture
- *  — juste après l'image, qui se pose la première (`DetailBackdrop`). */
-function useHeaderEntrance() {
-  const progress = useEntrance("page", TV_MOTION.page.enterDelayMs);
-  return useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ translateX: -28 * (1 - progress.value) }] }));
+const WIDTH = 1240;
+const NARROW_WIDTH = 980;
+const TITLE_MAX = 230;
+const LOGO = { width: 760, height: 210 };
+
+/** Les faits et la note globale, puis la qualité et les langues : une seule ligne, et ce qui passe à la suivante est une pastille. */
+function useFacts({ meta, badges }: DetailHeaderModel): MetaItem[] {
+  return useMemo(() => [...meta, ...(badges ?? [])], [meta, badges]);
 }
 
-/** La note perso, à la manière des cartes : la pastille au dégradé de la marque, étoile blanche. */
-function UserScorePill({ score }: { score: number }) {
+/** La note perso du compte : l'étoile à la couleur du titre, sur un fond à peine teinté. */
+function UserScore({ score }: { score: number }) {
   const { t } = useTranslation();
+  const skin = useSkin();
   return (
-    <View style={styles.userScore} accessibilityLabel={t("media:detailYourScoreValue", { score })}>
-      <BrandGradient style={styles.userScoreFill} />
-      <Svg width={20} height={20} viewBox={STAR_VIEWBOX}>
-        <Path d={STAR_PATH} fill={colors.onAccent} />
-      </Svg>
-      <Text style={styles.userScoreText}>{formatUserScore(score)}</Text>
+    <View style={[styles.userScore, { backgroundColor: skin.soft }]} accessibilityLabel={t("media:detailYourScoreValue", { score })}>
+      <Icon name="star" size={22} color={skin.key} />
+      <Text style={[styles.userScoreText, { color: skin.ink }]}>{formatUserScore(score)}</Text>
     </View>
   );
 }
@@ -63,6 +65,7 @@ function UserScorePill({ score }: { score: number }) {
 export const DetailHeader = memo(function DetailHeader({
   header,
   actions,
+  narrow = false,
   showTrailerHint,
   showMetadataHint,
   onFocusChange,
@@ -70,67 +73,49 @@ export const DetailHeader = memo(function DetailHeader({
   ...callbacks
 }: Props) {
   const { t } = useTranslation();
-  const entrance = useHeaderEntrance();
+  const skin = useSkin();
+  const facts = useFacts(header);
+  const width = narrow ? NARROW_WIDTH : WIDTH;
   const episode = header.kind === "episode";
   return (
-    <Animated.View style={[styles.block, entrance]}>
-      {episode ? (
-        <>
-          {header.logoUri ? <TitleArt title={header.seriesLink ?? header.title} logoUri={header.logoUri} maxWidth={420} maxHeight={110} /> : null}
-          <Text style={styles.episodeTitle} numberOfLines={2}>{header.title}</Text>
-          {header.seriesLink ? (
-            <View style={styles.seriesLink}>
-              <Chip label={header.seriesLink} trailingIcon="chevronRight" size="md" focusKey="detail:series" onPress={onOpenSeries} onFocusChange={onFocusChange} />
-            </View>
-          ) : null}
-        </>
-      ) : (
-        // Sans logo, le titre en toutes lettres : plus large qu'un logo, serré, deux lignes au plus.
-        <TitleArt
-          title={header.title}
-          logoUri={header.logoUri}
-          maxWidth={header.logoUri ? 680 : 1040}
-          maxHeight={210}
-          fontSize={header.logoUri ? undefined : 84}
-        />
-      )}
-      <View style={styles.metaRow}>
-        <MetaLine items={header.meta} size={26} />
-        {header.userScore ? <UserScorePill score={header.userScore} /> : null}
-      </View>
-      {header.badges?.length ? <MetaLine items={header.badges} size={24} /> : null}
+    <View style={{ width }}>
+      <HeaderRise index={0}>
+        {episode && header.seriesLink ? (
+          <View style={styles.seriesLink}>
+            <Chip label={header.seriesLink} icon="tv" selected trailingIcon="chevronRight" focusKey="detail:series" onPress={onOpenSeries} onFocusChange={onFocusChange} />
+          </View>
+        ) : null}
+        {header.logoUri && !episode ? (
+          <TitleArt title={header.title} logoUri={header.logoUri} maxWidth={LOGO.width} maxHeight={LOGO.height} />
+        ) : (
+          <GiantTitle title={header.title} max={TITLE_MAX} width={width} />
+        )}
+      </HeaderRise>
+      <HeaderRise index={1} style={styles.meta}>
+        <MetaLine items={facts} size={28} />
+        {header.userScore ? <UserScore score={header.userScore} /> : null}
+      </HeaderRise>
+      <HeaderRise index={2}>
+        {header.synopsis ? <Text style={[styles.synopsis, { color: skin.ink2 }]} numberOfLines={3}>{header.synopsis}</Text> : null}
+        {showTrailerHint ? <Text style={[styles.hint, { color: skin.ink3 }]} numberOfLines={2}>{t("trailerHelp:hintTv")}</Text> : null}
+        {/* Une TV jumelée n'administre pas Jellyfin : la phrase seule, sans bouton. */}
+        {showMetadataHint ? <Text style={[styles.hint, { color: skin.ink3 }]} numberOfLines={3}>{t("metadataHint:bodyTv")}</Text> : null}
+      </HeaderRise>
       {actions ? (
-        <View style={styles.actions}>
+        <HeaderRise index={3} style={styles.actions}>
           <DetailActions actions={actions} onFocusChange={onFocusChange} {...callbacks} />
-        </View>
+        </HeaderRise>
       ) : null}
-      {header.synopsis ? <Text style={styles.synopsis} numberOfLines={showTrailerHint ? 3 : 4}>{header.synopsis}</Text> : null}
-      {showTrailerHint ? <Text style={styles.hint} numberOfLines={2}>{t("trailerHelp:hintTv")}</Text> : null}
-      {/* Une TV jumelée n'administre pas Jellyfin : la phrase seule, sans bouton. */}
-      {showMetadataHint ? <Text style={styles.hint} numberOfLines={3}>{t("metadataHint:bodyTv")}</Text> : null}
-    </Animated.View>
+    </View>
   );
 });
 
 const styles = StyleSheet.create({
-  block: { width: 1100, gap: 22 },
-  episodeTitle: { ...text.title, fontSize: 64, lineHeight: 70, maxWidth: 1000 },
-  seriesLink: { flexDirection: "row", marginTop: -2 },
-  metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 16, marginTop: 6 },
-  // Android ne rogne pas un dégradé enfant d'un parent arrondi sans fond : il prend l'arrondi lui-même.
-  userScoreFill: { borderRadius: 18 },
-  userScore: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: 36,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    overflow: "hidden",
-  },
-  userScoreText: { ...fonts.extrabold, fontSize: 23, color: colors.onAccent },
-  // Les ronds disent leur nom SOUS eux, au focus : la place est gardée.
-  actions: { marginTop: 18, marginBottom: 40 },
-  synopsis: { ...text.body, maxWidth: 900, color: white(0.82) },
-  hint: { ...fonts.regular, fontSize: 23, lineHeight: 32, maxWidth: 900, color: colors.textTertiary },
+  seriesLink: { flexDirection: "row", marginBottom: 26 },
+  meta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 24, rowGap: 12, marginTop: 30, marginBottom: 12 },
+  userScore: { flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 12 },
+  userScoreText: { ...fonts.text[650], fontSize: 24 },
+  synopsis: { ...text.body, maxWidth: 1008 },
+  hint: { ...text.small, maxWidth: 1008, marginTop: 10 },
+  actions: { marginTop: 36 },
 });

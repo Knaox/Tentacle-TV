@@ -6,7 +6,7 @@ import { EpisodeCard } from "../../../src/redesign/screens/detail/EpisodeCard";
 import type { EpisodeModel } from "../../../src/redesign/screens/detail/detailTypes";
 import { cardQualityOf } from "../../../src/redesignWiring/cards/cardQuality";
 import type { BenchData } from "../data/benchData";
-import { cardOf, episodeLabel, paletteOf, progressOf, resumeSubtitle, yearOf } from "../data/models";
+import { cardOf, episodeLabel, progressOf, resumeSubtitle, yearOf } from "../data/models";
 import type { BenchScene } from "./types";
 
 /**
@@ -37,7 +37,6 @@ function episodeOf(data: BenchData, item: MediaItem): EpisodeModel {
     imageUri: data.image(item.Id, item.Type === "Episode" ? "Primary" : "Backdrop"),
     meta: formatDuration(item.RunTimeTicks) ?? undefined,
     progress: progressOf(item),
-    palette: paletteOf(data, item),
     quality: cardQualityOf(item),
   };
 }

@@ -71,4 +71,6 @@ export default {
   seasonToRequest: "À demander",
   // La pilule de la feuille, tant que rien n'est coché (désactivée).
   seasonsSubmitIdle: "Demander",
+  // La page « Mes demandes » du téléviseur, sous son titre.
+  panelNote: "L’affiche reprend ses couleurs à mesure que le titre arrive.",
 };
