@@ -1,3 +1,4 @@
+import { STATUS_ANCHOR_KEY } from "./homeEntry";
 import { PARENTAL_AGE_CUSTOM_KEY, PARENTAL_AGE_NONE_KEY, PARENTAL_AGE_TIERS, parentalAgeKey } from "../session/parentalAge";
 
 /**
@@ -22,12 +23,12 @@ export const parentalLibraryRowKey = (index: number): string => `parental:librar
 
 /**
  * Où entre le focus : le palier retenu (celui que l'on vient régler), sinon
- * la première bibliothèque ; `null` : rien à régler, Retour reste.
+ * la première bibliothèque ; rien à régler : l'ancre, pour que Retour recule.
  */
-export function parentalEntryKey(input: { ageKey: string | null; libraryCount: number }): string | null {
+export function parentalEntryKey(input: { ageKey: string | null; libraryCount: number }): string {
   if (input.ageKey) return parentalAgeOptionKey(input.ageKey);
   if (input.libraryCount > 0) return parentalLibraryRowKey(0);
-  return null;
+  return STATUS_ANCHOR_KEY;
 }
 
 /** La page paraît sous l'OK qui l'a ouverte : seul un OK commencé sur une de ses cibles y vaut. */

@@ -13,7 +13,7 @@ import {
   useTentacleConfig,
 } from "@tentacle-tv/api-client";
 import { GUEST_PARENTAL_NONE, sameUserId, type GuestParentalControls } from "@tentacle-tv/shared";
-import { STATUS_PRIMARY_KEY, parentalAgeOptionKey, parentalEntryKey, withParentalAge } from "@tentacle-tv/tv-core";
+import { STATUS_ANCHOR_KEY, STATUS_PRIMARY_KEY, parentalAgeOptionKey, parentalEntryKey, withParentalAge } from "@tentacle-tv/tv-core";
 import type { RootStackParamList } from "../../navigation/types";
 import { refusalOfError } from "../../auth/profileOpening";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
@@ -139,7 +139,7 @@ export function ParentalRedesign({ navigation, route }: Props) {
   const arrivedEntry =
     model.kind === "ready" ? parentalEntryKey({ ageKey: age?.selectedKey ?? null, libraryCount: libraries.view?.rows.length ?? 0 }) : null;
   if (entry === null && arrivedEntry !== null) setEntry(arrivedEntry);
-  const entryKey = model.kind === "error" ? STATUS_PRIMARY_KEY : entry;
+  const entryKey = model.kind === "error" ? STATUS_PRIMARY_KEY : model.kind === "loading" ? STATUS_ANCHOR_KEY : entry;
   useParentalFocus(store, {
     entryKey,
     agesEntry: age ? parentalAgeOptionKey(age.selectedKey) : null,

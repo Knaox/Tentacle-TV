@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { MANAGE_ACTIONS_GROUP, MANAGE_CREATE_KEY, MANAGE_INVITE_KEY, MANAGE_ROWS_GROUP, manageRowKey } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
+import { FocusAnchor } from "../../focus/FocusAnchor";
 import { FocusSection } from "../../focus/FocusSection";
 import { ListRow } from "../../list/ListRow";
 import { useSkin } from "../../skin/SkinProvider";
@@ -47,7 +48,10 @@ export const ManageList = memo(function ManageList({ subtitle, rows, entryId = n
   const [shownId, setShownId] = useState(entryId);
   const shown = rows.find((row) => row.id === shownId) ?? rows[0];
   const adds = canCreateGuest || canInvite;
+  // Rien qu'on puisse choisir : que Retour recule quand même.
+  const bare = !adds && !rows.some((row) => row.opens || row.action);
   return (
+    <>
     <DuoStage top={120} subject={shown ? { id: shown.id, name: shown.name, color: shown.color, uri: shown.avatarUri } : null}>
       <DisplayTitle key="title" max={116} width={DUO_WIDTH} lines={1}>{t("manage.title")}</DisplayTitle>
       <NoticeLine key="line" notice={notice} idle={subtitle} style={styles.line} />
@@ -64,6 +68,8 @@ export const ManageList = memo(function ManageList({ subtitle, rows, entryId = n
       ) : null}
       {blocked && !(canCreateGuest && canInvite) ? <Text key="blocked" style={[styles.blocked, { color: skin.ink3 }]} numberOfLines={1}>{blocked}</Text> : null}
     </DuoStage>
+    {bare ? <FocusAnchor /> : null}
+    </>
   );
 });
 

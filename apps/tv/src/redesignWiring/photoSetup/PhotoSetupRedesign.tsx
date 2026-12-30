@@ -6,6 +6,7 @@ import { startupRouteAfter, startupStackRoute } from "../../navigation/startupWi
 import { AvatarGalleryScreen } from "../avatars/AvatarGalleryScreen";
 import { useAvatarOfferGate } from "../avatars/useAvatarOfferGate";
 import { useBackLayer } from "../back/BackScope";
+import { FocusAnchor } from "../../redesign/focus/FocusAnchor";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PhotoSetup">;
 
@@ -15,7 +16,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "PhotoSetup">;
  * l'accueil.
  *
  * - La porte de la galerie décide (`useAvatarOfferGate`) : `wait`, rien ne
- *   paraît (l'attente est bornée par la règle) ; `skip`, l'accueil sans rien
+ *   paraît (l'attente est bornée par la règle ; l'ancre tient le focus) ; `skip`, l'accueil sans rien
  *   marquer ; `show`, la galerie des avatars, pour le sujet de la session —
  *   un invité choisit la sienne parmi les personnages.
  * - Choisie ou passée (« Plus tard », Retour), la proposition est marquée
@@ -46,7 +47,7 @@ export function PhotoSetupRedesign({ navigation }: Props) {
   // Pendant l'attente, Retour ne retient pas : l'accueil, sans rien marquer. La galerie a son propre Retour.
   useBackLayer("page", !showing, finish);
 
-  return <View style={styles.fill}>{showing ? <AvatarGalleryScreen onDone={close} onSkip={close} /> : null}</View>;
+  return <View style={styles.fill}>{showing ? <AvatarGalleryScreen onDone={close} onSkip={close} /> : <FocusAnchor />}</View>;
 }
 
 const styles = StyleSheet.create({
