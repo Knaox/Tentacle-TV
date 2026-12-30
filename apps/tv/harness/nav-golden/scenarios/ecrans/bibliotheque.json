@@ -193,7 +193,7 @@
     },
     {
       "id": "bibliotheque-filtrer-genres",
-      "title": "« Filtrer » › Genres : la liste s'ouvre par-dessus, on y coche sans la fermer ; Retour rend sa ligne, puis la pastille",
+      "title": "« Filtrer » › Genres : la liste s'ouvre par-dessus, un choix la referme sur sa ligne ; Retour rend la pastille",
       "rules": [
         "BI-5",
         "BI-6",
@@ -274,20 +274,12 @@
         },
         {
           "do": "select",
-          "expect": {
-            "focus": "sheet:option:1",
-            "panel": "open"
-          },
-          "why": "les genres se cumulent : la liste reste ouverte"
-        },
-        {
-          "do": "menu",
           "settleMs": 1500,
           "expect": {
             "focus": "sheet:row:genres",
             "panel": "open"
           },
-          "why": "la liste refermée, le volet « Filtrer » sur sa ligne"
+          "why": "choisir, c'est refermer : le volet « Filtrer » sur sa ligne ; un autre genre s'ajoute en rouvrant la liste"
         },
         {
           "do": "holddown:3",

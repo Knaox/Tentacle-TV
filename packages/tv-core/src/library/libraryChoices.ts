@@ -10,9 +10,6 @@ import { DEFAULT_LIBRARY_GROUP, type LibraryGroupMode } from "../groups/groupMod
 export const FILTER_CRITERIA = ["status", "favorites", "genres", "years", "rating", "platforms"] as const;
 export type FilterCriterion = (typeof FILTER_CRITERIA)[number];
 
-/** Plusieurs valeurs à la fois : la liste reste ouverte ; les autres se choisissent et se referment. */
-export const isManyChoice = (criterion: string): boolean => criterion === "genres" || criterion === "platforms";
-
 /** Les notes proposées, sur 10 : « 6 et plus », « 7 et plus », « 8 et plus ». */
 export const RATING_FLOORS: readonly number[] = [6, 7, 8];
 

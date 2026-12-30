@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MediaItem } from "@tentacle-tv/shared";
-import { isManyChoice, moviesMinutes, rainbowOrder, toneOf, tvDuration } from "@tentacle-tv/tv-core";
+import { moviesMinutes, rainbowOrder, toneOf, tvDuration } from "@tentacle-tv/tv-core";
 import { DEFAULT_FILTERS, type LibraryFilterState } from "../../../src/hooks/libraryCatalogParams";
 import { sampleBlurHash } from "../../../src/redesign/color/artworkPalette";
 import type { FilterSheetStack, LibraryFilterKey } from "../../../src/redesign/screens/library/libraryTypes";
@@ -111,7 +111,7 @@ export function LibraryScene({ data, setup }: { data: BenchData; setup: Setup })
       }}
       onSheetOption={(filter, id) => {
         setFilters((f) => applyOption(f, filter, id));
-        if (!isManyChoice(filter) || id === "all") close();
+        close();
       }}
     />
   );

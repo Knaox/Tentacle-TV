@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rainbowOrder, toneOf, type Rgb, type Tone } from "./colorTone";
 import { EVENING_MOST, eveningAfter, eveningBefore, eveningOf, moviesMinutes } from "./evening";
-import { BEFORE_ID, isManyChoice, libraryGroupShown, pickSort, yearChoices } from "./libraryChoices";
+import { BEFORE_ID, libraryGroupShown, pickSort, yearChoices } from "./libraryChoices";
 import { deckOf, drawFrom, drawingStatus } from "./randomPick";
 import { SPECTRUM, spectrumBarOf, spectrumBars, spectrumTitleOf } from "./spectrum";
 
@@ -95,10 +95,6 @@ describe("la soirée (règle du moteur, `evening.rs`)", () => {
 });
 
 describe("les choix d'une bibliothèque", () => {
-  it("les genres et les plateformes se cumulent, le reste se choisit", () => {
-    expect(["genres", "platforms", "status", "years", "rating", "group", "sort"].filter(isManyChoice)).toEqual(["genres", "platforms"]);
-  });
-
   it("les décennies de la bibliothèque, puis « Avant 1950 »", () => {
     const years = yearChoices(2026, new Set([2020, 2010, 2000, 1960, 1950, 1940, 1920]));
     expect(years.map((y) => y.decade)).toEqual([2020, 2010, 2000, 1960, 1950, null]);

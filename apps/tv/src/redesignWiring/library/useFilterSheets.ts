@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { filterSheetEntryKey, isManyChoice, type FilterCriterion } from "@tentacle-tv/tv-core";
+import { filterSheetEntryKey, type FilterCriterion } from "@tentacle-tv/tv-core";
 import type { FocusStore } from "../../platform/tvos/focus/focusStore";
 import { useFilterSheetFocus } from "../../platform/tvos/screens/library";
 import type { ChoiceSheetModel, FilterMenuModel, FilterSheetStack, LibraryFilterKey } from "../../redesign/screens/library/libraryTypes";
@@ -48,13 +48,13 @@ interface Open {
 
 /**
  * Les volets d'une bibliothèque ou d'une liste (artefact « Mue TV ») : lequel est
- * ouvert, ce qu'il montre, et le focus qui va avec. Un choix unique s'applique et
- * se referme ; les genres et les plateformes se cumulent, leur liste reste
- * ouverte. La liste d'un critère refermée, on retrouve le volet « Filtrer » sur sa
- * ligne ; lui refermé, la pastille qui l'avait ouvert.
+ * ouvert, ce qu'il montre, et le focus qui va avec. Choisir, c'est refermer ; les
+ * genres et les plateformes se cumulent en rouvrant leur liste. La liste d'un
+ * critère refermée, on retrouve le volet « Filtrer » sur sa ligne ; lui refermé,
+ * la pastille qui l'avait ouvert.
  *
- * L'entrée d'un volet est figée à son ouverture : cocher en série ne fait pas
- * sauter le focus. Il vit dans une Modal, où aucune préférence de focus n'est
+ * L'entrée d'un volet est figée à son ouverture : une bascule (Favoris) ne fait
+ * pas sauter le focus. Il vit dans une Modal, où aucune préférence de focus n'est
  * honorée : seule l'entrée y est focalisable à l'ouverture (`useChoiceEntry`).
  *
  * `model` se lit au moment du geste : il peut changer à chaque rendu (ses
@@ -115,7 +115,7 @@ export function useFilterSheets<S>(state: S, update: FilterUpdate<S>, focus: Foc
 
   const onSheetOption = useCallback((filter: LibraryFilterKey, id: string) => {
     update((current) => latest.current.model.apply(current, filter, id));
-    if (!isManyChoice(filter) || id === "all") closeSheet();
+    closeSheet();
   }, [update, closeSheet]);
 
   const onSheetRow = useCallback((criterion: FilterCriterion) => {

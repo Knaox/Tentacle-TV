@@ -10,8 +10,8 @@ import { SheetBody } from "./SheetBody";
  * Un CHOIX (artefact « Mue TV », `choice`) : toujours le même volet, une seule
  * liste — « Ranger par », « Trier », et chaque critère de « Filtrer ». Ce qui
  * est retenu porte un fond léger et une coche à la couleur vive. Aucun pied :
- * choisir, c'est refermer (les genres et les plateformes se cumulent : la liste
- * reste, Retour la referme).
+ * choisir, c'est refermer (les genres et les plateformes se cumulent en
+ * rouvrant leur liste).
  *
  * Clés de focus : `sheet:option:<index>`.
  */
