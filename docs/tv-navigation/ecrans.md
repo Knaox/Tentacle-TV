@@ -385,9 +385,9 @@ résultat.
   dernière ligne.
 - **BI-9** OK sur une ligne de « Filtrer » ouvre la liste du critère PAR-DESSUS
   (les lignes dessous se verrouillent), sauf Favoris, qui bascule. OK sur un
-  choix l'applique et referme la liste ; les genres et les plateformes se
-  cumulent, leur liste reste ouverte (« Tous » la referme). « Tout effacer » ne
-  démonte rien : le focus reste.
+  choix l'applique et referme la liste, toujours ; les genres et les plateformes
+  se cumulent en la rouvrant (un second appui décoche, « Tous » vide). « Tout
+  effacer » ne démonte rien : le focus reste.
 - **BI-10** Retour referme le volet du dessus : la liste d'un critère rend sa
   ligne de « Filtrer » ; le dernier volet effacé (`onExited`), la pastille qui
   l'avait ouvert est réclamée.

@@ -211,6 +211,7 @@ export default {
   advancedFilters: "Advanced Filters",
   sortAndFilter: "Sort & filter",
   watchStatus: "Watch status",
+  showResultsCount_zero: "Show {{count}} titles",
   showResultsCount_one: "Show {{count}} title",
   showResultsCount_other: "Show {{count}} titles",
   removeFilterNamed: "Remove “{{name}}”",

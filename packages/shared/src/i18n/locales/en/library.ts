@@ -1,6 +1,7 @@
 /** Library pages — cf. `fr/library.ts`. */
 export default {
   toolbar: "Search, sort and filters",
+  titles_zero: "{{count}} titles",
   titles_one: "{{count}} title",
   titles_other: "{{count}} titles",
   sortedBy: "Sorted by {{sort}}",

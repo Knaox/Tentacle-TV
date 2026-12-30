@@ -134,7 +134,7 @@ const films = FILMS.map((item) => item.Id);
 
 export const BIBLIOTHEQUES: BenchScene[] = [
   lettre("films", "Une bibliothèque", { focus: ["group:0:0", "pill:filters"], titles: films, render: () => <Library /> }),
-  lettre("films-couleur", "Rangée par couleur", { focus: ["grid:0", "grid:10"], titles: films, render: () => <Library color /> }),
+  lettre("films-couleur", "Rangée par couleur", { focus: ["grid:0", "grid:16"], titles: films, render: () => <Library color /> }),
   lettre("films-filtres", "Les filtres", { focus: ["sheet:row:status", "sheet:apply"], titles: films, render: () => <Library menu /> }),
   lettre("films-choix-tri", "Trier", { focus: "sheet:option:0", titles: films, render: () => <Library choice="sort" /> }),
   lettre("films-choix-genres", "Les genres, par-dessus les filtres", { focus: "sheet:option:0", titles: films, render: () => <Library menu choice="genres" /> }),
