@@ -8,6 +8,8 @@
  */
 export default {
   toolbar: "Recherche, tri et filtres",
+  // Hermes (téléviseurs) n'a pas les règles de pluriel : sans cette forme, « 0 titres ».
+  titles_zero: "{{count}} titre",
   titles_one: "{{count}} titre",
   titles_other: "{{count}} titres",
   sortedBy: "Trié par {{sort}}",
