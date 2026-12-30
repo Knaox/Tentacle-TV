@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { runOnJS, useReducedMotion, useSharedValue, withDelay, type SharedValue } from "react-native-reanimated";
+import { useCalm } from "./calm";
 import { MOTION_ENABLED, motionTo, type Motion } from "./motion";
 
 /**
@@ -138,8 +139,8 @@ export function useExit(shown: boolean, motion: Motion, onExited?: () => void): 
  * le texte. Animations réduites, ou hors Apple TV : déjà à 1.
  */
 export function useEntrance(motion: Motion, delayMs = 0): SharedValue<number> {
-  const reduced = useReducedMotion();
-  const instant = reduced || !MOTION_ENABLED;
+  // Un voile plein écran, un volet : posés d'un coup après un lancement interrompu (`calm`).
+  const instant = useCalm() || !MOTION_ENABLED;
   const progress = useSharedValue(instant ? 1 : 0);
   useLayoutEffect(() => {
     if (instant) return;

@@ -216,7 +216,7 @@ Corrigé pendant la vérification :
 | « Mes demandes » ouverte sans focus | le `Dialog` ne focalise rien de lui-même | croix réclamée (`useChoiceEntryClaim`) |
 | Retour sur le clavier de la recherche → `key:A` | RE-6 à la lettre ; tvOS rend en fait le champ (constat 4) | `keyboardClosed.android.ts` vise le champ |
 | DROITE depuis le rail ouvert vise une carte recouverte ; BAS depuis la dernière bibliothèque file dans le contenu | le rail n'était dans aucune section native : `FocusFinder` seul | groupe du rail (`RAIL_GROUP_KEY`) lié sur Android : section native + piège HAUT/BAS |
-| Menu d'organisation ouvert sans focus ; « Tout afficher » rend le focus à la mauvaise entrée | `Dialog` : rien focalisé à l'ouverture, focus rendu SANS événement au retrait | « Déplacer » réclamée ; `railMenuReturnTarget` réclamé au retrait (`claimAfterModalExit`) |
+| Menu d'organisation ouvert sans focus ; « Tout afficher » rend le focus à la mauvaise entrée | `Dialog` : rien focalisé à l'ouverture, focus rendu SANS événement au retrait | la première ligne possible réclamée (`railMenuEntry`, « Déplacer » jusqu'au 30/12/2026) ; `railMenuReturnTarget` réclamé au retrait (`claimAfterModalExit`) |
 | « Qui regarde ? » coupe « compat-user2 » | nom limité à la tuile (248 pt) — vrai aussi sur tvOS | nom sur la tuile et son écart, réduit plutôt que coupé (les deux téléviseurs) |
 | (banc) focus d'une Modal invisible, app en arrière-plan non vue, maintiens | sonde et pilote | `topFocus`/`topBlur`, `AppState`, injecteur `Hold.java` |
 

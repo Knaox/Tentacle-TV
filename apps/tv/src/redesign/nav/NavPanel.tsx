@@ -27,7 +27,7 @@ export const NavPanel = memo(function NavPanel({ openness }: { openness: SharedV
   });
   return (
     <Animated.View pointerEvents="none" style={[styles.panel, arrive]}>
-      <GlassSurface radius={PANEL_RADIUS} tone="strong" style={StyleSheet.absoluteFill} />
+      <GlassSurface radius={PANEL_RADIUS} tone="regular" style={StyleSheet.absoluteFill} />
     </Animated.View>
   );
 });
