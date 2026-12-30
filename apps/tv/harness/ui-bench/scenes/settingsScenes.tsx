@@ -5,7 +5,8 @@ import { LiquidGlassProvider } from "../../../src/redesign/glass/liquidGlassMode
 import { SettingsView, type SettingsViewProps } from "../../../src/redesign/screens/settings/SettingsView";
 import { SCRUB_COUNTDOWN_DELAYS } from "@tentacle-tv/tv-core";
 import type { BenchData } from "../data/benchData";
-import { choiceListOf, homeOf, playbackOf, settingsImages, settingsPropsOf } from "../data/settingsModels";
+import { choiceListOf, familyAccountOf, homeOf, licensesOf, playbackOf, settingsImages, settingsPropsOf } from "../data/settingsModels";
+import { LicenseReader } from "../../../src/redesign/screens/settings/LicenseReader";
 import type { BenchScene } from "./types";
 
 /**
@@ -17,6 +18,11 @@ import type { BenchScene } from "./types";
 
 type Variant =
   | "account"
+  | "family"
+  | "familyArmed"
+  | "previews"
+  | "licenses"
+  | "licenseReader"
   | "armed"
   | "playback"
   | "custom"
@@ -47,6 +53,18 @@ function propsFor(data: BenchData, variant: Variant, language: string): Settings
   const playback = (extra: Parameters<typeof playbackOf>[1] = {}) =>
     playbackOf(data, { interfaceLanguage: uiLanguage(language), ...extra });
   switch (variant) {
+    case "family":
+      return { ...base, account: familyAccountOf(data), onChangePhoto: () => undefined };
+    case "familyArmed":
+      return { ...base, account: familyAccountOf(data), onChangePhoto: () => undefined, armedAction: "logout" };
+    case "previews":
+      return {
+        ...base, tab: "playback", panelScrollY: STILL_WATCHING_SCROLL,
+        playback: playback({ trailerPreviews: { enabled: true, sound: true, delay: 800 } }),
+      };
+    case "licenses":
+    case "licenseReader":
+      return { ...base, tab: "licenses", licenses: licensesOf() };
     case "armed":
       return { ...base, armedAction: "logout" };
     case "playback":
@@ -94,11 +112,23 @@ function propsFor(data: BenchData, variant: Variant, language: string): Settings
   }
 }
 
+/** De quoi remplir le lecteur : des paragraphes, comme ceux d'une licence. */
+const LICENSE_BLOCKS = Array.from({ length: 14 }, (_, index) =>
+  `${index}. ${"The GNU Affero General Public License is a free, copyleft license for software and other kinds of works. ".repeat(1 + (index % 3))}`);
+
 function SettingsScene({ data, variant }: { data: BenchData; variant: Variant }) {
   const { i18n } = useTranslation();
   const language = i18n.language;
   const props = useMemo(() => propsFor(data, variant, language), [data, variant, language]);
   const view = <SettingsView {...props} />;
+  if (variant === "licenseReader") {
+    return (
+      <>
+        {view}
+        <LicenseReader reader={{ title: "GNU Affero General Public License v3", blocks: LICENSE_BLOCKS }} />
+      </>
+    );
+  }
   // Le verre coupé : la scène force le fournisseur, comme l'app le fera
   // depuis la clé `tentacle_liquid_glass`.
   return variant === "glassOff" ? <LiquidGlassProvider enabled={false}>{view}</LiquidGlassProvider> : view;
@@ -133,4 +163,9 @@ export const SETTINGS_SCENES: BenchScene[] = [
   scene("personnalisation-titre", "Personnalisation — un titre choisi", "homeFixed", ["settings:hero:fixed", "settings:hero:changeFixed"]),
   scene("personnalisation-serveur-ancien", "Personnalisation — serveur sans Films/Séries", "homeOldServer", ["settings:hero:reco"]),
   scene("a-propos", "À propos", "about", ["settings:tab:about"]),
+  scene("compte-famille", "Compte — le propriétaire d'une famille", "family", ["settings:switchProfile", "settings:pin:change"]),
+  scene("compte-famille-arme", "Compte — famille, déjumelage armé", "familyArmed", ["settings:logout"]),
+  scene("lecture-apercus", "Lecture — aperçus de bande-annonce", "previews", ["settings:trailerPreviews", "settings:trailerPreviewDelay:800"]),
+  scene("licences", "Licences", "licenses", ["settings:license:0", "settings:tab:licenses"]),
+  scene("licence-ouverte", "Licences — un texte ouvert", "licenseReader", ["settings:licenseBlock:1"], 1300),
 ];

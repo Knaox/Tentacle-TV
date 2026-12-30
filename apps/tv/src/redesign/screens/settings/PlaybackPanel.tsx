@@ -1,13 +1,12 @@
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
   PRESET_HINT_KEYS, PRESET_LABEL_KEYS, SELECTABLE_PRESETS, type PlaybackPreset, type StillWatchingSettings,
 } from "@tentacle-tv/shared";
-import { Chip } from "../../controls/Chip";
-import { LibraryPrefCard } from "./LibraryPrefCard";
+import { LibraryPrefRows } from "./LibraryPrefRows";
 import { ScrubCountdownSection } from "./ScrubCountdownSection";
-import { SectionTitle, settingsText } from "./settingsParts";
+import { GroupTitle, Hint, PanelTitle, PillChoices } from "./settingsParts";
 import { StillWatchingSection } from "./StillWatchingSection";
 import { ToggleRow } from "./ToggleRow";
 import { TrailerPreviewSection } from "./TrailerPreviewSection";
@@ -70,39 +69,27 @@ export const PlaybackPanel = memo(function PlaybackPanel({
   const { t } = useTranslation("preferences");
   const { preset, device } = playback;
   return (
-    <View style={styles.root}>
-      <View>
-        <SectionTitle title={t("playbackModeLabel")} />
-        <View style={styles.chips}>
-          {SELECTABLE_PRESETS.map((value) => (
-            <Chip
-              key={value}
-              label={t(PRESET_LABEL_KEYS[value])}
-              icon={preset === value ? "check" : undefined}
-              selected={preset === value}
-              focusKey={`settings:preset:${value}`}
-              onPress={onSelectPreset ? () => onSelectPreset(value) : undefined}
-            />
-          ))}
-          {preset === "custom" ? (
-            <Chip label={t(PRESET_LABEL_KEYS.custom)} icon="check" selected focusKey="settings:preset:custom" />
-          ) : null}
-        </View>
-        <Text style={[settingsText.hint, styles.hint]}>{t(PRESET_HINT_KEYS[preset])}</Text>
-        <Text style={[settingsText.small, styles.note]}>{t("playbackAdvancedOnDesktop")}</Text>
-      </View>
+    <View>
+      <PanelTitle title={t("sectionPlayback")} />
+      <PillChoices
+        label={t("playbackModeLabel")}
+        choices={[...SELECTABLE_PRESETS, ...(preset === "custom" ? (["custom"] as const) : [])].map((value) => ({
+          key: value,
+          label: t(PRESET_LABEL_KEYS[value]),
+          selected: preset === value,
+          focusKey: `settings:preset:${value}`,
+          // « Personnalisé » se lit (réglé sur ordinateur), il ne se choisit pas.
+          onPress: onSelectPreset && value !== "custom" ? () => onSelectPreset(value) : undefined,
+        }))}
+      />
+      <Hint>{t(PRESET_HINT_KEYS[preset])}</Hint>
+      <Hint>{t("playbackAdvancedOnDesktop")}</Hint>
 
       {playback.scrubCountdown ? (
-        <ScrubCountdownSection
-          model={playback.scrubCountdown}
-          onSelectOutcome={onSelectScrubOutcome}
-          onSelectDelay={onSelectScrubDelay}
-        />
+        <ScrubCountdownSection model={playback.scrubCountdown} onSelectOutcome={onSelectScrubOutcome} onSelectDelay={onSelectScrubDelay} />
       ) : null}
 
-      {playback.stillWatching ? (
-        <StillWatchingSection model={playback.stillWatching} onChange={onChangeStillWatching} />
-      ) : null}
+      {playback.stillWatching ? <StillWatchingSection model={playback.stillWatching} onChange={onChangeStillWatching} /> : null}
 
       {playback.trailerPreviews ? (
         <TrailerPreviewSection
@@ -114,74 +101,54 @@ export const PlaybackPanel = memo(function PlaybackPanel({
       ) : null}
 
       {device ? (
-        <View>
-          <SectionTitle title={t("videoEngineTitle")} caption={t("videoEngineDevice")} />
-          <View style={styles.toggles}>
-            <ToggleRow
-              icon="layers"
-              title={t("exoTunnelingLabel")}
-              description={t("exoTunnelingHint")}
-              value={device.tunneling}
-              onLabel={t("reglageActive")}
-              offLabel={t("reglageDesactive")}
-              focusKey="settings:tunneling"
-              onToggle={onToggleTunneling}
-            />
-            <ToggleRow
-              icon="tv"
-              title={t("exoMatchFrameRateLabel")}
-              description={t("exoMatchFrameRateHint")}
-              value={device.matchFrameRate}
-              onLabel={t("reglageActive")}
-              offLabel={t("reglageDesactive")}
-              focusKey="settings:matchFrameRate"
-              onToggle={onToggleMatchFrameRate}
-            />
-          </View>
-        </View>
+        <>
+          <GroupTitle title={t("videoEngineTitle")} note={t("videoEngineDevice")} />
+          <ToggleRow
+            title={t("exoTunnelingLabel")}
+            description={t("exoTunnelingHint")}
+            value={device.tunneling}
+            onLabel={t("reglageActive")}
+            offLabel={t("reglageDesactive")}
+            focusKey="settings:tunneling"
+            onToggle={onToggleTunneling}
+          />
+          <ToggleRow
+            title={t("exoMatchFrameRateLabel")}
+            description={t("exoMatchFrameRateHint")}
+            value={device.matchFrameRate}
+            onLabel={t("reglageActive")}
+            offLabel={t("reglageDesactive")}
+            focusKey="settings:matchFrameRate"
+            onToggle={onToggleMatchFrameRate}
+          />
+        </>
       ) : null}
 
-      <View>
-        <SectionTitle title={t("interfaceLanguage")} />
-        <View style={styles.chips}>
-          {LANGUAGES.map((language) => (
-            <Chip
-              key={language.code}
-              label={language.label}
-              icon={playback.interfaceLanguage === language.code ? "check" : undefined}
-              selected={playback.interfaceLanguage === language.code}
-              focusKey={`settings:lang:${language.code}`}
-              onPress={onSelectLanguage ? () => onSelectLanguage(language.code) : undefined}
-            />
-          ))}
-        </View>
-      </View>
+      <GroupTitle title={t("interfaceLanguage")} />
+      <PillChoices
+        choices={LANGUAGES.map(({ code, label }) => ({
+          key: code,
+          label,
+          selected: playback.interfaceLanguage === code,
+          focusKey: `settings:lang:${code}`,
+          onPress: onSelectLanguage ? () => onSelectLanguage(code) : undefined,
+        }))}
+      />
 
       {playback.libraries.length ? (
-        <View>
-          <SectionTitle title={t("title")} caption={t("subtitle")} />
-          <View style={styles.cards}>
-            {playback.libraries.map((library, index) => (
-              <LibraryPrefCard
-                key={library.id}
-                library={library}
-                focusPrefix={`settings:lib:${index}`}
-                onOpen={onOpenLibrarySetting ? (key) => onOpenLibrarySetting(library.id, key) : undefined}
-                onReset={onResetLibrary ? () => onResetLibrary(library.id) : undefined}
-              />
-            ))}
-          </View>
-        </View>
+        <>
+          <GroupTitle title={t("title")} note={t("subtitle")} />
+          {playback.libraries.map((library, index) => (
+            <LibraryPrefRows
+              key={library.id}
+              library={library}
+              focusPrefix={`settings:lib:${index}`}
+              onOpen={onOpenLibrarySetting ? (key) => onOpenLibrarySetting(library.id, key) : undefined}
+              onReset={onResetLibrary ? () => onResetLibrary(library.id) : undefined}
+            />
+          ))}
+        </>
       ) : null}
     </View>
   );
-});
-
-const styles = StyleSheet.create({
-  root: { gap: 56 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
-  hint: { marginTop: 22, maxWidth: 1040 },
-  note: { marginTop: 12, maxWidth: 1040 },
-  toggles: { gap: 18 },
-  cards: { gap: 22 },
 });

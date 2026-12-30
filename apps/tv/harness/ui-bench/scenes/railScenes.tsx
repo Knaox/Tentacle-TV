@@ -33,8 +33,8 @@ function RequestsStandIn() {
     <NavItem
       itemKey="Requests"
       label={english ? "My requests" : "Mes demandes"}
-      caption={english ? "2 in progress" : "2 en cours"}
-      icon="clock"
+      badge="2"
+      icon="hourglass"
       active={false}
     />
   );
@@ -47,6 +47,7 @@ interface RailSceneProps {
   libraries?: number;
   expanded: boolean;
   requests?: boolean;
+  family?: boolean;
 }
 
 /** Remontée à chaque langue : une planche passe d'une langue à l'autre sans
@@ -55,8 +56,8 @@ function RailScene(props: RailSceneProps) {
   return <RailSceneBody key={i18n.language} {...props} />;
 }
 
-function RailSceneBody({ data, libraries, expanded, requests }: RailSceneProps) {
-  const nav = { ...benchNav(data, "Home", { libraries, expanded }), accessory: requests ? ACCESSORY : null };
+function RailSceneBody({ data, libraries, expanded, requests, family }: RailSceneProps) {
+  const nav = { ...benchNav(data, "Home", { libraries, expanded, family }), accessory: requests ? ACCESSORY : null };
   const rows = useMemo(() => rowsOf(data), [data]);
   const hero = useMemo(() => {
     const items = heroItems(data);
@@ -140,6 +141,14 @@ export const RAIL_SCENES: BenchScene[] = [
     focusKeys: ["nav:Library_bench-8", "nav:Requests"],
     settleMs: 1400,
     render: (data) => <RailScene data={data} libraries={MANY} expanded requests />,
+  },
+  {
+    id: "rail/famille-ouvert",
+    group: "Rail compact",
+    label: "TV passée aux profils, demandes — ouvert",
+    focusKeys: ["nav:SwitchProfile", "nav:Settings"],
+    settleMs: 1400,
+    render: (data) => <RailScene data={data} libraries={few(data)} expanded requests family />,
   },
 ];
 

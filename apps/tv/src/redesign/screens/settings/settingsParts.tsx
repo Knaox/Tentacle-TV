@@ -1,80 +1,114 @@
-import { memo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { memo, type ReactNode } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { Chip } from "../../controls/Chip";
 import { Icon, type IconName } from "../../icons/Icon";
-import { colors, fonts, white } from "../../theme/tokens";
-import { DropShadow } from "../../render/DropShadow";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts, text } from "../../theme/tokens";
 
 /**
- * Les petites pièces des réglages : les styles de texte du panneau, le titre
- * d'une section, une ligne « libellé — valeur », le portrait du compte.
- * Planchers de la scène : rien sous 22, texte courant 26, titres 36.
+ * Les petites pièces des réglages (« Mue TV », `.split`, `.cap2`, `.pill` de
+ * l'artefact). À droite, une seule sorte de ligne : `list/ListRow`. Ce qui
+ * l'entoure — le titre du panneau, l'intitulé d'un groupe, une phrase, une
+ * ligne qu'on lit sans agir, un choix en pastilles — se cale sur la même marge
+ * de texte (`GUTTER`), sans cadre ni carte.
  */
 
-export const settingsText = StyleSheet.create({
-  section: { ...fonts.bold, fontSize: 36, lineHeight: 44, letterSpacing: -0.3, color: colors.text },
-  caption: { ...fonts.regular, fontSize: 26, lineHeight: 36, color: colors.textTertiary },
-  hint: { ...fonts.regular, fontSize: 26, lineHeight: 36, color: colors.textSecondary },
-  label: { ...fonts.bold, fontSize: 22, lineHeight: 28, letterSpacing: 2, textTransform: "uppercase", color: colors.textTertiary },
-  value: { ...fonts.semibold, fontSize: 28, lineHeight: 36, color: colors.text },
-  small: { ...fonts.medium, fontSize: 22, lineHeight: 30, color: colors.textTertiary },
-});
+/** La marge de texte d'une ligne (`LIST_ROW.padX`) : tout s'aligne dessus. */
+const GUTTER = 26;
 
-/** Le titre d'une section du panneau, et sa phrase d'explication. */
-export const SectionTitle = memo(function SectionTitle({ title, caption }: { title: string; caption?: string }) {
+/** Le titre d'un panneau, et ce qu'il règle. */
+export const PanelTitle = memo(function PanelTitle({ title, note }: { title: string; note?: string }) {
+  const skin = useSkin();
   return (
-    <View style={styles.section}>
-      <Text style={settingsText.section}>{title}</Text>
-      {caption ? <Text style={[settingsText.caption, styles.sectionCaption]}>{caption}</Text> : null}
+    <View style={styles.title}>
+      <Text style={[text.d1, { color: skin.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{title}</Text>
+      {note ? <Text style={[styles.lead, { color: skin.ink2 }]}>{note}</Text> : null}
     </View>
   );
 });
 
-/** « SERVEUR   http://… » : ce qu'on vient lire, jamais focalisable. */
-export const InfoRow = memo(function InfoRow({ label, value, icon, labelWidth = 230 }: {
+/** L'intitulé d'un groupe de lignes, et sa phrase d'explication. */
+export const GroupTitle = memo(function GroupTitle({ title, note }: { title: string; note?: string }) {
+  const skin = useSkin();
+  return (
+    <View style={styles.group}>
+      <Text style={[styles.groupText, { color: skin.ink3 }]}>{title}</Text>
+      {note ? <Text style={[styles.note, { color: skin.ink3 }]}>{note}</Text> : null}
+    </View>
+  );
+});
+
+/** Une phrase sous un choix : ce qu'il fait, en clair. `strong` : ce qui est retenu. */
+export const Hint = memo(function Hint({ children, strong = false }: { children: string; strong?: boolean }) {
+  const skin = useSkin();
+  return <Text style={[strong ? styles.hintStrong : styles.hint, { color: strong ? skin.ink : skin.ink3 }]}>{children}</Text>;
+});
+
+export interface PillChoice {
+  key: string;
+  label: string;
+  selected: boolean;
+  focusKey: string;
+  /** Un signe dessiné à gauche (la taille d'une carte) ; sans lui, la coche de ce qui est retenu. */
+  leading?: ReactNode;
+  onPress?: () => void;
+}
+
+/** Un choix parmi quelques valeurs, sur une ligne : ce qui est retenu porte la coche et la couleur vive. */
+export const PillChoices = memo(function PillChoices({ label, choices }: { label?: string; choices: readonly PillChoice[] }) {
+  const skin = useSkin();
+  return (
+    <View style={styles.choices}>
+      {label ? <Text style={[styles.choiceLabel, { color: skin.ink }]}>{label}</Text> : null}
+      <View style={styles.pills}>
+        {choices.map((choice) => (
+          <Chip
+            key={choice.key}
+            label={choice.label}
+            icon={choice.selected && !choice.leading ? "check" : undefined}
+            leading={choice.leading}
+            selected={choice.selected}
+            focusKey={choice.focusKey}
+            onPress={choice.onPress}
+          />
+        ))}
+      </View>
+    </View>
+  );
+});
+
+/** « Serveur   http://… » : ce qu'on vient lire. Le dessin d'une ligne, jamais une cible. */
+export const InfoLine = memo(function InfoLine({ label, value, icon, compact = false }: {
   label: string;
   value: string;
   icon?: IconName;
-  labelWidth?: number;
+  /** Plus basse : une page qui doit tenir sans défiler. */
+  compact?: boolean;
 }) {
+  const skin = useSkin();
   return (
-    <View style={styles.infoRow}>
-      {icon ? <Icon name={icon} size={26} color={colors.textTertiary} /> : null}
-      <Text style={[settingsText.label, { width: labelWidth }]} numberOfLines={1}>{label}</Text>
-      <Text style={[settingsText.value, styles.infoValue]} numberOfLines={1}>{value}</Text>
-    </View>
-  );
-});
-
-/** Le portrait du compte ; l'initiale sur le rose de la marque quand il n'y en a pas. */
-export const Avatar = memo(function Avatar({ uri, name, size }: { uri?: string; name: string; size: number }) {
-  const round = { width: size, height: size, borderRadius: size / 2 };
-  return (
-    <View style={[round, styles.avatarRing]}>
-      <DropShadow of={[round, styles.avatarRing]} />
-      {uri ? (
-        <Image source={{ uri }} style={round} fadeDuration={0} />
-      ) : (
-        <View style={[round, styles.initialBox]}>
-          <Text style={[styles.initial, { fontSize: size * 0.42 }]}>{(name[0] ?? "?").toUpperCase()}</Text>
-        </View>
-      )}
+    <View style={[styles.info, compact && styles.infoCompact]}>
+      {icon ? <View style={styles.infoIcon}><Icon name={icon} size={35} color={skin.ink} /></View> : null}
+      <Text style={[styles.infoLabel, { color: skin.ink }]} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.infoValue, { color: skin.ink2 }]} numberOfLines={1}>{value}</Text>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  section: { gap: 8, marginBottom: 22 },
-  sectionCaption: { maxWidth: 1040 },
-  infoRow: { flexDirection: "row", alignItems: "center", gap: 18, minHeight: 44 },
-  infoValue: { flex: 1 },
-  avatarRing: {
-    borderWidth: 2,
-    borderColor: white(0.16),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.45,
-    shadowRadius: 24,
-  },
-  initialBox: { alignItems: "center", justifyContent: "center", backgroundColor: colors.accent },
-  initial: { ...fonts.extrabold, color: colors.onAccent },
+  title: { marginHorizontal: GUTTER, marginBottom: 26, gap: 14 },
+  lead: { ...fonts.medium, fontSize: 28, lineHeight: 40, maxWidth: 860 },
+  group: { paddingHorizontal: GUTTER, paddingTop: 30, paddingBottom: 10, gap: 4 },
+  groupText: { ...fonts.semibold, fontSize: 23, lineHeight: 32 },
+  note: { ...fonts.medium, fontSize: 23, lineHeight: 32, maxWidth: 900 },
+  hint: { ...fonts.medium, fontSize: 24, lineHeight: 34, marginTop: 16, marginHorizontal: GUTTER, maxWidth: 900 },
+  hintStrong: { ...fonts.semibold, fontSize: 26, lineHeight: 36, marginTop: 14, marginHorizontal: GUTTER, maxWidth: 900 },
+  choices: { paddingHorizontal: GUTTER, paddingTop: 8, gap: 16 },
+  choiceLabel: { ...fonts.semibold, fontSize: 28, lineHeight: 38, marginTop: 10 },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
+  info: { flexDirection: "row", alignItems: "center", gap: 22, minHeight: 68, paddingHorizontal: GUTTER },
+  infoCompact: { minHeight: 50 },
+  infoIcon: { opacity: 0.85 },
+  infoLabel: { ...fonts.semibold, fontSize: 28, lineHeight: 38, flex: 1 },
+  infoValue: { ...fonts.semibold, fontSize: 25, lineHeight: 34, maxWidth: "62%" },
 });

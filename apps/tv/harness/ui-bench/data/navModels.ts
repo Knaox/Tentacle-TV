@@ -67,6 +67,8 @@ export interface BenchNavOptions {
   order?: string[];
   heldKey?: string | null;
   movingKey?: string | null;
+  /** Une TV passée aux profils : « Changer de profil » et « +3 ». */
+  family?: boolean;
 }
 
 /** Les entrées organisables, dans l'ordre choisi (masquées comprises). */
@@ -98,7 +100,11 @@ export function benchNav(data: BenchData, activeKey: string, options: BenchNavOp
       label: profile?.name ?? t("nav:preferences"),
       caption: profile?.name ? t("nav:railProfile") : undefined,
       icon: "settings",
+      portrait: profile ? { uri: profile.image ? data.imageFile(profile.image) : undefined, color: null } : null,
     },
+    switcher: options.family
+      ? { key: "SwitchProfile", label: t("familyTv:settings.switchProfile"), current: null, badge: "+3" }
+      : null,
     activeKey,
     expanded: options.expanded ?? false,
     hints: moving
@@ -106,10 +112,7 @@ export function benchNav(data: BenchData, activeKey: string, options: BenchNavOp
           { icon: "moveVertical", label: t("nav:railHintMove") },
           { icon: "circleDot", label: t("nav:railHintDrop") },
         ]
-      : [
-          { icon: "chevronLeft", label: t("nav:railProfile") },
-          { icon: "circleDot", label: t("nav:railHintOrganize") },
-        ],
+      : [],
     heldKey: options.heldKey ?? null,
     movingKey: options.movingKey ?? null,
   };

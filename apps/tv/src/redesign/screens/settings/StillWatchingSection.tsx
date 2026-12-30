@@ -1,5 +1,4 @@
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
   STILL_WATCHING_AFTER_CHOICES,
@@ -7,8 +6,7 @@ import {
   type StillWatchingChoice,
   type StillWatchingSettings,
 } from "@tentacle-tv/shared";
-import { Chip } from "../../controls/Chip";
-import { SectionTitle, settingsText } from "./settingsParts";
+import { GroupTitle, PillChoices } from "./settingsParts";
 import { ToggleRow } from "./ToggleRow";
 
 /**
@@ -44,10 +42,9 @@ export const StillWatchingSection = memo(function StillWatchingSection({
   const choose = (kind: ChoiceKind, ms: number) =>
     onChange?.(kind === "after" ? { afterMs: ms } : { countdownMs: ms });
   return (
-    <View>
-      <SectionTitle title={t("player:stillWatching.title")} />
+    <>
+      <GroupTitle title={t("player:stillWatching.title")} />
       <ToggleRow
-        icon="eye"
         title={t("preferences:stillWatchingTitle")}
         description={t("preferences:stillWatchingHint")}
         value={model.enabled}
@@ -58,30 +55,19 @@ export const StillWatchingSection = memo(function StillWatchingSection({
       />
       {model.enabled
         ? ROWS.map((row) => (
-          <View key={row.kind}>
-            <Text style={[settingsText.label, styles.label]}>
-              {t(`preferences:${row.labelKey}`)}
-            </Text>
-            <View style={styles.chips}>
-              {row.choices.map(({ ms, label }) => (
-                <Chip
-                  key={ms}
-                  label={label.count === undefined ? t(label.key) : t(label.key, { count: label.count })}
-                  icon={selected[row.kind] === ms ? "check" : undefined}
-                  selected={selected[row.kind] === ms}
-                  focusKey={chipKey(row.kind, ms)}
-                  onPress={onChange ? () => choose(row.kind, ms) : undefined}
-                />
-              ))}
-            </View>
-          </View>
+          <PillChoices
+            key={row.kind}
+            label={t(`preferences:${row.labelKey}`)}
+            choices={row.choices.map(({ ms, label }) => ({
+              key: String(ms),
+              label: label.count === undefined ? t(label.key) : t(label.key, { count: label.count }),
+              selected: selected[row.kind] === ms,
+              focusKey: chipKey(row.kind, ms),
+              onPress: onChange ? () => choose(row.kind, ms) : undefined,
+            }))}
+          />
         ))
         : null}
-    </View>
+    </>
   );
-});
-
-const styles = StyleSheet.create({
-  label: { marginTop: 30, marginBottom: 16 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
 });
