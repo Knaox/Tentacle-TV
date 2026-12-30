@@ -67,8 +67,8 @@ export const CodeStep = memo(function CodeStep({ source, code, serverUrl, codeFi
     <JoinColumn bare={codeFirst}>
       {refused ? <Text style={[styles.kicker, { color: skin.key }]}>{t("pairing:tvRefused")}</Text> : null}
       <DisplayTitle max={124} width={JOIN_WIDTH} lines={2}>{t(`pairing:${title}`)}</DisplayTitle>
-      {status === "error" ? (
-        <Text style={[styles.error, { color: skin.ink2 }]}>{t("pairing:relayError")}</Text>
+      {status === "error" || status === "expired" ? (
+        <Text style={[styles.error, { color: skin.ink2 }]}>{t(status === "error" ? "pairing:relayError" : "pairing:codeExpireNote")}</Text>
       ) : (
         <>
           <View style={styles.steps}>
