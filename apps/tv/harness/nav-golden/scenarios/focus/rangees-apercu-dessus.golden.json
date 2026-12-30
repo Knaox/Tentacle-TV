@@ -3,23 +3,23 @@
   "domain": "focus",
   "suite": "rangees-apercu-dessus",
   "reference": {
-    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
-    "label": "référence c3611db79"
+    "sha": "8cf7af221326eafcc3b89daabf3fbf47619fb546",
+    "label": "référence 8cf7af221"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
   "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "Mue TV cabine 1",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-12-30T19:54:07.445Z",
+  "recordedAt": "2026-12-30T20:31:29.602Z",
   "scenarios": {
     "apercu-garde-la-rangee-du-dessus": {
-      "hash": "284a71047885",
-      "durationMs": 37007,
+      "hash": "20148da3cd8e",
+      "durationMs": 52991,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
@@ -105,7 +105,9 @@
           ],
           "panel": null,
           "panelOwners": [],
-          "writes": []
+          "writes": [
+            "POST /api/trailers/preview/warm"
+          ]
         },
         {
           "do": "wait:3.5",
@@ -128,9 +130,7 @@
           ],
           "panel": null,
           "panelOwners": [],
-          "writes": [
-            "POST /api/trailers/preview/warm"
-          ]
+          "writes": []
         },
         {
           "do": "down",
@@ -201,18 +201,7 @@
           "panelOwners": [],
           "writes": []
         }
-      ],
-      "unstable": {
-        "start": [],
-        "steps": {
-          "1": [
-            "writes"
-          ],
-          "2": [
-            "writes"
-          ]
-        }
-      }
+      ]
     }
   }
 }
