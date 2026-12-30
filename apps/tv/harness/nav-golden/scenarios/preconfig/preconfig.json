@@ -67,12 +67,20 @@
         {
           "do": "wait:1",
           "expect": {
-            "focus": "pairing:showCode",
+            "focus": "pairing:regenerate",
             "route": "PairCode"
-          }
+          },
+          "why": "l'app s'ouvre sur le QR code ; « Nouveau code » a le focus (le relais est joué par la sonde)"
         },
         {
-          "do": "right",
+          "do": "down",
+          "expect": {
+            "focus": "pairing:language"
+          },
+          "why": "la ligne des autres chemins, au plus proche"
+        },
+        {
+          "do": "left",
           "expect": {
             "focus": "pairing:manual"
           }
@@ -132,6 +140,16 @@
           "expect": {
             "focus": "pairing:signIn"
           }
+        },
+        {
+          "do": "select",
+          "settleMs": 4000,
+          "timeoutMs": 20000,
+          "expect": {
+            "route": "PairCode",
+            "focus": "pairing:continue"
+          },
+          "why": "« Bonsoir … » attend « Continuer »"
         },
         {
           "do": "select",

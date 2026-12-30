@@ -18,7 +18,12 @@ export const StaticRow = memo(function StaticRow({ leading, title, note, value, 
 }) {
   const skin = useSkin();
   return (
-    <View accessible accessibilityLabel={[title, note, value].filter(Boolean).join(", ")} style={[styles.row, quiet ? styles.quiet : null]}>
+    <View
+      accessible
+      accessibilityLabel={[title, note, value].filter(Boolean).join(", ")}
+      needsOffscreenAlphaCompositing={false}
+      style={[styles.row, quiet ? styles.quiet : null]}
+    >
       {leading}
       <View style={styles.texts}>
         <Text style={[styles.title, { color: skin.ink }]} numberOfLines={1}>{title}</Text>
@@ -38,9 +43,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: LIST_ROW.padX,
   },
-  quiet: { opacity: 0.55 },
+  quiet: { opacity: 0.5 },
   texts: { flex: 1 },
-  title: { ...fonts.semibold, fontSize: 28, lineHeight: 38 },
-  note: { ...fonts.medium, fontSize: 23, lineHeight: 31, marginTop: 2 },
-  value: { ...fonts.semibold, fontSize: 25, lineHeight: 34 },
+  title: { ...fonts.semibold, fontSize: 28, lineHeight: 39.76 },
+  note: { ...fonts.medium, fontSize: 23, lineHeight: 31.05, marginTop: 2 },
+  value: { ...fonts.semibold, fontSize: 25, lineHeight: 35.5 },
 });

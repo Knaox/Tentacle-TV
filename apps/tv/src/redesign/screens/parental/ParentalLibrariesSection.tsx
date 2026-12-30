@@ -1,10 +1,11 @@
 import { memo } from "react";
-import { StyleSheet, Text } from "react-native";
+import { ScrollView, StyleSheet, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import { PARENTAL_LIBRARIES_SECTION, parentalLibraryRowKey } from "@tentacle-tv/tv-core";
+import { FocusSection } from "../../focus/FocusSection";
 import { ListRow } from "../../list/ListRow";
-import { text } from "../../theme/tokens";
-import { PARENTAL_ROW_HEIGHT, ParentalColumn } from "./ParentalColumn";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts } from "../../theme/tokens";
 import type { ParentalLibrariesView } from "./parentalTypes";
 
 /**
@@ -20,26 +21,29 @@ export const ParentalLibrariesSection = memo(function ParentalLibrariesSection({
   onLibrary?: (id: string) => void;
 }) {
   const { t } = useTranslation("parentalTv");
-  const empty = libraries.rows.length === 0;
+  const skin = useSkin();
+  if (libraries.rows.length === 0) return <Text style={[styles.empty, { color: skin.ink2 }]}>{t("libraries.empty")}</Text>;
   return (
-    <ParentalColumn focusKey={empty ? undefined : PARENTAL_LIBRARIES_SECTION} title={t("libraries.title")} summary={libraries.summary}>
-      {empty ? <Text style={styles.empty}>{t("libraries.empty")}</Text> : null}
-      {libraries.rows.map((row, index) => (
-        <ListRow
-          key={row.id}
-          focusKey={parentalLibraryRowKey(index)}
-          icon={row.icon}
-          title={row.name}
-          checked={row.checked}
-          minHeight={PARENTAL_ROW_HEIGHT}
-          accessibilityLabel={`${row.name}, ${row.checked ? t("libraries.allowed") : t("libraries.hidden")}`}
-          onPress={onLibrary ? () => onLibrary(row.id) : undefined}
-        />
-      ))}
-    </ParentalColumn>
+    <FocusSection focusKey={PARENTAL_LIBRARIES_SECTION} list style={styles.box}>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {libraries.rows.map((row, index) => (
+          <ListRow
+            key={row.id}
+            focusKey={parentalLibraryRowKey(index)}
+            icon={row.icon}
+            title={row.name}
+            checked={row.checked}
+            accessibilityLabel={`${row.name}, ${row.checked ? t("libraries.allowed") : t("libraries.hidden")}`}
+            onPress={onLibrary ? () => onLibrary(row.id) : undefined}
+          />
+        ))}
+      </ScrollView>
+    </FocusSection>
   );
 });
 
 const styles = StyleSheet.create({
-  empty: { ...text.body, marginLeft: 26, marginTop: 8 },
+  // Le texte des lignes sous celui du titre : leur marge déborde à gauche. Bornée : la phrase du pied reste à l'écran.
+  box: { marginLeft: -26, maxHeight: 4 * 84 },
+  empty: { ...fonts.medium, fontSize: 28, lineHeight: 39.76 },
 });

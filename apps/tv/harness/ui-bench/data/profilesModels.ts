@@ -1,4 +1,4 @@
-import { avatarGallerySections, manageSheetKey, type AvatarGalleryPhase } from "@tentacle-tv/tv-core";
+import { avatarGalleryRows, manageSheetKey, type AvatarGalleryPhase } from "@tentacle-tv/tv-core";
 import type { AvatarGalleryModel } from "../../../src/redesign/screens/avatars/AvatarGalleryView";
 import type { ParentalViewModel } from "../../../src/redesign/screens/parental/ParentalView";
 import type { InviteCandidateView, ManageRowView, ManageViewModel, SheetRowView } from "../../../src/redesign/screens/profiles/ManageProfilesView";
@@ -28,6 +28,7 @@ export const benchProfiles = (): ProfileTileModel[] => [
 export const picker = (count: number, extra: Partial<Extract<ProfilesViewModel, { kind: "picker" }>> = {}): ProfilesViewModel => ({
   kind: "picker",
   profiles: benchProfiles().slice(0, count),
+  entry: 0,
   remember: false,
   canManage: true,
   notice: null,
@@ -37,7 +38,7 @@ export const picker = (count: number, extra: Partial<Extract<ProfilesViewModel, 
 
 export const pinPad = (extra: Partial<PinPadModel> = {}): PinPadModel => ({
   profile: benchProfiles()[0],
-  title: "Code PIN de Nora",
+  title: "Bonsoir Nora",
   hint: null,
   typed: 2,
   phase: "typing",
@@ -135,13 +136,13 @@ export function gallery(phase: AvatarGalleryPhase = { kind: "browsing", failedId
   let rank = 0;
   return {
     guestName,
+    entryId: "mistigri",
     phase,
-    sections: avatarGallerySections().map((section) => ({
-      collection: section.collection,
-      characters: section.characters.map((character) => {
+    rows: avatarGalleryRows().map((row) =>
+      row.map((character) => {
         const source = castSource(character.id, rank++);
         return { id: character.id, tone: character.tone, temperament: character.temperament, thumb: source, portrait: source };
       }),
-    })),
+    ),
   };
 }

@@ -1,7 +1,5 @@
 import { BROWSE_SCENES } from "./browseScenes";
 import { DETAIL_SCENES } from "./detailScenes";
-import { OVERLAY_SCENES } from "./overlayScenes";
-import { PAIRING_SCENES } from "./pairingScenes";
 import { PLAYER_SCENES } from "./playerScenes";
 import { SHEET_SCENES } from "./sheetScenes";
 import { TRAILER_SCENES } from "./trailerScenes";
@@ -16,7 +14,7 @@ import type { BenchScene } from "./types";
  *   bench:ui planche retour --focus
  */
 
-const ALL = [...DETAIL_SCENES, ...BROWSE_SCENES, ...PLAYER_SCENES, ...SHEET_SCENES, ...OVERLAY_SCENES, ...PAIRING_SCENES, ...TRAILER_SCENES];
+const ALL = [...DETAIL_SCENES, ...BROWSE_SCENES, ...PLAYER_SCENES, ...SHEET_SCENES, ...TRAILER_SCENES];
 
 function from(sourceId: string, id: string, label: string, focusKeys: string[]): BenchScene {
   const source = ALL.find((scene) => scene.id === sourceId);
@@ -39,11 +37,6 @@ export const BACK_SCENES: BenchScene[] = [
   from("lecteur/pistes", "lecteur-pistes", "Lecteur — pistes", ["tracks:audio:2", "tracks:close"]),
   from("lecteur/episodes", "lecteur-episodes", "Lecteur — épisodes", ["episodes:episode:2", "episodes:close"]),
   from("lecteur/fin", "lecteur-fin", "Lecteur — affiche de fin", ["end:play", "end:leave"]),
-  from("surimpressions/erreur-ecran", "erreur-ecran", "Erreur d'écran", ["screenError:retry", "screenError:back"]),
-  from("jumelage/serveur", "jumelage-serveur", "Jumelage — serveur manuel", ["pairing:url", "pairing:back"]),
-  from("jumelage/identifiants", "jumelage-identifiants", "Jumelage — identifiants", ["pairing:username", "pairing:back"]),
-  from("jumelage/code-serveur-croix", "jumelage-code-serveur", "Jumelage — code du serveur", ["pairing:changeServer", "pairing:back"]),
-  from("jumelage/code-actif", "jumelage-relais", "Jumelage — code du relais : seule action", ["pairing:back"]),
   from("bande-annonce/lecture", "bande-annonce", "Bande-annonce — seule action", ["trailer:close"]),
   from("bande-annonce/indisponible", "bande-annonce-indisponible", "Bande-annonce indisponible — seule action", ["trailer:close"]),
 ];

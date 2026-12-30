@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type { FamilyOverviewDto, FamilyProfileColor } from "@tentacle-tv/shared";
 import type { ManageRowModel } from "@tentacle-tv/tv-core";
 import type { InviteCandidateView, ManageViewModel } from "../../redesign/screens/profiles/ManageProfilesView";
+import { greetingKey } from "../../redesign/screens/shared/greeting";
 import { refusalOfError } from "../../auth/profileOpening";
 import type { manageListModel } from "./manageModel";
 import { guestPinPad, manageSheetView } from "./manageSheetModel";
@@ -36,8 +37,8 @@ export function buildManageModel(input: {
       kind: "pin",
       pad: {
         profile: { id: owner.userId, name: owner.name, color: owner.color, avatarUri: profileAvatarUri(input.serverUrl, owner.userId, owner.imageTag), hasPin: true, guest: false, lockedLabel: null },
-        title: t("familyTv:pin.manageTitle", { name: owner.name }),
-        hint: t("familyTv:pin.manageHint"),
+        title: t(greetingKey(new Date()), { name: owner.name }),
+        hint: null,
         typed: unlock.entry.digits.length,
         phase: unlock.entry.phase,
         message: pinMessageOf(unlock.entry, input.language, Date.now(), t),

@@ -20,6 +20,8 @@ export interface DisplayTitleProps {
   /** Le plus grand corps : 200 (une scène), 116 (une page), 62 (un volet). */
   max?: number;
   lines?: number;
+  /** Tenir `max` : le titre prend une ligne de plus avant de rapetisser (le titre d'une page d'état). */
+  steady?: boolean;
   color?: string;
   center?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -30,9 +32,9 @@ const FACE: Record<TitleCut, TextStyle> = { large: fonts.display, mid: fonts.dis
 const BOX = 1.2;
 const leadingOf = (size: number) => (size >= 150 ? 0.86 : size >= 90 ? 0.9 : size >= 50 ? 0.98 : 1.05);
 
-export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 200, lines = 2, color, center = false, style }: DisplayTitleProps) {
+export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 200, lines = 2, steady = false, color, center = false, style }: DisplayTitleProps) {
   const skin = useSkin();
-  const fitted = useMemo(() => fitTitleLines(children, max, width, lines), [children, max, width, lines]);
+  const fitted = useMemo(() => fitTitleLines(children, max, width, lines, steady), [children, max, width, lines, steady]);
   const box = fitted.size * BOX;
   const line: TextStyle = {
     ...FACE[fitted.cut],

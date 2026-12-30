@@ -1,5 +1,4 @@
 import type { FamilyProfileColor } from "@tentacle-tv/shared";
-import type { ArtworkPalette } from "../../color/artworkPalette";
 
 /**
  * Les couleurs d'un profil de la Famille : le contrat n'en donne que les
@@ -29,14 +28,18 @@ export function initialOf(name: string): string {
   return first ? first.toUpperCase() : "?";
 }
 
-/** La lumière de « Qui regarde ? » : neutre, froide — aucune œuvre n'éclaire encore l'écran. */
-export const PROFILES_PALETTE: ArtworkPalette = {
-  glows: ["#3a3f5c", "#1d5566", "#34384f"],
-  deep: "#0b0a0c",
-};
-
-/** La lumière du profil focalisé : sa couleur en touches, bornée par le fond (`boundedLight`). */
-export function profilePalette(color: FamilyProfileColor): ArtworkPalette {
-  const [from, to] = profileStops(color);
-  return { glows: [to, "#1d5566", from], deep: "#0b0a0c" };
-}
+/**
+ * Le nuancier d'un nouvel invité, dans l'ordre où on le lit : chaque couleur en
+ * aplat, à la même clarté — assez clair pour la coche sombre de celle qui est
+ * retenue.
+ */
+export const PROFILE_SWATCHES: ReadonlyArray<{ color: FamilyProfileColor; tint: string }> = [
+  { color: "violet", tint: "#a57fed" },
+  { color: "teal", tint: "#00afd4" },
+  { color: "green", tint: "#32b364" },
+  { color: "amber", tint: "#c48f00" },
+  { color: "orange", tint: "#ea6e52" },
+  { color: "red", tint: "#e86885" },
+  { color: "pink", tint: "#d76cb7" },
+  { color: "blue", tint: "#6095fa" },
+];

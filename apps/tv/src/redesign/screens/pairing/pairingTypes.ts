@@ -2,9 +2,9 @@ import type { PasswordPairingError } from "@tentacle-tv/tv-core";
 
 /**
  * Le contrat du jumelage : une étape à la fois, chacune avec son état. Les
- * libellés fixes sont traduits par la vue ; l'intégration fournit l'étape,
- * le code, le temps qui reste, l'erreur du serveur (sa CLÉ `auth:*`) ou de la
- * connexion (le verdict de `pairWithPassword`).
+ * libellés fixes sont traduits par la vue ; l'intégration fournit l'étape, le
+ * code, l'erreur du serveur (sa CLÉ `auth:*`) ou de la connexion (le verdict
+ * de `pairWithPassword`).
  */
 
 export type PairingLanguage = "fr" | "en";
@@ -16,14 +16,15 @@ export type CodeState =
   | {
       status: "active";
       code: string;
-      remainingSeconds: number;
-      totalSeconds: number;
-      /** Le lien que le QR code encode : il ouvre l'app du téléphone sur la page qui autorise cette TV. Absent : le code se tape. */
-      qrLink?: string;
+      /** Le lien que le QR code encode : il ouvre l'app du téléphone sur la page qui autorise cette TV. */
+      qrLink: string;
       /** La demande précédente a été refusée sur le téléphone : voici un nouveau code. */
       refused?: boolean;
     }
-  | { status: "expired"; code?: string };
+  | { status: "expired"; code: string };
+
+/** D'où vient le code : le relais, par Internet, tant que le serveur n'est pas connu ; sinon le serveur, et s'il est sur ce réseau. */
+export type CodeOrigin = { kind: "relay" } | { kind: "near" | "away"; name: string };
 
 /** Les erreurs de `verifyServer` (`errorKey`), plus le repli d'une exception. */
 export type ServerErrorKey =
@@ -54,8 +55,7 @@ export interface ServerKinds {
 }
 
 export type PairingStep =
-  | { kind: "welcome" }
-  | { kind: "relayCode"; code: CodeState }
+  | { kind: "relayCode" | "serverCode"; code: CodeState; origin: CodeOrigin }
   | { kind: "manualServer"; url: string; checking: boolean; error: ServerError | null }
   | {
       kind: "manualLogin";
@@ -68,41 +68,28 @@ export type PairingStep =
       /** Un Jellyfin en direct (absent : un serveur Tentacle) : son code de connexion rapide, `null` s'il n'en donne pas. */
       quickConnect?: { code: string } | null;
     }
-  | { kind: "serverCode"; code: CodeState; serverUrl: string }
-  | { kind: "success"; userName: string; avatarUri?: string };
+  /** `title` : « Bonsoir Nora », selon l'heure. */
+  | { kind: "success"; title: string; userName: string; avatarUri?: string };
 
 export interface PairingViewProps {
   step: PairingStep;
   /** La langue de l'interface (`uiLanguage(i18n.language)`). */
   language: PairingLanguage;
-  /** L'app s'ouvre sur le code, sans accueil : ni croix, et la langue s'y choisit. */
-  codeFirst?: boolean;
   /** Le choix du serveur, sur l'étape du serveur saisi ; absent : un serveur Tentacle, sans choix. */
   serverKinds?: ServerKinds;
   onChangeLanguage?: (language: PairingLanguage) => void;
-  /** Accueil → code du relais. */
-  onShowCode?: () => void;
-  /** Accueil, ou relais injoignable → serveur manuel. */
+  /** « Nouveau code », quel que soit l'état de celui d'avant. */
+  onNewCode?: () => void;
+  /** Un code, celui du relais ou du serveur → le serveur saisi à la main. */
   onManualSetup?: () => void;
-  /** Code en erreur ou expiré → en demander un nouveau. */
-  onRetryCode?: () => void;
-  /** Code du relais → accueil (la croix Retour). */
-  onCancel?: () => void;
-  /** Code du serveur → serveur manuel. */
-  onChangeServer?: () => void;
   onChangeUrl?: (url: string) => void;
   onSubmitUrl?: () => void;
-  /** Serveur manuel → accueil (la croix Retour). */
-  onBack?: () => void;
   onChangeUsername?: (username: string) => void;
   onChangePassword?: (password: string) => void;
   /** Identifiants → connexion. */
   onSubmitLogin?: () => void;
-  /** Identifiants → code du serveur (« Jumeler avec un code »). */
+  /** Identifiants → le QR code du serveur. */
   onUseCode?: () => void;
-  /** Identifiants → serveur manuel (la croix Retour). */
-  onLoginBack?: () => void;
-  /** Code du serveur → identifiants (la croix Retour). Sans lui, le code du
-   *  serveur n'a pas de croix : sa sortie est « Changer de serveur ». */
-  onServerCodeBack?: () => void;
+  /** « Continuer », sur « Bonsoir … ». */
+  onContinue?: () => void;
 }
