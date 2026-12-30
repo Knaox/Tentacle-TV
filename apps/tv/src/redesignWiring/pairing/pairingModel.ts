@@ -1,10 +1,11 @@
 import type { CodeState, PairingStep } from "../../redesign/screens/pairing/pairingTypes";
 import { PAIRING_CODE_TTL, type PairingCode } from "../../hooks/usePairingCode";
 import type { PairingFlow } from "../../hooks/usePairingFlow";
+import type { ShownCode } from "./shownCode";
 
 /**
  * Ce que la vue du jumelage reçoit, tiré de l'automate partagé
- * (`usePairingFlow`) et des deux codes (`usePairingCode`).
+ * (`usePairingFlow`) et des deux codes (`useWelcomeCode`, `useKnownServerCode`).
  */
 
 /** Un code tel que la carte le montre. Avant la toute première réponse, il
@@ -16,10 +17,13 @@ export function toCodeState(code: PairingCode): CodeState {
   return { status: "active", code: code.code, remainingSeconds: code.remaining, totalSeconds: PAIRING_CODE_TTL };
 }
 
+/** Le code, son QR code, et si le précédent a été refusé. */
+const toCodeStep = (shown: ShownCode) => ({ code: toCodeState(shown), qrLink: shown.qrLink, denied: shown.denied });
+
 export function toPairingStep(
   flow: PairingFlow,
-  relay: PairingCode,
-  server: PairingCode,
+  relay: ShownCode,
+  server: ShownCode,
   serverUrl: string,
   avatarUri: string | undefined,
 ): PairingStep {
@@ -27,7 +31,7 @@ export function toPairingStep(
     case "welcome":
       return { kind: "welcome" };
     case "relayCode":
-      return { kind: "relayCode", code: toCodeState(relay) };
+      return { kind: "relayCode", ...toCodeStep(relay) };
     case "manualServer":
       return { kind: "manualServer", url: flow.serverUrl, checking: flow.testing, error: flow.serverError };
     case "manualLogin":
@@ -40,7 +44,7 @@ export function toPairingStep(
         error: flow.login.error,
       };
     case "manualCode":
-      return { kind: "serverCode", code: toCodeState(server), serverUrl };
+      return { kind: "serverCode", ...toCodeStep(server), serverUrl };
     case "success":
       return { kind: "success", userName: flow.account?.name ?? "", avatarUri };
   }

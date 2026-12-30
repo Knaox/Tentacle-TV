@@ -11,13 +11,14 @@ import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
 import { KeyboardEntryProvider } from "../../redesign/screens/pairing/keyboardOpener";
 import { PairingView } from "../../redesign/screens/pairing/PairingView";
 import { usePairingFlow, type PairingFlow, type PairingFlowOptions } from "../../hooks/usePairingFlow";
-import { useRelayPairingCode, useServerPairingCode } from "../../hooks/usePairingCode";
 import { useVerifiedImage } from "../../hooks/useVerifiedImage";
 import { useBackLayer } from "../back/BackScope";
 import { enrollIfAnnounced, openOnLaunch } from "../../auth/profileEnrollment";
 import { startupRouteAfter } from "../../navigation/startupWindows";
 import { toPairingStep } from "./pairingModel";
 import { useHiddenKeyboard } from "./useHiddenKeyboard";
+import { useKnownServerCode } from "./useKnownServerCode";
+import { useWelcomeCode } from "./useWelcomeCode";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PairCode">;
 
@@ -43,6 +44,9 @@ function exitOf(flow: PairingFlow): (() => void) | null {
  * téléviseurs (`usePairingFlow`, `usePairingCode`) rendu par `PairingView`.
  * Le serveur saisi à la main mène à l'identifiant et au mot de passe ; le code
  * du serveur reste leur recours (« Jumeler avec un code »).
+ *
+ * Chaque code a son QR code, que le téléphone vise : il ouvre l'app mobile sur la page qui autorise la TV
+ * (`useWelcomeCode` à l'accueil, `useKnownServerCode` une fois le serveur connu).
  *
  * Le focus, que la vue ne décide pas : à chaque étape — et quand l'état du
  * code change (échec, expiration), ou qu'une connexion est refusée — il va à
@@ -81,8 +85,8 @@ export function PairingRedesign({ navigation }: Props) {
     })();
   }, [navigation, client, storage, queryClient]);
   const flow = usePairingFlow(onPaired, FLOW_OPTIONS);
-  const relay = useRelayPairingCode(flow.step === "relayCode", flow.onRelayConfirmed);
-  const server = useServerPairingCode(flow.step === "manualCode", flow.onServerConfirmed);
+  const relay = useWelcomeCode(flow.step === "relayCode", flow.onRelayConfirmed);
+  const server = useKnownServerCode(flow.step === "manualCode", flow.onServerConfirmed);
 
   // Le serveur retenu par la vérification (les identifiants et l'écran du code l'affichent).
   const serverUrl = flow.step === "manualCode" || flow.step === "manualLogin"
