@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  trailerChoose, trailerOptionKey, trailerPanelCloseKey, trailerPanelEntryKey, trailerQualityHeights,
+  trailerChoose, trailerOptionKey, trailerPanelEntryKey, trailerQualityHeights,
   trailerQualityOptions, trailerSubtitleOptions, trailerTools,
 } from "./trailerPanels";
 
@@ -39,13 +39,12 @@ describe("les clés et l'entrée d'un panneau", () => {
   it("les clés de la feuille du grand lecteur (`PlayerSheet`)", () => {
     expect(trailerOptionKey("subtitles", "fr")).toBe("trailerSubtitles:list:fr");
     expect(trailerOptionKey("quality", "1080")).toBe("trailerQuality:list:1080");
-    expect(trailerPanelCloseKey("subtitles")).toBe("trailerSubtitles:close");
   });
 
   it("le panneau s'ouvre sur l'option retenue", () => {
     expect(trailerPanelEntryKey("quality", trailerQualityOptions([720, 1080], 1080))).toBe("trailerQuality:list:1080");
     expect(trailerPanelEntryKey("subtitles", trailerSubtitleOptions([{ id: "fr" }], null))).toBe("trailerSubtitles:list:off");
-    expect(trailerPanelEntryKey("subtitles", [])).toBe("trailerSubtitles:close");
+    expect(trailerPanelEntryKey("subtitles", [])).toBeNull();
   });
 });
 

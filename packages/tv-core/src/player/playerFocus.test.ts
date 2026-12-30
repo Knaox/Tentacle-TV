@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  episodesEntryKey, exitLocked, panelOpener, panelReturnTarget, playerFocusClaims, preferredFocusOf, sheetEntryKey,
-  skipIslandGuides, skipPillFocus, timelineBridgeTarget, troubleBridgeTarget,
+  barBridgeTarget, episodesEntryKey, exitLocked, PLAYER_BAR_KEY, PLAYER_OSD_KEYS, panelOpener, panelReturnTarget, playerFocusClaims,
+  preferredFocusOf, rememberRowKey, sheetEntryKey, skipIslandGuides, skipPillFocus,
 } from "./playerFocus";
 import { playerBackgroundFocus, playerChromeVisibility, playerOpened, type PlayerChromeState } from "./playerStage";
 import { activatesTroublePanel, troubleLeaveReturnsToOsd } from "./troublePanel";
@@ -29,8 +29,8 @@ describe("la pilule de saut et le focus", () => {
   });
 });
 
-describe("les entrées et les croix", () => {
-  it("l'ouverture : la croix, ou « Réessayer » après un échec ; carte, fin et feuille réclament leur entrée", () => {
+describe("les entrées et les sorties", () => {
+  it("l'ouverture : « Retour », ou « Réessayer » après un échec ; carte, fin et feuille réclament leur entrée", () => {
     const claims = playerFocusClaims({ loading: true, failed: false, upNextShown: false, endShown: true, sheetEntryKey: "tracks:audio:2" });
     expect(claims).toEqual([
       { key: "loading:back", active: true }, { key: "upnext:play", active: false },
@@ -39,16 +39,19 @@ describe("les entrées et les croix", () => {
     expect(playerFocusClaims({ loading: true, failed: true, upNextShown: false, endShown: false, sheetEntryKey: null })[0]).toEqual({ key: "loading:retry", active: true });
   });
 
-  it("une croix reste verrouillée tant que l'entrée de son écran n'a pas eu le focus", () => {
+  it("une sortie reste verrouillée tant que l'entrée de son écran n'a pas eu le focus", () => {
     expect(exitLocked(true, false)).toBe(true);
     expect(exitLocked(true, true)).toBe(false);
     expect(exitLocked(false, false)).toBe(false);
   });
 
-  it("la feuille entre par l'option retenue, sinon la première, sinon la croix", () => {
-    expect(sheetEntryKey("tracks", "audio", [{ key: "0" }, { key: "1", selected: true }])).toBe("tracks:audio:1");
-    expect(sheetEntryKey("settings", "quality", [{ key: "original" }])).toBe("settings:quality:original");
-    expect(sheetEntryKey("tracks", "audio", [])).toBe("tracks:close");
+  it("la feuille entre par l'option retenue, sinon la première ; une liste vide laisse sa place à la suivante", () => {
+    expect(sheetEntryKey("tracks", [{ column: "audio", options: [{ key: "0" }, { key: "1", selected: true }] }])).toBe("tracks:audio:1");
+    expect(sheetEntryKey("settings", [{ column: "quality", options: [{ key: "original" }] }])).toBe("settings:quality:original");
+    expect(sheetEntryKey("tracks", [
+      { column: "audio", options: [] }, { column: "subtitle", options: [{ key: "-1" }, { key: "3", selected: true }] },
+    ])).toBe("tracks:subtitle:3");
+    expect(sheetEntryKey("tracks", [{ column: "audio", options: [] }])).toBeNull();
   });
 
   it("les épisodes entrent par l'épisode en cours, sinon la première ligne", () => {
@@ -59,16 +62,25 @@ describe("les entrées et les croix", () => {
   });
 });
 
-describe("les ponts", () => {
-  it("la frise : de Retour vers lecture/pause, sinon vers la pilule ou Retour", () => {
-    expect(timelineBridgeTarget("player:back", true)).toBe("player:playpause");
-    expect(timelineBridgeTarget("player:playpause", true)).toBe("player:skip");
-    expect(timelineBridgeTarget("player:playpause", false)).toBe("player:back");
+describe("la barre et sa rangée", () => {
+  it("la barre est une cible de l'habillage, comme les commandes ; aucune croix", () => {
+    expect(Object.keys(PLAYER_OSD_KEYS)).toContain(PLAYER_BAR_KEY);
+    expect(Object.keys(PLAYER_OSD_KEYS)).not.toContain("player:back");
   });
 
-  it("le message-outil : de la croix vers « Réessayer », sinon vers la croix", () => {
-    expect(troubleBridgeTarget("trouble:back")).toBe("trouble:retry");
-    expect(troubleBridgeTarget("trouble:retry")).toBe("trouble:back");
+  it("BAS depuis la barre rend la dernière commande visitée, Lecture/Pause sinon", () => {
+    expect(barBridgeTarget(PLAYER_BAR_KEY, null)).toBe("player:playpause");
+    const row = ["player:playpause", "player:tracks", PLAYER_BAR_KEY].reduce<string | null>(rememberRowKey, null);
+    expect(row).toBe("player:tracks");
+    expect(barBridgeTarget(PLAYER_BAR_KEY, row)).toBe("player:tracks");
+  });
+
+  it("d'ailleurs, le pont n'existe pas : HAUT depuis une commande rejoint la barre", () => {
+    expect(barBridgeTarget("player:tracks", "player:tracks")).toBeNull();
+    expect(barBridgeTarget("player:skip", null)).toBeNull();
+    expect(barBridgeTarget(null, null)).toBeNull();
+    // Ce qui n'est pas de la rangée ne s'y retient pas.
+    expect(rememberRowKey("player:tracks", "player:skip")).toBe("player:tracks");
   });
 });
 

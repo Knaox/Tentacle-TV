@@ -9,7 +9,7 @@
  *   `trailerBack.ts` ; les panneaux : `trailerPanels.ts`.
  * - La lecture COMMENCE habillage tu (`trailerChromeSync`), comme le lecteur
  *   d'un film : il ne paraît qu'à un geste.
- * - Le chrome (la croix, le titre, les boutons, la barre) s'estompe
+ * - Le chrome (le titre, la barre, les boutons) s'estompe
  *   `TRAILER_IDLE_MS` après le dernier geste, en LECTURE seulement : jamais
  *   pendant le chargement ni sur « indisponible » (`trailerChromeShown`),
  *   jamais en pause ni panneau ouvert (les contrôles n'arment pas l'attente).
@@ -17,7 +17,7 @@
  *   `TRAILER_UNAVAILABLE_RETURN_MS`, le temps de lire la phrase (BA-3).
  */
 
-/** La croix Retour : l'entrée hors lecture (`trailerFocus.ts`). */
+/** La SORTIE : « Voir la fiche » en lecture, « Retour » au chargement — l'entrée hors lecture (`trailerFocus.ts`). */
 export const TRAILER_CLOSE_KEY = "trailer:close";
 
 /** Le délai sans geste au bout duquel le chrome s'estompe, en lecture (`createTrailerControls`). */
@@ -34,7 +34,7 @@ export function trailerState(state: { canPlay: boolean; failed: boolean; loaded:
   return state.loaded ? "playing" : "loading";
 }
 
-/** Ce qui est à l'écran : le chrome (croix, titre, boutons), et la barre —
+/** Ce qui est à l'écran : le chrome (titre, boutons), et la barre —
  *  qui reste seule pendant un défilement, comme la vue du défilement du
  *  grand lecteur. Hors lecture, le chrome ne s'estompe jamais, et la barre
  *  n'a rien à montrer. `chromeVisible` : l'état des contrôles. */

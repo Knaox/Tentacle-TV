@@ -113,6 +113,21 @@ export function backgroundHoldsFocus(): boolean {
 }
 
 /**
+ * La BARRE de l'habillage tient-elle le focus ? Les flèches y avancent et
+ * reculent (tv-core `scrubController`, `barHoldsFocus`) au lieu de parcourir
+ * les commandes. Publié par `usePlayerFocus`.
+ */
+let barFocused = false;
+
+export function noteBarFocus(focused: boolean): void {
+  barFocused = focused;
+}
+
+export function barHoldsFocus(): boolean {
+  return barFocused;
+}
+
+/**
  * Rendre le focus à l'habillage quand le bouton de saut qui le tenait s'en va
  * (passage fini, sauté, refusé). Un bouton démonté ne rend son focus à
  * personne : sur Android, plus rien n'était focalisé, les touches n'arrivaient

@@ -19,6 +19,8 @@ export interface PlayerControlsHost {
   isPanelOpen: () => boolean;
   isOverlayVisible: () => boolean;
   backgroundHoldsFocus: () => boolean;
+  /** La barre de l'habillage tient le focus : ←/→ y défilent (`scrubController`). */
+  barHoldsFocus?: () => boolean;
   /** Un bouton qui attend OK tient le focus (la pilule « Passer ») : le pavé
    *  est tenu (`TouchMode` « held »). */
   skipHoldsFocus?: () => boolean;
@@ -65,7 +67,7 @@ export interface PlayerControls {
   cancelHideTimer: () => void;
   /** Un bouton de saut de l'habillage : saut instantané, ou cible qui bouge. */
   skipOrJump: (dir: ScrubDir) => void;
-  /** Le bouton ⏩ : le défilement s'ouvre, sans bouger. */
+  /** OK sur la barre : le défilement s'ouvre, sans bouger. */
   enterScrub: () => void;
   /** La garde des boutons de l'habillage (cf. `guarded`). */
   guarded: <T extends unknown[]>(fn: (...args: T) => void) => (...args: T) => void;
@@ -86,10 +88,10 @@ export interface PlayerControls {
  *   (+30 s, −10 s, `seekTuning.ts`), exactement comme les boutons de saut de
  *   l'habillage ; la lecture continue (ou reste en pause), les appuis
  *   rapprochés se cumulent depuis la dernière cible, le badge le dit ;
- * - l'AVANCE RAPIDE, le défilement : bouton ⏩, MAINTIEN ←/→, glisser au
- *   pavé (`scrubController.ts`).
+ * - l'AVANCE RAPIDE, le défilement : la BARRE (OK l'ouvre, ←/→ déplacent la
+ *   cible), MAINTIEN ←/→, glisser au pavé (`scrubController.ts`).
  *
- * Habillage visible, ←/→ naviguent. Autour : l'extinction de l'habillage
+ * Habillage visible, ←/→ naviguent — sauf sur la barre. Autour : l'extinction de l'habillage
  * (5 s), les gardes des appuis jumeaux (`pressGuards.ts`). Le même cerveau
  * sert Apple TV et Android TV ; seul le profil des flèches change.
  *
@@ -139,6 +141,7 @@ export function createPlayerControls(
     isPanelOpen: host.isPanelOpen,
     isOverlayVisible: host.isOverlayVisible,
     backgroundHoldsFocus: host.backgroundHoldsFocus,
+    barHoldsFocus: host.barHoldsFocus,
     revealOverlay,
     revealOverlayOnExit: () => autoHide.reveal({ paused: host.readPaused(), panelOpen: initialPanelOpen }),
     hideOverlay: autoHide.hide,

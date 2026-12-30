@@ -17,12 +17,12 @@ const NEIGHBOR_PROPS: ReadonlyArray<readonly [Direction, string]> = [
 
 type Settable = { setNativeProps?: (props: object) => void };
 
-export function applyTrailerNeighbors(store: FocusStore, key: string, view: TrailerFocusView, lastTool: string | null): void {
+export function applyTrailerNeighbors(store: FocusStore, key: string, view: TrailerFocusView, lastButton: string | null): void {
   const node = store.node(key) as Settable | null;
   if (!node) return;
   const props: Record<string, number | null> = {};
   for (const [direction, prop] of NEIGHBOR_PROPS) {
-    const target = trailerNeighbor(key, direction, view, lastTool);
+    const target = trailerNeighbor(key, direction, view, lastButton);
     props[prop] = store.handle(target === "stay" ? key : target);
   }
   node.setNativeProps?.(props);

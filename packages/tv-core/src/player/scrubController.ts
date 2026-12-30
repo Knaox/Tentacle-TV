@@ -26,6 +26,9 @@ export interface ScrubControllerHost {
   isOverlayVisible: () => boolean;
   /** Le fond du lecteur tient-il le focus ? (le saut n'appartient qu'à lui) */
   backgroundHoldsFocus: () => boolean;
+  /** La BARRE de l'habillage tient-elle le focus ? Les flèches y avancent et
+   *  reculent : un appui ouvre le défilement et déplace la cible. */
+  barHoldsFocus?: () => boolean;
   /** Rallumer l'habillage (sa minuterie repart). */
   revealOverlay: () => void;
   /** Le rallumer à la SORTIE du défilement (cf. `createPlayerControls`). */
@@ -74,6 +77,9 @@ export interface ScrubController {
  *    APPUI ←/→ SAUTE aussitôt (+30 s, −10 s) ; un MAINTIEN ouvre le
  *    défilement et accélère (`arrowHold.ts`) ; défilement ouvert, un appui
  *    DÉPLACE LA CIBLE du saut de son sens ; les touches média défilent ;
+ *  - LA BARRE focalisée, habillage affiché : un appui ouvre le défilement et
+ *    déplace la cible (la vignette, puis « Lecture dans 5 s · OK : lire
+ *    ici »), un maintien l'ouvre et accélère, comme habillage caché ;
  *  - la TRAPPE du curseur : le glisser du pavé avance par deltas continus,
  *    l'appui d'un saut fixe, la machine ne connaît que ses pas
  *    proportionnels — la position AFFICHÉE fait donc foi : les pas de la
@@ -195,10 +201,16 @@ export function createScrubController(
   const jump = (dir: ScrubDir) => {
     if (machine.isActive()) stepScrub(dir);
   };
+  /** Habillage affiché, la barre a le focus : les flèches sont à la vidéo. */
+  const arrowsScrub = () => host.isOverlayVisible() && host.barHoldsFocus?.() === true;
   /** Un APPUI ←/→ hors défilement : il n'appartient à la vidéo — un saut —
    *  que habillage caché, fond focalisé ; ailleurs il (r)allume l'habillage. */
   const tap = (dir: ScrubDir) => {
     if (host.isPanelOpen() || scrubbing) return;
+    if (arrowsScrub()) {
+      startScrubbing(dir);
+      return;
+    }
     if (!host.isOverlayVisible() && host.backgroundHoldsFocus()) host.skip(dir);
     else host.revealOverlay();
   };
@@ -206,7 +218,8 @@ export function createScrubController(
   hold = createArrowHold(profile, {
     isScrubbing: () => scrubbing,
     isPanelOpen: host.isPanelOpen,
-    isOverlayVisible: host.isOverlayVisible,
+    // Pour un maintien, la barre focalisée vaut l'habillage caché.
+    isOverlayVisible: () => host.isOverlayVisible() && !arrowsScrub(),
     stepScrub,
     tickScrub,
     onEngage: () => {

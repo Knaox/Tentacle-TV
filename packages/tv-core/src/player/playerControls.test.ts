@@ -22,8 +22,8 @@ const TIMERS = {
 
 const TVOS: ScrubInputProfile = { tapOnRelease: false, holdFromKeyDown: false, holdArmMs: 0, holdEndAnnounced: true };
 
-function player(init: { paused?: boolean; panel?: boolean; overlay?: boolean; background?: boolean; skip?: boolean } = {}) {
-  const s = { position: 1200, duration: 3000, paused: false, panel: false, overlay: true, background: false, skip: false, ...init };
+function player(init: { paused?: boolean; panel?: boolean; overlay?: boolean; background?: boolean; bar?: boolean; skip?: boolean } = {}) {
+  const s = { position: 1200, duration: 3000, paused: false, panel: false, overlay: true, background: false, bar: false, skip: false, ...init };
   const log: string[] = [];
   const view = { overlay: s.overlay, scrubbing: false, target: 0, flash: null as number | null, countdown: null as number | null };
   const controls = createPlayerControls({
@@ -34,6 +34,7 @@ function player(init: { paused?: boolean; panel?: boolean; overlay?: boolean; ba
     isPanelOpen: () => s.panel,
     isOverlayVisible: () => view.overlay,
     backgroundHoldsFocus: () => s.background,
+    barHoldsFocus: () => s.bar,
     skipHoldsFocus: () => s.skip,
     seek: (v) => log.push(`seek:${v}`),
     back: () => log.push("back"),
@@ -57,6 +58,55 @@ const holdRight = (phase: "start" | "update" | "end"): RemoteIntent => ({ type: 
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
+
+describe("habillage affiché, la BARRE focalisée", () => {
+  it("un appui ouvre le défilement et déplace la cible ; sans autre geste, la lecture reprend là", () => {
+    const p = player({ bar: true });
+
+    p.send(RIGHT);
+    expect(p.view.scrubbing).toBe(true);
+    expect(p.view.target).toBe(1230);
+    expect(p.view.overlay).toBe(false);
+    p.s.bar = false; // l'habillage caché, le focus passe au fond
+    p.send(LEFT);
+    expect(p.view.target).toBe(1220);
+    expect(p.log).toEqual(["scrubPause:true"]);
+    vi.advanceTimersByTime(RESUME_COUNTDOWN_MS);
+    expect(p.log.slice(1)).toEqual(["seek:1220", "scrubPause:false"]);
+    expect(p.view.overlay).toBe(true);
+  });
+
+  it("un maintien ouvre le défilement et accélère, comme habillage caché", () => {
+    const p = player({ bar: true });
+    p.send(holdRight("start"));
+    expect(p.view.scrubbing).toBe(true);
+    vi.advanceTimersByTime(1100);
+    p.send(holdRight("end"));
+    expect(p.view.target).toBeGreaterThan(1200);
+    expect(p.view.countdown).toBe(5);
+  });
+
+  it("OK l'ouvre sans bouger ; son « select » jumeau ne le valide pas", () => {
+    const p = player({ bar: true });
+    p.controls.guarded(() => p.controls.enterScrub())();
+    p.send({ type: "select" });
+    expect(p.view.scrubbing).toBe(true);
+    expect(p.view.target).toBe(1200);
+  });
+
+  it("une commande focalisée : les flèches naviguent, rien ne défile ; un panneau ouvert non plus", () => {
+    const p = player();
+    p.send(RIGHT);
+    p.send(holdRight("start"));
+    expect(p.view.scrubbing).toBe(false);
+    expect(p.log).toEqual([]);
+
+    const covered = player({ bar: true, panel: true });
+    covered.send(RIGHT);
+    covered.send(holdRight("start"));
+    expect(covered.view.scrubbing).toBe(false);
+  });
+});
 
 describe("habillage masqué, fond focalisé", () => {
   it("→ saute de +30 s, ← de −10 s, depuis la dernière cible ; le badge cumule ; rien ne se rallume", () => {

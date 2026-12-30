@@ -7,7 +7,7 @@ import { playerRemoteSteps, type PlayerRemoteStep } from "./playerRemote";
 import type { PlayerTimers } from "./playerTimers";
 import type { ScrubCountdownPolicy } from "./scrubCountdown";
 import { TRAILER_CLOSE_KEY, TRAILER_IDLE_MS, type TrailerState } from "./trailerChrome";
-import { TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY } from "./trailerFocus";
+import { TRAILER_PLAYPAUSE_KEY, TRAILER_QUALITY_KEY, TRAILER_SUBTITLES_KEY, TRAILER_TIMELINE_KEY } from "./trailerFocus";
 import type { TrailerPanel } from "./trailerPanels";
 
 /**
@@ -63,7 +63,7 @@ export interface TrailerControlsHost
   readView: () => TrailerControlsView;
   /** Le chrome s'allume ou s'éteint. */
   onChromeVisible: (visible: boolean) => void;
-  /** Quitter l'écran (la croix, le Retour de la page). */
+  /** Quitter l'écran (« Voir la fiche », le Retour de la page). */
   leave: () => void;
 }
 
@@ -134,6 +134,7 @@ export type TrailerSelectAction = "reveal" | "playPause" | "openSubtitles" | "op
 export function trailerSelectAction(key: string, chromeShown: boolean): TrailerSelectAction {
   switch (key) {
     case TRAILER_TIMELINE_KEY: return chromeShown ? "playPause" : "reveal";
+    case TRAILER_PLAYPAUSE_KEY: return "playPause";
     case TRAILER_CLOSE_KEY: return "leave";
     case TRAILER_SUBTITLES_KEY: return "openSubtitles";
     case TRAILER_QUALITY_KEY: return "openQuality";

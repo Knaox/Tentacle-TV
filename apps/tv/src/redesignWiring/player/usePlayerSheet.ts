@@ -22,10 +22,12 @@ export interface PlayerSheet {
 /** La pilule de l'habillage qui ouvre chaque onglet. */
 const OPENERS: Readonly<Record<SheetTab, string>> = { tracks: "player:tracks", settings: "player:settings" };
 
-/** Le choix retenu de la première colonne, sinon la croix (tv-core `sheetEntryKey`). */
-function entryKeyOf(panel: NonNullable<PlayerSheet["panel"]>): string {
-  if (panel.kind === "settings") return sheetEntryKey("settings", "quality", panel.settings.quality);
-  return sheetEntryKey("tracks", "audio", panel.tracks.audio);
+/** Le choix retenu de la première liste qui en a un (tv-core `sheetEntryKey`). */
+function entryKeyOf(panel: NonNullable<PlayerSheet["panel"]>): string | null {
+  if (panel.kind === "settings") return sheetEntryKey("settings", [{ column: "quality", options: panel.settings.quality }]);
+  return sheetEntryKey("tracks", [
+    { column: "audio", options: panel.tracks.audio }, { column: "subtitle", options: panel.tracks.subtitles },
+  ]);
 }
 
 /**

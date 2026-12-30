@@ -6,11 +6,15 @@
  * `isTVSelectable`, réclamations) sont dans `apps/tv/src/platform/tvos/player`.
  */
 
-/** Les boutons de l'habillage, et leur clé dans la mémoire du dernier bouton
+/** LA BARRE du lecteur, une cible comme les commandes : ←/→ y avancent et
+ *  reculent (`scrubController`), OK y ouvre le défilement sans bouger — le
+ *  geste de l'ancien bouton d'avance rapide, dont elle garde la clé. */
+export const PLAYER_BAR_KEY = "player:scrub";
+
+/** Les cibles de l'habillage, et leur clé dans la mémoire du dernier bouton
  *  (`overlayFocusCore`) : `settings` est le bouton des PISTES (le nom
- *  d'Android TV), `options` l'onglet « Réglages ». */
+ *  d'Android TV), `options` celui de la qualité. */
 export const PLAYER_OSD_KEYS = {
-  "player:back": "back",
   "player:prev": "prev",
   "player:seekback": "skipback",
   "player:playpause": "playpause",
@@ -72,7 +76,7 @@ export function preferredFocusOf(
 
 /**
  * Les entrées RÉCLAMÉES à leur apparition (`hasTVPreferredFocus` seul n'est
- * honoré qu'au montage) : l'écran d'ouverture (la croix, sa seule action ;
+ * honoré qu'au montage) : l'écran d'ouverture (« Retour », sa seule action ;
  * « Réessayer » s'il a échoué), la carte « À suivre », l'affiche de fin, la
  * feuille (son option retenue), « Vous regardez encore ? » (`stillWatchingTv`
  * : « Continuer », puis « Reprendre »).
@@ -96,48 +100,48 @@ export function playerFocusClaims(s: {
 }
 
 /**
- * La croix d'un écran du lecteur n'est jamais son entrée : tant que l'entrée
+ * La sortie d'un écran du lecteur n'est jamais son entrée : tant que l'entrée
  * n'a pas eu le focus depuis l'apparition de l'écran, elle reste
- * infocalisable. Affiche de fin : « Lire maintenant » ; message-outil :
- * « Réessayer maintenant ».
+ * infocalisable. La fin d'un épisode : « Retour à la fiche » attend
+ * « Lire maintenant ».
  */
-export const PLAYER_EXIT_LOCKS = [
-  { exit: "end:leave", entry: "end:play" },
-  { exit: "trouble:back", entry: "trouble:retry" },
-] as const;
+export const PLAYER_EXIT_LOCKS = [{ exit: "end:leave", entry: "end:play" }] as const;
 
 export function exitLocked(shown: boolean, entryVisited: boolean): boolean {
   return shown && !entryVisited;
 }
 
 /** Les écrans qui couvrent la vidéo retiennent le focus (piège) ; un focus qui
- *  y ARRIVE va à la première de leurs entrées montée — jamais par la croix. */
+ *  y ARRIVE va à la première de leurs entrées montée — jamais par la sortie. */
 export const PLAYER_SCREEN_ENTRIES = {
   loading: ["loading:retry", "loading:back"],
   end: ["end:play"],
   trouble: ["trouble:retry"],
 } as const;
 
-/**
- * Le pont de la FRISE — rien d'aligné entre les commandes et ce qui est
- * au-dessus d'elles. Il a un SENS, lu sur le focus : depuis Retour, il
- * redescend vers lecture/pause ; sinon il monte vers la pilule de saut si
- * elle est publiée, vers Retour sinon.
- */
-export function timelineBridgeTarget(focusedKey: string | null, skipPublished: boolean): "player:playpause" | "player:skip" | "player:back" {
-  if (focusedKey === "player:back") return "player:playpause";
-  return skipPublished ? "player:skip" : "player:back";
+/** La rangée de commandes, sous la barre. */
+const PLAYER_ROW_KEYS: ReadonlySet<string> = new Set(Object.keys(PLAYER_OSD_KEYS).filter((key) => key !== PLAYER_BAR_KEY));
+
+/** La commande à retrouver sous la barre : la dernière visitée de la rangée. */
+export function rememberRowKey(previous: string | null, focusedKey: string): string | null {
+  return PLAYER_ROW_KEYS.has(focusedKey) ? focusedKey : previous;
 }
 
-/** Le pont du message-outil : de la croix vers « Réessayer maintenant », et retour. */
-export function troubleBridgeTarget(focusedKey: string | null): "trouble:retry" | "trouble:back" {
-  return focusedKey === "trouble:back" ? "trouble:retry" : "trouble:back";
+/**
+ * Le pont SOUS LA BARRE : elle court d'un bord à l'autre, et la géométrie
+ * choisirait n'importe laquelle des commandes. BAS depuis elle rend la
+ * dernière visitée, Lecture/Pause sinon. Il a un SENS, lu sur le focus :
+ * d'ailleurs, il n'existe pas (`null`) — HAUT depuis une commande rejoint la
+ * barre, juste au-dessus, puis la pilule de saut s'il y en a une.
+ */
+export function barBridgeTarget(focusedKey: string | null, rowKey: string | null): string | null {
+  return focusedKey === PLAYER_BAR_KEY ? rowKey ?? "player:playpause" : null;
 }
 
 /**
  * L'îlot de la pilule : il RETIENT le focus à gauche et à droite pendant un
  * passage automatique, habillage caché ; habillage affiché et focus dans
- * l'îlot, ses SORTIES mènent à lecture/pause (bas) et à Retour (haut, gauche).
+ * l'îlot, sa SORTIE (bas) mène à lecture/pause.
  */
 export function skipIslandGuides(s: { refusable: boolean; overlayVisible: boolean; islandFocused: boolean }): {
   trap: boolean;
@@ -162,11 +166,19 @@ export function panelReturnTarget(opener: string | null, overlayVisible: boolean
   return opener && overlayVisible ? opener : null;
 }
 
-/** L'entrée de la feuille : l'option retenue de sa première colonne, sinon la
- *  première, sinon sa croix — figée tant que la feuille reste ouverte. */
-export function sheetEntryKey(prefix: string, column: string, options: ReadonlyArray<{ key: string; selected?: boolean }>): string {
-  const option = options.find((o) => o.selected) ?? options[0];
-  return option ? `${prefix}:${column}:${option.key}` : `${prefix}:close`;
+/** Une liste de la feuille : le nom de sa colonne (dans les clés), ses options. */
+export interface SheetColumnOptions {
+  column: string;
+  options: ReadonlyArray<{ key: string; selected?: boolean }>;
+}
+
+/** L'entrée de la feuille : l'option retenue de sa première liste qui en a —
+ *  une vidéo sans son n'a pas de piste audio —, sinon la première option ;
+ *  `null` si rien ne s'y choisit. Figée tant que la feuille reste ouverte. */
+export function sheetEntryKey(prefix: string, columns: readonly SheetColumnOptions[]): string | null {
+  const list = columns.find((c) => c.options.length > 0);
+  const option = list?.options.find((o) => o.selected) ?? list?.options[0];
+  return list && option ? `${prefix}:${list.column}:${option.key}` : null;
 }
 
 /** L'entrée du panneau des épisodes : l'épisode EN COURS s'il est dans la

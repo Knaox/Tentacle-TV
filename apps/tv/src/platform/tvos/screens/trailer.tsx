@@ -3,13 +3,13 @@ import {
   applyPlayerRemoteSteps,
   TRAILER_CLOSE_KEY,
   TRAILER_PANEL_PREFIX,
+  TRAILER_PLAYPAUSE_KEY,
   TRAILER_QUALITY_KEY,
   TRAILER_SUBTITLES_KEY,
   TRAILER_TIMELINE_KEY,
   trailerFocusable,
   trailerFocusClaim,
   trailerLeavesAfter,
-  trailerPanelCloseKey,
   trailerPanelReturnKey,
   trailerRemoteSteps,
   trailerStartClaim,
@@ -23,7 +23,7 @@ import { REMOTE_BINDINGS, useRemoteIntents } from "../../input";
 import { TrapFocusGuide } from "../focus/focusGuides";
 import { setFocusLocked } from "../focus/focusLocks";
 import { useFocusStore, type FocusStore } from "../focus/focusStore";
-import { createSheetBackGroup, PlayerFocusStateProvider } from "../player/playerFocusContainers";
+import { PlayerFocusStateProvider } from "../player/playerFocusContainers";
 import { TRAILER_BRIDGES, TrailerBridgeProvider, type TrailerBridgeScope } from "./trailerBridges";
 import { applyTrailerNeighbors } from "./trailerNeighbors";
 
@@ -34,43 +34,35 @@ import { applyTrailerNeighbors } from "./trailerNeighbors";
  * poser :
  * - ce qui se focalise (`trailerFocusable`) : le verrou de la plateforme
  *   (`isTVSelectable` sur tvOS, `tvFocusable` sur Android) ;
- * - les voisins (`trailerNeighbor`) : les PONTS armés selon le focus
- *   (`trailerBridges.tsx`, tvOS), `nextFocus*` sur Android
+ * - les voisins (`trailerNeighbor`) : le PONT sous la barre, armé selon le
+ *   focus (`trailerBridges.tsx`, tvOS), `nextFocus*` sur Android
  *   (`trailerNeighbors.android.ts`) ;
- * - les réclamations : l'entrée (la croix au chargement, puis le premier
- *   bouton dès que la lecture commence), une cible devenue infocalisable, l'option
+ * - les réclamations : l'entrée (la sortie au chargement, puis la barre ou
+ *   Lecture/Pause dès que la lecture commence), une cible devenue infocalisable, l'option
  *   retenue d'un panneau, le bouton qui l'a ouvert quand il s'est effacé ;
- * - les panneaux : la feuille retient le focus, sa marge mène à sa croix ;
+ * - les panneaux : la feuille retient le focus, Retour la ferme ;
  * - la télécommande : l'entrée unique, par la table des contrôles ;
  * - « indisponible » : le retour à la fiche.
  */
 
-const TARGETS = [TRAILER_CLOSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY, TRAILER_TIMELINE_KEY] as const;
-const TOOLS: readonly string[] = [TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY];
+const TARGETS = [TRAILER_TIMELINE_KEY, TRAILER_PLAYPAUSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY, TRAILER_CLOSE_KEY] as const;
+/** La rangée sous la barre : BAS depuis elle en retrouve le dernier visité. */
+const ROW: readonly string[] = [TRAILER_PLAYPAUSE_KEY, TRAILER_SUBTITLES_KEY, TRAILER_QUALITY_KEY, TRAILER_CLOSE_KEY];
 const PANELS: readonly TrailerPanel[] = ["subtitles", "quality"];
-// Les marges des feuilles, une par panneau, créées une fois (le port veut un conteneur stable).
-const SHEET_BACK = {
-  subtitles: createSheetBackGroup(trailerPanelCloseKey("subtitles")),
-  quality: createSheetBackGroup(trailerPanelCloseKey("quality")),
-} as const;
 
-/** Le magasin de focus de l'écran, ses panneaux et ses ponts liés avant le premier rendu. */
+/** Le magasin de focus de l'écran, ses panneaux et son pont liés avant le premier rendu. */
 export function useTrailerFocusStore(): FocusStore {
   const store = useFocusStore();
   useState(() => {
-    for (const panel of PANELS) {
-      const prefix = TRAILER_PANEL_PREFIX[panel];
-      store.bind(`${prefix}:panel`, { container: TrapFocusGuide });
-      store.bind(`${prefix}:back`, { container: SHEET_BACK[panel] });
-    }
+    for (const panel of PANELS) store.bind(`${TRAILER_PANEL_PREFIX[panel]}:panel`, { container: TrapFocusGuide });
     for (const [key, container] of Object.entries(TRAILER_BRIDGES)) store.bind(key, { container });
   });
   return store;
 }
 
-const NO_ISLAND = { islandTrap: false, islandExit: false, activeSeasonIndex: 0 };
+const NO_ISLAND = { islandTrap: false, islandExit: false, activeSeasonIndex: 0, readRowKey: () => null };
 
-/** Le port du focus de l'écran, l'état que lisent les marges des feuilles et les ponts. */
+/** Le port du focus de l'écran, et l'état que lisent ses guides. */
 export function TrailerFocusScope({ bridges, children }: { bridges: TrailerBridgeScope; children: ReactNode }) {
   const [state] = useState(() => ({ store: bridges.store, ...NO_ISLAND }));
   return (
@@ -86,7 +78,7 @@ export function TrailerFocusScope({ bridges, children }: { bridges: TrailerBridg
  * Le focus de l'écran : verrous, voisins, réclamations. `panelEntry` :
  * l'option qui prend le focus à l'ouverture d'un panneau. Rend
  * `onPanelExited` (à donner à la vue : le panneau refermé a fini de
- * s'effacer, le focus revient à son bouton) et ce que lisent les ponts.
+ * s'effacer, le focus revient à son bouton) et ce que lit le pont.
  */
 export function useTrailerFocus(
   store: FocusStore,
@@ -95,7 +87,7 @@ export function useTrailerFocus(
 ): { onPanelExited: () => void; bridges: TrailerBridgeScope } {
   const viewRef = useRef(view);
   viewRef.current = view;
-  const lastTool = useRef<string | null>(null);
+  const lastButton = useRef<string | null>(null);
   // L'état au dernier passage des réclamations : la lecture qui commence réclame l'entrée.
   const previousState = useRef<TrailerState | null>(null);
   // Un panneau refermé garde le focus le temps de s'effacer : rien ne se réclame avant.
@@ -111,7 +103,7 @@ export function useTrailerFocus(
     return {
       store,
       readView: () => viewRef.current,
-      readLastTool: () => lastTool.current,
+      readLastButton: () => lastButton.current,
       subscribe: (listener) => {
         listeners.add(listener);
         return () => {
@@ -123,13 +115,13 @@ export function useTrailerFocus(
   });
 
   const aim = useCallback((key: string) => {
-    if ((TARGETS as readonly string[]).includes(key)) applyTrailerNeighbors(store, key, viewRef.current, lastTool.current);
+    if ((TARGETS as readonly string[]).includes(key)) applyTrailerNeighbors(store, key, viewRef.current, lastButton.current);
   }, [store]);
 
   useEffect(() => store.subscribe((key, focused) => {
     if (!focused) return;
-    if (TOOLS.includes(key) && lastTool.current !== key) {
-      lastTool.current = key;
+    if (ROW.includes(key) && lastButton.current !== key) {
+      lastButton.current = key;
       bridges.notify();
     }
     aim(key);

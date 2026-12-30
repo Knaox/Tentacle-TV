@@ -2,15 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Component, type
 import type { View } from "react-native";
 import type { PlayerOverlay } from "@tentacle-tv/shared";
 import {
-  PLAYER_OSD_KEYS, playerFocusClaims, preferredFocusOf, skipIslandGuides, skipPillFocus, STILL_WATCHING_TV_KEYS,
+  PLAYER_BAR_KEY, PLAYER_OSD_KEYS, playerFocusClaims, preferredFocusOf, rememberRowKey, skipIslandGuides, skipPillFocus,
+  STILL_WATCHING_TV_KEYS,
 } from "@tentacle-tv/tv-core";
 import type { FocusBinder, FocusBinding } from "../../redesign/focus/focusBinding";
-import { setSkipNode } from "../../components/player/focus/osdFocusBus";
+import { noteBarFocus, setSkipNode } from "../../components/player/focus/osdFocusBus";
 import { useOverlayFocus, type TransportKey } from "../../components/player/focus/useOverlayFocus";
 import { useSkipPillFocus } from "../../components/player/focus/useSkipPillFocus";
 import { PLAYER_GROUP_CONTAINERS, withExitLock, withPreferredFocus, type PlayerFocusState } from "../../platform/player";
 import type { FocusStore } from "../../platform/tvos/focus/focusStore";
-import { useEndExitLocked, useExitLocked } from "./endExitLock";
+import { useEndExitLocked } from "./endExitLock";
 import { usePanelReturnFocus } from "./usePanelReturnFocus";
 
 /**
@@ -19,19 +20,21 @@ import { usePanelReturnFocus } from "./usePanelReturnFocus";
  * de l'habillage actuel, branchés sur des clés au lieu de refs.
  * - L'habillage : la mémoire PARTAGÉE du dernier bouton (`useOverlayFocus`,
  *   restauration au signal, cycle de préférence propre à tvOS), et la garde
- *   anti-clic fantôme sur chacun de ses boutons.
+ *   anti-clic fantôme sur chacun de ses boutons. La BARRE en fait partie :
+ *   tant qu'elle a le focus, le bus le dit aux contrôles (←/→ y défilent), et
+ *   le pont dessous rend la dernière commande visitée (`readRowKey`).
  * - La pilule de saut : `useSkipPillFocus` (réclamation au front montant,
- *   relais quand elle s'en va), son nœud publié sur le bus pour le pont de la
- *   frise, sa préférence d'origine (« Masquer » quand ça part tout seul).
+ *   relais quand elle s'en va), son nœud publié sur le bus, sa préférence
+ *   d'origine (« Masquer » quand ça part tout seul).
  * - Les entrées : l'écran de chargement (Retour, ou Réessayer), la carte
  *   « À suivre », l'affiche de fin, la feuille (Pistes, Réglages) et « Vous
  *   regardez encore ? » (« Continuer », puis « Reprendre ») RÉCLAMENT le focus
  *   à leur apparition — `hasTVPreferredFocus` seul n'est honoré qu'au montage,
- *   et ignoré quand le moteur tient déjà un élément ailleurs. Les croix de
- *   l'affiche de fin et du message-outil restent infocalisables tant que leur
- *   entrée n'a pas eu le focus (`useExitLocked`).
+ *   et ignoré quand le moteur tient déjà un élément ailleurs. « Retour à la
+ *   fiche », à la fin d'un épisode, reste infocalisable tant que « Lire
+ *   maintenant » n'a pas eu le focus (`useEndExitLocked`).
  * Le reste des clés passe par le magasin de l'écran (nœud, focus, réclamation).
- * Qui prend le focus, quelle préférence, quelle croix reste verrouillée : les
+ * Qui prend le focus, quelle préférence, quelle sortie reste verrouillée : les
  * règles de tv-core (`player/playerFocus.ts`) ; leur application native :
  * `platform/tvos/player`.
  */
@@ -58,8 +61,6 @@ export interface PlayerFocusArgs {
   failed: boolean;
   upNextShown: boolean;
   endShown: boolean;
-  /** Le panneau du message-outil tient le focus (activé par un appui). */
-  troubleActive: boolean;
   /** L'option de la feuille (Pistes, Réglages) qui prend le focus à l'ouverture, ou null (fermée). */
   sheetEntryKey: string | null;
   /** La pilule qui a ouvert la feuille (`player:tracks`, `player:settings`) : le focus y revient. */
@@ -124,7 +125,12 @@ export function usePlayerFocus(args: PlayerFocusArgs): { binder: FocusBinder; st
       binding = {
         ...base,
         ref: (node: View | null) => { applyRef(base.ref, node); osdRef.current.registerButton(transport)(node); },
-        onFocus: () => { base.onFocus?.(); osdRef.current.buttonProps(transport).onFocus(); },
+        onFocus: () => {
+          base.onFocus?.();
+          osdRef.current.buttonProps(transport).onFocus();
+          if (key === PLAYER_BAR_KEY) noteBarFocus(true);
+        },
+        onBlur: () => { base.onBlur?.(); if (key === PLAYER_BAR_KEY) noteBarFocus(false); },
         phantomPressGuard: true,
       };
     } else if (STILL_WATCHING_KEYS.has(key)) {
@@ -137,7 +143,7 @@ export function usePlayerFocus(args: PlayerFocusArgs): { binder: FocusBinder; st
         ...base,
         ref: (node: View | null) => {
           applyRef(base.ref, node);
-          // Le pont MONTANT de la frise vise ce nœud (bus de l'habillage).
+          // Android TV : HAUT depuis la rangée vise ce nœud (bus de l'habillage).
           if (which === "skip") setSkipNode((node as unknown as Component | null) ?? null);
         },
         onFocus: () => { base.onFocus?.(); pillRef.current.handlers[which].onFocus(); },
@@ -150,17 +156,13 @@ export function usePlayerFocus(args: PlayerFocusArgs): { binder: FocusBinder; st
 
   const { failed, sheetEntryKey } = args;
   const endExitLocked = useEndExitLocked(store, args.endShown);
-  // Le message-outil réclame lui-même « Réessayer maintenant » (usePlaybackTrouble).
-  const troubleExitLocked = useExitLocked(store, args.troubleActive, "trouble:retry");
   const binder = useCallback<FocusBinder>((key) => {
     const group = GROUP_BINDINGS[key];
     if (group) return group;
     const binding = stableBinding(key);
-    if ((key === "end:leave" && endExitLocked) || (key === "trouble:back" && troubleExitLocked)) {
-      return withExitLock(binding);
-    }
+    if (key === "end:leave" && endExitLocked) return withExitLock(binding);
     return withPreferredFocus(binding, preferredFocusOf(key, { grabs, refusable, failed, sheetEntryKey }));
-  }, [stableBinding, grabs, refusable, failed, sheetEntryKey, endExitLocked, troubleExitLocked]);
+  }, [stableBinding, grabs, refusable, failed, sheetEntryKey, endExitLocked]);
 
   // Cinq réclamations, toujours dans le même ordre (règle des crochets).
   const [loadingClaim, upNextClaim, endClaim, sheetClaim, stillWatchingClaim] = playerFocusClaims({
@@ -175,10 +177,19 @@ export function usePlayerFocus(args: PlayerFocusArgs): { binder: FocusBinder; st
   // Un panneau refermé rend le focus à son bouton, à la fin de son fondu.
   const onPanelExited = usePanelReturnFocus(store, showSettings, showEpisodes, args.sheetOpener, args.overlayVisible);
 
+  // La dernière commande visitée de la rangée : ce que rend BAS depuis la barre.
+  const rowKey = useRef<string | null>(null);
+  useEffect(() => store.subscribe((key, focused) => {
+    if (focused) rowKey.current = rememberRowKey(rowKey.current, key);
+  }), [store]);
+  // Le lecteur parti, la barre n'a plus le focus.
+  useEffect(() => () => noteBarFocus(false), []);
+  const [readRowKey] = useState(() => () => rowKey.current);
+
   const state = useMemo<PlayerFocusState>(() => {
     const island = skipIslandGuides({ refusable, overlayVisible: args.overlayVisible, islandFocused: pill.islandFocused });
-    return { store, islandTrap: island.trap, islandExit: island.exits, activeSeasonIndex: args.activeSeasonIndex };
-  }, [store, refusable, args.overlayVisible, pill.islandFocused, args.activeSeasonIndex]);
+    return { store, islandTrap: island.trap, islandExit: island.exits, activeSeasonIndex: args.activeSeasonIndex, readRowKey };
+  }, [store, refusable, args.overlayVisible, pill.islandFocused, args.activeSeasonIndex, readRowKey]);
 
   return { binder, state, onPanelExited };
 }

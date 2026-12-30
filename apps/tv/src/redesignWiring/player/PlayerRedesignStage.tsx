@@ -61,7 +61,6 @@ export function PlayerRedesignStage(props: PlayerRedesignStageProps) {
     failed: props.failed && !props.refusal,
     upNextShown: chrome.upNextShown,
     endShown: chrome.endShown,
-    troubleActive: chrome.troubleCovers,
     sheetEntryKey: chrome.sheetEntryKey,
     sheetOpener: chrome.sheetOpener,
     activeSeasonIndex: chrome.activeSeasonIndex,
