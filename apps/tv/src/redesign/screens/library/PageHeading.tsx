@@ -32,7 +32,9 @@ export const PageHeading = memo(function PageHeading({ title, facts, below }: Pa
   const { ink, ink2 } = useSkin();
   const size = fitTitle(title, MAX, facts?.length ? WIDTH - FACTS_ROOM : WIDTH);
   const box = Math.round(size * BOX);
-  const name = { fontSize: size, lineHeight: box, marginVertical: (size * LEADING - box) / 2, color: ink };
+  const margin = (size * LEADING - box) / 2;
+  // Un point plus haut : iOS pose cette police un point sous la place que lui donne l'artefact.
+  const name = { fontSize: size, lineHeight: box, marginTop: margin - 1, marginBottom: margin + 1, color: ink };
   const heading = <Text style={[styles.name, name]} numberOfLines={1} accessibilityRole="header">{title}</Text>;
   if (below !== undefined) {
     return (
@@ -58,5 +60,5 @@ const styles = StyleSheet.create({
   beside: { flexDirection: "row", alignItems: "flex-end", gap: 34 },
   name: { ...fonts.display, flexShrink: 1 },
   facts: { paddingBottom: 14 },
-  under: { marginTop: 16 },
+  under: { marginTop: 15, marginBottom: 1 },
 });

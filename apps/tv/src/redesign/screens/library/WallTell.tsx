@@ -61,5 +61,5 @@ const styles = StyleSheet.create({
   tell: { position: "absolute", left: WALL.left, right: WALL.right, top: WALL.tellTop },
   title: { paddingBottom: 6 },
   // Sa hauteur ne dépend pas de ce qu'elle porte : la ligne du résumé ne bouge jamais.
-  meta: { height: 40, marginTop: 12, marginBottom: 10, justifyContent: "center" },
+  meta: { height: 40, marginTop: 11, marginBottom: 10, justifyContent: "center" },
 });
