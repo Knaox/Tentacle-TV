@@ -625,6 +625,10 @@ politique partagée dans `packages/tv-core/src/nav/`.
 - **Rendue par POSITION** (`slot:<i>`) : réordonner change ce qu'affiche une
   case, jamais la vue native qui porte le focus — c'est ce qui permet au
   mode « déplacer » de suivre le focus sans réclamation.
+- *(Depuis le 30/12/2026, « Mue TV » : le menu d'une entrée n'a plus que Monter,
+  Descendre, Masquer et Réglages ; ni indicateur de position, ni « Tout
+  afficher » dans la barre, ni déplacement sur place —
+  `docs/tv-navigation/retour-rail.md`, § 8.)*
 - **Organiser** (`useRailArrange`) : l'appui long ouvre le menu d'une entrée
   (`NavMenuModal`, une Modal, entrée sur « Déplacer », garde anti-clic
   fantôme) — Déplacer, Monter, Descendre, Masquer, Tout afficher, Réglages
