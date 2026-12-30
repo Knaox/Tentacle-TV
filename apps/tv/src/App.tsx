@@ -271,27 +271,26 @@ export function App() {
   }, []);
 
   const app = ready && client ? (
-    <ThemeChoiceProvider choice={themeChoice}>
-      <LiquidGlassProvider enabled={PLATFORM_TRAITS.liquidGlass && liquidGlass}>
-        <CardSizeProvider size={cardSize}>
-          <RemoteHintsProvider hints={REMOTE_BINDINGS.hints}>
-            <ErrorBoundary>
-              <QueryClientProvider client={queryClient}>
-                <ThemeProvider>
-                  <TentacleConfigContext.Provider value={{ storage, uuid }}>
-                    <JellyfinClientContext.Provider value={client}>
-                      <AppContent />
-                    </JellyfinClientContext.Provider>
-                  </TentacleConfigContext.Provider>
-                </ThemeProvider>
-              </QueryClientProvider>
-            </ErrorBoundary>
-          </RemoteHintsProvider>
-        </CardSizeProvider>
-      </LiquidGlassProvider>
-    </ThemeChoiceProvider>
+    <LiquidGlassProvider enabled={PLATFORM_TRAITS.liquidGlass && liquidGlass}>
+      <CardSizeProvider size={cardSize}>
+        <RemoteHintsProvider hints={REMOTE_BINDINGS.hints}>
+          <ErrorBoundary>
+            <QueryClientProvider client={queryClient}>
+              <ThemeProvider>
+                <TentacleConfigContext.Provider value={{ storage, uuid }}>
+                  <JellyfinClientContext.Provider value={client}>
+                    <AppContent />
+                  </JellyfinClientContext.Provider>
+                </TentacleConfigContext.Provider>
+              </ThemeProvider>
+            </QueryClientProvider>
+          </ErrorBoundary>
+        </RemoteHintsProvider>
+      </CardSizeProvider>
+    </LiquidGlassProvider>
   ) : null;
   // L'app se monte SOUS l'ouverture (le film : dans l'écran du poulpe) ; sans elle, la mascotte jusqu'à ce qu'elle soit prête.
-  if (bootPlan === "intro") return <BootHost>{app}</BootHost>;
-  return app ?? <BootScreen waiting={bootPlan === "pending"} />;
+  const shown = bootPlan === "intro" ? <BootHost>{app}</BootHost> : app ?? <BootScreen waiting={bootPlan === "pending"} />;
+  // Le thème au-dessus de l'ouverture : elle s'efface sur une page de la même couleur qu'elle.
+  return <ThemeChoiceProvider choice={themeChoice}>{shown}</ThemeChoiceProvider>;
 }

@@ -1,11 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { ROW_STAGING, belowZoneFrameCap, rowHeadCards, trailerPreviewWarmWindow } from "@tentacle-tv/tv-core";
+import { ROW_STAGING, belowZoneFrameCap, rowHeadCards } from "@tentacle-tv/tv-core";
 import { CARD_FOCUS_SCALE } from "../cards/cardFocus";
 import { MEDIA_CARD_CAPTION_HEIGHT, MEDIA_CARD_SUBTITLE_LINE, MediaCard } from "../cards/MediaCard";
 import type { CardModel } from "../cards/cardTypes";
-import { useCardPreviewWarm } from "../cards/trailerPreviewPort";
 import { mountProfile } from "../render/mountProfile";
 import { useCardMetrics } from "../cards/cardSizeMode";
 import { useInPreviewZone } from "./BelowZonePage";
@@ -31,13 +30,13 @@ import { useStagedRow } from "./rowStage";
  * rangée qui s'allonge, ou dont la liste change, ne redessine pas les cartes
  * qu'elle a déjà.
  *
- * Ses vignettes et ses affiches demandent l'aperçu de leur bande-annonce au
- * focus (`MediaCard` `previewable`) ; il se joue dans la zone fixe en haut de
- * l'écran, jamais dans la rangée : rien n'y grandit, rien n'y défile de plus
- * que le focus. Dans une page à zone, l'image de ses cartes ne dépasse pas
- * ce que la fenêtre sous la zone peut montrer, rangée focalisée entière
- * (tv-core `belowZoneFrameCap`) : une affiche en taille Grande y est un peu
- * réduite, une vignette jamais.
+ * Aucune de ses cartes ne demande l'aperçu de sa bande-annonce : le lecteur de
+ * la page est posé DERRIÈRE elle, au rectangle d'une carte qui s'ouvre
+ * (`openRow/OpenCardPage`), et rien ne s'ouvre ici — la vidéo jouait sous les
+ * vignettes. Dans une page à zone, l'image de ses cartes ne dépasse pas ce que
+ * la fenêtre sous la zone peut montrer, rangée focalisée entière (tv-core
+ * `belowZoneFrameCap`) : une affiche en taille Grande y est un peu réduite, une
+ * vignette jamais.
  */
 
 /** Sous les cartes, avant la rangée suivante. */
@@ -119,12 +118,6 @@ export const MediaRow = memo(function MediaRow({
     });
   };
   useEffect(() => rewind?.register(rowKey, () => toStart.current()), [rewind, rowKey]);
-  // Les titres autour du focus : leur aperçu se prépare, leur fond se précharge (`useCardPreviewWarm`) —
-  // dans une page à zone seulement, la seule où ils se montrent.
-  const portWarm = useCardPreviewWarm();
-  const warm = inZone ? portWarm : null;
-  const latestCards = useRef(cards);
-  latestCards.current = cards;
   const onItemFocus = useCallback(
     (index: number, focused: boolean, card: CardModel) => {
       if (focused) focusedIndex.current = index;
@@ -135,13 +128,9 @@ export const MediaRow = memo(function MediaRow({
       // quitte la première carte — la rangée défile ; descendre de rangée en
       // rangée ne monte aucune queue.
       if (mountProfile().rowTails === "eager" || index > 0) demand();
-      if (warm) {
-        const [start, end] = trailerPreviewWarmWindow(index, latestCards.current.length);
-        warm(latestCards.current.slice(start, end));
-      }
       onFocusCard?.(card);
     },
-    [onFocusCard, demand, warm],
+    [onFocusCard, demand],
   );
 
   // Rien tant que l'échelonnement ne lui a rien libéré : jamais une piste
@@ -201,7 +190,7 @@ const RowCard = memo(function RowCard({
   const onLongPress = useMemo(() => (onLongPressCard ? () => onLongPressCard(card) : undefined), [onLongPressCard, card]);
   const onFocusChange = useCallback((focused: boolean) => onItemFocus(index, focused, card), [onItemFocus, index, card]);
   return (
-    <MediaCard card={card} focusKey={`${rowKey}:${index}`} onPress={onPress} onLongPress={onLongPress} onFocusChange={onFocusChange} variant={variant} width={width} previewable />
+    <MediaCard card={card} focusKey={`${rowKey}:${index}`} onPress={onPress} onLongPress={onLongPress} onFocusChange={onFocusChange} variant={variant} width={width} />
   );
 });
 

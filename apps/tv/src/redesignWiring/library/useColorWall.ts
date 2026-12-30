@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { useJellyfinClient, useWholeLibrary } from "@tentacle-tv/api-client";
 import type { MediaItem } from "@tentacle-tv/shared";
+import { skinColors } from "@tentacle-tv/theme";
 import { spectrumBars, spectrumTitleOf } from "@tentacle-tv/tv-core";
 import { catalogParams, type LibraryFilterState } from "../../hooks/libraryCatalogParams";
 import { usePlatformFilter } from "../../hooks/usePlatformFilter";
 import { skinOfArtwork } from "../../redesign/skin/artworkSkin";
-import { skinColors } from "../../redesign/skin/skin";
 import { lineHeight, posterWidth } from "../../redesign/screens/library/gridGeometry";
 import { useGridColumns } from "../../redesign/screens/library/PosterGrid";
 import type { PosterWallProps } from "../../redesign/screens/library/PosterWall";

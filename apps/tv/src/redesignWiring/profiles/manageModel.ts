@@ -104,10 +104,3 @@ export function candidateViews(candidates: FamilyCandidateDto[], sent: ReadonlyS
     status: candidate.status ?? "available",
   }));
 }
-
-/** La couleur proposée à un nouvel invité : la première qu'aucun profil de la famille ne porte. */
-export function freeColor(overview: FamilyOverviewDto | null | undefined, palette: readonly FamilyProfileColor[]): FamilyProfileColor {
-  const family = overview ? managedFamilyOf(overview) : null;
-  const taken = new Set(family?.profiles.map((profile) => profile.color) ?? []);
-  return palette.find((color) => !taken.has(color)) ?? palette[0];
-}

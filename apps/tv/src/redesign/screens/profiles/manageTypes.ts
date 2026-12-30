@@ -91,7 +91,11 @@ export type ManageViewModel =
       armedId: string | null;
       notice: ManageNotice | null;
     }
-  | { kind: "guest"; name: string; color: FamilyProfileColor; creating: boolean; error: string | null }
+  | {
+    kind: "guest"; name: string; color: FamilyProfileColor; creating: boolean; error: string | null;
+    /** Le personnage qu'il portera ; `null` : il se tire encore ; absent : ce sera son initiale. */
+    portraitUri?: string | null;
+  }
   /** La fiche d'un profil. */
   | { kind: "profile"; sheet: ManageSheetView }
   /** Le code PIN d'un invité : le nouveau, puis sa confirmation. */

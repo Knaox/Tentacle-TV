@@ -148,7 +148,7 @@ export const NavList = memo(function NavList(props: NavListProps) {
   return (
     <Animated.ScrollView
       ref={scrollRef}
-      style={[styles.list, { height: viewport }]}
+      style={[styles.list, { height: viewport }, expanded ? null : styles.closing]}
       contentContainerStyle={styles.content}
       contentOffset={{ x: 0, y: initial }}
       onScroll={onScroll}
@@ -250,9 +250,11 @@ const PADS = listGeometry(0);
 const CAPTION_WIDTH = 300;
 
 const styles = StyleSheet.create({
-  // Rien n'est rogné : hors de la liste, une entrée est déjà éteinte (`useSlotFade`), et au repli les
-  // libellés s'effacent à leur place au lieu d'être coupés à la largeur des icônes.
-  list: { position: "absolute", left: 0, right: 0, top: 0, overflow: "visible" },
+  // Barre ouverte, la liste est rognée : éteinte (`useSlotFade`) n'est pas hors d'atteinte, et une entrée qui
+  // déborde passe SOUS « Changer de profil » et le profil — HAUT depuis le profil la visait, invisible.
+  list: { position: "absolute", left: 0, right: 0, top: 0 },
+  // Au repli, les libellés s'effacent à leur place au lieu d'être coupés à la largeur des icônes.
+  closing: { overflow: "visible" },
   content: { paddingTop: PADS.padTop, paddingBottom: PADS.padBottom, paddingLeft: PAD_X, gap: PITCH - PADS.item, alignItems: "flex-start" },
   caption: { height: CAPTION, width: CAPTION_WIDTH },
   // Le texte se pose au bas de sa ligne (22 au-dessus, 6 dessous).

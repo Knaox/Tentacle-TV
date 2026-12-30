@@ -30,7 +30,9 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
   repères que `SkinProvider` et `useSkinColors` résolvent d'après le profil
   (`lib/themeSetting.ts`) et « Quand un film est à l'écran » (`wornSkin`). Donc
   aucune couleur de peau dans une feuille de style écrite une fois, ni
-  `skinColors()` dans une vue.
+  `skinColors()` dans une vue : les jetons n'en portent plus, et `skin/skin` ne
+  l'exporte pas. Une étiquette posée sur la page d'un film, mais qui parle au nom
+  de l'app, prend `useSkinColors(BRAND_SKIN)`.
 - **Le focus** : un cadre blanc à 5 points autour d'une image (`FocusFrame`) ;
   un aplat blanc et un texte sombre pour un bouton, une pastille, une ligne ; la
   pilule de lecture garde son dégradé et prend le cadre. Le blanc et son texte
@@ -59,7 +61,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | Brique | Rôle |
 |---|---|
 | `skin/skin` · `SkinProvider` · `artworkSkin` | La peau : `useSkin()` (sans fournisseur : le thème), `useSkinColors(skin)` pour une autre que celle de la page, `skinOfArtwork(blurHash)`, `skinOfPalette(palette)` ; `BRAND_SKIN`, `NEUTRAL_SKIN`, `GRAPHITE_SKIN` ; `alpha()`, `FOCUS_WHITE`, `FOCUS_INK`, `DANGER_INK` |
-| `theme/tokens.ts` | `colors` (ce qui ne suit pas le thème : focus, états, voiles ; ses noms de peau restent à « Encre », à remplacer par `useSkin()`), `fonts`, `text` (`d0` à `d3`, `body`, `meta`, `small`, `button`), `stage` |
+| `theme/tokens.ts` | `colors` (ce qui ne suit AUCUN thème : le focus, le texte sur une image, les états), `fonts`, `text` (`d0` à `d3`, `body`, `meta`, `small`, `button`, SANS couleur : la dire à chaque usage), `stage` |
 | `text/DisplayTitle` | UN titre en condensée, sur une ou plusieurs lignes : le plus grand corps qui tient, sans couper un mot (`steady` : il garde son corps, et prend une ligne de plus). `text.d1`… ne servent que sur une ligne (iOS coupe les accents d'un interligne serré). `fitTitle(titre, max, largeur)` rend la taille seule |
 | `list/ListRow` | LA ligne, à la cote de l'artefact (84 points, 100,8 avec une précision) : réglages, listes, choix, profils, saisons (`icon` ou `leading`, `note`, `value`, `checked`, `chevron`, `danger`) |
 | `panel/SidePanel` | LE volet, à droite : tout ce qui se pose par-dessus une page. Il dessine (voile, verre, glissement, la page qui recule) et ne rogne rien ; `Modal`, focus piégé et Retour restent à qui le monte. Un `ScrollView` posé directement dedans : ses lignes arrivent l'une après l'autre |

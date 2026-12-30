@@ -197,6 +197,14 @@ code, pas d'entrée) ; chacun des autres gère depuis Réglages › Compte de so
 propre profil. Son PIN se règle aussi depuis SA session de profil (« Code
 PIN »).
 
+Créer un invité depuis la TV lui propose d'office un personnage de la galerie, tiré au
+sort parmi ceux que la famille ne porte pas (tv-core `guestCharacter`, câblage
+`useGuestCharacter`) : le compte né, il devient sa photo par `setGuestPhoto`, comme depuis
+sa fiche. Un envoi raté se tait, l'invité garde son initiale. Le contrat ne dit pas quel
+personnage un profil porte : on le reconnaît au poids de sa photo, rendue intacte par
+Jellyfin en WebP. Face à un serveur qui n'habille pas les invités (`useGuestPhotoCapable`),
+l'initiale, comme avant.
+
 ### 7. La séquence de l'Apple TV (pour le client)
 
 1. `/api/config` › `features.family` absent : le jumelage d'avant, rien ne change.

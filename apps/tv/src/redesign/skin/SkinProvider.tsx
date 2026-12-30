@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { DEFAULT_THEME_CHOICE, wornSkin, type ThemeChoice } from "@tentacle-tv/theme";
-import { BRAND_SKIN, GRAPHITE_SKIN, NEUTRAL_SKIN, skinColors, type Skin, type SkinColors } from "./skin";
+import { DEFAULT_THEME_CHOICE, skinColors, wornSkin, type ThemeChoice } from "@tentacle-tv/theme";
+import { BRAND_SKIN, GRAPHITE_SKIN, NEUTRAL_SKIN, type Skin, type SkinColors } from "./skin";
 
 /**
  * La peau d'une page, d'un volet, d'une carte. Les briques la lisent par
