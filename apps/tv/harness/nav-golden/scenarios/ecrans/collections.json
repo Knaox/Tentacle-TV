@@ -7,7 +7,7 @@
   "scenarios": [
     {
       "id": "collections-ma-liste",
-      "title": "Ma liste en rangées : entrée sur la première carte ; OK ouvre la fiche, Menu y revient sur la carte",
+      "title": "Ma liste : entrée sur « Lancer la soirée » ; BAS vers la première carte, sa fiche, Retour la rend ; GAUCHE mène à la barre",
       "rules": [
         "CO-1",
         "GR-5",
@@ -28,23 +28,39 @@
         {
           "do": "wait:1",
           "expect": {
-            "focus": "group:type:anime:0",
+            "focus": "pill:evening",
             "route": "Watchlist"
+          }
+        },
+        {
+          "do": "down",
+          "expect": {
+            "focus": "group:type:anime:0"
           }
         },
         {
           "do": "select",
-          "settleMs": 2500,
           "expect": {
             "route": "MediaDetail"
-          }
+          },
+          "settleMs": 2500
         },
         {
           "do": "menu",
-          "settleMs": 2000,
           "expect": {
             "focus": "group:type:anime:0",
             "route": "Watchlist"
+          },
+          "settleMs": 2000
+        },
+        {
+          "do": "up",
+          "why": "une pastille (relevé)"
+        },
+        {
+          "do": "down",
+          "expect": {
+            "focus": "group:type:anime:0"
           }
         },
         {

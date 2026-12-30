@@ -36,14 +36,12 @@
           }
         },
         {
-          "do": [
-            "down",
-            "down"
-          ],
+          "do": "down",
           "expect": {
             "focus": "extra:0",
             "label": "Bande-annonce VF (AlloCiné du banc)"
-          }
+          },
+          "why": "le générique ne prend plus le focus (l-fiches)"
         },
         {
           "do": "right",

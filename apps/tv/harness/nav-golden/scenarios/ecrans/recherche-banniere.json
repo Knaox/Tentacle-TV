@@ -53,7 +53,7 @@
         {
           "do": "down",
           "expect": {
-            "focus": "movies:0"
+            "focus": "titles:0"
           },
           "why": "la bannière, large comme la colonne, entre par le début de la rangée"
         },
@@ -67,19 +67,19 @@
         {
           "do": "down",
           "expect": {
-            "focus": "movies:0"
+            "focus": "titles:0"
           }
         },
         {
           "do": "right",
           "expect": {
-            "focus": "movies:1"
+            "focus": "titles:1"
           }
         },
         {
           "do": "right",
           "expect": {
-            "focus": "movies:2"
+            "focus": "titles:2"
           }
         },
         {
@@ -91,7 +91,7 @@
         {
           "do": "down",
           "expect": {
-            "focus": "movies:2"
+            "focus": "titles:2"
           },
           "why": "la rangée déjà parcourue, restée où on l'a laissée : sa carte"
         },

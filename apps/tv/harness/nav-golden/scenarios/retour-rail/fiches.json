@@ -153,14 +153,13 @@
         {
           "do": [
             "down",
-            "right",
-            "right",
-            "right",
-            "right"
+            "down",
+            "down",
+            "down",
+            "down"
           ],
           "expect": {
-            "focus": "sheet:action:details",
-            "label": "Plus d'infos"
+            "focus": "sheet:action:details"
           }
         },
         {

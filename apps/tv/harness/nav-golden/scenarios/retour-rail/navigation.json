@@ -216,7 +216,7 @@
             "name": "Keira Knightley"
           }
         },
-        "focus": "grid:0",
+        "focus": "person:0",
         "keys": [
           "wait:3"
         ]
@@ -250,7 +250,7 @@
             "name": "Keira Knightley"
           }
         },
-        "focus": "grid:0",
+        "focus": "person:0",
         "keys": [
           "wait:3"
         ]
@@ -259,8 +259,9 @@
         {
           "do": "left",
           "expect": {
-            "focus": "nav:Search"
-          }
+            "focus": "nav:Home"
+          },
+          "why": "la page d'une personne n'a pas d'entrée allumée (PERSON_RAIL_KEY, l-fiches)"
         },
         {
           "do": "menu",

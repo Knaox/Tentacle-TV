@@ -7,7 +7,7 @@
   "scenarios": [
     {
       "id": "foryou-puce-depuis-la-premiere-carte",
-      "title": "« Pour vous » : HAUT depuis la 1re étagère mène à la puce du filtre, même hors de l'aplomb",
+      "title": "« Pour vous » : HAUT depuis la 1re carte de la 1re étagère mène à la puce du filtre ; depuis une carte avancée, aux affiches du temps",
       "why": "Mue TV (30/12, l-accueil) : la bande, puis « Combien de temps avez-vous ? » et ses affiches, puis les étagères",
       "start": {
         "fixtures": [
@@ -58,10 +58,7 @@
         },
         {
           "do": "up",
-          "expect": {
-            "focus": "filter:remove"
-          },
-          "why": "la pastille est la tête de sa rangée (615a3751e)"
+          "why": "la puce n'est la tête que de la première carte, comme avant (elle menait alors à la bannière) ; relevé"
         },
         {
           "do": "up",
@@ -140,13 +137,28 @@
         },
         {
           "do": "up",
-          "expect": {
-            "focus": "filter:remove"
-          }
+          "why": "une affiche du temps, à l'aplomb (relevé)"
         },
         {
           "do": "down",
-          "why": "relevé"
+          "expect": {
+            "focus": "trendingNow:4"
+          },
+          "why": "la rangée, restée où on l'a laissée"
+        },
+        {
+          "do": [
+            "left",
+            "wait:0.5",
+            "left",
+            "wait:0.5",
+            "left",
+            "wait:0.5",
+            "left"
+          ],
+          "expect": {
+            "focus": "trendingNow:0"
+          }
         },
         {
           "do": "up",
@@ -155,8 +167,10 @@
           }
         },
         {
-          "do": "right",
-          "why": "rien à droite de la puce (relevé)"
+          "do": "down",
+          "expect": {
+            "focus": "trendingNow:0"
+          }
         }
       ]
     }
