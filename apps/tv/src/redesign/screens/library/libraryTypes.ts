@@ -53,7 +53,7 @@ interface SheetBase {
   title: string;
   /** « 3 sélectionnés », « Plusieurs choix possibles »… */
   subtitle?: string;
-  /** La pilule blanche qui referme la liste : « Voir 12 titres ». */
+  /** Le bouton au dégradé, qui referme la liste : « Voir 12 titres ». */
   applyLabel: string;
   /** « Effacer » — absent quand il n'y a rien à effacer. */
   clearLabel?: string;
@@ -63,10 +63,7 @@ interface SheetBase {
 export interface ChoiceSheetModel extends SheetBase {
   kind: "choice";
   multiple: boolean;
-  columns: 1 | 2 | 3;
   options: SheetOption[];
-  /** Lignes visibles avant le défilement (défaut 7). */
-  visibleRows?: number;
 }
 
 /** Le tri : un critère, puis l'ordre. */

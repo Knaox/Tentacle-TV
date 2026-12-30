@@ -1,16 +1,17 @@
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { Chip } from "../../controls/Chip";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { FocusSection, type FocusSectionReveal } from "../../focus/FocusSection";
-import { colors, fonts } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts } from "../../theme/tokens";
 import { FilterPill } from "./FilterPill";
 import type { ActiveFilterModel, FilterPillModel, LibraryFilterKey } from "./libraryTypes";
 
 /**
- * La barre de filtres, façon Netflix : une rangée de pastilles — une par
- * critère, chacune avec sa valeur courante — puis, dès qu'un filtre est posé,
- * la rangée des filtres ACTIFS : chacun se retire d'un geste (sa croix), et
+ * La barre de filtres : une rangée de pastilles — une par critère
+ * (`FilterPill`) — puis, dès qu'un filtre est posé, la rangée des filtres
+ * ACTIFS : chacun se retire d'un geste (sa croix), et
  * « Tout effacer » les retire tous. Le tri n'y figure pas : il ordonne, il
  * ne retire rien.
  *
@@ -35,6 +36,7 @@ export interface FilterBarProps {
 }
 
 export const FilterBar = memo(function FilterBar({ pills, active, labels, onPressPill, onRemoveFilter, onClearAll }: FilterBarProps) {
+  const { ink3 } = useSkin();
   return (
     <FocusGroup focusKey="filters" style={styles.bar}>
       <FocusSection focusKey="filters:pills" reveal={BAR_REVEAL} style={styles.pills}>
@@ -49,7 +51,7 @@ export const FilterBar = memo(function FilterBar({ pills, active, labels, onPres
       </FocusSection>
       {active.length > 0 ? (
         <FocusSection focusKey="filters:active" reveal={BAR_REVEAL} style={styles.active}>
-          <Text style={styles.activeLabel}>{labels.activeFilters}</Text>
+          <Text style={[styles.activeLabel, { color: ink3 }]}>{labels.activeFilters}</Text>
           {active.map((filter, index) => (
             <Chip
               key={filter.id}
@@ -61,7 +63,6 @@ export const FilterBar = memo(function FilterBar({ pills, active, labels, onPres
               onPress={onRemoveFilter ? () => onRemoveFilter(filter.id) : undefined}
             />
           ))}
-          <View style={styles.divider} />
           <Chip label={labels.clearAll} icon="refresh" size="md" focusKey="active:clear" onPress={onClearAll} />
         </FocusSection>
       ) : null}
@@ -70,9 +71,8 @@ export const FilterBar = memo(function FilterBar({ pills, active, labels, onPres
 });
 
 const styles = StyleSheet.create({
-  bar: { gap: 26 },
+  bar: { gap: 18 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  active: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 14 },
-  activeLabel: { ...fonts.semibold, fontSize: 22, color: colors.textTertiary, marginRight: 6 },
-  divider: { width: 1, height: 34, marginHorizontal: 6, backgroundColor: colors.borderStrong },
+  active: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
+  activeLabel: { ...fonts.text[600], fontSize: 23, marginRight: 8 },
 });

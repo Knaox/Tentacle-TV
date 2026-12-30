@@ -67,7 +67,6 @@ export function collectionSheetOf(t: TFunction, key: LibraryFilterKey, state: Co
       kind: "choice",
       title: t("library:contentType"),
       multiple: false,
-      columns: 1,
       options: COLLECTION_TYPES.map((type) => ({ id: type, label: t(TYPE_LABELS[type]), selected: state.type === type })),
     };
   }

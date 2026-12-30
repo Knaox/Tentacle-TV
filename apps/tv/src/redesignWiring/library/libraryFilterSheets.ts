@@ -74,7 +74,6 @@ export function groupSheet(t: TFunction, modes: readonly GroupMode[], current: G
     kind: "choice",
     title: t("library:groupBy"),
     multiple: false,
-    columns: 1,
     options: modes.map((mode) => ({ id: mode, label: groupModeLabel(t, mode), selected: mode === current })),
   };
 }
@@ -93,8 +92,6 @@ export function sheetOf(t: TFunction, kind: LibraryFilterKey, f: LibraryFilterSt
         subtitle: selectedSubtitle(t, f.genreIds.length),
         clearLabel: f.genreIds.length ? clear : undefined,
         multiple: true,
-        columns: 3,
-        visibleRows: 7,
         options: ctx.genres.map((g) => ({ id: g.id, label: g.name, selected: f.genreIds.includes(g.id) })),
       };
     case "platforms":
@@ -105,7 +102,6 @@ export function sheetOf(t: TFunction, kind: LibraryFilterKey, f: LibraryFilterSt
         subtitle: selectedSubtitle(t, f.platformIds.length),
         clearLabel: f.platformIds.length ? clear : undefined,
         multiple: true,
-        columns: 3,
         options: PLATFORMS.map((p) => ({ id: String(p.id), label: p.name, selected: f.platformIds.includes(p.id) })),
       };
     case "status":
@@ -114,7 +110,6 @@ export function sheetOf(t: TFunction, kind: LibraryFilterKey, f: LibraryFilterSt
         kind: "choice",
         title: t("library:watchStatus"),
         multiple: false,
-        columns: 1,
         options: STATUSES.map((s) => ({ id: s.id, label: statusLabel(t, s.value), selected: f.statusFilter === s.value })),
       };
     case "sort":

@@ -1,29 +1,30 @@
 import { memo, useMemo, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { TV_STAGE } from "@tentacle-tv/theme";
-import { BELOW_ZONE_VIEWPORT } from "@tentacle-tv/tv-core";
+import { StyleSheet, View } from "react-native";
 import { AmbientBackdrop } from "../../background/AmbientBackdrop";
 import { useAmbientOf, type AmbientSource } from "../../background/ambientSource";
 import type { CardModel } from "../../cards/cardTypes";
 import type { ArtworkPalette } from "../../color/artworkPalette";
+import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
-import type { IconName } from "../../icons/Icon";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { OpenRowsBody } from "../../openRow/OpenRowsBody";
-import { text } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
+import { StatePage } from "../../state/StatePage";
 import { EmptyState } from "../library/EmptyState";
 import { FilterBar } from "../library/FilterBar";
 import { FilterSheetLayer, type FilterSheetLayerProps } from "../library/FilterSheetLayer";
 import { GridSkeleton } from "../library/GridSkeleton";
 import type { ActiveFilterModel, FilterPillModel, LibraryFilterKey } from "../library/libraryTypes";
+import { PageHeading } from "../library/PageHeading";
 import { PosterGrid, useGridColumns } from "../library/PosterGrid";
 import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
 
 /**
- * Ma liste, Favoris : une page de collection — le surtitre, le titre en
- * grand et le compte, puis TOUTE la collection en grandes affiches. Vide, elle
- * dit comment la remplir et offre une sortie (« Parcourir les
- * bibliothèques ») : sans rien de focalisable, la télécommande serait muette.
+ * Ma liste, Favoris : une page de collection — le nom en très grand
+ * (`PageHeading`), ce que c'est et combien de titres dessous, puis TOUTE la
+ * collection en rangées. Vide, une page d'état (`StatePage`, la mascotte) dit
+ * comment la remplir et offre une sortie (« Parcourir les bibliothèques ») :
+ * sans rien de focalisable, la télécommande serait muette.
  *
  * Contrat — tout arrive résolu :
  * - `useWatchlistAll()` (Ma liste, `Filters=Likes`) ou `useFavoritesAll()`
@@ -44,7 +45,6 @@ import { StatusPanel, type StatusPanelProps } from "../shared/StatusPanel";
  */
 
 export interface CollectionEmptyModel {
-  icon: IconName;
   title: string;
   message: string;
   actionLabel: string;
@@ -52,7 +52,7 @@ export interface CollectionEmptyModel {
 
 export interface CollectionViewProps extends FilterSheetLayerProps {
   nav: NavRailProps;
-  /** « À regarder », « Vos coups de cœur ». */
+  /** « À regarder », « Vos coups de cœur » : avant le compte, sous le nom. */
   kicker?: string;
   title: string;
   /** « 12 titres ». */
@@ -65,7 +65,7 @@ export interface CollectionViewProps extends FilterSheetLayerProps {
   /** Colonnes de la grille ; absentes : celles de la taille des cartes réglée (`useCardMetrics`). */
   columns?: number;
   loading?: boolean;
-  /** La collection est vide : pictogramme, titre, indice, action. */
+  /** La collection est vide : titre, indice, action. */
   empty?: CollectionEmptyModel | null;
   /** Erreur de chargement : le panneau remplace la grille. */
   status?: StatusPanelProps | null;
@@ -86,35 +86,25 @@ export interface CollectionViewProps extends FilterSheetLayerProps {
   rows?: ReactNode;
 }
 
-function Header({ kicker, title, count }: { kicker?: string; title: string; count?: string }) {
-  return (
-    <View style={styles.titleBlock}>
-      {kicker ? <Text style={text.kicker} numberOfLines={1}>{kicker}</Text> : null}
-      <View style={styles.titleRow}>
-        <Text style={text.title} numberOfLines={1}>{title}</Text>
-        {count ? <Text style={[text.body, styles.count]} numberOfLines={1}>{count}</Text> : null}
-      </View>
-    </View>
-  );
-}
-
 const NO_CARDS: CardModel[] = [];
 const NO_ACTIVE: ActiveFilterModel[] = [];
 
 export const CollectionView = memo(function CollectionView(props: CollectionViewProps) {
   const { nav, kicker, title, count, cards, ambient, loading, empty, status, noResults, onEmptyAction, pills, filterLabels } = props;
   const { onPressPill, onRemoveFilter, onClearAll } = props;
+  const { bg } = useSkin();
   const activeFilters = props.activeFilters ?? NO_ACTIVE;
   const palette = useAmbientOf(ambient, props.palette);
   const columns = useGridColumns(props.columns);
   // La barre ne vaut qu'avec des titres : ni chargement, ni vide (CO-3).
   const showBar = !loading && !empty;
+  const note = [kicker, loading || empty ? undefined : count].filter(Boolean).join(" · ");
   // L'en-tête ne suit pas la lumière : la carte focalisée la change à chaque
   // pas, et un en-tête neuf redessinait la grille entière (cf. `LibraryView`).
   const header = useMemo(
     () => (
-      <View style={showBar && pills ? styles.headerWithBar : styles.header}>
-        <Header kicker={kicker} title={title} count={loading || empty ? undefined : count} />
+      <View style={styles.header}>
+        <PageHeading below title={title} note={note || undefined} />
         {showBar && pills && filterLabels ? (
           <FilterBar
             pills={pills}
@@ -127,41 +117,28 @@ export const CollectionView = memo(function CollectionView(props: CollectionView
         ) : null}
       </View>
     ),
-    [kicker, title, count, loading, empty, showBar, pills, filterLabels, activeFilters, onPressPill, onRemoveFilter, onClearAll],
+    [title, note, showBar, pills, filterLabels, activeFilters, onPressPill, onRemoveFilter, onClearAll],
   );
   const placeholder = loading ? (
     <GridSkeleton columns={columns} rows={2} />
-  ) : empty ? (
-    <View style={styles.empty}>
-      <EmptyState
-        icon={empty.icon}
-        title={empty.title}
-        message={empty.message}
-        palette={palette}
-        primary={{ label: empty.actionLabel, onPress: onEmptyAction }}
-      />
-    </View>
   ) : noResults ? (
     <FocusGroup focusKey="library:empty" style={styles.noResults}>
       <EmptyState
-        icon="sliders"
         title={noResults.title}
         message={noResults.message}
-        palette={palette}
         primary={{ label: noResults.actionLabel, icon: "refresh", onPress: onClearAll }}
       />
     </FocusGroup>
   ) : null;
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: bg }]}>
       <AmbientBackdrop palette={palette} />
       {status ? (
-        <>
-          <View style={styles.statusHeader}>
-            <Header kicker={kicker} title={title} />
-          </View>
-          <StatusPanel {...status} />
-        </>
+        <StatusPanel {...status} />
+      ) : empty ? (
+        <StatePage title={empty.title} note={empty.message}>
+          <PillButton variant="primary" label={empty.actionLabel} focusKey="empty:primary" onPress={onEmptyAction} />
+        </StatePage>
       ) : props.rows !== undefined ? (
         <OpenRowsBody header={header} empty={placeholder}>{props.rows}</OpenRowsBody>
       ) : (
@@ -189,15 +166,8 @@ export const CollectionView = memo(function CollectionView(props: CollectionView
 });
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
-  titleBlock: { gap: 10 },
-  header: { marginBottom: 44 },
-  // Avec la barre : le titre, puis les pastilles (l'écart de la bibliothèque).
-  headerWithBar: { gap: 30, marginBottom: 44 },
-  titleRow: { flexDirection: "row", alignItems: "baseline", gap: 22 },
-  count: { color: "rgba(255, 255, 255, 0.62)" },
-  // Le vide occupe la hauteur restante de la fenêtre sous la zone de l'aperçu, centré dedans.
-  empty: { height: BELOW_ZONE_VIEWPORT - TV_STAGE.safe.y * 2 - 190, justifyContent: "center" },
-  noResults: { paddingTop: 40 },
-  statusHeader: { position: "absolute", left: TV_STAGE.contentLeft, top: TV_STAGE.safe.y },
+  root: { flex: 1 },
+  // Le nom commence à 84 du haut : la page en laisse 54 (`TV_STAGE.safe.y`).
+  header: { gap: 30, paddingTop: 30, marginBottom: 32 },
+  noResults: { paddingTop: 20 },
 });

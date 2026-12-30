@@ -69,7 +69,6 @@ function CollectionRedesign({ kind, query }: { kind: Kind; query: CollectionQuer
     : null;
   const empty: CollectionEmptyModel | null = !loading && !status && items.length === 0
     ? {
-        icon: watchlist ? "bookmark" : "heart",
         title: t(watchlist ? "common:emptyWatchlist" : "common:emptyFavorites"),
         message: t(watchlist ? "common:emptyWatchlistHint" : "common:emptyFavoritesHint"),
         actionLabel: t("common:browseLibraries"),
