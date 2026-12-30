@@ -2,8 +2,9 @@ import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { BrandMark } from "../../brand/BrandMark";
-import { colors, fonts } from "../../theme/tokens";
-import { settingsText } from "./settingsParts";
+import { useSkin } from "../../skin/SkinProvider";
+import { fonts, text } from "../../theme/tokens";
+import { InfoLine } from "./settingsParts";
 import type { SettingsAbout } from "./settingsTypes";
 
 /**
@@ -11,75 +12,46 @@ import type { SettingsAbout } from "./settingsTypes";
  * le serveur, le compte, l'appareil ; puis ce que fait l'application, la
  * licence (la mention qu'exige l'exception App Store de PrismCore) et le
  * copyright. RIEN n'y est focalisable : la page n'agit pas, l'onglet la
- * porte. Deux colonnes, pour tout tenir sans défiler.
+ * porte — elle tient donc tout entière à l'écran, sans défiler.
  */
 
 const FEATURE_KEYS = ["featurePlayer", "featureResume", "featureRequests", "featureAdaptive", "featureNotifications"] as const;
 
 export const AboutPanel = memo(function AboutPanel({ about }: { about: SettingsAbout }) {
   const { t } = useTranslation(["about", "pairing"]);
-  const infos: Array<[string, string]> = [
-    [t("pairing:tvServeur"), about.serverUrl],
-    [t("pairing:tvCompteJumele"), about.userName],
-    [t("pairing:tvPlateforme"), about.deviceLabel],
-  ];
+  const skin = useSkin();
+  const label = [styles.label, { color: skin.ink3 }];
+  const body = [styles.body, { color: skin.ink2 }];
   return (
-    <View style={styles.root}>
-      <View style={styles.left}>
-        <View style={styles.identity}>
-          <BrandMark size={96} />
-          <View style={styles.identityText}>
-            <Text style={styles.appName}>Tentacle TV</Text>
-            <Text style={settingsText.hint}>{t("about:version", { version: about.version })}</Text>
-          </View>
-        </View>
-        <View style={styles.infos}>
-          {infos.map(([label, value]) => (
-            <View key={label} style={styles.info}>
-              <Text style={settingsText.label} numberOfLines={1}>{label}</Text>
-              <Text style={styles.infoValue} numberOfLines={1}>{value}</Text>
-            </View>
-          ))}
-        </View>
-        <View>
-          <Text style={[settingsText.label, styles.blockLabel]}>{t("about:features")}</Text>
-          <View style={styles.features}>
-            {FEATURE_KEYS.map((key) => (
-              <View key={key} style={styles.feature}>
-                <View style={styles.bullet} />
-                <Text style={styles.featureText}>{t(`about:${key}`)}</Text>
-              </View>
-            ))}
-          </View>
+    <View>
+      <View style={styles.identity}>
+        <BrandMark size={160} />
+        <View style={styles.names}>
+          <Text style={[text.d1, { color: skin.ink }]} numberOfLines={1}>Tentacle TV</Text>
+          <Text style={[styles.version, { color: skin.ink2 }]}>{t("about:version", { version: about.version })}</Text>
         </View>
       </View>
-      <View style={styles.right}>
-        <Text style={styles.description}>{t("about:description")}</Text>
-        <View>
-          <Text style={[settingsText.label, styles.blockLabel]}>{t("about:license")}</Text>
-          <Text style={styles.license}>{t("about:licenseTextTv")}</Text>
-        </View>
-        <Text style={settingsText.small}>{t("about:copyright", { version: about.version, year: about.year })}</Text>
+      <InfoLine compact label={t("pairing:tvServeur")} value={about.serverUrl} />
+      <InfoLine compact label={t("pairing:tvCompteJumele")} value={about.userName} />
+      <InfoLine compact label={t("pairing:tvPlateforme")} value={about.deviceLabel} />
+      <View style={styles.texts}>
+        <Text style={body}>{t("about:description")}</Text>
+        <Text style={label}>{t("about:features")}</Text>
+        <Text style={body}>{FEATURE_KEYS.map((key) => t(`about:${key}`)).join("  ·  ")}</Text>
+        <Text style={label}>{t("about:license")}</Text>
+        <Text style={[styles.small, { color: skin.ink3 }]}>{t("about:licenseTextTv")}</Text>
+        <Text style={[styles.small, { color: skin.ink3 }]}>{t("about:copyright", { version: about.version, year: about.year })}</Text>
       </View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  root: { flexDirection: "row", gap: 52 },
-  left: { width: 500, gap: 34 },
-  right: { flex: 1, gap: 30 },
-  identity: { flexDirection: "row", alignItems: "center", gap: 24 },
-  identityText: { gap: 4 },
-  appName: { ...fonts.extrabold, fontSize: 44, lineHeight: 52, letterSpacing: -0.6, color: colors.text },
-  infos: { gap: 16 },
-  info: { gap: 4 },
-  infoValue: { ...fonts.semibold, fontSize: 26, lineHeight: 34, color: colors.text },
-  blockLabel: { marginBottom: 12 },
-  features: { gap: 10 },
-  feature: { flexDirection: "row", gap: 14 },
-  bullet: { width: 8, height: 8, borderRadius: 4, marginTop: 13, backgroundColor: colors.accent },
-  featureText: { ...fonts.regular, flex: 1, fontSize: 24, lineHeight: 32, color: colors.textSecondary },
-  description: { ...fonts.regular, fontSize: 26, lineHeight: 36, color: colors.textSecondary },
-  license: { ...fonts.regular, fontSize: 22, lineHeight: 30, color: colors.textTertiary },
+  identity: { flexDirection: "row", alignItems: "center", gap: 34, marginHorizontal: 26, marginBottom: 14 },
+  names: { flex: 1, gap: 10 },
+  version: { ...fonts.medium, fontSize: 28, lineHeight: 38 },
+  texts: { marginHorizontal: 26, marginTop: 14, gap: 8 },
+  label: { ...fonts.semibold, fontSize: 23, lineHeight: 30, marginTop: 10 },
+  body: { ...fonts.medium, fontSize: 24, lineHeight: 32 },
+  small: { ...fonts.medium, fontSize: 22, lineHeight: 28 },
 });

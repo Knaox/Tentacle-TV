@@ -1,8 +1,6 @@
 import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Chip } from "../../controls/Chip";
-import { SectionTitle, settingsText } from "./settingsParts";
+import { GroupTitle, Hint, PillChoices } from "./settingsParts";
 import type { SettingsScrubCountdown } from "./settingsTypes";
 
 /**
@@ -16,8 +14,8 @@ import type { SettingsScrubCountdown } from "./settingsTypes";
  */
 
 const OUTCOMES = [
-  { value: "return", labelKey: "scrubCountdownReturn", icon: "history" },
-  { value: "resume", labelKey: "scrubCountdownResume", icon: "play" },
+  { value: "return", labelKey: "scrubCountdownReturn" },
+  { value: "resume", labelKey: "scrubCountdownResume" },
 ] as const;
 
 export const ScrubCountdownSection = memo(function ScrubCountdownSection({
@@ -32,44 +30,29 @@ export const ScrubCountdownSection = memo(function ScrubCountdownSection({
   const { t } = useTranslation("preferences");
   const { outcome, delaySeconds } = model;
   return (
-    <View>
-      <SectionTitle title={t("scrubCountdownTitle")} caption={t("scrubCountdownCaption")} />
-      <Text style={[settingsText.label, styles.label]}>{t("scrubCountdownEndLabel")}</Text>
-      <View style={styles.chips}>
-        {OUTCOMES.map((choice) => (
-          <Chip
-            key={choice.value}
-            label={t(choice.labelKey)}
-            icon={outcome === choice.value ? "check" : choice.icon}
-            selected={outcome === choice.value}
-            focusKey={`settings:scrubOutcome:${choice.value}`}
-            onPress={onSelectOutcome ? () => onSelectOutcome(choice.value) : undefined}
-          />
-        ))}
-      </View>
-      <Text style={[settingsText.label, styles.label, styles.second]}>{t("scrubCountdownDelayLabel")}</Text>
-      <View style={styles.chips}>
-        {model.delays.map((seconds) => (
-          <Chip
-            key={seconds}
-            label={t("scrubCountdownDelay", { seconds })}
-            icon={delaySeconds === seconds ? "check" : undefined}
-            selected={delaySeconds === seconds}
-            focusKey={`settings:scrubDelay:${seconds}`}
-            onPress={onSelectDelay ? () => onSelectDelay(seconds) : undefined}
-          />
-        ))}
-      </View>
-      <Text style={[settingsText.hint, styles.hint]}>
-        {t(outcome === "return" ? "scrubCountdownReturnHint" : "scrubCountdownResumeHint", { seconds: delaySeconds })}
-      </Text>
-    </View>
+    <>
+      <GroupTitle title={t("scrubCountdownTitle")} note={t("scrubCountdownCaption")} />
+      <PillChoices
+        label={t("scrubCountdownEndLabel")}
+        choices={OUTCOMES.map((choice) => ({
+          key: choice.value,
+          label: t(choice.labelKey),
+          selected: outcome === choice.value,
+          focusKey: `settings:scrubOutcome:${choice.value}`,
+          onPress: onSelectOutcome ? () => onSelectOutcome(choice.value) : undefined,
+        }))}
+      />
+      <PillChoices
+        label={t("scrubCountdownDelayLabel")}
+        choices={model.delays.map((seconds) => ({
+          key: String(seconds),
+          label: t("scrubCountdownDelay", { seconds }),
+          selected: delaySeconds === seconds,
+          focusKey: `settings:scrubDelay:${seconds}`,
+          onPress: onSelectDelay ? () => onSelectDelay(seconds) : undefined,
+        }))}
+      />
+      <Hint>{t(outcome === "return" ? "scrubCountdownReturnHint" : "scrubCountdownResumeHint", { seconds: delaySeconds })}</Hint>
+    </>
   );
-});
-
-const styles = StyleSheet.create({
-  label: { marginTop: 26, marginBottom: 16 },
-  second: { marginTop: 30 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
-  hint: { marginTop: 22, maxWidth: 1040 },
 });

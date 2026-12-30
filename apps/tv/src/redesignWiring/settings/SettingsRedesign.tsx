@@ -1,15 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useJellyfinClient, useResumeItems } from "@tentacle-tv/api-client";
 import { SETTINGS_DEFAULT_TAB, settingsEntryKey } from "@tentacle-tv/tv-core";
 import type { RootStackParamList } from "../../navigation/types";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
 import { TabDestinationProvider, useActiveTabDestination, useSettingsGroups } from "../../platform/tvos/screens/settings";
 import { SettingsView } from "../../redesign/screens/settings/SettingsView";
 import type { SettingsTab } from "../../redesign/screens/settings/settingsTypes";
-import { useVerifiedImage } from "../../hooks/useVerifiedImage";
 import { PLATFORM_TRAITS } from "../../platform/traits";
-import { backdropUriOf, paletteOfItem } from "../cards/cardArtwork";
 import { useBackLayer } from "../back/BackScope";
 import { RedesignScreen } from "../screen/RedesignScreen";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
@@ -38,8 +35,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "Settings">;
  * entrée du rail), et Retour ne remonte pas les onglets parcourus — il annule
  * d'abord un déplacement en cours dans l'onglet Navigation. La liste de choix (un réglage de
  * bibliothèque, ou les favoris du bandeau de l'onglet Personnalisation) s'ouvre dans
- * une `Modal` (`ChoiceModal`), pas dans la vue. Le fond et l'aperçu du verre
- * prennent l'œuvre en cours de lecture, quand il y en a une. Le focus est
+ * une `Modal` (`ChoiceModal`), pas dans la vue. Le focus est
  * décidé par tv-core (`focus/settingsFocus.ts`, `nav/arrange.ts`) et posé par
  * l'applicateur `platform/tvos/screens/settings.tsx`.
  */
@@ -79,15 +75,6 @@ export function SettingsRedesign({ navigation, route }: Props) {
   useSettingsGroups(screen.focus);
   const tabDestination = useActiveTabDestination(screen.focus, tab);
 
-  // L'œuvre de la première reprise : déjà en cache, l'accueil l'a chargée.
-  // Son fond est préchargé dès l'ouverture et ne passe à l'aperçu du verre
-  // qu'une fois là : une grande image arrivait après l'onglet, sur une case
-  // noire (mesuré avec de vraies données) ; le dégradé tient la place.
-  const client = useJellyfinClient();
-  const { data: resume } = useResumeItems();
-  const artwork = resume?.[0];
-  const preview = useVerifiedImage(artwork ? backdropUriOf(client, artwork) : null);
-
   return (
     <RedesignScreen screen={screen}>
       <TabDestinationProvider value={tabDestination}>
@@ -105,8 +92,6 @@ export function SettingsRedesign({ navigation, route }: Props) {
           licenses={legal.licenses}
           onOpenLicense={legal.openLicense}
           choiceList={null}
-          glassPreviewUri={preview}
-          palette={artwork ? paletteOfItem(artwork) : undefined}
           onSelectTab={setTab}
           onChangeServer={model.onChangeServer}
           onLogout={model.onLogout}

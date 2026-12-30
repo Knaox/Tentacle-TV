@@ -11,6 +11,7 @@ import type {
   SettingsAccount,
   SettingsChoice,
   SettingsHome,
+  SettingsLicenses,
   SettingsPlayback,
 } from "../../../src/redesign/screens/settings/settingsTypes";
 import type { SettingsViewProps } from "../../../src/redesign/screens/settings/SettingsView";
@@ -109,6 +110,37 @@ export function accountOf(data: BenchData): SettingsAccount {
   };
 }
 
+/** Le compte du banc, propriétaire d'une famille : toutes les lignes de l'onglet. */
+export function familyAccountOf(data: BenchData): SettingsAccount {
+  return {
+    ...accountOf(data),
+    photo: "change",
+    profile: {
+      role: t("familyTv:settings.owner"),
+      color: "violet",
+      canManage: true,
+      manageNeedsPin: false,
+      canUnpair: true,
+      unpairCaption: t("familyTv:settings.unpairCaption"),
+      pin: { hasPin: true, modes: ["change", "remove"] },
+    },
+  };
+}
+
+/** L'onglet « Licences » : ses vraies mentions, trois documents. */
+export function licensesOf(): SettingsLicenses {
+  return {
+    statement: t("about:tentacleLicense", { version: TV_VERSION }),
+    sourceUrl: `https://github.com/Knaox/Tentacle-TV/tree/tv-v${TV_VERSION}`,
+    documents: [
+      { title: t("about:thirdPartyTitle"), caption: t("about:licenseUsedBy", { count: 42 }) },
+      { title: "GNU Affero General Public License v3.0", caption: t("about:licenseTentacle") },
+      { title: "Apache License 2.0", caption: t("about:licenseUsedBy", { count: 6 }) },
+      { title: "MIT License", caption: t("about:licenseUsedBy", { count: 24 }) },
+    ],
+  };
+}
+
 export function playbackOf(data: BenchData, overrides: Partial<SettingsPlayback> = {}): SettingsPlayback {
   return {
     preset: "default",
@@ -131,17 +163,9 @@ export function aboutOf(data: BenchData): SettingsAbout {
   };
 }
 
-const heroItem = (data: BenchData) => data.list("resume")[0] ?? data.list("movies")[0];
-
-/** Le fond d'œuvre de l'aperçu du verre : celui du titre en reprise. */
-export function glassPreviewOf(data: BenchData): string | undefined {
-  const item = heroItem(data);
-  return item ? data.image(item.SeriesId ?? item.Id, "Backdrop") ?? data.image(item.Id, "Backdrop") : undefined;
-}
-
-/** La lumière du fond : celle du héros de l'accueil, d'où l'on vient. */
+/** La lumière du fond : celle du héros de l'accueil, d'où l'on vient (les surimpressions la lisent). */
 export function heroPaletteOf(data: BenchData) {
-  const item = heroItem(data);
+  const item = data.list("resume")[0] ?? data.list("movies")[0];
   return item ? paletteOf(data, item) : undefined;
 }
 
@@ -154,15 +178,13 @@ export function settingsPropsOf(data: BenchData, overrides: Partial<SettingsView
     about: aboutOf(data),
     navigation: benchNavigationSettings(data),
     home: homeOf(data, "reco"),
-    glassPreviewUri: glassPreviewOf(data),
-    palette: heroPaletteOf(data),
     ...overrides,
   };
 }
 
 /** Les images d'une scène des réglages, à précharger. */
 export function settingsImages(data: BenchData): string[] {
-  return [accountOf(data).avatarUri, glassPreviewOf(data)].filter((uri): uri is string => !!uri);
+  return [accountOf(data).avatarUri].filter((uri): uri is string => !!uri);
 }
 
 /**
