@@ -3,35 +3,35 @@
   "domain": "lecteur",
   "suite": "lecteur",
   "reference": {
-    "sha": "84f3cedd073d5a9f19f6c9280922898c38c930cc",
-    "label": "référence 84f3cedd0"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "b2ce573070a3d2e4",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-03T04:24:21.460Z",
+  "recordedAt": "2026-12-30T19:39:11.324Z",
   "scenarios": {
-    "lec-09": {
-      "hash": "a05f8a612ca0",
-      "durationMs": 24254,
+    "lec-01": {
+      "hash": "bbbfd57a2dbe",
+      "durationMs": 45474,
       "start": {
         "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 10 min",
         "frame": [
-          176,
-          673,
-          380,
-          287
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
-          "section:resume"
+          "section:hero"
         ],
         "route": "Home",
         "params": null,
@@ -49,10 +49,10 @@
           "focus": "player:playpause",
           "label": "Pause",
           "frame": [
-            597,
-            912,
-            96,
-            96
+            182,
+            946,
+            72,
+            72
           ],
           "groups": [
             "player:osd"
@@ -68,9 +68,189 @@
           "panel": null,
           "panelOwners": [],
           "writes": [
+            "playback:info @e86346a08c2bb2900795777307b0a32d",
             "prefs:resolve",
-            "playback:info @e86346a08c2bb2900795777307b0a32d"
+            "playback:start"
           ]
+        },
+        {
+          "do": "wait:6",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "left",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 9 min",
+          "frame": [
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:stop"
+          ]
+        }
+      ]
+    },
+    "lec-02": {
+      "hash": "2fdcb5eb6b5a",
+      "durationMs": 44345,
+      "start": {
+        "app": "foreground",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 10 min",
+        "frame": [
+          168,
+          700,
+          312,
+          230
+        ],
+        "groups": [
+          "section:hero"
+        ],
+        "route": "Home",
+        "params": null,
+        "stack": [
+          "Home"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:info @e86346a08c2bb2900795777307b0a32d",
+            "prefs:resolve",
+            "playback:start"
+          ]
+        },
+        {
+          "do": "wait:6",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
         },
         {
           "do": "up",
@@ -78,10 +258,10 @@
           "focus": "player:playpause",
           "label": "Pause",
           "frame": [
-            597,
-            912,
-            96,
-            96
+            182,
+            946,
+            72,
+            72
           ],
           "groups": [
             "player:osd"
@@ -101,42 +281,16 @@
         {
           "do": "left",
           "app": "foreground",
-          "focus": "loading:retry",
-          "label": "Réessayer",
+          "focus": "player:seekback",
+          "label": "Reculer de 10 s",
           "frame": [
             96,
-            918,
-            243,
-            68
+            946,
+            72,
+            72
           ],
           "groups": [
-            "loading:screen"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "loading:retry",
-          "label": "Réessayer",
-          "frame": [
-            96,
-            918,
-            243,
-            68
-          ],
-          "groups": [
-            "loading:screen"
+            "player:osd"
           ],
           "route": "Player",
           "params": {
@@ -153,16 +307,172 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "loading:retry",
-          "label": "Réessayer",
+          "focus": "player:playpause",
+          "label": "Pause",
           "frame": [
-            96,
-            918,
-            243,
-            68
+            182,
+            946,
+            72,
+            72
           ],
           "groups": [
-            "loading:screen"
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "player:seekforward",
+          "label": "Avancer de 30 s",
+          "frame": [
+            268,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "player:tracks",
+          "label": "Pistes",
+          "frame": [
+            1409,
+            946,
+            192,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "player:settings",
+          "label": "Qualité",
+          "frame": [
+            1615,
+            946,
+            209,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "player:scrub",
+          "label": "Position de lecture",
+          "frame": [
+            96,
+            847,
+            1728,
+            44
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "player:scrub",
+          "label": "Position de lecture",
+          "frame": [
+            96,
+            847,
+            1728,
+            44
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "player:settings",
+          "label": "Qualité",
+          "frame": [
+            1615,
+            946,
+            209,
+            72
+          ],
+          "groups": [
+            "player:osd"
           ],
           "route": "Player",
           "params": {
@@ -179,16 +489,40 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": null,
+          "label": null,
           "frame": [
-            176,
-            673,
-            380,
-            287
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 9 min",
+          "frame": [
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
-            "section:resume"
+            "section:hero"
           ],
           "route": "Home",
           "params": null,
@@ -197,25 +531,27 @@
           ],
           "panel": null,
           "panelOwners": [],
-          "writes": []
+          "writes": [
+            "playback:stop"
+          ]
         }
       ]
     },
-    "lec-08": {
-      "hash": "63bc7a45d180",
-      "durationMs": 46166,
+    "lec-03": {
+      "hash": "ad3fb2a417a1",
+      "durationMs": 42337,
       "start": {
         "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 10 min",
         "frame": [
-          176,
-          673,
-          380,
-          287
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
-          "section:resume"
+          "section:hero"
         ],
         "route": "Home",
         "params": null,
@@ -233,10 +569,1144 @@
           "focus": "player:playpause",
           "label": "Pause",
           "frame": [
-            597,
-            888,
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:info @e86346a08c2bb2900795777307b0a32d",
+            "prefs:resolve",
+            "playback:start"
+          ]
+        },
+        {
+          "do": "wait:6",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "right",
+            "right"
+          ],
+          "app": "foreground",
+          "focus": "player:tracks",
+          "label": "Pistes",
+          "frame": [
+            1409,
+            946,
+            192,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "tracks:audio:1",
+          "label": "Français",
+          "frame": [
+            1208,
+            221,
+            656,
+            101
+          ],
+          "groups": [
+            "tracks:panel"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "left",
+          "app": "foreground",
+          "focus": "tracks:audio:1",
+          "label": "Français",
+          "frame": [
+            1208,
+            221,
+            656,
+            101
+          ],
+          "groups": [
+            "tracks:panel"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "player:tracks",
+          "label": "Pistes",
+          "frame": [
+            1409,
+            946,
+            192,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 9 min",
+          "frame": [
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:stop"
+          ]
+        }
+      ]
+    },
+    "lec-04": {
+      "hash": "e9e045583318",
+      "durationMs": 41776,
+      "start": {
+        "app": "foreground",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 10 min",
+        "frame": [
+          168,
+          700,
+          312,
+          230
+        ],
+        "groups": [
+          "section:hero"
+        ],
+        "route": "Home",
+        "params": null,
+        "stack": [
+          "Home"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:info @e86346a08c2bb2900795777307b0a32d",
+            "prefs:resolve",
+            "playback:start"
+          ]
+        },
+        {
+          "do": "wait:6",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "right",
+            "right",
+            "right"
+          ],
+          "app": "foreground",
+          "focus": "player:settings",
+          "label": "Qualité",
+          "frame": [
+            1615,
+            946,
+            209,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "settings:quality:original",
+          "label": "Original",
+          "frame": [
+            1208,
+            234,
+            656,
+            101
+          ],
+          "groups": [
+            "settings:panel"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "player:settings",
+          "label": "Qualité",
+          "frame": [
+            1615,
+            946,
+            209,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "menu",
+            "wait:1",
+            "menu"
+          ],
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 9 min",
+          "frame": [
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:stop"
+          ]
+        }
+      ]
+    },
+    "lec-05": {
+      "hash": "4c0b5e8849de",
+      "durationMs": 45190,
+      "start": {
+        "app": "foreground",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 10 min",
+        "frame": [
+          168,
+          700,
+          312,
+          230
+        ],
+        "groups": [
+          "section:hero"
+        ],
+        "route": "Home",
+        "params": null,
+        "stack": [
+          "Home"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:info @e86346a08c2bb2900795777307b0a32d",
+            "prefs:resolve",
+            "playback:start"
+          ]
+        },
+        {
+          "do": "wait:6",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "player:scrub",
+          "label": "Position de lecture",
+          "frame": [
             96,
-            96
+            847,
+            1728,
+            44
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "select",
+            "wait:1",
+            "right",
+            "wait:1",
+            "select"
+          ],
+          "app": "foreground",
+          "focus": "player:scrub",
+          "label": "Position de lecture",
+          "frame": [
+            96,
+            847,
+            1728,
+            44
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "select",
+            "wait:1",
+            "menu"
+          ],
+          "app": "foreground",
+          "focus": "player:scrub",
+          "label": "Position de lecture",
+          "frame": [
+            96,
+            847,
+            1728,
+            44
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "menu",
+            "wait:1",
+            "menu"
+          ],
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 8 min",
+          "frame": [
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:stop"
+          ]
+        }
+      ]
+    },
+    "lec-06": {
+      "hash": "32ab843bcf83",
+      "durationMs": 39934,
+      "start": {
+        "app": "foreground",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 10 min",
+        "frame": [
+          168,
+          700,
+          312,
+          230
+        ],
+        "groups": [
+          "section:hero"
+        ],
+        "route": "Home",
+        "params": null,
+        "stack": [
+          "Home"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:info @e86346a08c2bb2900795777307b0a32d",
+            "prefs:resolve",
+            "playback:start"
+          ]
+        },
+        {
+          "do": "wait:6",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "holdright:2",
+            "menu"
+          ],
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "wait:1",
+            "menu"
+          ],
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 9 min",
+          "frame": [
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:stop"
+          ]
+        }
+      ]
+    },
+    "lec-07": {
+      "hash": "10d0ea22038c",
+      "durationMs": 52564,
+      "start": {
+        "app": "foreground",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 10 min",
+        "frame": [
+          168,
+          700,
+          312,
+          230
+        ],
+        "groups": [
+          "section:hero"
+        ],
+        "route": "Home",
+        "params": null,
+        "stack": [
+          "Home"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:info @e86346a08c2bb2900795777307b0a32d",
+            "prefs:resolve",
+            "playback:start"
+          ]
+        },
+        {
+          "do": "wait:6",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "play",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Lecture",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "wait:6",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Lecture",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": null,
+          "label": null,
+          "frame": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "groups": [],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Lecture",
+          "frame": [
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "menu",
+            "wait:1",
+            "menu"
+          ],
+          "app": "foreground",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 8 min",
+          "frame": [
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "playback:stop"
+          ]
+        }
+      ]
+    },
+    "lec-08": {
+      "hash": "be505f4b821c",
+      "durationMs": 40119,
+      "start": {
+        "app": "foreground",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 10 min",
+        "frame": [
+          168,
+          700,
+          312,
+          230
+        ],
+        "groups": [
+          "section:hero"
+        ],
+        "route": "Home",
+        "params": null,
+        "stack": [
+          "Home"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "player:playpause",
+          "label": "Pause",
+          "frame": [
+            182,
+            946,
+            72,
+            72
           ],
           "groups": [
             "player:osd"
@@ -291,10 +1761,10 @@
           "focus": "player:playpause",
           "label": "Pause",
           "frame": [
-            597,
-            888,
-            96,
-            96
+            182,
+            946,
+            72,
+            72
           ],
           "groups": [
             "player:osd"
@@ -341,16 +1811,16 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 9 min",
           "frame": [
-            176,
-            673,
-            380,
-            287
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
-            "section:resume"
+            "section:hero"
           ],
           "route": "Home",
           "params": null,
@@ -365,21 +1835,21 @@
         }
       ]
     },
-    "lec-07": {
-      "hash": "a8b2eae8daf0",
-      "durationMs": 52423,
+    "lec-09": {
+      "hash": "02976fb08b34",
+      "durationMs": 26251,
       "start": {
         "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          176,
-          673,
-          380,
-          287
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
-          "section:resume"
+          "section:hero"
         ],
         "route": "Home",
         "params": null,
@@ -394,16 +1864,16 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
+          "focus": "loading:retry",
+          "label": "Réessayer",
           "frame": [
-            597,
-            888,
             96,
-            96
+            908,
+            246,
+            76
           ],
           "groups": [
-            "player:osd"
+            "loading:screen"
           ],
           "route": "Player",
           "params": {
@@ -416,595 +1886,23 @@
           "panel": null,
           "panelOwners": [],
           "writes": [
-            "playback:info @e86346a08c2bb2900795777307b0a32d",
             "prefs:resolve",
-            "playback:start"
+            "playback:info @e86346a08c2bb2900795777307b0a32d"
           ]
-        },
-        {
-          "do": "wait:6",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
         },
         {
           "do": "up",
           "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
+          "focus": "loading:retry",
+          "label": "Réessayer",
           "frame": [
-            597,
-            888,
             96,
-            96
+            908,
+            246,
+            76
           ],
           "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "play",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Lecture",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "wait:6",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Lecture",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Lecture",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "menu",
-            "wait:1",
-            "menu"
-          ],
-          "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            176,
-            673,
-            380,
-            287
-          ],
-          "groups": [
-            "section:resume"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [
-            "playback:stop"
-          ]
-        }
-      ]
-    },
-    "lec-05": {
-      "hash": "8ac61c812293",
-      "durationMs": 43591,
-      "start": {
-        "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
-        "frame": [
-          176,
-          673,
-          380,
-          287
-        ],
-        "groups": [
-          "section:resume"
-        ],
-        "route": "Home",
-        "params": null,
-        "stack": [
-          "Home"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [
-            "playback:info @e86346a08c2bb2900795777307b0a32d",
-            "prefs:resolve",
-            "playback:start"
-          ]
-        },
-        {
-          "do": "wait:6",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "right",
-            "right"
-          ],
-          "app": "foreground",
-          "focus": "player:scrub",
-          "label": "Déplacement",
-          "frame": [
-            833,
-            896,
-            80,
-            80
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "select",
-            "wait:1",
-            "right",
-            "wait:1",
-            "select"
-          ],
-          "app": "foreground",
-          "focus": "player:scrub",
-          "label": "Déplacement",
-          "frame": [
-            833,
-            896,
-            80,
-            80
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "select",
-            "wait:1",
-            "menu"
-          ],
-          "app": "foreground",
-          "focus": "player:scrub",
-          "label": "Déplacement",
-          "frame": [
-            833,
-            896,
-            80,
-            80
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "menu",
-            "wait:1",
-            "menu"
-          ],
-          "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            176,
-            673,
-            380,
-            287
-          ],
-          "groups": [
-            "section:resume"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [
-            "playback:stop"
-          ]
-        }
-      ]
-    },
-    "lec-03": {
-      "hash": "2b6ec5d0fb1d",
-      "durationMs": 43336,
-      "start": {
-        "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
-        "frame": [
-          176,
-          673,
-          380,
-          287
-        ],
-        "groups": [
-          "section:resume"
-        ],
-        "route": "Home",
-        "params": null,
-        "stack": [
-          "Home"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [
-            "playback:info @e86346a08c2bb2900795777307b0a32d",
-            "prefs:resolve",
-            "playback:start"
-          ]
-        },
-        {
-          "do": "wait:6",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "right",
-            "right",
-            "right"
-          ],
-          "app": "foreground",
-          "focus": "player:tracks",
-          "label": "Pistes",
-          "frame": [
-            987,
-            902,
-            188,
-            68
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "tracks:audio:1",
-          "label": "Français",
-          "frame": [
-            200,
-            468,
-            782,
-            95
-          ],
-          "groups": [
-            "tracks:panel"
+            "loading:screen"
           ],
           "route": "Player",
           "params": {
@@ -1021,382 +1919,16 @@
         {
           "do": "left",
           "app": "foreground",
-          "focus": "tracks:close",
-          "label": "Retour",
-          "frame": [
-            108,
-            438,
-            60,
-            60
-          ],
-          "groups": [
-            "tracks:back",
-            "tracks:panel"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "player:tracks",
-          "label": "Pistes",
-          "frame": [
-            987,
-            902,
-            188,
-            68
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            176,
-            673,
-            380,
-            287
-          ],
-          "groups": [
-            "section:resume"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [
-            "playback:stop"
-          ]
-        }
-      ]
-    },
-    "lec-02": {
-      "hash": "fbffa736b86d",
-      "durationMs": 45649,
-      "start": {
-        "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
-        "frame": [
-          176,
-          673,
-          380,
-          287
-        ],
-        "groups": [
-          "section:resume"
-        ],
-        "route": "Home",
-        "params": null,
-        "stack": [
-          "Home"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [
-            "playback:info @e86346a08c2bb2900795777307b0a32d",
-            "prefs:resolve",
-            "playback:start"
-          ]
-        },
-        {
-          "do": "wait:6",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "left",
-          "app": "foreground",
-          "focus": "player:seekback",
-          "label": "Reculer de 10 s",
-          "frame": [
-            487,
-            896,
-            80,
-            80
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "player:seekforward",
-          "label": "Avancer de 30 s",
-          "frame": [
-            723,
-            896,
-            80,
-            80
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "player:scrub",
-          "label": "Déplacement",
-          "frame": [
-            833,
-            896,
-            80,
-            80
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "player:tracks",
-          "label": "Pistes",
-          "frame": [
-            987,
-            902,
-            188,
-            68
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "player:settings",
-          "label": "Réglages",
-          "frame": [
-            1205,
-            902,
-            228,
-            68
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "player:back",
-          "label": "Retour",
+          "focus": "loading:retry",
+          "label": "Réessayer",
           "frame": [
             96,
-            67,
-            60,
-            60
+            908,
+            246,
+            76
           ],
           "groups": [
-            "player:osd"
+            "loading:screen"
           ],
           "route": "Player",
           "params": {
@@ -1413,148 +1945,17 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
+          "focus": "loading:retry",
+          "label": "Réessayer",
           "frame": [
-            597,
-            888,
             96,
-            96
+            908,
+            246,
+            76
           ],
           "groups": [
-            "player:osd"
+            "loading:screen"
           ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            176,
-            673,
-            380,
-            287
-          ],
-          "groups": [
-            "section:resume"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [
-            "playback:stop"
-          ]
-        }
-      ]
-    },
-    "lec-01": {
-      "hash": "5ca12b094a8b",
-      "durationMs": 40602,
-      "start": {
-        "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
-        "frame": [
-          176,
-          673,
-          380,
-          287
-        ],
-        "groups": [
-          "section:resume"
-        ],
-        "route": "Home",
-        "params": null,
-        "stack": [
-          "Home"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [
-            "playback:info @e86346a08c2bb2900795777307b0a32d",
-            "prefs:resolve",
-            "playback:start"
-          ]
-        },
-        {
-          "do": "wait:6",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
           "route": "Player",
           "params": {
             "itemId": "e86346a08c2bb2900795777307b0a32d"
@@ -1570,39 +1971,17 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": null,
-          "label": null,
+          "focus": "loading:back",
+          "label": "Retour",
           "frame": [
-            0,
-            0,
-            1920,
-            1080
+            358,
+            908,
+            155,
+            76
           ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
+          "groups": [
+            "loading:screen"
           ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "left",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
           "route": "Player",
           "params": {
             "itemId": "e86346a08c2bb2900795777307b0a32d"
@@ -1618,16 +1997,16 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            176,
-            673,
-            380,
-            287
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
-            "section:resume"
+            "section:hero"
           ],
           "route": "Home",
           "params": null,
@@ -1636,27 +2015,25 @@
           ],
           "panel": null,
           "panelOwners": [],
-          "writes": [
-            "playback:stop"
-          ]
+          "writes": []
         }
       ]
     },
-    "lec-06": {
-      "hash": "4434acd8933c",
-      "durationMs": 41000,
+    "lec-10": {
+      "hash": "23ce3c069c2c",
+      "durationMs": 43175,
       "start": {
         "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 10 min",
         "frame": [
-          176,
-          673,
-          380,
-          287
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
-          "section:resume"
+          "section:hero"
         ],
         "route": "Home",
         "params": null,
@@ -1674,173 +2051,10 @@
           "focus": "player:playpause",
           "label": "Pause",
           "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [
-            "playback:info @e86346a08c2bb2900795777307b0a32d",
-            "prefs:resolve",
-            "playback:start"
-          ]
-        },
-        {
-          "do": "wait:6",
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "holdright:2",
-            "menu"
-          ],
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
-          "frame": [
-            597,
-            888,
-            96,
-            96
-          ],
-          "groups": [
-            "player:osd"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "wait:1",
-            "menu"
-          ],
-          "app": "foreground",
-          "focus": null,
-          "label": null,
-          "frame": [
-            0,
-            0,
-            1920,
-            1080
-          ],
-          "groups": [],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            176,
-            673,
-            380,
-            287
-          ],
-          "groups": [
-            "section:resume"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [
-            "playback:stop"
-          ]
-        }
-      ]
-    },
-    "lec-04": {
-      "hash": "9e46bafeab12",
-      "durationMs": 40985,
-      "start": {
-        "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
-        "frame": [
-          176,
-          673,
-          380,
-          287
-        ],
-        "groups": [
-          "section:resume"
-        ],
-        "route": "Home",
-        "params": null,
-        "stack": [
-          "Home"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
-          "frame": [
-            597,
-            888,
-            96,
-            96
+            182,
+            946,
+            72,
+            72
           ],
           "groups": [
             "player:osd"
@@ -1891,10 +2105,36 @@
           "focus": "player:playpause",
           "label": "Pause",
           "frame": [
-            597,
-            888,
+            182,
+            946,
+            72,
+            72
+          ],
+          "groups": [
+            "player:osd"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "e86346a08c2bb2900795777307b0a32d"
+          },
+          "stack": [
+            "Home",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "player:scrub",
+          "label": "Position de lecture",
+          "frame": [
             96,
-            96
+            847,
+            1728,
+            44
           ],
           "groups": [
             "player:osd"
@@ -1914,18 +2154,19 @@
         {
           "do": [
             "right",
-            "right",
-            "right",
-            "right"
+            "wait:1",
+            "left",
+            "wait:1",
+            "menu"
           ],
           "app": "foreground",
-          "focus": "player:settings",
-          "label": "Réglages",
+          "focus": "player:scrub",
+          "label": "Position de lecture",
           "frame": [
-            1205,
-            902,
-            228,
-            68
+            96,
+            847,
+            1728,
+            44
           ],
           "groups": [
             "player:osd"
@@ -1943,41 +2184,18 @@
           "writes": []
         },
         {
-          "do": "select",
+          "do": [
+            "holdright:1.5",
+            "menu"
+          ],
           "app": "foreground",
-          "focus": "settings:quality:original",
-          "label": "Original",
+          "focus": "player:scrub",
+          "label": "Position de lecture",
           "frame": [
-            200,
-            468,
-            782,
-            95
-          ],
-          "groups": [
-            "settings:panel"
-          ],
-          "route": "Player",
-          "params": {
-            "itemId": "e86346a08c2bb2900795777307b0a32d"
-          },
-          "stack": [
-            "Home",
-            "Player"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "player:settings",
-          "label": "Réglages",
-          "frame": [
-            1205,
-            902,
-            228,
-            68
+            96,
+            847,
+            1728,
+            44
           ],
           "groups": [
             "player:osd"
@@ -2001,16 +2219,16 @@
             "menu"
           ],
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 9 min",
           "frame": [
-            176,
-            673,
-            380,
-            287
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
-            "section:resume"
+            "section:hero"
           ],
           "route": "Home",
           "params": null,

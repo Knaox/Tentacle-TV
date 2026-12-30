@@ -3,32 +3,32 @@
   "domain": "ecrans",
   "suite": "reglages",
   "reference": {
-    "sha": "fe11490ffb1ada4d8e032ea632fc9f45439f0e67",
-    "label": "référence fe11490ff"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "0d02ee212ee3b5bf",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T6b",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-15T13:06:27.217Z",
+  "recordedAt": "2026-12-30T20:17:56.361Z",
   "scenarios": {
     "reglages-onglets": {
-      "hash": "1f952d09cb16",
-      "durationMs": 42872,
+      "hash": "a67827216dde",
+      "durationMs": 41229,
       "start": {
         "app": "foreground",
         "focus": "settings:tab:account",
         "label": "Compte",
         "frame": [
-          176,
-          164,
-          340,
-          100
+          168,
+          171,
+          430,
+          84
         ],
         "groups": [
           "settings:tabs"
@@ -50,34 +50,10 @@
           "focus": "settings:tab:account",
           "label": "Compte",
           "frame": [
-            176,
-            164,
-            340,
-            100
-          ],
-          "groups": [
-            "settings:tabs"
-          ],
-          "route": "Settings",
-          "params": null,
-          "stack": [
-            "Home",
-            "Settings"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "settings:tab:playback",
-          "label": "Lecture",
-          "frame": [
-            176,
-            278,
-            340,
-            100
+            168,
+            171,
+            430,
+            84
           ],
           "groups": [
             "settings:tabs"
@@ -96,16 +72,65 @@
           "do": "right",
           "app": "foreground",
           "focus": "settings:changeServer",
-          "label": "Changer de serveur",
+          "label": "Changer de serveur, {backend}",
           "frame": [
-            612,
-            770,
-            362,
-            68
+            676,
+            264,
+            998,
+            84
           ],
           "groups": [
             "settings:lines",
             "settings:panel"
+          ],
+          "route": "Settings",
+          "params": null,
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "settings:logout",
+          "label": "Déjumeler cet appareil",
+          "frame": [
+            676,
+            348,
+            998,
+            101
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": null,
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "left",
+          "app": "foreground",
+          "focus": "settings:tab:account",
+          "label": "Compte",
+          "frame": [
+            168,
+            171,
+            430,
+            84
+          ],
+          "groups": [
+            "settings:tabs"
           ],
           "route": "Settings",
           "params": null,
@@ -123,35 +148,10 @@
           "focus": "settings:logout",
           "label": "Déjumeler cet appareil",
           "frame": [
-            996,
-            770,
-            396,
-            68
-          ],
-          "groups": [
-            "settings:lines",
-            "settings:panel"
-          ],
-          "route": "Settings",
-          "params": null,
-          "stack": [
-            "Home",
-            "Settings"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "left",
-          "app": "foreground",
-          "focus": "settings:changeServer",
-          "label": "Changer de serveur",
-          "frame": [
-            612,
-            770,
-            362,
-            68
+            676,
+            348,
+            998,
+            101
           ],
           "groups": [
             "settings:lines",
@@ -173,59 +173,10 @@
           "focus": "settings:tab:account",
           "label": "Compte",
           "frame": [
-            176,
-            164,
-            340,
-            100
-          ],
-          "groups": [
-            "settings:tabs"
-          ],
-          "route": "Settings",
-          "params": null,
-          "stack": [
-            "Home",
-            "Settings"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "settings:changeServer",
-          "label": "Changer de serveur",
-          "frame": [
-            612,
-            770,
-            362,
-            68
-          ],
-          "groups": [
-            "settings:lines",
-            "settings:panel"
-          ],
-          "route": "Settings",
-          "params": null,
-          "stack": [
-            "Home",
-            "Settings"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "left",
-          "app": "foreground",
-          "focus": "settings:tab:account",
-          "label": "Compte",
-          "frame": [
-            176,
-            164,
-            340,
-            100
+            168,
+            171,
+            430,
+            84
           ],
           "groups": [
             "settings:tabs"
@@ -246,34 +197,10 @@
           "focus": "settings:tab:playback",
           "label": "Lecture",
           "frame": [
-            176,
-            278,
-            340,
-            100
-          ],
-          "groups": [
-            "settings:tabs"
-          ],
-          "route": "Settings",
-          "params": null,
-          "stack": [
-            "Home",
-            "Settings"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "settings:tab:playback",
-          "label": "Lecture",
-          "frame": [
-            176,
-            278,
-            340,
-            100
+            168,
+            255,
+            430,
+            84
           ],
           "groups": [
             "settings:tabs"
@@ -291,13 +218,13 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "settings:preset:default",
-          "label": "Par défaut",
+          "focus": "settings:preset",
+          "label": "Sauts et enchaînement, Par défaut",
           "frame": [
-            612,
-            278,
-            210,
-            60
+            676,
+            214,
+            998,
+            101
           ],
           "groups": [
             "settings:lines",
@@ -316,13 +243,13 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "settings:scrubOutcome:return",
-          "label": "Revenir où j'étais",
+          "focus": "settings:scrubOutcome",
+          "label": "À la fin du décompte, Revenir où j’étais",
           "frame": [
-            612,
-            776,
-            291,
-            60
+            676,
+            382,
+            998,
+            84
           ],
           "groups": [
             "settings:lines",
@@ -344,10 +271,10 @@
           "focus": "settings:tab:playback",
           "label": "Lecture",
           "frame": [
-            176,
-            278,
-            340,
-            100
+            168,
+            255,
+            430,
+            84
           ],
           "groups": [
             "settings:tabs"
@@ -368,10 +295,10 @@
           "focus": "nav:Settings",
           "label": "Knaoxtest, Réglages",
           "frame": [
-            56,
-            964,
-            276,
-            64
+            48,
+            952,
+            372,
+            84
           ],
           "groups": [
             "rail:group"
@@ -389,17 +316,17 @@
       ]
     },
     "reglages-double-appui": {
-      "hash": "564d8ce9e8e2",
-      "durationMs": 32789,
+      "hash": "b73f4850fcc5",
+      "durationMs": 36954,
       "start": {
         "app": "foreground",
         "focus": "settings:tab:account",
         "label": "Compte",
         "frame": [
-          176,
-          164,
-          340,
-          100
+          168,
+          171,
+          430,
+          84
         ],
         "groups": [
           "settings:tabs"
@@ -421,10 +348,10 @@
           "focus": "settings:tab:account",
           "label": "Compte",
           "frame": [
-            176,
-            164,
-            340,
-            100
+            168,
+            171,
+            430,
+            84
           ],
           "groups": [
             "settings:tabs"
@@ -443,12 +370,12 @@
           "do": "right",
           "app": "foreground",
           "focus": "settings:changeServer",
-          "label": "Changer de serveur",
+          "label": "Changer de serveur, {backend}",
           "frame": [
-            612,
-            770,
-            362,
-            68
+            676,
+            264,
+            998,
+            84
           ],
           "groups": [
             "settings:lines",
@@ -468,12 +395,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "settings:changeServer",
-          "label": "Confirmer — Changer de serveur",
+          "label": "Confirmer le changement de serveur",
           "frame": [
-            612,
-            770,
-            530,
-            68
+            676,
+            264,
+            998,
+            101
           ],
           "groups": [
             "settings:lines",
@@ -490,15 +417,15 @@
           "writes": []
         },
         {
-          "do": "right",
+          "do": "down",
           "app": "foreground",
           "focus": "settings:logout",
           "label": "Déjumeler cet appareil",
           "frame": [
-            996,
-            770,
-            396,
-            68
+            676,
+            348,
+            998,
+            101
           ],
           "groups": [
             "settings:lines",
@@ -520,10 +447,10 @@
           "focus": "settings:logout",
           "label": "Confirmer le déjumelage",
           "frame": [
-            996,
-            770,
-            423,
-            68
+            676,
+            348,
+            998,
+            101
           ],
           "groups": [
             "settings:lines",
@@ -540,15 +467,15 @@
           "writes": []
         },
         {
-          "do": "left",
+          "do": "up",
           "app": "foreground",
           "focus": "settings:changeServer",
-          "label": "Changer de serveur",
+          "label": "Changer de serveur, {backend}",
           "frame": [
-            612,
-            770,
-            362,
-            68
+            676,
+            264,
+            998,
+            84
           ],
           "groups": [
             "settings:lines",
@@ -565,15 +492,15 @@
           "writes": []
         },
         {
-          "do": "right",
+          "do": "down",
           "app": "foreground",
           "focus": "settings:logout",
           "label": "Déjumeler cet appareil",
           "frame": [
-            996,
-            770,
-            396,
-            68
+            676,
+            348,
+            998,
+            101
           ],
           "groups": [
             "settings:lines",
@@ -592,17 +519,17 @@
       ]
     },
     "reglages-liste-de-choix": {
-      "hash": "dbcdcc94382c",
-      "durationMs": 38758,
+      "hash": "c79039348c0f",
+      "durationMs": 43743,
       "start": {
         "app": "foreground",
-        "focus": "settings:tab:playback",
-        "label": "Lecture",
+        "focus": "settings:tab:languages",
+        "label": "Langues",
         "frame": [
-          176,
-          278,
-          340,
-          100
+          168,
+          339,
+          430,
+          84
         ],
         "groups": [
           "settings:tabs"
@@ -621,13 +548,13 @@
         {
           "do": "wait:1",
           "app": "foreground",
-          "focus": "settings:tab:playback",
-          "label": "Lecture",
+          "focus": "settings:tab:languages",
+          "label": "Langues",
           "frame": [
-            176,
-            278,
-            340,
-            100
+            168,
+            339,
+            430,
+            84
           ],
           "groups": [
             "settings:tabs"
@@ -645,13 +572,13 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "settings:preset:default",
-          "label": "Par défaut",
+          "focus": "settings:language",
+          "label": "Langue de l’interface, Français",
           "frame": [
-            612,
-            278,
-            210,
-            60
+            676,
+            214,
+            998,
+            84
           ],
           "groups": [
             "settings:lines",
@@ -668,20 +595,15 @@
           "writes": []
         },
         {
-          "do": [
-            "down",
-            "down",
-            "down",
-            "down"
-          ],
+          "do": "down",
           "app": "foreground",
           "focus": "settings:lib:0:audio",
-          "label": "Audio : Par défaut",
+          "label": "Animés, Audio, Par défaut",
           "frame": [
-            641,
-            738,
-            355,
-            108
+            676,
+            365,
+            998,
+            84
           ],
           "groups": [
             "settings:lines",
@@ -703,10 +625,10 @@
           "focus": "settings:choice:0",
           "label": "Par défaut",
           "frame": [
-            1054,
-            233,
-            740,
-            80
+            1208,
+            154,
+            656,
+            84
           ],
           "groups": [],
           "route": "Settings",
@@ -729,10 +651,10 @@
           "focus": "settings:choice:1",
           "label": "VO (langue originale)",
           "frame": [
-            1054,
-            319,
-            740,
-            80
+            1208,
+            238,
+            656,
+            84
           ],
           "groups": [],
           "route": "Settings",
@@ -753,12 +675,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "settings:lib:0:audio",
-          "label": "Audio : Par défaut",
+          "label": "Animés, Audio, Par défaut",
           "frame": [
-            641,
-            738,
-            355,
-            108
+            676,
+            365,
+            998,
+            84
           ],
           "groups": [
             "settings:lines",
@@ -777,17 +699,17 @@
       ]
     },
     "reglages-navigation-deplacer": {
-      "hash": "32b96bcf1bb2",
-      "durationMs": 47436,
+      "hash": "a136070f746f",
+      "durationMs": 63207,
       "start": {
         "app": "foreground",
         "focus": "settings:tab:navigation",
         "label": "Navigation",
         "frame": [
-          176,
-          620,
-          340,
-          100
+          168,
+          591,
+          430,
+          84
         ],
         "groups": [
           "settings:tabs"
@@ -809,10 +731,10 @@
           "focus": "settings:tab:navigation",
           "label": "Navigation",
           "frame": [
-            176,
-            620,
-            340,
-            100
+            168,
+            591,
+            430,
+            84
           ],
           "groups": [
             "settings:tabs"
@@ -833,9 +755,34 @@
           "focus": "settings:nav:0",
           "label": "1. Pour vous, Affichée",
           "frame": [
-            612,
-            394,
-            914,
+            676,
+            308,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": null,
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "settings:nav:0",
+          "label": "1. Pour vous, Masquée",
+          "frame": [
+            676,
+            308,
+            998,
             84
           ],
           "groups": [
@@ -858,9 +805,34 @@
           "focus": "settings:nav:0",
           "label": "1. Pour vous, Affichée",
           "frame": [
-            612,
-            394,
-            914,
+            676,
+            308,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": null,
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "hold:1.5",
+          "app": "foreground",
+          "focus": "settings:nav:0",
+          "label": "1. Pour vous, Affichée",
+          "frame": [
+            676,
+            308,
+            998,
             84
           ],
           "groups": [
@@ -883,34 +855,9 @@
           "focus": "settings:nav:1",
           "label": "2. Pour vous, Affichée",
           "frame": [
-            612,
-            488,
-            914,
-            84
-          ],
-          "groups": [
-            "settings:lines",
-            "settings:panel"
-          ],
-          "route": "Settings",
-          "params": null,
-          "stack": [
-            "Home",
-            "Settings"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "settings:nav:1",
-          "label": "2. Pour vous, Affichée",
-          "frame": [
-            612,
-            488,
-            914,
+            676,
+            392,
+            998,
             84
           ],
           "groups": [
@@ -933,9 +880,9 @@
           "focus": "settings:nav:0",
           "label": "1. Pour vous, Affichée",
           "frame": [
-            612,
-            394,
-            914,
+            676,
+            308,
+            998,
             84
           ],
           "groups": [
@@ -953,14 +900,14 @@
           "writes": []
         },
         {
-          "do": "select",
+          "do": "hold:1.5",
           "app": "foreground",
           "focus": "settings:nav:0",
           "label": "1. Pour vous, Affichée",
           "frame": [
-            612,
-            394,
-            914,
+            676,
+            308,
+            998,
             84
           ],
           "groups": [
@@ -983,9 +930,9 @@
           "focus": "settings:nav:1",
           "label": "2. Pour vous, Affichée",
           "frame": [
-            612,
-            488,
-            914,
+            676,
+            392,
+            998,
             84
           ],
           "groups": [
@@ -1008,9 +955,9 @@
           "focus": "settings:nav:1",
           "label": "2. Pour vous, Affichée",
           "frame": [
-            612,
-            550,
-            914,
+            676,
+            392,
+            998,
             84
           ],
           "groups": [
@@ -1028,15 +975,15 @@
           "writes": []
         },
         {
-          "do": "holdup:2",
+          "do": "holddown:2",
           "app": "foreground",
           "focus": "settings:nav:resetOrder",
           "label": "Ordre par défaut",
           "frame": [
-            612,
-            364,
-            273,
-            56
+            702,
+            842,
+            283,
+            76
           ],
           "groups": [
             "settings:lines",
@@ -1055,13 +1002,138 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "settings:nav:0",
-          "label": "1. Pour vous, Affichée",
+          "focus": "settings:nav:resetOrder",
+          "label": "Ordre par défaut",
           "frame": [
-            612,
-            394,
-            914,
+            702,
+            842,
+            283,
+            76
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": null,
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "settings:nav:5",
+          "label": "6. Séries, Affichée",
+          "frame": [
+            676,
+            728,
+            998,
             84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": null,
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "settings:nav:5",
+          "label": "6. Séries, Masquée",
+          "frame": [
+            676,
+            728,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": null,
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "holddown:2",
+          "app": "foreground",
+          "focus": "settings:nav:showAll",
+          "label": "Tout afficher",
+          "frame": [
+            1001,
+            842,
+            233,
+            76
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": null,
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "settings:nav:showAll",
+          "label": "Tout afficher",
+          "frame": [
+            1001,
+            842,
+            233,
+            76
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": null,
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "settings:nav:resetOrder",
+          "label": "Ordre par défaut",
+          "frame": [
+            702,
+            842,
+            283,
+            76
           ],
           "groups": [
             "settings:lines",

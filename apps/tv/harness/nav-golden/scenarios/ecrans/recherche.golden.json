@@ -3,32 +3,32 @@
   "domain": "ecrans",
   "suite": "recherche",
   "reference": {
-    "sha": "3b0637eec681d3bad3d74be53a15df7b7e14e569",
-    "label": "référence 3b0637eec"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T09:51:28.579Z",
+  "recordedAt": "2026-12-30T20:00:20.885Z",
   "scenarios": {
     "recherche-entree": {
       "hash": "27a369020dea",
-      "durationMs": 27977,
+      "durationMs": 29484,
       "start": {
         "app": "foreground",
         "focus": "key:A",
         "label": "A",
         "frame": [
-          177,
-          197,
-          64,
-          64
+          168,
+          222,
+          63,
+          63
         ],
         "groups": [
           "search:input"
@@ -50,10 +50,10 @@
           "focus": "key:A",
           "label": "A",
           "frame": [
-            177,
-            197,
-            64,
-            64
+            168,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -74,10 +74,10 @@
           "focus": "key:B",
           "label": "B",
           "frame": [
-            249,
-            197,
-            64,
-            64
+            241,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -98,10 +98,10 @@
           "focus": "key:H",
           "label": "H",
           "frame": [
-            249,
-            269,
-            64,
-            64
+            241,
+            295,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -122,10 +122,10 @@
           "focus": "key:G",
           "label": "G",
           "frame": [
-            177,
-            269,
-            64,
-            64
+            168,
+            295,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -146,10 +146,10 @@
           "focus": "key:A",
           "label": "A",
           "frame": [
-            177,
-            197,
-            64,
-            64
+            168,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -170,9 +170,9 @@
           "focus": "nav:Search",
           "label": "Rechercher",
           "frame": [
-            57,
-            244,
-            276,
+            48,
+            44,
+            372,
             64
           ],
           "groups": [
@@ -194,10 +194,10 @@
           "focus": "key:A",
           "label": "A",
           "frame": [
-            177,
-            197,
-            64,
-            64
+            168,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -218,10 +218,10 @@
           "focus": "search:field",
           "label": "Titres, acteurs, genres…",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
@@ -239,13 +239,13 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "key:C",
-          "label": "C",
+          "focus": "key:D",
+          "label": "D",
           "frame": [
-            321,
-            197,
-            64,
-            64
+            387,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"

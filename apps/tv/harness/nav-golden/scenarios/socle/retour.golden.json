@@ -3,32 +3,32 @@
   "domain": "socle",
   "suite": "retour",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:08:39.251Z",
+  "recordedAt": "2026-12-30T20:21:43.638Z",
   "scenarios": {
     "retour-accueil": {
       "hash": "ab039fb4ebaf",
-      "durationMs": 15448,
+      "durationMs": 16196,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -49,9 +49,9 @@
           "focus": "nav:Home",
           "label": "Accueil",
           "frame": [
-            57,
-            333,
-            276,
+            48,
+            112,
+            372,
             64
           ],
           "groups": [
@@ -72,10 +72,10 @@
           "focus": "nav:Settings",
           "label": "Knaoxtest, Réglages",
           "frame": [
-            57,
-            964,
-            276,
-            64
+            48,
+            952,
+            372,
+            84
           ],
           "groups": [
             "rail:group"
@@ -91,27 +91,17 @@
         },
         {
           "do": "menu",
-          "app": "foreground",
+          "app": "background",
           "focus": null,
           "label": null,
           "frame": null,
           "groups": [],
-          "route": "Home",
+          "route": null,
           "params": null,
-          "stack": [
-            "Home"
-          ],
+          "stack": [],
           "panel": null,
           "panelOwners": [],
           "writes": []
-        }
-      ],
-      "expectFailures": [
-        {
-          "step": 3,
-          "field": "app",
-          "want": "background",
-          "got": "foreground"
         }
       ]
     },
@@ -208,19 +198,20 @@
     },
     "retour-ma-liste": {
       "hash": "2bdbba5a67f8",
-      "durationMs": 27089,
+      "durationMs": 19813,
       "start": {
         "app": "foreground",
-        "focus": "group:type:anime:0",
-        "label": "Rick et Morty",
+        "focus": "pill:evening",
+        "label": "Lancer la soirée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          314,
+          315,
+          76
         ],
         "groups": [
-          "section:group:type:anime"
+          "filters:pills",
+          "filters"
         ],
         "route": "Watchlist",
         "params": null,
@@ -239,9 +230,9 @@
           "focus": "nav:Watchlist",
           "label": "Ma liste",
           "frame": [
-            57,
-            477,
-            276,
+            48,
+            248,
+            372,
             64
           ],
           "groups": [
@@ -263,10 +254,10 @@
           "focus": "nav:Settings",
           "label": "Knaoxtest, Réglages",
           "frame": [
-            57,
-            964,
-            276,
-            64
+            48,
+            952,
+            372,
+            84
           ],
           "groups": [
             "rail:group"
@@ -892,20 +883,20 @@
       ]
     },
     "retour-lecteur": {
-      "hash": "fb7b4a4e077f",
-      "durationMs": 14631,
+      "hash": "058a0629d97b",
+      "durationMs": 13192,
       "start": {
         "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
-          "section:resume"
+          "section:hero"
         ],
         "route": "Home",
         "params": null,
@@ -920,16 +911,16 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "player:playpause",
-          "label": "Pause",
+          "focus": "loading:retry",
+          "label": "Réessayer",
           "frame": [
-            598,
-            912,
             96,
-            96
+            908,
+            246,
+            76
           ],
           "groups": [
-            "player:osd"
+            "loading:screen"
           ],
           "route": "Player",
           "params": {
@@ -949,16 +940,16 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
-            "section:resume"
+            "section:hero"
           ],
           "route": "Home",
           "params": null,

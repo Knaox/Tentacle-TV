@@ -3,32 +3,32 @@
   "domain": "panneaux-cartes",
   "suite": "scenarios",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:37:35.354Z",
+  "recordedAt": "2026-12-30T19:37:30.842Z",
   "scenarios": {
     "pc-01": {
-      "hash": "d9e57f43bef5",
-      "durationMs": 29739,
+      "hash": "9851e3425f10",
+      "durationMs": 29496,
       "start": {
         "app": "foreground",
         "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
         "label": "2001 : L'Odyssée de l'espace",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          164,
+          280,
+          420
         ],
         "groups": [
           "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -49,10 +49,10 @@
           "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
           "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -64,10 +64,7 @@
           ],
           "panel": null,
           "panelOwners": [],
-          "writes": [],
-          "texts": [
-            true
-          ]
+          "writes": []
         },
         {
           "do": "hold:1.2",
@@ -75,10 +72,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -89,7 +86,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -102,10 +99,10 @@
           "focus": "sheet:scale:6",
           "label": "Noter 6 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -116,7 +113,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -129,10 +126,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -143,7 +140,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -156,10 +153,10 @@
           "focus": "sheet:scale:4",
           "label": "Noter 4 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -170,7 +167,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -180,40 +177,13 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "sheet:close",
-          "label": "Retour",
+          "focus": "sheet:scale:4",
+          "label": "Noter 4 sur 10",
           "frame": [
-            416,
-            190,
-            60,
-            60
-          ],
-          "groups": [
-            "sheet:header"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "sheet:scale:5",
-          "label": "Noter 5 sur 10",
-          "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -224,7 +194,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -237,10 +207,10 @@
           "focus": "sheet:action:play",
           "label": "Lire",
           "frame": [
-            582,
-            738,
-            140,
-            125
+            1208,
+            512,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -251,61 +221,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "sheet:action:watchlist",
-          "label": "Ajouter à ma liste",
-          "frame": [
-            736,
-            738,
-            140,
-            152
-          ],
-          "groups": [
-            "sheet:actions"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "sheet:scale:5",
-          "label": "Noter 5 sur 10",
-          "frame": [
-            908,
-            559,
-            104,
-            96
-          ],
-          "groups": [
             "sheet:scale"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
           ],
           "panelOwners": [
             "SheetBody"
@@ -318,10 +234,10 @@
           "focus": "sheet:action:watchlist",
           "label": "Ajouter à ma liste",
           "frame": [
-            736,
-            738,
-            140,
-            152
+            1208,
+            596,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -332,7 +248,88 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "sheet:action:play",
+          "label": "Lire",
+          "frame": [
+            1208,
+            512,
+            656,
+            84
+          ],
+          "groups": [
+            "sheet:actions"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "sheet:scale:5",
+          "label": "Noter 5 sur 10",
+          "frame": [
+            1494,
+            400,
+            84,
+            84
+          ],
+          "groups": [
+            "sheet:scale"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:action:play",
+          "label": "Lire",
+          "frame": [
+            1208,
+            512,
+            656,
+            84
+          ],
+          "groups": [
+            "sheet:actions"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -345,10 +342,10 @@
           "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
           "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -365,17 +362,17 @@
       ]
     },
     "pc-02": {
-      "hash": "87042157ad8a",
-      "durationMs": 29341,
+      "hash": "5a3c932c0c22",
+      "durationMs": 25813,
       "start": {
         "app": "foreground",
         "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
         "label": "2001 : L'Odyssée de l'espace",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          164,
+          280,
+          420
         ],
         "groups": [
           "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -396,10 +393,10 @@
           "focus": "sheet:scale:7",
           "label": "Noter 7 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -410,7 +407,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -427,10 +424,10 @@
           "focus": "sheet:scale:10",
           "label": "Noter 10 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -441,7 +438,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -454,10 +451,10 @@
           "focus": "sheet:scale:remove",
           "label": "Retirer la note",
           "frame": [
-            840,
-            559,
-            240,
-            96
+            1429,
+            400,
+            213,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -468,7 +465,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -481,10 +478,10 @@
           "focus": "sheet:scale:remove",
           "label": "Retirer la note",
           "frame": [
-            840,
-            559,
-            240,
-            96
+            1429,
+            400,
+            213,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -495,7 +492,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -505,40 +502,13 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "sheet:close",
-          "label": "Retour",
+          "focus": "sheet:scale:remove",
+          "label": "Retirer la note",
           "frame": [
-            416,
-            190,
-            60,
-            60
-          ],
-          "groups": [
-            "sheet:header"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "sheet:scale:7",
-          "label": "Noter 7 sur 10",
-          "frame": [
-            908,
-            559,
-            104,
-            96
+            1429,
+            400,
+            213,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -549,7 +519,61 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:action:play",
+          "label": "Lire",
+          "frame": [
+            1208,
+            512,
+            656,
+            84
+          ],
+          "groups": [
+            "sheet:actions"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "sheet:scale:7",
+          "label": "Noter 7 sur 10",
+          "frame": [
+            1494,
+            400,
+            84,
+            84
+          ],
+          "groups": [
+            "sheet:scale"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -569,10 +593,10 @@
           "focus": "sheet:scale:1",
           "label": "Noter 1 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -583,7 +607,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -596,10 +620,10 @@
           "focus": "sheet:scale:1",
           "label": "Noter 1 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -610,7 +634,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -623,10 +647,10 @@
           "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
           "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -643,17 +667,17 @@
       ]
     },
     "pc-03": {
-      "hash": "1c8df9a05e83",
-      "durationMs": 24620,
+      "hash": "3298caa779dd",
+      "durationMs": 21548,
       "start": {
         "app": "foreground",
         "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
         "label": "2001 : L'Odyssée de l'espace",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          164,
+          280,
+          420
         ],
         "groups": [
           "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -674,10 +698,10 @@
           "focus": "sheet:action:play",
           "label": "Lire",
           "frame": [
-            582,
-            559,
-            140,
-            125
+            1208,
+            258,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -688,7 +712,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:actions"
           ],
           "panelOwners": [
             "SheetBody"
@@ -697,41 +721,14 @@
         },
         {
           "do": "up",
-          "app": "foreground",
-          "focus": "sheet:close",
-          "label": "Retour",
-          "frame": [
-            416,
-            369,
-            60,
-            60
-          ],
-          "groups": [
-            "sheet:header"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
           "app": "foreground",
           "focus": "sheet:action:play",
           "label": "Lire",
           "frame": [
-            582,
-            559,
-            140,
-            125
+            1208,
+            258,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -742,61 +739,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "sheet:action:watchlist",
-          "label": "Ajouter à ma liste",
-          "frame": [
-            736,
-            559,
-            140,
-            152
-          ],
-          "groups": [
             "sheet:actions"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "sheet:close",
-          "label": "Retour",
-          "frame": [
-            416,
-            369,
-            60,
-            60
-          ],
-          "groups": [
-            "sheet:header"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
           ],
           "panelOwners": [
             "SheetBody"
@@ -809,10 +752,10 @@
           "focus": "sheet:action:watchlist",
           "label": "Ajouter à ma liste",
           "frame": [
-            736,
-            559,
-            140,
-            152
+            1208,
+            342,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -823,7 +766,61 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:actions"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "sheet:action:play",
+          "label": "Lire",
+          "frame": [
+            1208,
+            258,
+            656,
+            84
+          ],
+          "groups": [
+            "sheet:actions"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:actions"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "sheet:action:play",
+          "label": "Lire",
+          "frame": [
+            1208,
+            258,
+            656,
+            84
+          ],
+          "groups": [
+            "sheet:actions"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:actions"
           ],
           "panelOwners": [
             "SheetBody"
@@ -836,10 +833,10 @@
           "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
           "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -856,20 +853,20 @@
       ]
     },
     "pc-04": {
-      "hash": "503634d2629f",
-      "durationMs": 21125,
+      "hash": "cce7cd1b83f8",
+      "durationMs": 26548,
       "start": {
         "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
-          "section:resume"
+          "section:hero"
         ],
         "route": "Home",
         "params": null,
@@ -887,10 +884,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            542,
-            104,
-            96
+            1494,
+            392,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -901,7 +898,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -912,12 +909,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "sheet:action:play",
-          "label": "Reprendre, 0:46",
+          "label": "Reprendre, à 0:46",
           "frame": [
-            582,
-            721,
-            140,
-            156
+            1208,
+            504,
+            656,
+            101
           ],
           "groups": [
             "sheet:actions"
@@ -928,7 +925,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -936,15 +933,15 @@
           "writes": []
         },
         {
-          "do": "right",
+          "do": "down",
           "app": "foreground",
           "focus": "sheet:action:watchlist",
           "label": "Ajouter à ma liste",
           "frame": [
-            736,
-            721,
-            140,
-            152
+            1208,
+            605,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -955,7 +952,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -963,15 +960,15 @@
           "writes": []
         },
         {
-          "do": "right",
+          "do": "down",
           "app": "foreground",
           "focus": "sheet:action:favorite",
           "label": "Ajouter aux favoris",
           "frame": [
-            890,
-            721,
-            140,
-            152
+            1208,
+            689,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -982,7 +979,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -990,15 +987,15 @@
           "writes": []
         },
         {
-          "do": "right",
+          "do": "down",
           "app": "foreground",
           "focus": "sheet:action:watched",
           "label": "Marquer comme vu",
           "frame": [
-            1044,
-            721,
-            140,
-            152
+            1208,
+            773,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -1009,7 +1006,115 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:action:details",
+          "label": "Plus d’infos",
+          "frame": [
+            1208,
+            848,
+            656,
+            84
+          ],
+          "groups": [
+            "sheet:actions"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:action:dismiss",
+          "label": "Ne plus me proposer",
+          "frame": [
+            1208,
+            932,
+            656,
+            84
+          ],
+          "groups": [
+            "sheet:actions"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:action:dismiss",
+          "label": "Ne plus me proposer",
+          "frame": [
+            1208,
+            932,
+            656,
+            84
+          ],
+          "groups": [
+            "sheet:actions"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "left",
+          "app": "foreground",
+          "focus": "sheet:action:dismiss",
+          "label": "Ne plus me proposer",
+          "frame": [
+            1208,
+            932,
+            656,
+            84
+          ],
+          "groups": [
+            "sheet:actions"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1019,13 +1124,13 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "sheet:action:details",
-          "label": "Plus d'infos",
+          "focus": "sheet:action:dismiss",
+          "label": "Ne plus me proposer",
           "frame": [
-            1198,
-            721,
-            140,
-            125
+            1208,
+            932,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -1036,34 +1141,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "sheet:action:details",
-          "label": "Plus d'infos",
-          "frame": [
-            1198,
-            721,
-            140,
-            125
-          ],
-          "groups": [
-            "sheet:actions"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1073,16 +1151,16 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
-            "section:resume"
+            "section:hero"
           ],
           "route": "Home",
           "params": null,
@@ -1096,17 +1174,17 @@
       ]
     },
     "pc-05": {
-      "hash": "4431bd7eb05b",
-      "durationMs": 20411,
+      "hash": "74ea584063db",
+      "durationMs": 24070,
       "start": {
         "app": "foreground",
         "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
         "label": "2001 : L'Odyssée de l'espace",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          164,
+          280,
+          420
         ],
         "groups": [
           "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -1127,10 +1205,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1141,7 +1219,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1149,18 +1227,18 @@
           "writes": []
         },
         {
-          "do": "up",
+          "do": "holddown:3",
           "app": "foreground",
-          "focus": "sheet:close",
-          "label": "Retour",
+          "focus": "sheet:action:dismiss",
+          "label": "Ne plus me proposer",
           "frame": [
-            416,
-            190,
-            60,
-            60
+            1208,
+            932,
+            656,
+            84
           ],
           "groups": [
-            "sheet:header"
+            "sheet:actions"
           ],
           "route": "Home",
           "params": null,
@@ -1168,7 +1246,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1176,15 +1254,42 @@
           "writes": []
         },
         {
-          "do": "select",
+          "do": "holdup:3",
+          "app": "foreground",
+          "focus": "sheet:scale:5",
+          "label": "Noter 5 sur 10",
+          "frame": [
+            1494,
+            400,
+            84,
+            84
+          ],
+          "groups": [
+            "sheet:scale"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": [
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "menu",
           "app": "foreground",
           "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
           "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -1201,20 +1306,20 @@
       ]
     },
     "pc-06": {
-      "hash": "167dc72594f6",
-      "durationMs": 19386,
+      "hash": "c872ec37c3cd",
+      "durationMs": 16568,
       "start": {
         "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
-          "section:resume"
+          "section:hero"
         ],
         "route": "Home",
         "params": null,
@@ -1232,10 +1337,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            542,
-            104,
-            96
+            1494,
+            392,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1246,7 +1351,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1254,42 +1359,18 @@
           "writes": []
         },
         {
-          "do": "down",
-          "app": "foreground",
-          "focus": "sheet:action:play",
-          "label": "Reprendre, 0:46",
-          "frame": [
-            582,
-            721,
-            140,
-            156
+          "do": [
+            "down",
+            "down"
           ],
-          "groups": [
-            "sheet:actions"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "right",
           "app": "foreground",
           "focus": "sheet:action:watchlist",
           "label": "Ajouter à ma liste",
           "frame": [
-            736,
-            721,
-            140,
-            152
+            1208,
+            605,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -1300,7 +1381,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1313,10 +1394,10 @@
           "focus": "sheet:action:watchlist",
           "label": "Retirer de ma liste",
           "frame": [
-            736,
-            721,
-            140,
-            152
+            1208,
+            605,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -1327,7 +1408,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1342,10 +1423,10 @@
           "focus": "sheet:action:watchlist",
           "label": "Ajouter à ma liste",
           "frame": [
-            736,
-            721,
-            140,
-            152
+            1208,
+            605,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -1356,7 +1437,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1368,16 +1449,16 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
-            "section:resume"
+            "section:hero"
           ],
           "route": "Home",
           "params": null,
@@ -1391,17 +1472,17 @@
       ]
     },
     "pc-07": {
-      "hash": "ddadb71f4d21",
-      "durationMs": 26563,
+      "hash": "bab250894996",
+      "durationMs": 23073,
       "start": {
         "app": "foreground",
         "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
         "label": "2001 : L'Odyssée de l'espace",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          164,
+          280,
+          420
         ],
         "groups": [
           "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -1422,10 +1503,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1436,7 +1517,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1449,10 +1530,10 @@
           "focus": "sheet:scale:6",
           "label": "Noter 6 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1463,7 +1544,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1476,10 +1557,10 @@
           "focus": "sheet:scale:6",
           "label": "Noter 6 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1490,7 +1571,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1510,10 +1591,10 @@
           "focus": "sheet:scale:10",
           "label": "Noter 10 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1524,7 +1605,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1537,10 +1618,10 @@
           "focus": "sheet:scale:remove",
           "label": "Retirer la note",
           "frame": [
-            840,
-            559,
-            240,
-            96
+            1429,
+            400,
+            213,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1551,7 +1632,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1564,10 +1645,10 @@
           "focus": "sheet:scale:remove",
           "label": "Retirer la note",
           "frame": [
-            840,
-            559,
-            240,
-            96
+            1429,
+            400,
+            213,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1578,7 +1659,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1593,10 +1674,10 @@
           "focus": "sheet:scale:remove",
           "label": "Retirer la note",
           "frame": [
-            840,
-            559,
-            240,
-            96
+            1429,
+            400,
+            213,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1607,7 +1688,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1620,10 +1701,10 @@
           "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
           "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -1640,17 +1721,17 @@
       ]
     },
     "pc-08": {
-      "hash": "8b0adcbfc02e",
-      "durationMs": 24695,
+      "hash": "b9627ee9af10",
+      "durationMs": 19934,
       "start": {
         "app": "foreground",
         "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
         "label": "2001 : L'Odyssée de l'espace",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          164,
+          280,
+          420
         ],
         "groups": [
           "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -1671,10 +1752,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            559,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1685,34 +1766,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "sheet:action:play",
-          "label": "Lire",
-          "frame": [
-            582,
-            738,
-            140,
-            125
-          ],
-          "groups": [
-            "sheet:actions"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1721,19 +1775,20 @@
         },
         {
           "do": [
-            "right",
-            "right",
-            "right",
-            "right"
+            "down",
+            "down",
+            "down",
+            "down",
+            "down"
           ],
           "app": "foreground",
           "focus": "sheet:action:details",
-          "label": "Plus d'infos",
+          "label": "Plus d’infos",
           "frame": [
-            1198,
-            738,
-            140,
-            125
+            1208,
+            848,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -1744,7 +1799,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1757,10 +1812,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1783,10 +1838,10 @@
           "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
           "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:library:db4c1708cbb5dd1676284a40f2950aba"
@@ -1803,17 +1858,17 @@
       ]
     },
     "pc-09": {
-      "hash": "d6087765a650",
-      "durationMs": 23095,
+      "hash": "8e045ef4776c",
+      "durationMs": 23037,
       "start": {
         "app": "foreground",
         "focus": "reco:forYou:0",
         "label": "Spider-Man : No Way Home",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          164,
+          280,
+          420
         ],
         "groups": [
           "section:reco:forYou"
@@ -1834,10 +1889,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            557,
-            104,
-            96
+            1494,
+            400,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -1848,7 +1903,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1859,12 +1914,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "sheet:action:play",
-          "label": "Reprendre, 0:35",
+          "label": "Reprendre, à 0:35",
           "frame": [
-            505,
-            736,
-            140,
-            156
+            1208,
+            512,
+            656,
+            101
           ],
           "groups": [
             "sheet:actions"
@@ -1875,7 +1930,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1884,20 +1939,20 @@
         },
         {
           "do": [
-            "right",
-            "right",
-            "right",
-            "right",
-            "right"
+            "down",
+            "down",
+            "down",
+            "down",
+            "down"
           ],
           "app": "foreground",
           "focus": "sheet:action:dismiss",
           "label": "Ne plus me proposer",
           "frame": [
-            1275,
-            736,
-            140,
-            152
+            1208,
+            933,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -1908,7 +1963,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1916,15 +1971,15 @@
           "writes": []
         },
         {
-          "do": "right",
+          "do": "down",
           "app": "foreground",
           "focus": "sheet:action:dismiss",
           "label": "Ne plus me proposer",
           "frame": [
-            1275,
-            736,
-            140,
-            152
+            1208,
+            933,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -1935,7 +1990,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -1948,10 +2003,10 @@
           "focus": "reco:forYou:0",
           "label": "Spider-Man : No Way Home",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:reco:forYou"
@@ -1968,17 +2023,17 @@
       ]
     },
     "pc-10": {
-      "hash": "fd263d13ed4b",
-      "durationMs": 22863,
+      "hash": "03f4d59e34cd",
+      "durationMs": 23896,
       "start": {
         "app": "foreground",
         "focus": "detail:rate",
         "label": "Noter ce titre",
         "frame": [
-          945,
-          674,
-          68,
-          68
+          1006,
+          854,
+          76,
+          76
         ],
         "groups": [
           "detail:header"
@@ -2002,10 +2057,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            652,
-            104,
-            96
+            1494,
+            392,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -2019,37 +2074,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "sheet:scale:5",
-          "label": "Noter 5 sur 10",
-          "frame": [
-            908,
-            652,
-            104,
-            96
-          ],
-          "groups": [
             "sheet:scale"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "fcfbd7a81518be2f40de85b0d1ccd46f"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": [
-            "sheet:header"
           ],
           "panelOwners": [
             "SheetBody"
@@ -2059,43 +2084,13 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "sheet:close",
-          "label": "Retour",
-          "frame": [
-            416,
-            283,
-            60,
-            60
-          ],
-          "groups": [
-            "sheet:header"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "fcfbd7a81518be2f40de85b0d1ccd46f"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": [
-            "sheet:header"
-          ],
-          "panelOwners": [
-            "SheetBody"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            652,
-            104,
-            96
+            1494,
+            392,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -2109,7 +2104,67 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:action:play",
+          "label": "Lire",
+          "frame": [
+            1208,
+            504,
+            656,
+            84
+          ],
+          "groups": [
+            "sheet:actions"
+          ],
+          "route": "MediaDetail",
+          "params": {
+            "itemId": "fcfbd7a81518be2f40de85b0d1ccd46f"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail"
+          ],
+          "panel": [
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "sheet:scale:5",
+          "label": "Noter 5 sur 10",
+          "frame": [
+            1494,
+            392,
+            84,
+            84
+          ],
+          "groups": [
+            "sheet:scale"
+          ],
+          "route": "MediaDetail",
+          "params": {
+            "itemId": "fcfbd7a81518be2f40de85b0d1ccd46f"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail"
+          ],
+          "panel": [
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -2122,10 +2177,10 @@
           "focus": "detail:rate",
           "label": "Noter ce titre",
           "frame": [
-            945,
-            674,
-            68,
-            68
+            1006,
+            854,
+            76,
+            76
           ],
           "groups": [
             "detail:header"
@@ -2145,17 +2200,17 @@
       ]
     },
     "pc-11": {
-      "hash": "5880b7f77b8b",
-      "durationMs": 20862,
+      "hash": "717fa6ee6ac2",
+      "durationMs": 22342,
       "start": {
         "app": "foreground",
         "focus": "detail:rate",
         "label": "Noter ce titre",
         "frame": [
-          945,
-          674,
-          68,
-          68
+          1006,
+          854,
+          76,
+          76
         ],
         "groups": [
           "detail:header"
@@ -2179,10 +2234,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            652,
-            104,
-            96
+            1494,
+            392,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -2196,7 +2251,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -2209,10 +2264,10 @@
           "focus": "sheet:scale:6",
           "label": "Noter 6 sur 10",
           "frame": [
-            908,
-            652,
-            104,
-            96
+            1494,
+            392,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -2226,7 +2281,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -2236,13 +2291,45 @@
         {
           "do": "select",
           "app": "foreground",
+          "focus": "sheet:scale:6",
+          "label": "Noter 6 sur 10",
+          "frame": [
+            1494,
+            392,
+            84,
+            84
+          ],
+          "groups": [
+            "sheet:scale"
+          ],
+          "route": "MediaDetail",
+          "params": {
+            "itemId": "fcfbd7a81518be2f40de85b0d1ccd46f"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail"
+          ],
+          "panel": [
+            "sheet:scale"
+          ],
+          "panelOwners": [
+            "SheetBody"
+          ],
+          "writes": [
+            "rating:6 @fcfbd7a81518be2f40de85b0d1ccd46f"
+          ]
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
           "focus": "detail:rate",
           "label": "Votre note : 6/10",
           "frame": [
-            945,
-            674,
-            68,
-            68
+            1006,
+            854,
+            76,
+            76
           ],
           "groups": [
             "detail:header"
@@ -2257,24 +2344,22 @@
           ],
           "panel": null,
           "panelOwners": [],
-          "writes": [
-            "rating:6 @fcfbd7a81518be2f40de85b0d1ccd46f"
-          ]
+          "writes": []
         }
       ]
     },
     "pc-12": {
-      "hash": "bb36e6f5e228",
-      "durationMs": 24950,
+      "hash": "0ef4c3fce339",
+      "durationMs": 24256,
       "start": {
         "app": "foreground",
         "focus": "episode:1",
-        "label": "La casa du papier A4",
+        "label": "La casa du papier A4, 2:04",
         "frame": [
-          121,
-          240,
-          460,
-          342
+          168,
+          182,
+          528,
+          389
         ],
         "groups": [
           "detail:episodes"
@@ -2293,44 +2378,15 @@
       },
       "steps": [
         {
-          "do": "wait:0.6",
-          "app": "foreground",
-          "focus": "episode:1",
-          "label": "La casa du papier A4",
-          "frame": [
-            121,
-            240,
-            460,
-            342
-          ],
-          "groups": [
-            "detail:episodes"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "29ee5c86d39a9e0dc425acfa34609fa1"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [],
-          "texts": [
-            true
-          ]
-        },
-        {
           "do": "hold:2",
           "app": "foreground",
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            544,
-            104,
-            96
+            1494,
+            392,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -2344,7 +2400,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -2357,10 +2413,10 @@
           "focus": "sheet:action:play",
           "label": "Lire",
           "frame": [
-            582,
-            723,
-            140,
-            125
+            1208,
+            504,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -2374,7 +2430,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -2383,19 +2439,19 @@
         },
         {
           "do": [
-            "right",
-            "right",
-            "right",
-            "right"
+            "down",
+            "down",
+            "down",
+            "down"
           ],
           "app": "foreground",
           "focus": "sheet:action:details",
-          "label": "Plus d'infos",
+          "label": "Plus d’infos",
           "frame": [
-            1198,
-            723,
-            140,
-            125
+            1208,
+            840,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -2409,7 +2465,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -2420,12 +2476,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "episode:1",
-          "label": "La casa du papier A4",
+          "label": "La casa du papier A4, 2:04",
           "frame": [
-            121,
-            240,
-            460,
-            342
+            168,
+            182,
+            528,
+            389
           ],
           "groups": [
             "detail:episodes"
@@ -2445,17 +2501,17 @@
       ]
     },
     "pc-13": {
-      "hash": "5ca1573045bb",
-      "durationMs": 14093,
+      "hash": "5a39f0e3afc5",
+      "durationMs": 15419,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -2471,15 +2527,15 @@
       },
       "steps": [
         {
-          "do": "wait:0.6",
+          "do": "right",
           "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:1",
+          "label": "Les Chevaliers du ciel, 1 h 38",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            504,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -2491,10 +2547,7 @@
           ],
           "panel": null,
           "panelOwners": [],
-          "writes": [],
-          "texts": [
-            true
-          ]
+          "writes": []
         },
         {
           "do": "hold:1.2",
@@ -2502,10 +2555,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            542,
-            104,
-            96
+            1494,
+            392,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -2516,7 +2569,7 @@
             "Home"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -2526,13 +2579,13 @@
         {
           "do": "menu",
           "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:1",
+          "label": "Les Chevaliers du ciel, 1 h 38",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            504,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -2550,16 +2603,16 @@
     },
     "pc-14": {
       "hash": "db5fe7007af1",
-      "durationMs": 17114,
+      "durationMs": 18445,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -2583,10 +2636,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            557,
-            104,
-            96
+            1494,
+            392,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -2600,7 +2653,7 @@
             "Library"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -2611,12 +2664,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "label": "Beauté cachée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"

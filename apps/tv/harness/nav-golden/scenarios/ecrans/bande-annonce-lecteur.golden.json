@@ -3,32 +3,32 @@
   "domain": "ecrans",
   "suite": "bande-annonce-lecteur",
   "reference": {
-    "sha": "04c680dd8c3e7ef9bd5c3b15988a8216007a1b0e",
-    "label": "référence 04c680dd8"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "4b8ee41532bf84ed",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "ba-t3",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-11T15:16:20.591Z",
+  "recordedAt": "2026-12-30T19:51:01.839Z",
   "scenarios": {
     "ba-lec-01": {
-      "hash": "883782387920",
-      "durationMs": 37686,
+      "hash": "fe8b7ff635a5",
+      "durationMs": 40170,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
         "label": "Lecture",
         "frame": [
-          120,
-          674,
-          207,
-          68
+          168,
+          854,
+          214,
+          76
         ],
         "groups": [
           "detail:header"
@@ -52,10 +52,10 @@
           "focus": "detail:trailer",
           "label": "Bande-annonce",
           "frame": [
-            347,
-            674,
-            313,
-            68
+            398,
+            854,
+            316,
+            76
           ],
           "groups": [
             "detail:header"
@@ -75,13 +75,13 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "trailer:subtitles",
-          "label": "Sous-titres",
+          "focus": "trailer:timeline",
+          "label": "Position dans la bande-annonce",
           "frame": [
-            1347,
-            874,
-            252,
-            68
+            96,
+            908,
+            1728,
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -106,9 +106,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            908,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -133,9 +133,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -154,15 +154,42 @@
           "writes": []
         },
         {
-          "do": "up",
+          "do": "down",
+          "app": "foreground",
+          "focus": "trailer:playpause",
+          "label": "Pause",
+          "frame": [
+            96,
+            946,
+            72,
+            72
+          ],
+          "groups": [],
+          "route": "Trailer",
+          "params": {
+            "itemId": "8691fdd93af7c11da75013ecc6a67ac0",
+            "name": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
+            "url": "https://www.youtube.com/watch?v=9sg6pJK3jNc"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail",
+            "Trailer"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
           "app": "foreground",
           "focus": "trailer:subtitles",
           "label": "Sous-titres",
           "frame": [
-            1347,
-            874,
-            252,
-            68
+            182,
+            946,
+            257,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -186,10 +213,10 @@
           "focus": "trailer:quality",
           "label": "Qualité",
           "frame": [
-            1623,
-            874,
-            201,
-            68
+            453,
+            946,
+            209,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -209,41 +236,14 @@
         },
         {
           "do": "right",
-          "app": "foreground",
-          "focus": "trailer:quality",
-          "label": "Qualité",
-          "frame": [
-            1623,
-            874,
-            201,
-            68
-          ],
-          "groups": [],
-          "route": "Trailer",
-          "params": {
-            "itemId": "8691fdd93af7c11da75013ecc6a67ac0",
-            "name": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
-            "url": "https://www.youtube.com/watch?v=9sg6pJK3jNc"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail",
-            "Trailer"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
           "app": "foreground",
           "focus": "trailer:close",
-          "label": "Retour",
+          "label": "Voir la fiche",
           "frame": [
-            96,
-            68,
-            60,
-            60
+            1604,
+            946,
+            220,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -262,42 +262,15 @@
           "writes": []
         },
         {
-          "do": "down",
+          "do": "right",
           "app": "foreground",
-          "focus": "trailer:subtitles",
-          "label": "Sous-titres",
+          "focus": "trailer:close",
+          "label": "Voir la fiche",
           "frame": [
-            1347,
-            874,
-            252,
-            68
-          ],
-          "groups": [],
-          "route": "Trailer",
-          "params": {
-            "itemId": "8691fdd93af7c11da75013ecc6a67ac0",
-            "name": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
-            "url": "https://www.youtube.com/watch?v=9sg6pJK3jNc"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail",
-            "Trailer"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "trailer:timeline",
-          "label": "Position dans la bande-annonce",
-          "frame": [
-            96,
-            976,
-            1728,
-            40
+            1604,
+            946,
+            220,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -318,13 +291,40 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "trailer:subtitles",
-          "label": "Sous-titres",
+          "focus": "trailer:timeline",
+          "label": "Position dans la bande-annonce",
           "frame": [
-            1347,
-            874,
-            252,
-            68
+            96,
+            882,
+            1728,
+            44
+          ],
+          "groups": [],
+          "route": "Trailer",
+          "params": {
+            "itemId": "8691fdd93af7c11da75013ecc6a67ac0",
+            "name": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
+            "url": "https://www.youtube.com/watch?v=9sg6pJK3jNc"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail",
+            "Trailer"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "trailer:close",
+          "label": "Voir la fiche",
+          "frame": [
+            1604,
+            946,
+            220,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -349,9 +349,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            908,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -375,10 +375,10 @@
           "focus": "detail:trailer",
           "label": "Bande-annonce",
           "frame": [
-            347,
-            674,
-            313,
-            68
+            398,
+            854,
+            316,
+            76
           ],
           "groups": [
             "detail:header"
@@ -398,17 +398,17 @@
       ]
     },
     "ba-lec-02": {
-      "hash": "be0ae34c2335",
-      "durationMs": 49192,
+      "hash": "e68f3bec5af6",
+      "durationMs": 52403,
       "start": {
         "app": "foreground",
         "focus": "trailer:timeline",
         "label": "Position dans la bande-annonce",
         "frame": [
           96,
-          976,
+          882,
           1728,
-          40
+          44
         ],
         "groups": [],
         "route": "Trailer",
@@ -428,15 +428,18 @@
       },
       "steps": [
         {
-          "do": "up",
+          "do": [
+            "down",
+            "right"
+          ],
           "app": "foreground",
           "focus": "trailer:subtitles",
           "label": "Sous-titres",
           "frame": [
-            1347,
-            874,
-            252,
-            68
+            182,
+            946,
+            257,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -460,10 +463,10 @@
           "focus": "trailerSubtitles:list:off",
           "label": "Désactivés",
           "frame": [
-            200,
-            468,
-            782,
-            68
+            1208,
+            234,
+            656,
+            84
           ],
           "groups": [
             "trailerSubtitles:panel"
@@ -489,10 +492,10 @@
           "focus": "trailerSubtitles:list:fr",
           "label": "French",
           "frame": [
-            200,
-            544,
-            782,
-            95
+            1208,
+            318,
+            656,
+            101
           ],
           "groups": [
             "trailerSubtitles:panel"
@@ -518,10 +521,10 @@
           "focus": "trailer:subtitles",
           "label": "Sous-titres",
           "frame": [
-            1347,
-            874,
-            252,
-            68
+            182,
+            946,
+            257,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -545,10 +548,10 @@
           "focus": "trailerSubtitles:list:fr",
           "label": "French",
           "frame": [
-            200,
-            544,
-            782,
-            95
+            1208,
+            318,
+            656,
+            101
           ],
           "groups": [
             "trailerSubtitles:panel"
@@ -574,10 +577,10 @@
           "focus": "trailer:subtitles",
           "label": "Sous-titres",
           "frame": [
-            1347,
-            874,
-            252,
-            68
+            182,
+            946,
+            257,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -601,10 +604,10 @@
           "focus": "trailer:quality",
           "label": "Qualité",
           "frame": [
-            1623,
-            874,
-            201,
-            68
+            453,
+            946,
+            209,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -628,10 +631,10 @@
           "focus": "trailerQuality:list:1080",
           "label": "1080p",
           "frame": [
-            200,
-            544,
-            782,
-            68
+            1208,
+            318,
+            656,
+            84
           ],
           "groups": [
             "trailerQuality:panel"
@@ -657,10 +660,10 @@
           "focus": "trailerQuality:list:auto",
           "label": "Auto",
           "frame": [
-            200,
-            468,
-            782,
-            68
+            1208,
+            234,
+            656,
+            84
           ],
           "groups": [
             "trailerQuality:panel"
@@ -686,10 +689,10 @@
           "focus": "trailer:quality",
           "label": "Qualité",
           "frame": [
-            1623,
-            874,
-            201,
-            68
+            453,
+            946,
+            209,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -713,10 +716,10 @@
           "focus": "trailerQuality:list:1080",
           "label": "1080p",
           "frame": [
-            200,
-            544,
-            782,
-            68
+            1208,
+            318,
+            656,
+            84
           ],
           "groups": [
             "trailerQuality:panel"
@@ -742,10 +745,10 @@
           "focus": "trailerQuality:list:720",
           "label": "720p",
           "frame": [
-            200,
-            620,
-            782,
-            68
+            1208,
+            402,
+            656,
+            84
           ],
           "groups": [
             "trailerQuality:panel"
@@ -771,10 +774,10 @@
           "focus": "trailer:quality",
           "label": "Qualité",
           "frame": [
-            1623,
-            874,
-            201,
-            68
+            453,
+            946,
+            209,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -798,10 +801,10 @@
           "focus": "trailerQuality:list:720",
           "label": "720p",
           "frame": [
-            200,
-            620,
-            782,
-            68
+            1208,
+            402,
+            656,
+            84
           ],
           "groups": [
             "trailerQuality:panel"
@@ -827,10 +830,10 @@
           "focus": "trailer:quality",
           "label": "Qualité",
           "frame": [
-            1623,
-            874,
-            201,
-            68
+            453,
+            946,
+            209,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -855,9 +858,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            908,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -881,10 +884,10 @@
           "focus": "detail:trailer",
           "label": "Bande-annonce",
           "frame": [
-            347,
-            674,
-            313,
-            68
+            398,
+            854,
+            316,
+            76
           ],
           "groups": [
             "detail:header"
@@ -904,17 +907,17 @@
       ]
     },
     "ba-lec-03": {
-      "hash": "db0c44460c69",
-      "durationMs": 46133,
+      "hash": "9b65c5456d67",
+      "durationMs": 48664,
       "start": {
         "app": "foreground",
         "focus": "trailer:timeline",
         "label": "Position dans la bande-annonce",
         "frame": [
           96,
-          976,
+          908,
           1728,
-          40
+          44
         ],
         "groups": [],
         "route": "Trailer",
@@ -940,9 +943,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -967,9 +970,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -994,36 +997,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
-          ],
-          "groups": [],
-          "route": "Trailer",
-          "params": {
-            "itemId": "8691fdd93af7c11da75013ecc6a67ac0",
-            "name": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
-            "url": "https://www.youtube.com/watch?v=9sg6pJK3jNc"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail",
-            "Trailer"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "trailer:subtitles",
-          "label": "Sous-titres",
-          "frame": [
-            1347,
-            874,
-            252,
-            68
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -1044,13 +1020,40 @@
         {
           "do": "down",
           "app": "foreground",
+          "focus": "trailer:playpause",
+          "label": "Lecture",
+          "frame": [
+            96,
+            946,
+            72,
+            72
+          ],
+          "groups": [],
+          "route": "Trailer",
+          "params": {
+            "itemId": "8691fdd93af7c11da75013ecc6a67ac0",
+            "name": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
+            "url": "https://www.youtube.com/watch?v=9sg6pJK3jNc"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail",
+            "Trailer"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
           "focus": "trailer:timeline",
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -1075,9 +1078,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -1102,9 +1105,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            908,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -1128,10 +1131,10 @@
           "focus": "detail:trailer",
           "label": "Bande-annonce",
           "frame": [
-            347,
-            674,
-            313,
-            68
+            398,
+            854,
+            316,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1151,17 +1154,17 @@
       ]
     },
     "ba-lec-04": {
-      "hash": "143262087203",
-      "durationMs": 40950,
+      "hash": "f3e999e4ae78",
+      "durationMs": 40873,
       "start": {
         "app": "foreground",
         "focus": "trailer:timeline",
         "label": "Position dans la bande-annonce",
         "frame": [
           96,
-          976,
+          908,
           1728,
-          40
+          44
         ],
         "groups": [],
         "route": "Trailer",
@@ -1187,63 +1190,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
-          ],
-          "groups": [],
-          "route": "Trailer",
-          "params": {
-            "itemId": "8691fdd93af7c11da75013ecc6a67ac0",
-            "name": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
-            "url": "https://www.youtube.com/watch?v=9sg6pJK3jNc"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail",
-            "Trailer"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "trailer:close",
-          "label": "Retour",
-          "frame": [
-            96,
-            68,
-            60,
-            60
-          ],
-          "groups": [],
-          "route": "Trailer",
-          "params": {
-            "itemId": "8691fdd93af7c11da75013ecc6a67ac0",
-            "name": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
-            "url": "https://www.youtube.com/watch?v=9sg6pJK3jNc"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail",
-            "Trailer"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "trailer:close",
-          "label": "Retour",
-          "frame": [
-            96,
-            68,
-            60,
-            60
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -1264,13 +1213,67 @@
         {
           "do": "down",
           "app": "foreground",
+          "focus": "trailer:playpause",
+          "label": "Pause",
+          "frame": [
+            96,
+            946,
+            72,
+            72
+          ],
+          "groups": [],
+          "route": "Trailer",
+          "params": {
+            "itemId": "8691fdd93af7c11da75013ecc6a67ac0",
+            "name": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
+            "url": "https://www.youtube.com/watch?v=9sg6pJK3jNc"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail",
+            "Trailer"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "trailer:close",
+          "label": "Voir la fiche",
+          "frame": [
+            1604,
+            946,
+            220,
+            72
+          ],
+          "groups": [],
+          "route": "Trailer",
+          "params": {
+            "itemId": "8691fdd93af7c11da75013ecc6a67ac0",
+            "name": "AVATAR AANG: LE DERNIER MAÎTRE DE L'AIR | Bande-annonce VOSTFR - Paramount+",
+            "url": "https://www.youtube.com/watch?v=9sg6pJK3jNc"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail",
+            "Trailer"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
           "focus": "trailer:timeline",
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -1295,9 +1298,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -1322,9 +1325,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -1349,9 +1352,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -1376,9 +1379,9 @@
           "label": "Position dans la bande-annonce",
           "frame": [
             96,
-            976,
+            882,
             1728,
-            40
+            44
           ],
           "groups": [],
           "route": "Trailer",
@@ -1397,15 +1400,15 @@
           "writes": []
         },
         {
-          "do": "up",
+          "do": "down",
           "app": "foreground",
           "focus": "trailer:close",
-          "label": "Retour",
+          "label": "Voir la fiche",
           "frame": [
-            96,
-            68,
-            60,
-            60
+            1604,
+            946,
+            220,
+            72
           ],
           "groups": [],
           "route": "Trailer",
@@ -1429,10 +1432,10 @@
           "focus": "detail:trailer",
           "label": "Bande-annonce",
           "frame": [
-            347,
-            674,
-            313,
-            68
+            398,
+            854,
+            316,
+            76
           ],
           "groups": [
             "detail:header"

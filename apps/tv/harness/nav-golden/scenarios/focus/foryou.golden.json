@@ -3,32 +3,32 @@
   "domain": "focus",
   "suite": "foryou",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T06:48:58.437Z",
+  "recordedAt": "2026-12-30T20:26:09.517Z",
   "scenarios": {
     "foryou-entry-shelves": {
-      "hash": "42b87f1bf7bb",
-      "durationMs": 34915,
+      "hash": "13e399aa2c9a",
+      "durationMs": 46628,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
         "label": "Spider-Man : No Way Home",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -51,67 +51,16 @@
             "right"
           ],
           "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Spider-Man : No Way Home",
+          "focus": "hero:2",
+          "label": "Iron Man 2",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            840,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
-          ],
-          "route": "Recommendations",
-          "params": null,
-          "stack": [
-            "Home",
-            "Recommendations"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "wait:0.6",
-            "right"
-          ],
-          "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Spider-Man : No Way Home",
-          "frame": [
-            177,
-            48,
-            1648,
-            520
-          ],
-          "groups": [
-            "section:hero"
-          ],
-          "route": "Recommendations",
-          "params": null,
-          "stack": [
-            "Home",
-            "Recommendations"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "forYou:0",
-          "label": "Avatar : De feu et de cendres",
-          "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:forYou"
           ],
           "route": "Recommendations",
           "params": null,
@@ -130,12 +79,358 @@
             "left"
           ],
           "app": "foreground",
-          "focus": "nav:Settings",
-          "label": "Knaoxtest, Réglages",
+          "focus": "hero:primary",
+          "label": "Spider-Man : No Way Home",
           "frame": [
-            57,
-            964,
-            276,
+            168,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "time:slider",
+          "label": "Combien de temps avez-vous ? 1 h 40. Fini à 23 h 04, 16 titres possibles",
+          "frame": [
+            168,
+            164,
+            1752,
+            132
+          ],
+          "groups": [
+            "section:time"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "left",
+          "app": "foreground",
+          "focus": "time:slider",
+          "label": "Combien de temps avez-vous ? 1 h 30. Fini à 22 h 54, 14 titres possibles",
+          "frame": [
+            168,
+            164,
+            1752,
+            132
+          ],
+          "groups": [
+            "section:time"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "time:slider",
+          "label": "Combien de temps avez-vous ? 1 h 40. Fini à 23 h 05, 16 titres possibles",
+          "frame": [
+            168,
+            164,
+            1752,
+            132
+          ],
+          "groups": [
+            "section:time"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "timePick:9",
+          "label": "Game of Thrones",
+          "frame": [
+            1008,
+            322,
+            124,
+            186
+          ],
+          "groups": [
+            "section:timePick"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "time:slider",
+          "label": "Combien de temps avez-vous ? 1 h 40. Fini à 23 h 05, 16 titres possibles",
+          "frame": [
+            168,
+            164,
+            1752,
+            132
+          ],
+          "groups": [
+            "section:time"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "down",
+            "wait:0.5",
+            "down"
+          ],
+          "app": "foreground",
+          "focus": "forYou:0",
+          "label": "28 Jours plus tard",
+          "frame": [
+            168,
+            164,
+            280,
+            420
+          ],
+          "groups": [
+            "section:forYou"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "filter:remove",
+          "label": "Netflix · Disney+",
+          "frame": [
+            343,
+            91,
+            259,
+            52
+          ],
+          "groups": [
+            "section:forYou"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "forYou:0",
+          "label": "28 Jours plus tard",
+          "frame": [
+            168,
+            164,
+            280,
+            420
+          ],
+          "groups": [
+            "section:forYou"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "left",
+          "app": "foreground",
+          "focus": "nav:Recommendations",
+          "label": "Pour vous",
+          "frame": [
+            48,
+            180,
+            372,
+            64
+          ],
+          "groups": [
+            "rail:group"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "forYou:0",
+          "label": "28 Jours plus tard",
+          "frame": [
+            168,
+            164,
+            280,
+            420
+          ],
+          "groups": [
+            "section:forYou"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "inLibrary:0",
+          "label": "Supergirl",
+          "frame": [
+            168,
+            164,
+            280,
+            420
+          ],
+          "groups": [
+            "section:inLibrary"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right"
+          ],
+          "app": "foreground",
+          "focus": "inLibrary:3",
+          "label": "L'attaque des Titans",
+          "frame": [
+            168,
+            164,
+            280,
+            420
+          ],
+          "groups": [
+            "section:inLibrary"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "inLibrary:0",
+          "label": "Supergirl",
+          "frame": [
+            168,
+            164,
+            280,
+            420
+          ],
+          "groups": [
+            "section:inLibrary"
+          ],
+          "route": "Recommendations",
+          "params": null,
+          "stack": [
+            "Home",
+            "Recommendations"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "nav:Recommendations",
+          "label": "Pour vous",
+          "frame": [
+            48,
+            180,
+            372,
             64
           ],
           "groups": [
@@ -154,12 +449,12 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "nav:Requests",
-          "label": "Mes demandes, 1 demande",
+          "focus": "nav:Home",
+          "label": "Accueil",
           "frame": [
-            57,
-            892,
-            276,
+            48,
+            112,
+            372,
             64
           ],
           "groups": [
@@ -178,132 +473,12 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "nav:Settings",
-          "label": "Knaoxtest, Réglages",
+          "focus": "nav:Recommendations",
+          "label": "Pour vous",
           "frame": [
-            57,
-            964,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Recommendations",
-          "params": null,
-          "stack": [
-            "Home",
-            "Recommendations"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "nav:Settings",
-          "label": "Knaoxtest, Réglages",
-          "frame": [
-            57,
-            964,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Recommendations",
-          "params": null,
-          "stack": [
-            "Home",
-            "Recommendations"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "nav:Settings",
-          "label": "Knaoxtest, Réglages",
-          "frame": [
-            57,
-            964,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Recommendations",
-          "params": null,
-          "stack": [
-            "Home",
-            "Recommendations"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "nav:Requests",
-          "label": "Mes demandes, 1 demande",
-          "frame": [
-            57,
-            892,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Recommendations",
-          "params": null,
-          "stack": [
-            "Home",
-            "Recommendations"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "nav:Library_d565273fd114d77bdf349a2896867069",
-          "label": "Séries",
-          "frame": [
-            57,
-            765,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Recommendations",
-          "params": null,
-          "stack": [
-            "Home",
-            "Recommendations"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "nav:Library_db4c1708cbb5dd1676284a40f2950aba",
-          "label": "Films",
-          "frame": [
-            57,
-            693,
-            276,
+            48,
+            180,
+            372,
             64
           ],
           "groups": [
@@ -319,7 +494,18 @@
           "panelOwners": [],
           "writes": []
         }
-      ]
+      ],
+      "unstable": {
+        "start": [],
+        "steps": {
+          "2": [
+            "label"
+          ],
+          "3": [
+            "label"
+          ]
+        }
+      }
     }
   }
 }

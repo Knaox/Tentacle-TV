@@ -3,32 +3,32 @@
   "domain": "ecrans",
   "suite": "vigie",
   "reference": {
-    "sha": "3b0637eec681d3bad3d74be53a15df7b7e14e569",
-    "label": "référence 3b0637eec"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T09:48:07.218Z",
+  "recordedAt": "2026-12-30T20:24:22.227Z",
   "scenarios": {
     "vigie-onglets-grises": {
-      "hash": "81c9902d29a7",
-      "durationMs": 30328,
+      "hash": "3cd95bb9d13e",
+      "durationMs": 33504,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
-        "label": "Lecture S1 · E27",
+        "label": "Lire l’épisode 27",
         "frame": [
-          121,
-          674,
-          310,
-          68
+          168,
+          854,
+          322,
+          76
         ],
         "groups": [
           "detail:header"
@@ -50,12 +50,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "detail:primary",
-          "label": "Lecture S1 · E27",
+          "label": "Lire l’épisode 27",
           "frame": [
-            121,
-            674,
-            310,
-            68
+            168,
+            854,
+            322,
+            76
           ],
           "groups": [
             "detail:header"
@@ -78,9 +78,9 @@
           "focus": "season:0",
           "label": "Saison 1",
           "frame": [
-            121,
-            140,
-            226,
+            168,
+            92,
+            186,
             60
           ],
           "groups": [
@@ -104,9 +104,9 @@
           "focus": "season:1",
           "label": "Spéciaux, À demander",
           "frame": [
-            361,
-            140,
-            197,
+            370,
+            92,
+            198,
             60
           ],
           "groups": [
@@ -127,12 +127,68 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "season:1",
-          "label": "Spéciaux, En attente",
+          "focus": "sheet:season:0",
+          "label": "Spéciaux",
           "frame": [
-            361,
-            140,
-            317,
+            1208,
+            282,
+            656,
+            101
+          ],
+          "groups": [],
+          "route": "MediaDetail",
+          "params": {
+            "itemId": "52665ab1c968caf9c32b3ef48f69b3f0"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail"
+          ],
+          "panel": [
+            "sheet:season:all"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "sheet:season:2",
+          "label": "Saison 2",
+          "frame": [
+            1208,
+            484,
+            656,
+            101
+          ],
+          "groups": [],
+          "route": "MediaDetail",
+          "params": {
+            "itemId": "52665ab1c968caf9c32b3ef48f69b3f0"
+          },
+          "stack": [
+            "Home",
+            "MediaDetail"
+          ],
+          "panel": [
+            "sheet:season:all"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "season:1",
+          "label": "Spéciaux, À demander",
+          "frame": [
+            370,
+            92,
+            198,
             60
           ],
           "groups": [
@@ -148,9 +204,7 @@
           ],
           "panel": null,
           "panelOwners": [],
-          "writes": [
-            "vigie:request#0"
-          ]
+          "writes": []
         },
         {
           "do": [
@@ -162,9 +216,9 @@
           "focus": "season:4",
           "label": "Saison 4, Demandée",
           "frame": [
-            1301,
-            140,
-            190,
+            1193,
+            92,
+            325,
             60
           ],
           "groups": [
@@ -188,35 +242,9 @@
           "focus": "season:4",
           "label": "Saison 4, Demandée",
           "frame": [
-            1301,
-            140,
-            190,
-            60
-          ],
-          "groups": [
-            "detail:seasons"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "52665ab1c968caf9c32b3ef48f69b3f0"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "season:4",
-          "label": "Saison 4, Demandée",
-          "frame": [
-            1301,
-            140,
-            190,
+            1193,
+            92,
+            325,
             60
           ],
           "groups": [
@@ -238,15 +266,38 @@
           "do": "menu",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "nav:Home",
+          "label": "Accueil",
+          "frame": [
+            48,
+            112,
+            372,
+            64
+          ],
+          "groups": [
+            "rail:group"
           ],
           "route": "Home",
           "params": null,
@@ -395,17 +446,17 @@
       ]
     },
     "vigie-saga-demande": {
-      "hash": "127895200b9e",
-      "durationMs": 31875,
+      "hash": "ce0879426ec6",
+      "durationMs": 33658,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
         "label": "Lecture",
         "frame": [
-          121,
-          674,
-          207,
-          68
+          168,
+          854,
+          214,
+          76
         ],
         "groups": [
           "detail:header"
@@ -429,10 +480,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -455,36 +506,10 @@
           "focus": "saga:0",
           "label": "L'Attaque des Titans : L’Arc et la flèche écarlates",
           "frame": [
-            121,
-            142,
-            312,
-            468
-          ],
-          "groups": [
-            "detail:saga"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "f461dd313e49d9bde1d226d22fe4ed08"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "left",
-          "app": "foreground",
-          "focus": "saga:0",
-          "label": "L'Attaque des Titans : L’Arc et la flèche écarlates",
-          "frame": [
-            121,
-            142,
-            312,
-            468
+            168,
+            630,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"
@@ -507,10 +532,10 @@
           "focus": "saga:0",
           "label": "L'Attaque des Titans : L’Arc et la flèche écarlates",
           "frame": [
-            121,
-            142,
-            312,
-            468
+            168,
+            630,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"
@@ -535,10 +560,10 @@
           "focus": "saga:1",
           "label": "L'Attaque des Titans : Les Ailes de la liberté",
           "frame": [
-            469,
-            142,
-            312,
-            468
+            168,
+            630,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"
@@ -561,10 +586,10 @@
           "focus": "saga:1",
           "label": "L'Attaque des Titans : Les Ailes de la liberté",
           "frame": [
-            469,
-            142,
-            312,
-            468
+            168,
+            630,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"
@@ -589,10 +614,10 @@
           "focus": "saga:2",
           "label": "L'Attaque des Titans : Le Rugissement de l'éveil",
           "frame": [
-            817,
-            142,
-            312,
-            468
+            168,
+            630,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"
@@ -615,10 +640,10 @@
           "focus": "saga:2",
           "label": "L'Attaque des Titans : Le Rugissement de l'éveil",
           "frame": [
-            817,
-            142,
-            312,
-            468
+            168,
+            630,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"

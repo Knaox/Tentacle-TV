@@ -3,32 +3,32 @@
   "domain": "retour-rail",
   "suite": "fiches",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:20:14.043Z",
+  "recordedAt": "2026-12-30T19:53:37.496Z",
   "scenarios": {
     "fiche-retour": {
       "hash": "3a5094c0d42d",
-      "durationMs": 21868,
+      "durationMs": 22737,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -51,19 +51,19 @@
           "do": "select",
           "app": "foreground",
           "focus": "detail:primary",
-          "label": "Reprendre",
+          "label": "Lecture",
           "frame": [
-            121,
-            633,
-            339,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
           ],
           "route": "MediaDetail",
           "params": {
-            "itemId": "07626251a61ed52563be9f9d132c7eec"
+            "itemId": "c3b96123efab5ca264060e808d34c384"
           },
           "stack": [
             "Home",
@@ -78,12 +78,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "label": "Beauté cachée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -104,17 +104,17 @@
       ]
     },
     "suite-de-fiches-similaires": {
-      "hash": "cc8e2f72bc73",
-      "durationMs": 31342,
+      "hash": "bc200bb59bb8",
+      "durationMs": 21807,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
         "label": "Lecture",
         "frame": [
-          121,
-          674,
-          207,
-          68
+          168,
+          854,
+          214,
+          76
         ],
         "groups": [
           "detail:header"
@@ -135,17 +135,16 @@
         {
           "do": [
             "down",
-            "down",
             "down"
           ],
           "app": "foreground",
           "focus": "similar:0",
           "label": "Interstellar",
           "frame": [
-            121,
-            142,
-            312,
-            541
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "detail:similar"
@@ -168,10 +167,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -189,232 +188,15 @@
           "writes": []
         },
         {
-          "do": [
-            "wait:2",
-            "down"
-          ],
-          "app": "foreground",
-          "focus": "cast:0",
-          "label": "Matthew McConaughey, Cooper",
-          "frame": [
-            103,
-            144,
-            212,
-            283
-          ],
-          "groups": [
-            "detail:cast"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "17b127393b3e3210a5358a58e9fa8ee6"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "grid:0",
-          "label": "#Chef",
-          "frame": [
-            177,
-            464,
-            300,
-            523
-          ],
-          "groups": [
-            "grid:line:0"
-          ],
-          "route": "SearchBrowse",
-          "params": {
-            "id": "3e78201ac317a3c42c21f9c9aea296e2",
-            "kind": "person",
-            "name": "Matthew McConaughey"
-          },
-          "stack": [
-            "Home",
-            "SearchBrowse"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "detail:primary",
-          "label": "Lecture",
-          "frame": [
-            121,
-            674,
-            207,
-            68
-          ],
-          "groups": [
-            "detail:header"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "5ab70916a8b769b87b97f531c8ee97f3"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
           "do": "menu",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
-          ],
-          "groups": [
-            "section:hero"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        }
-      ]
-    },
-    "casting-puis-film": {
-      "hash": "62483137ac86",
-      "durationMs": 24290,
-      "start": {
-        "app": "foreground",
-        "focus": "detail:primary",
-        "label": "Lecture",
-        "frame": [
-          121,
-          674,
-          207,
-          68
-        ],
-        "groups": [
-          "detail:header"
-        ],
-        "route": "MediaDetail",
-        "params": {
-          "itemId": "bc82e0bf6d59b1bf4586bb189ae305ae"
-        },
-        "stack": [
-          "Home",
-          "MediaDetail"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "cast:0",
-          "label": "Ryan Gosling, Ryland Grace",
-          "frame": [
-            103,
-            144,
-            212,
-            283
-          ],
-          "groups": [
-            "detail:cast"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "bc82e0bf6d59b1bf4586bb189ae305ae"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "grid:0",
-          "label": "#Chef",
-          "frame": [
-            177,
-            464,
-            300,
-            523
-          ],
-          "groups": [
-            "grid:line:0"
-          ],
-          "route": "SearchBrowse",
-          "params": {
-            "id": "60d9dcd84264970fd4d34306c23b409c",
-            "kind": "person",
-            "name": "Ryan Gosling"
-          },
-          "stack": [
-            "Home",
-            "SearchBrowse"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "detail:primary",
-          "label": "Lecture",
-          "frame": [
-            121,
-            674,
-            207,
-            68
-          ],
-          "groups": [
-            "detail:header"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "5ab70916a8b769b87b97f531c8ee97f3"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -431,17 +213,17 @@
       ]
     },
     "episode-vers-sa-serie": {
-      "hash": "6f1ca5919c06",
-      "durationMs": 31803,
+      "hash": "ed928f612ad7",
+      "durationMs": 35360,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
-        "label": "Reprendre S2 · E3",
+        "label": "Reprendre l’épisode 3",
         "frame": [
-          121,
-          633,
-          432,
-          68
+          168,
+          854,
+          392,
+          76
         ],
         "groups": [
           "detail:header"
@@ -466,12 +248,12 @@
           ],
           "app": "foreground",
           "focus": "episode:1",
-          "label": "Le Plat d'étain (Brou)",
+          "label": "Le Plat d'étain (Brou), Encore 1 h 08 · 1:17:55",
           "frame": [
-            373,
-            240,
-            460,
-            438
+            168,
+            182,
+            528,
+            466
           ],
           "groups": [
             "detail:episodes"
@@ -494,10 +276,10 @@
           "focus": "sheet:scale:5",
           "label": "Noter 5 sur 10",
           "frame": [
-            908,
-            542,
-            104,
-            96
+            1494,
+            460,
+            84,
+            84
           ],
           "groups": [
             "sheet:scale"
@@ -511,7 +293,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -521,19 +303,19 @@
         {
           "do": [
             "down",
-            "right",
-            "right",
-            "right",
-            "right"
+            "down",
+            "down",
+            "down",
+            "down"
           ],
           "app": "foreground",
           "focus": "sheet:action:details",
-          "label": "Plus d'infos",
+          "label": "Plus d’infos",
           "frame": [
-            1198,
-            721,
-            140,
-            125
+            1208,
+            848,
+            656,
+            84
           ],
           "groups": [
             "sheet:actions"
@@ -547,7 +329,7 @@
             "MediaDetail"
           ],
           "panel": [
-            "sheet:header"
+            "sheet:scale"
           ],
           "panelOwners": [
             "SheetBody"
@@ -558,12 +340,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "detail:primary",
-          "label": "Reprendre",
+          "label": "Reprendre à 10:23",
           "frame": [
-            121,
-            633,
-            339,
-            68
+            168,
+            854,
+            348,
+            76
           ],
           "groups": [
             "detail:header"
@@ -588,12 +370,12 @@
           ],
           "app": "foreground",
           "focus": "detail:series",
-          "label": "Cauchemar en cuisine avec Philippe Etchebest — S2 · E3",
+          "label": "Cauchemar en cuisine avec Philippe Etchebest, saison 2, épisode 3",
           "frame": [
-            121,
-            481,
-            738,
-            52
+            168,
+            414,
+            849,
+            60
           ],
           "groups": [
             "detail:header"
@@ -615,12 +397,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "episode:1",
-          "label": "Le Plat d'étain (Brou)",
+          "label": "Le Plat d'étain (Brou), Encore 1 h 08 · 1:17:55",
           "frame": [
-            373,
-            240,
-            460,
-            438
+            168,
+            182,
+            528,
+            466
           ],
           "groups": [
             "detail:episodes"
@@ -641,144 +423,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
-          ],
-          "groups": [
-            "section:hero"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        }
-      ]
-    },
-    "croix-de-la-fiche": {
-      "hash": "9362b2f0f5c7",
-      "durationMs": 18697,
-      "start": {
-        "app": "foreground",
-        "focus": "detail:primary",
-        "label": "Lecture",
-        "frame": [
-          121,
-          674,
-          207,
-          68
-        ],
-        "groups": [
-          "detail:header"
-        ],
-        "route": "MediaDetail",
-        "params": {
-          "itemId": "bc82e0bf6d59b1bf4586bb189ae305ae"
-        },
-        "stack": [
-          "Home",
-          "MediaDetail"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "detail:back",
-          "label": "Retour",
-          "frame": [
-            121,
-            68,
-            60,
-            60
-          ],
-          "groups": [
-            "detail:top"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "bc82e0bf6d59b1bf4586bb189ae305ae"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "detail:primary",
-          "label": "Lecture",
-          "frame": [
-            121,
-            674,
-            207,
-            68
-          ],
-          "groups": [
-            "detail:header"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "bc82e0bf6d59b1bf4586bb189ae305ae"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "detail:back",
-          "label": "Retour",
-          "frame": [
-            121,
-            68,
-            60,
-            60
-          ],
-          "groups": [
-            "detail:top"
-          ],
-          "route": "MediaDetail",
-          "params": {
-            "itemId": "bc82e0bf6d59b1bf4586bb189ae305ae"
-          },
-          "stack": [
-            "Home",
-            "MediaDetail"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"

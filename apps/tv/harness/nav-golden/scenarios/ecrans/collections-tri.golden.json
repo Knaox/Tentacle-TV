@@ -3,35 +3,36 @@
   "domain": "ecrans",
   "suite": "collections-tri",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:14:45.828Z",
+  "recordedAt": "2026-12-30T20:20:05.325Z",
   "scenarios": {
-    "collections-tri-titre": {
-      "hash": "75d1e882dfae",
-      "durationMs": 30459,
+    "collections-ranger-titre": {
+      "hash": "a2f31f9a0a3a",
+      "durationMs": 29494,
       "start": {
         "app": "foreground",
-        "focus": "group:type:movies:0",
-        "label": "Barbie",
+        "focus": "pill:evening",
+        "label": "Lancer la soirée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          314,
+          315,
+          76
         ],
         "groups": [
-          "section:group:type:movies"
+          "filters:pills",
+          "filters"
         ],
         "route": "Watchlist",
         "params": null,
@@ -47,246 +48,12 @@
         {
           "do": "wait:1",
           "app": "foreground",
-          "focus": "group:type:movies:0",
-          "label": "Barbie",
+          "focus": "pill:evening",
+          "label": "Lancer la soirée",
           "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:group:type:movies"
-          ],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "pill:group",
-          "label": "Ranger par, Type",
-          "frame": [
-            177,
-            182,
-            186,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "right",
-            "wait:0.3",
-            "right"
-          ],
-          "app": "foreground",
-          "focus": "pill:sort",
-          "label": "Trier par, Derniers arrivés",
-          "frame": [
-            519,
-            182,
-            272,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "sheet:option:0",
-          "label": "Arrivée en bibliothèque",
-          "frame": [
-            418,
-            395,
-            620,
-            72
-          ],
-          "groups": [],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "sheet:option:1",
-          "label": "Titre A→Z",
-          "frame": [
-            418,
-            477,
-            620,
-            72
-          ],
-          "groups": [],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "sheet:option:1",
-          "label": "Titre A→Z",
-          "frame": [
-            418,
-            477,
-            620,
-            72
-          ],
-          "groups": [],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "pill:sort",
-          "label": "Trier par, Titre A→Z",
-          "frame": [
-            519,
-            182,
-            198,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "group:type:movies:0",
-          "label": "Barbie",
-          "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:group:type:movies"
-          ],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        }
-      ]
-    },
-    "collections-type-series": {
-      "hash": "f57e67ca1f45",
-      "durationMs": 32572,
-      "start": {
-        "app": "foreground",
-        "focus": "group:type:movies:0",
-        "label": "Barbie",
-        "frame": [
-          177,
-          122,
-          333,
-          573
-        ],
-        "groups": [
-          "section:group:type:movies"
-        ],
-        "route": "Watchlist",
-        "params": null,
-        "stack": [
-          "Home",
-          "Watchlist"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "pill:group",
-          "label": "Ranger par, Type",
-          "frame": [
-            177,
-            182,
-            186,
+            168,
+            314,
+            315,
             76
           ],
           "groups": [
@@ -306,12 +73,12 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "pill:type",
-          "label": "Type, Tous",
+          "focus": "pill:group",
+          "label": "Ranger par",
           "frame": [
-            375,
-            182,
-            132,
+            499,
+            314,
+            332,
             76
           ],
           "groups": [
@@ -332,12 +99,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "sheet:option:0",
-          "label": "Tous",
+          "label": "Type",
           "frame": [
-            628,
-            415,
-            664,
-            72
+            1208,
+            154,
+            656,
+            84
           ],
           "groups": [],
           "route": "Watchlist",
@@ -357,16 +124,21 @@
         {
           "do": [
             "down",
+            "wait:0.3",
+            "down",
+            "wait:0.3",
+            "down",
+            "wait:0.3",
             "down"
           ],
           "app": "foreground",
-          "focus": "sheet:option:2",
-          "label": "Séries",
+          "focus": "sheet:option:4",
+          "label": "Titre",
           "frame": [
-            628,
-            579,
-            664,
-            72
+            1208,
+            556,
+            656,
+            84
           ],
           "groups": [],
           "route": "Watchlist",
@@ -386,38 +158,12 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "sheet:option:2",
-          "label": "Séries",
+          "focus": "pill:group",
+          "label": "Ranger par",
           "frame": [
-            628,
-            579,
-            664,
-            72
-          ],
-          "groups": [],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "pill:type",
-          "label": "Type, Séries",
-          "frame": [
-            375,
-            182,
-            151,
+            499,
+            314,
+            332,
             76
           ],
           "groups": [
@@ -437,91 +183,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "active:0",
-          "label": "Séries",
+          "focus": "group:type:movies:0",
+          "label": "Barbie",
           "frame": [
-            328,
-            284,
-            155,
-            52
+            168,
+            156,
+            280,
+            420
           ],
           "groups": [
-            "filters:active",
-            "filters"
-          ],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "group:type:series:0",
-          "label": "Lucifer",
-          "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:group:type:series"
-          ],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "active:0",
-          "label": "Séries",
-          "frame": [
-            328,
-            284,
-            155,
-            52
-          ],
-          "groups": [
-            "filters:active",
-            "filters"
-          ],
-          "route": "Watchlist",
-          "params": null,
-          "stack": [
-            "Home",
-            "Watchlist"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "pill:type",
-          "label": "Type, Tous",
-          "frame": [
-            375,
-            182,
-            132,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
+            "section:group:type:movies"
           ],
           "route": "Watchlist",
           "params": null,
@@ -535,18 +206,103 @@
         }
       ]
     },
-    "collections-type-vide": {
-      "hash": "3762b6453aee",
-      "durationMs": 29319,
+    "collections-soiree": {
+      "hash": "998022a58f7f",
+      "durationMs": 22873,
+      "start": {
+        "app": "foreground",
+        "focus": "pill:evening",
+        "label": "Lancer la soirée",
+        "frame": [
+          168,
+          314,
+          315,
+          76
+        ],
+        "groups": [
+          "filters:pills",
+          "filters"
+        ],
+        "route": "Watchlist",
+        "params": null,
+        "stack": [
+          "Home",
+          "Watchlist"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "app": "foreground",
+          "focus": "pill:evening",
+          "label": "Lancer la soirée",
+          "frame": [
+            168,
+            314,
+            315,
+            76
+          ],
+          "groups": [
+            "filters:pills",
+            "filters"
+          ],
+          "route": "Watchlist",
+          "params": null,
+          "stack": [
+            "Home",
+            "Watchlist"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "select",
+          "app": "foreground",
+          "focus": "loading:retry",
+          "label": "Réessayer",
+          "frame": [
+            96,
+            908,
+            246,
+            76
+          ],
+          "groups": [
+            "loading:screen"
+          ],
+          "route": "Player",
+          "params": {
+            "itemId": "011bc0bdb54e7ec6533d4794a34d67b0"
+          },
+          "stack": [
+            "Home",
+            "Watchlist",
+            "Player"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [
+            "prefs:resolve",
+            "playback:info @011bc0bdb54e7ec6533d4794a34d67b0"
+          ]
+        }
+      ]
+    },
+    "collections-favoris": {
+      "hash": "fae88a50c592",
+      "durationMs": 20763,
       "start": {
         "app": "foreground",
         "focus": "group:type:anime:0",
         "label": "Rick et Morty",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          414,
+          280,
+          420
         ],
         "groups": [
           "section:group:type:anime"
@@ -563,195 +319,39 @@
       },
       "steps": [
         {
-          "do": "up",
-          "app": "foreground",
-          "focus": "pill:group",
-          "label": "Ranger par, Type",
-          "frame": [
-            177,
-            182,
-            186,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Favorites",
-          "params": null,
-          "stack": [
-            "Home",
-            "Favorites"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "right",
-          "app": "foreground",
-          "focus": "pill:type",
-          "label": "Type, Tous",
-          "frame": [
-            375,
-            182,
-            132,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Favorites",
-          "params": null,
-          "stack": [
-            "Home",
-            "Favorites"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "sheet:option:0",
-          "label": "Tous",
-          "frame": [
-            628,
-            415,
-            664,
-            72
-          ],
-          "groups": [],
-          "route": "Favorites",
-          "params": null,
-          "stack": [
-            "Home",
-            "Favorites"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "sheet:option:1",
-          "label": "Films",
-          "frame": [
-            628,
-            497,
-            664,
-            72
-          ],
-          "groups": [],
-          "route": "Favorites",
-          "params": null,
-          "stack": [
-            "Home",
-            "Favorites"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "sheet:option:1",
-          "label": "Films",
-          "frame": [
-            628,
-            497,
-            664,
-            72
-          ],
-          "groups": [],
-          "route": "Favorites",
-          "params": null,
-          "stack": [
-            "Home",
-            "Favorites"
-          ],
-          "panel": [
-            "sheet:option:0"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "pill:type",
-          "label": "Type, Films",
-          "frame": [
-            375,
-            182,
-            138,
-            76
-          ],
-          "groups": [
-            "filters:pills",
-            "filters"
-          ],
-          "route": "Favorites",
-          "params": null,
-          "stack": [
-            "Home",
-            "Favorites"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": [
-            "down",
-            "down"
-          ],
-          "app": "foreground",
-          "focus": "empty:primary",
-          "label": "Tout effacer",
-          "frame": [
-            868,
-            754,
-            266,
-            68
-          ],
-          "groups": [
-            "library:empty"
-          ],
-          "route": "Favorites",
-          "params": null,
-          "stack": [
-            "Home",
-            "Favorites"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "select",
+          "do": "wait:1",
           "app": "foreground",
           "focus": "group:type:anime:0",
           "label": "Rick et Morty",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            414,
+            280,
+            420
+          ],
+          "groups": [
+            "section:group:type:anime"
+          ],
+          "route": "Favorites",
+          "params": null,
+          "stack": [
+            "Home",
+            "Favorites"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "group:type:anime:0",
+          "label": "Rick et Morty",
+          "frame": [
+            168,
+            414,
+            280,
+            420
           ],
           "groups": [
             "section:group:type:anime"

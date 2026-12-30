@@ -3,19 +3,19 @@
   "domain": "socle",
   "suite": "rail",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:04:24.027Z",
+  "recordedAt": "2026-12-30T19:54:44.678Z",
   "scenarios": {
     "rail-01": {
       "hash": "80243e7bbffe",
@@ -396,20 +396,20 @@
       ]
     },
     "rail-03": {
-      "hash": "7fee0e53b13f",
-      "durationMs": 17504,
+      "hash": "adee75ed71f5",
+      "durationMs": 17985,
       "start": {
         "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
+        "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+        "label": "2001 : L'Odyssée de l'espace",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          164,
+          280,
+          420
         ],
         "groups": [
-          "section:resume"
+          "section:library:db4c1708cbb5dd1676284a40f2950aba"
         ],
         "route": "Home",
         "params": null,
@@ -427,9 +427,9 @@
           "focus": "nav:Home",
           "label": "Accueil",
           "frame": [
-            57,
-            333,
-            276,
+            48,
+            112,
+            372,
             64
           ],
           "groups": [
@@ -447,16 +447,16 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -470,16 +470,16 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "resume:1",
-          "label": "Les Chevaliers du ciel",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:1",
+          "label": "À couteaux tirés",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -493,16 +493,16 @@
         {
           "do": "left",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -519,9 +519,9 @@
           "focus": "nav:Home",
           "label": "Accueil",
           "frame": [
-            57,
-            333,
-            276,
+            48,
+            112,
+            372,
             64
           ],
           "groups": [

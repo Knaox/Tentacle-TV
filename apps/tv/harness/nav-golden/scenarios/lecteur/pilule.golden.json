@@ -3,35 +3,35 @@
   "domain": "lecteur",
   "suite": "pilule",
   "reference": {
-    "sha": "39c8890462cef53bbb7750a5127186a5afc428da",
-    "label": "référence 39c889046"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "1004b49f482c83ea",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T2",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-05T23:42:45.387Z",
+  "recordedAt": "2026-12-30T20:29:10.600Z",
   "scenarios": {
     "pil-01": {
-      "hash": "2eb63ad2cf36",
-      "durationMs": 40707,
+      "hash": "e4a1452f7252",
+      "durationMs": 31433,
       "start": {
         "app": "foreground",
-        "focus": "resume:0",
-        "label": "Orgueil et Préjugés",
+        "focus": "hero:primary",
+        "label": "Orgueil et Préjugés, 10 min",
         "frame": [
-          176,
-          673,
-          380,
-          287
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
-          "section:resume"
+          "section:hero"
         ],
         "route": "Home",
         "params": null,
@@ -47,12 +47,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "player:skip",
-          "label": "Passer l'intro",
+          "label": "Passer l’intro",
           "frame": [
-            1548,
-            728,
-            276,
-            68
+            1544,
+            693,
+            280,
+            76
           ],
           "groups": [
             "player:skip-island"
@@ -77,12 +77,12 @@
           "do": "wait:6",
           "app": "foreground",
           "focus": "player:skip",
-          "label": "Passer l'intro",
+          "label": "Passer l’intro",
           "frame": [
-            1548,
-            904,
-            276,
-            68
+            1544,
+            908,
+            280,
+            76
           ],
           "groups": [
             "player:skip-island"
@@ -105,10 +105,10 @@
           "focus": "player:playpause",
           "label": "Pause",
           "frame": [
-            597,
-            888,
-            96,
-            96
+            182,
+            946,
+            72,
+            72
           ],
           "groups": [
             "player:osd"
@@ -132,16 +132,16 @@
             "menu"
           ],
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "hero:primary",
+          "label": "Orgueil et Préjugés, 10 min",
           "frame": [
-            176,
-            673,
-            380,
-            287
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
-            "section:resume"
+            "section:hero"
           ],
           "route": "Home",
           "params": null,

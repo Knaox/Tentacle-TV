@@ -36,7 +36,9 @@
           ],
           "expect": {
             "focus": "nextUp:0"
-          }
+          },
+          "settleMs": 2500,
+          "why": "le préchargement de l'aperçu a le temps de partir"
         },
         {
           "do": [
@@ -50,7 +52,9 @@
           ],
           "expect": {
             "focus": "nextUp:4"
-          }
+          },
+          "settleMs": 2500,
+          "why": "le préchargement de l'aperçu a le temps de partir"
         },
         {
           "do": "wait:3.5"

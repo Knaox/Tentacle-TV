@@ -3,32 +3,32 @@
   "domain": "retour-rail",
   "suite": "organiser",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:28:49.666Z",
+  "recordedAt": "2026-12-30T20:10:30.098Z",
   "scenarios": {
     "menu-entree-retour": {
-      "hash": "c9e50a79a31f",
-      "durationMs": 22844,
+      "hash": "dc29f80e8933",
+      "durationMs": 28456,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -56,9 +56,9 @@
           "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
           "label": "Animés",
           "frame": [
-            57,
-            621,
-            276,
+            48,
+            447,
+            372,
             64
           ],
           "groups": [
@@ -80,42 +80,13 @@
         {
           "do": "hold:1.5",
           "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
-          "frame": [
-            394,
-            403,
-            516,
-            76
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "nav:menu:move"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
           "focus": "nav:menu:up",
           "label": "Monter",
           "frame": [
-            394,
-            485,
-            516,
-            76
+            482,
+            344,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -128,7 +99,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -141,10 +112,10 @@
           "focus": "nav:menu:down",
           "label": "Descendre",
           "frame": [
-            394,
-            567,
-            516,
-            76
+            482,
+            428,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -157,7 +128,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -170,10 +141,10 @@
           "focus": "nav:menu:hide",
           "label": "Masquer",
           "frame": [
-            394,
-            649,
-            516,
-            76
+            482,
+            512,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -186,7 +157,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -199,10 +170,10 @@
           "focus": "nav:menu:settings",
           "label": "Réglages de la navigation",
           "frame": [
-            394,
-            731,
-            516,
-            76
+            482,
+            596,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -215,7 +186,36 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
+          ],
+          "panelOwners": [
+            "FadingModal"
+          ],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "nav:menu:settings",
+          "label": "Réglages de la navigation",
+          "frame": [
+            482,
+            596,
+            442,
+            84
+          ],
+          "groups": [],
+          "route": "Library",
+          "params": {
+            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
+            "libraryName": "Films"
+          },
+          "stack": [
+            "Home",
+            "Library"
+          ],
+          "panel": [
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -228,9 +228,9 @@
           "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
           "label": "Animés",
           "frame": [
-            57,
-            621,
-            276,
+            48,
+            447,
+            372,
             64
           ],
           "groups": [
@@ -252,17 +252,17 @@
       ]
     },
     "monter-x2-puis-retour": {
-      "hash": "ef674f236ec4",
-      "durationMs": 25052,
+      "hash": "1396035fc921",
+      "durationMs": 30187,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -290,9 +290,9 @@
           "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
           "label": "Animés",
           "frame": [
-            57,
-            621,
-            276,
+            48,
+            447,
+            372,
             64
           ],
           "groups": [
@@ -314,42 +314,13 @@
         {
           "do": "hold:1.5",
           "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
-          "frame": [
-            394,
-            403,
-            516,
-            76
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "nav:menu:move"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
           "focus": "nav:menu:up",
           "label": "Monter",
           "frame": [
-            394,
-            485,
-            516,
-            76
+            482,
+            344,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -362,7 +333,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -375,10 +346,10 @@
           "focus": "nav:menu:up",
           "label": "Monter",
           "frame": [
-            394,
-            485,
-            516,
-            76
+            482,
+            344,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -391,7 +362,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -404,10 +375,10 @@
           "focus": "nav:menu:up",
           "label": "Monter",
           "frame": [
-            394,
-            485,
-            516,
-            76
+            482,
+            344,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -420,7 +391,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -437,9 +408,9 @@
           "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
           "label": "Animés",
           "frame": [
-            57,
-            477,
-            276,
+            48,
+            248,
+            372,
             64
           ],
           "groups": [
@@ -464,9 +435,9 @@
           "focus": "nav:Recommendations",
           "label": "Pour vous",
           "frame": [
-            57,
-            405,
-            276,
+            48,
+            180,
+            372,
             64
           ],
           "groups": [
@@ -494,9 +465,9 @@
           "focus": "nav:Watchlist",
           "label": "Ma liste",
           "frame": [
-            57,
-            549,
-            276,
+            48,
+            316,
+            372,
             64
           ],
           "groups": [
@@ -518,17 +489,17 @@
       ]
     },
     "monter-puis-double-retour": {
-      "hash": "06918f0997a2",
-      "durationMs": 22329,
+      "hash": "c1800a67c5ad",
+      "durationMs": 21970,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -556,9 +527,9 @@
           "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
           "label": "Animés",
           "frame": [
-            57,
-            621,
-            276,
+            48,
+            447,
+            372,
             64
           ],
           "groups": [
@@ -580,42 +551,13 @@
         {
           "do": "hold:1.5",
           "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
-          "frame": [
-            394,
-            403,
-            516,
-            76
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "nav:menu:move"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
           "focus": "nav:menu:up",
           "label": "Monter",
           "frame": [
-            394,
-            485,
-            516,
-            76
+            482,
+            344,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -628,7 +570,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -641,10 +583,10 @@
           "focus": "nav:menu:up",
           "label": "Monter",
           "frame": [
-            394,
-            485,
-            516,
-            76
+            482,
+            344,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -657,7 +599,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -674,10 +616,10 @@
           "focus": "nav:Settings",
           "label": "Knaoxtest, Réglages",
           "frame": [
-            57,
-            964,
-            276,
-            64
+            48,
+            952,
+            372,
+            84
           ],
           "groups": [
             "rail:group"
@@ -697,18 +639,18 @@
         }
       ]
     },
-    "masquer-puis-tout-afficher": {
-      "hash": "dde0916e3d8f",
-      "durationMs": 23912,
+    "masquer": {
+      "hash": "685a87a4332a",
+      "durationMs": 22320,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -736,9 +678,9 @@
           "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
           "label": "Animés",
           "frame": [
-            57,
-            621,
-            276,
+            48,
+            447,
+            372,
             64
           ],
           "groups": [
@@ -760,13 +702,13 @@
         {
           "do": "hold:1.5",
           "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
+          "focus": "nav:menu:up",
+          "label": "Monter",
           "frame": [
-            394,
-            403,
-            516,
-            76
+            482,
+            344,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -779,7 +721,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -789,17 +731,16 @@
         {
           "do": [
             "down",
-            "down",
             "down"
           ],
           "app": "foreground",
           "focus": "nav:menu:hide",
           "label": "Masquer",
           "frame": [
-            394,
-            649,
-            516,
-            76
+            482,
+            512,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -812,7 +753,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -825,9 +766,9 @@
           "focus": "nav:Library_db4c1708cbb5dd1676284a40f2950aba",
           "label": "Films",
           "frame": [
-            57,
-            621,
-            276,
+            48,
+            447,
+            372,
             64
           ],
           "groups": [
@@ -856,13 +797,13 @@
             "down"
           ],
           "app": "foreground",
-          "focus": "nav:RailShowAll",
-          "label": "Tout afficher",
+          "focus": "nav:Settings",
+          "label": "Knaoxtest, Réglages",
           "frame": [
-            57,
-            765,
-            276,
-            64
+            48,
+            952,
+            372,
+            84
           ],
           "groups": [
             "rail:group"
@@ -879,52 +820,21 @@
           "panel": null,
           "panelOwners": [],
           "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "nav:Library_db4c1708cbb5dd1676284a40f2950aba",
-          "label": "Films",
-          "frame": [
-            57,
-            693,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [],
-          "storage": {
-            "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[],\"setupDone\":true},\"banc-guest\":{\"masquees\":[],\"setupDone\":true}}",
-            "tentacle_webos_rail": null
-          }
         }
       ]
     },
-    "tout-afficher-du-menu": {
-      "hash": "44e718714a21",
-      "durationMs": 27904,
+    "tout-afficher-des-reglages": {
+      "hash": "190ddc1dddc4",
+      "durationMs": 34385,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -952,9 +862,9 @@
           "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
           "label": "Animés",
           "frame": [
-            57,
-            621,
-            276,
+            48,
+            447,
+            372,
             64
           ],
           "groups": [
@@ -976,13 +886,13 @@
         {
           "do": "hold:1.5",
           "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
+          "focus": "nav:menu:up",
+          "label": "Monter",
           "frame": [
-            394,
-            403,
-            516,
-            76
+            482,
+            344,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -995,7 +905,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -1004,7 +914,6 @@
         },
         {
           "do": [
-            "down",
             "down",
             "down"
           ],
@@ -1012,10 +921,10 @@
           "focus": "nav:menu:hide",
           "label": "Masquer",
           "frame": [
-            394,
-            649,
-            516,
-            76
+            482,
+            512,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -1028,7 +937,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -1041,9 +950,9 @@
           "focus": "nav:Library_db4c1708cbb5dd1676284a40f2950aba",
           "label": "Films",
           "frame": [
-            57,
-            621,
-            276,
+            48,
+            447,
+            372,
             64
           ],
           "groups": [
@@ -1060,18 +969,22 @@
           ],
           "panel": null,
           "panelOwners": [],
-          "writes": []
+          "writes": [],
+          "storage": {
+            "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[\"Library_acf898949f3c87c958b3784cb05fd4d1\"],\"setupDone\":true},\"banc-guest\":{\"masquees\":[],\"setupDone\":true}}",
+            "tentacle_webos_rail": null
+          }
         },
         {
           "do": "hold:1.5",
           "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
+          "focus": "nav:menu:up",
+          "label": "Monter",
           "frame": [
-            394,
-            362,
-            516,
-            76
+            482,
+            344,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -1084,7 +997,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -1093,19 +1006,18 @@
         },
         {
           "do": [
-            "down",
             "down",
             "down",
             "down"
           ],
           "app": "foreground",
-          "focus": "nav:menu:showAll",
-          "label": "Tout afficher",
+          "focus": "nav:menu:settings",
+          "label": "Réglages de la navigation",
           "frame": [
-            394,
-            690,
-            516,
-            76
+            482,
+            596,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -1118,7 +1030,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -1128,613 +1040,24 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "nav:Library_db4c1708cbb5dd1676284a40f2950aba",
-          "label": "Films",
+          "focus": "settings:tab:navigation",
+          "label": "Navigation",
           "frame": [
-            57,
-            693,
-            276,
-            64
+            168,
+            591,
+            430,
+            84
           ],
           "groups": [
-            "rail:group"
+            "settings:tabs"
           ],
-          "route": "Library",
+          "route": "Settings",
           "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
+            "tab": "navigation"
           },
           "stack": [
             "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [],
-          "storage": {
-            "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[],\"setupDone\":true},\"banc-guest\":{\"masquees\":[],\"setupDone\":true}}",
-            "tentacle_webos_rail": null
-          }
-        }
-      ]
-    },
-    "deplacer-puis-poser": {
-      "hash": "61eef28a6b99",
-      "durationMs": 23386,
-      "start": {
-        "app": "foreground",
-        "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
-        "frame": [
-          177,
-          122,
-          333,
-          573
-        ],
-        "groups": [
-          "section:group:genre:6a24d9a479675b918371054b545b59a0"
-        ],
-        "route": "Library",
-        "params": {
-          "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-          "libraryName": "Films"
-        },
-        "stack": [
-          "Home",
-          "Library"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": [
-            "left",
-            "up"
-          ],
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            621,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "hold:1.5",
-          "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
-          "frame": [
-            394,
-            403,
-            516,
-            76
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "nav:menu:move"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            621,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [],
-          "texts": [
-            true
-          ]
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            693,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            765,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [],
-          "storage": {
-            "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[],\"setupDone\":true},\"banc-guest\":{\"masquees\":[],\"setupDone\":true}}",
-            "tentacle_webos_rail": null
-          }
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            765,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [],
-          "storage": {
-            "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[],\"order\":[\"Recommendations\",\"Watchlist\",\"Favorites\",\"Library_db4c1708cbb5dd1676284a40f2950aba\",\"Library_d565273fd114d77bdf349a2896867069\",\"Library_acf898949f3c87c958b3784cb05fd4d1\"],\"setupDone\":true},\"banc-guest\":{\"masquees\":[],\"setupDone\":true}}",
-            "tentacle_webos_rail": null
-          }
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "nav:Library_d565273fd114d77bdf349a2896867069",
-          "label": "Séries",
-          "frame": [
-            57,
-            693,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        }
-      ]
-    },
-    "deplacer-puis-annuler": {
-      "hash": "e3309f90c882",
-      "durationMs": 22479,
-      "start": {
-        "app": "foreground",
-        "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
-        "frame": [
-          177,
-          122,
-          333,
-          573
-        ],
-        "groups": [
-          "section:group:genre:6a24d9a479675b918371054b545b59a0"
-        ],
-        "route": "Library",
-        "params": {
-          "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-          "libraryName": "Films"
-        },
-        "stack": [
-          "Home",
-          "Library"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": [
-            "left",
-            "up"
-          ],
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            621,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "hold:1.5",
-          "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
-          "frame": [
-            394,
-            403,
-            516,
-            76
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "nav:menu:move"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            621,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            693,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "menu",
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            621,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [],
-          "storage": {
-            "tentacle_webos_rail": null
-          }
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "nav:Favorites",
-          "label": "Mes favoris",
-          "frame": [
-            57,
-            549,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        }
-      ]
-    },
-    "deplacer-puis-sortir": {
-      "hash": "1ba0be218e0f",
-      "durationMs": 21368,
-      "start": {
-        "app": "foreground",
-        "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
-        "frame": [
-          177,
-          122,
-          333,
-          573
-        ],
-        "groups": [
-          "section:group:genre:6a24d9a479675b918371054b545b59a0"
-        ],
-        "route": "Library",
-        "params": {
-          "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-          "libraryName": "Films"
-        },
-        "stack": [
-          "Home",
-          "Library"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": [
-            "left",
-            "up"
-          ],
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            621,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "hold:1.5",
-          "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
-          "frame": [
-            394,
-            403,
-            516,
-            76
-          ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "nav:menu:move"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            621,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            549,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
+            "Settings"
           ],
           "panel": null,
           "panelOwners": [],
@@ -1743,147 +1066,52 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "focus": "settings:nav:0",
+          "label": "1. Pour vous, Affichée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            676,
+            308,
+            998,
+            84
           ],
           "groups": [
-            "section:group:genre:6a24d9a479675b918371054b545b59a0"
+            "settings:lines",
+            "settings:panel"
           ],
-          "route": "Library",
+          "route": "Settings",
           "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
+            "tab": "navigation"
           },
           "stack": [
             "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": [],
-          "storage": {
-            "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[],\"order\":[\"Recommendations\",\"Watchlist\",\"Library_acf898949f3c87c958b3784cb05fd4d1\",\"Favorites\",\"Library_db4c1708cbb5dd1676284a40f2950aba\",\"Library_d565273fd114d77bdf349a2896867069\"],\"setupDone\":true},\"banc-guest\":{\"masquees\":[],\"setupDone\":true}}",
-            "tentacle_webos_rail": null
-          }
-        }
-      ]
-    },
-    "deplacer-butee-en-tete": {
-      "hash": "12e391fad690",
-      "durationMs": 23726,
-      "start": {
-        "app": "foreground",
-        "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
-        "frame": [
-          177,
-          122,
-          333,
-          573
-        ],
-        "groups": [
-          "section:group:genre:6a24d9a479675b918371054b545b59a0"
-        ],
-        "route": "Library",
-        "params": {
-          "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-          "libraryName": "Films"
-        },
-        "stack": [
-          "Home",
-          "Library"
-        ],
-        "panel": null,
-        "panelOwners": [],
-        "writes": []
-      },
-      "steps": [
-        {
-          "do": [
-            "left",
-            "up"
-          ],
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            621,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
+            "Settings"
           ],
           "panel": null,
           "panelOwners": [],
           "writes": []
         },
         {
-          "do": "hold:1.5",
+          "do": "holddown:2",
           "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
+          "focus": "settings:nav:showAll",
+          "label": "Tout afficher",
           "frame": [
-            394,
-            403,
-            516,
+            1001,
+            842,
+            233,
             76
           ],
-          "groups": [],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": [
-            "nav:menu:move"
-          ],
-          "panelOwners": [
-            "FadingModal"
-          ],
-          "writes": []
-        },
-        {
-          "do": "select",
-          "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
-          "frame": [
-            57,
-            621,
-            276,
-            64
-          ],
           "groups": [
-            "rail:group"
+            "settings:lines",
+            "settings:panel"
           ],
-          "route": "Library",
+          "route": "Settings",
           "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
+            "tab": "navigation"
           },
           "stack": [
             "Home",
-            "Library"
+            "Settings"
           ],
           "panel": null,
           "panelOwners": [],
@@ -1891,32 +1119,30 @@
         },
         {
           "do": [
-            "up",
-            "up",
-            "up",
-            "up",
-            "up"
+            "right",
+            "wait:0.4",
+            "right"
           ],
           "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
+          "focus": "settings:nav:showAll",
+          "label": "Tout afficher",
           "frame": [
-            57,
-            405,
-            276,
-            64
+            1001,
+            842,
+            233,
+            76
           ],
           "groups": [
-            "rail:group"
+            "settings:lines",
+            "settings:panel"
           ],
-          "route": "Library",
+          "route": "Settings",
           "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
+            "tab": "navigation"
           },
           "stack": [
             "Home",
-            "Library"
+            "Settings"
           ],
           "panel": null,
           "panelOwners": [],
@@ -1925,60 +1151,33 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
-          "label": "Animés",
+          "focus": "settings:nav:resetOrder",
+          "label": "Ordre par défaut",
           "frame": [
-            57,
-            405,
-            276,
-            64
+            702,
+            842,
+            283,
+            76
           ],
           "groups": [
-            "rail:group"
+            "settings:lines",
+            "settings:panel"
           ],
-          "route": "Library",
+          "route": "Settings",
           "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
+            "tab": "navigation"
           },
           "stack": [
             "Home",
-            "Library"
+            "Settings"
           ],
           "panel": null,
           "panelOwners": [],
           "writes": [],
           "storage": {
-            "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[],\"order\":[\"Library_acf898949f3c87c958b3784cb05fd4d1\",\"Recommendations\",\"Watchlist\",\"Favorites\",\"Library_db4c1708cbb5dd1676284a40f2950aba\",\"Library_d565273fd114d77bdf349a2896867069\"],\"setupDone\":true},\"banc-guest\":{\"masquees\":[],\"setupDone\":true}}",
+            "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[],\"setupDone\":true},\"banc-guest\":{\"masquees\":[],\"setupDone\":true}}",
             "tentacle_webos_rail": null
           }
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "nav:Home",
-          "label": "Accueil",
-          "frame": [
-            57,
-            333,
-            276,
-            64
-          ],
-          "groups": [
-            "rail:group"
-          ],
-          "route": "Library",
-          "params": {
-            "libraryId": "db4c1708cbb5dd1676284a40f2950aba",
-            "libraryName": "Films"
-          },
-          "stack": [
-            "Home",
-            "Library"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
         }
       ]
     },
@@ -2260,17 +1459,17 @@
       ]
     },
     "menu-vers-reglages-navigation": {
-      "hash": "d49f838c9f25",
-      "durationMs": 21768,
+      "hash": "8801c7c5f8bd",
+      "durationMs": 24578,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -2298,9 +1497,9 @@
           "focus": "nav:Library_acf898949f3c87c958b3784cb05fd4d1",
           "label": "Animés",
           "frame": [
-            57,
-            621,
-            276,
+            48,
+            447,
+            372,
             64
           ],
           "groups": [
@@ -2322,13 +1521,13 @@
         {
           "do": "hold:1.5",
           "app": "foreground",
-          "focus": "nav:menu:move",
-          "label": "Déplacer",
+          "focus": "nav:menu:up",
+          "label": "Monter",
           "frame": [
-            394,
-            403,
-            516,
-            76
+            482,
+            344,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -2341,7 +1540,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -2352,17 +1551,16 @@
           "do": [
             "down",
             "down",
-            "down",
             "down"
           ],
           "app": "foreground",
           "focus": "nav:menu:settings",
           "label": "Réglages de la navigation",
           "frame": [
-            394,
-            731,
-            516,
-            76
+            482,
+            596,
+            442,
+            84
           ],
           "groups": [],
           "route": "Library",
@@ -2375,7 +1573,7 @@
             "Library"
           ],
           "panel": [
-            "nav:menu:move"
+            "nav:menu:up"
           ],
           "panelOwners": [
             "FadingModal"
@@ -2388,10 +1586,10 @@
           "focus": "settings:tab:navigation",
           "label": "Navigation",
           "frame": [
-            177,
-            620,
-            340,
-            100
+            168,
+            591,
+            430,
+            84
           ],
           "groups": [
             "settings:tabs"
@@ -2411,17 +1609,17 @@
       ]
     },
     "reglages-navigation-deplacer": {
-      "hash": "491823bc6f64",
-      "durationMs": 29637,
+      "hash": "1e5dc1f10624",
+      "durationMs": 31892,
       "start": {
         "app": "foreground",
         "focus": "settings:tab:navigation",
         "label": "Navigation",
         "frame": [
-          177,
-          620,
-          340,
-          100
+          168,
+          591,
+          430,
+          84
         ],
         "groups": [
           "settings:tabs"
@@ -2445,9 +1643,9 @@
           "focus": "settings:nav:0",
           "label": "1. Pour vous, Affichée",
           "frame": [
-            613,
-            394,
-            914,
+            676,
+            308,
+            998,
             84
           ],
           "groups": [
@@ -2467,14 +1665,14 @@
           "writes": []
         },
         {
-          "do": "select",
+          "do": "hold:1.5",
           "app": "foreground",
           "focus": "settings:nav:0",
           "label": "1. Pour vous, Affichée",
           "frame": [
-            613,
-            394,
-            914,
+            676,
+            308,
+            998,
             84
           ],
           "groups": [
@@ -2499,9 +1697,9 @@
           "focus": "settings:nav:1",
           "label": "2. Pour vous, Affichée",
           "frame": [
-            613,
-            488,
-            914,
+            676,
+            392,
+            998,
             84
           ],
           "groups": [
@@ -2526,9 +1724,9 @@
           "focus": "settings:nav:0",
           "label": "1. Pour vous, Affichée",
           "frame": [
-            613,
-            394,
-            914,
+            676,
+            308,
+            998,
             84
           ],
           "groups": [
@@ -2552,14 +1750,14 @@
           }
         },
         {
-          "do": "select",
+          "do": "hold:1.5",
           "app": "foreground",
           "focus": "settings:nav:0",
           "label": "1. Pour vous, Affichée",
           "frame": [
-            613,
-            394,
-            914,
+            676,
+            308,
+            998,
             84
           ],
           "groups": [
@@ -2584,9 +1782,9 @@
           "focus": "settings:nav:1",
           "label": "2. Pour vous, Affichée",
           "frame": [
-            613,
-            488,
-            914,
+            676,
+            392,
+            998,
             84
           ],
           "groups": [
@@ -2611,9 +1809,9 @@
           "focus": "settings:nav:1",
           "label": "2. Pour vous, Affichée",
           "frame": [
-            613,
-            550,
-            914,
+            676,
+            392,
+            998,
             84
           ],
           "groups": [
@@ -2635,6 +1833,395 @@
             "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[],\"order\":[\"Watchlist\",\"Recommendations\",\"Favorites\",\"Library_acf898949f3c87c958b3784cb05fd4d1\",\"Library_db4c1708cbb5dd1676284a40f2950aba\",\"Library_d565273fd114d77bdf349a2896867069\"],\"setupDone\":true},\"banc-guest\":{\"masquees\":[],\"setupDone\":true}}",
             "tentacle_webos_rail": null
           }
+        }
+      ]
+    },
+    "reglages-deplacer-puis-sortir": {
+      "hash": "aae335b2c167",
+      "durationMs": 29359,
+      "start": {
+        "app": "foreground",
+        "focus": "settings:tab:navigation",
+        "label": "Navigation",
+        "frame": [
+          168,
+          591,
+          430,
+          84
+        ],
+        "groups": [
+          "settings:tabs"
+        ],
+        "route": "Settings",
+        "params": {
+          "tab": "navigation"
+        },
+        "stack": [
+          "Home",
+          "Settings"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "settings:nav:0",
+          "label": "1. Pour vous, Affichée",
+          "frame": [
+            676,
+            308,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "hold:1.5",
+          "app": "foreground",
+          "focus": "settings:nav:0",
+          "label": "1. Pour vous, Affichée",
+          "frame": [
+            676,
+            308,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "settings:nav:1",
+          "label": "2. Pour vous, Affichée",
+          "frame": [
+            676,
+            392,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "left",
+          "app": "foreground",
+          "focus": "settings:tab:navigation",
+          "label": "Navigation",
+          "frame": [
+            168,
+            591,
+            430,
+            84
+          ],
+          "groups": [
+            "settings:tabs"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": [],
+          "storage": {
+            "tentacle_tv_rail_profiles": "{\"banc-user\":{\"masquees\":[],\"order\":[\"Watchlist\",\"Recommendations\",\"Favorites\",\"Library_acf898949f3c87c958b3784cb05fd4d1\",\"Library_db4c1708cbb5dd1676284a40f2950aba\",\"Library_d565273fd114d77bdf349a2896867069\"],\"setupDone\":true},\"banc-guest\":{\"masquees\":[],\"setupDone\":true}}",
+            "tentacle_webos_rail": null
+          }
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "nav:Settings",
+          "label": "Knaoxtest, Réglages",
+          "frame": [
+            48,
+            952,
+            372,
+            84
+          ],
+          "groups": [
+            "rail:group"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "settings:tab:navigation",
+          "label": "Navigation",
+          "frame": [
+            168,
+            591,
+            430,
+            84
+          ],
+          "groups": [
+            "settings:tabs"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        }
+      ]
+    },
+    "reglages-deplacer-butees": {
+      "hash": "76c05a7e7efa",
+      "durationMs": 34970,
+      "start": {
+        "app": "foreground",
+        "focus": "settings:tab:navigation",
+        "label": "Navigation",
+        "frame": [
+          168,
+          591,
+          430,
+          84
+        ],
+        "groups": [
+          "settings:tabs"
+        ],
+        "route": "Settings",
+        "params": {
+          "tab": "navigation"
+        },
+        "stack": [
+          "Home",
+          "Settings"
+        ],
+        "panel": null,
+        "panelOwners": [],
+        "writes": []
+      },
+      "steps": [
+        {
+          "do": "right",
+          "app": "foreground",
+          "focus": "settings:nav:0",
+          "label": "1. Pour vous, Affichée",
+          "frame": [
+            676,
+            308,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "hold:1.5",
+          "app": "foreground",
+          "focus": "settings:nav:0",
+          "label": "1. Pour vous, Affichée",
+          "frame": [
+            676,
+            308,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "up",
+            "up"
+          ],
+          "app": "foreground",
+          "focus": "settings:nav:0",
+          "label": "1. Pour vous, Affichée",
+          "frame": [
+            676,
+            308,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "holddown:3",
+          "app": "foreground",
+          "focus": "settings:nav:5",
+          "label": "6. Pour vous, Affichée",
+          "frame": [
+            676,
+            728,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "menu",
+          "app": "foreground",
+          "focus": "settings:nav:0",
+          "label": "1. Pour vous, Affichée",
+          "frame": [
+            676,
+            308,
+            998,
+            84
+          ],
+          "groups": [
+            "settings:lines",
+            "settings:panel"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "left",
+          "app": "foreground",
+          "focus": "settings:tab:navigation",
+          "label": "Navigation",
+          "frame": [
+            168,
+            591,
+            430,
+            84
+          ],
+          "groups": [
+            "settings:tabs"
+          ],
+          "route": "Settings",
+          "params": {
+            "tab": "navigation"
+          },
+          "stack": [
+            "Home",
+            "Settings"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
         }
       ]
     }

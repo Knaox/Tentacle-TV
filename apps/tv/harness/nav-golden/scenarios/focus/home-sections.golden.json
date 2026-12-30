@@ -3,32 +3,32 @@
   "domain": "focus",
   "suite": "home-sections",
   "reference": {
-    "sha": "e9e679d2c2fc1f3d5e09ef1f7f38d66124b9cbf8",
-    "label": "référence e9e679d2c"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:43:41.954Z",
+  "recordedAt": "2026-12-30T19:43:48.897Z",
   "scenarios": {
     "home-entry": {
-      "hash": "33c9a215f993",
-      "durationMs": 17011,
+      "hash": "b3f333f43f85",
+      "durationMs": 18663,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -49,9 +49,9 @@
           "focus": "nav:Home",
           "label": "Accueil",
           "frame": [
-            57,
-            333,
-            276,
+            48,
+            112,
+            372,
             64
           ],
           "groups": [
@@ -70,12 +70,12 @@
           "do": "right",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -92,13 +92,13 @@
         {
           "do": "right",
           "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Les Chevaliers du ciel",
+          "focus": "hero:1",
+          "label": "Les Chevaliers du ciel, 1 h 38",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            504,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -116,12 +116,12 @@
           "do": "left",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -141,9 +141,9 @@
           "focus": "nav:Home",
           "label": "Accueil",
           "frame": [
-            57,
-            333,
-            276,
+            48,
+            112,
+            372,
             64
           ],
           "groups": [
@@ -162,12 +162,12 @@
           "do": "right",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -184,17 +184,17 @@
       ]
     },
     "home-rows": {
-      "hash": "bd3fe595e846",
-      "durationMs": 50647,
+      "hash": "14bb22b7fa45",
+      "durationMs": 51704,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -212,16 +212,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -235,16 +235,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "nextUp:0",
-          "label": "Les Kassos",
+          "focus": "watchlist:0",
+          "label": "Rick et Morty",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:nextUp"
+            "section:watchlist"
           ],
           "route": "Home",
           "params": null,
@@ -261,10 +261,10 @@
           "focus": "reco:forYou:0",
           "label": "Spider-Man : No Way Home",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:reco:forYou"
@@ -281,16 +281,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
-          "label": "2001 : L'Odyssée de l'espace",
+          "focus": "nextUp:0",
+          "label": "La casa du papier A4",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            414,
+            325
           ],
           "groups": [
-            "section:library:db4c1708cbb5dd1676284a40f2950aba"
+            "section:nextUp"
           ],
           "route": "Home",
           "params": null,
@@ -305,12 +305,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "watched:0",
-          "label": "Les Kassos",
+          "label": "Les Trolls / Questions pour un Fougasse",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            259,
+            414,
+            325
           ],
           "groups": [
             "section:watched"
@@ -327,16 +327,16 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
-          "label": "2001 : L'Odyssée de l'espace",
+          "focus": "nextUp:0",
+          "label": "La casa du papier A4",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            414,
+            325
           ],
           "groups": [
-            "section:library:db4c1708cbb5dd1676284a40f2950aba"
+            "section:nextUp"
           ],
           "route": "Home",
           "params": null,
@@ -353,10 +353,10 @@
           "focus": "reco:forYou:0",
           "label": "Spider-Man : No Way Home",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:reco:forYou"
@@ -376,9 +376,9 @@
           "focus": "filter:remove",
           "label": "Netflix · Disney+",
           "frame": [
-            365,
-            56,
-            273,
+            343,
+            91,
+            259,
             52
           ],
           "groups": [
@@ -396,16 +396,16 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "nextUp:0",
-          "label": "Les Kassos",
+          "focus": "watchlist:0",
+          "label": "Rick et Morty",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:nextUp"
+            "section:watchlist"
           ],
           "route": "Home",
           "params": null,
@@ -419,16 +419,16 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -443,12 +443,12 @@
           "do": "up",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -469,13 +469,13 @@
             "right"
           ],
           "app": "foreground",
-          "focus": "hero:primary",
-          "label": "Irréversible",
+          "focus": "hero:2",
+          "label": "Irréversible, 1 h 24",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            840,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -492,16 +492,62 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "up",
+          "app": "foreground",
+          "focus": "hero:2",
+          "label": "Irréversible, 1 h 24",
+          "frame": [
+            840,
+            700,
+            312,
+            230
+          ],
+          "groups": [
+            "section:hero"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
+          "frame": [
+            168,
+            164,
+            280,
+            420
+          ],
+          "groups": [
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -519,16 +565,62 @@
             "right"
           ],
           "app": "foreground",
-          "focus": "resume:2",
-          "label": "Irréversible",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:2",
+          "label": "American Pie 2",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "watchlist:0",
+          "label": "Rick et Morty",
+          "frame": [
+            168,
+            164,
+            280,
+            420
+          ],
+          "groups": [
+            "section:watchlist"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
+          "focus": "reco:forYou:0",
+          "label": "Spider-Man : No Way Home",
+          "frame": [
+            168,
+            164,
+            280,
+            420
+          ],
+          "groups": [
+            "section:reco:forYou"
           ],
           "route": "Home",
           "params": null,
@@ -543,12 +635,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "nextUp:0",
-          "label": "Les Kassos",
+          "label": "La casa du papier A4",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            414,
+            325
           ],
           "groups": [
             "section:nextUp"
@@ -570,12 +662,12 @@
           ],
           "app": "foreground",
           "focus": "nextUp:2",
-          "label": "GTO - Great Teacher Onizuka",
+          "label": "Toroko no Geinoukai Tora no Ana",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            1044,
+            164,
+            414,
+            325
           ],
           "groups": [
             "section:nextUp"
@@ -592,39 +684,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "reco:forYou:0",
-          "label": "Spider-Man : No Way Home",
+          "focus": "watched:2",
+          "label": "My Hero Academia - S00E24 - I am a hero too WEBRip",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            1044,
+            259,
+            414,
+            325
           ],
           "groups": [
-            "section:reco:forYou"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
-          "label": "2001 : L'Odyssée de l'espace",
-          "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:library:db4c1708cbb5dd1676284a40f2950aba"
+            "section:watched"
           ],
           "route": "Home",
           "params": null,
@@ -638,85 +707,16 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "reco:forYou:0",
-          "label": "Spider-Man : No Way Home",
+          "focus": "nextUp:2",
+          "label": "Toroko no Geinoukai Tora no Ana",
           "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:reco:forYou"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "filter:remove",
-          "label": "Netflix · Disney+",
-          "frame": [
-            365,
-            56,
-            273,
-            52
-          ],
-          "groups": [
-            "section:reco:forYou"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "nextUp:0",
-          "label": "Les Kassos",
-          "frame": [
-            177,
-            122,
-            333,
-            573
+            1044,
+            164,
+            414,
+            325
           ],
           "groups": [
             "section:nextUp"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "up",
-          "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
-          "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:resume"
           ],
           "route": "Home",
           "params": null,
@@ -730,17 +730,17 @@
       ]
     },
     "home-row-end": {
-      "hash": "7ff505a805c8",
-      "durationMs": 48328,
+      "hash": "45243f5a0f9e",
+      "durationMs": 47105,
       "start": {
         "app": "foreground",
         "focus": "watched:0",
-        "label": "Les Kassos",
+        "label": "Les Trolls / Questions pour un Fougasse",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          259,
+          414,
+          325
         ],
         "groups": [
           "section:watched"
@@ -791,10 +791,10 @@
           "focus": "watched:15",
           "label": "Will Hunting",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            1410,
+            259,
+            414,
+            325
           ],
           "groups": [
             "section:watched"
@@ -814,10 +814,10 @@
           "focus": "watched:15",
           "label": "Will Hunting",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            1410,
+            259,
+            414,
+            325
           ],
           "groups": [
             "section:watched"
@@ -834,16 +834,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "watchlist:0",
-          "label": "Rick et Morty",
+          "focus": "watched:15",
+          "label": "Will Hunting",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            1410,
+            259,
+            414,
+            325
           ],
           "groups": [
-            "section:watchlist"
+            "section:watched"
           ],
           "route": "Home",
           "params": null,
@@ -857,62 +857,39 @@
         {
           "do": "up",
           "app": "foreground",
+          "focus": "nextUp:3",
+          "label": "Le Jardin de la mer (JDM) (Port-Grimaud)",
+          "frame": [
+            1410,
+            164,
+            414,
+            325
+          ],
+          "groups": [
+            "section:nextUp"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": "down",
+          "app": "foreground",
           "focus": "watched:15",
           "label": "Will Hunting",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            1410,
+            259,
+            414,
+            325
           ],
           "groups": [
             "section:watched"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "watchlist:0",
-          "label": "Rick et Morty",
-          "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:watchlist"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
-          "do": "down",
-          "app": "foreground",
-          "focus": "watchlist:0",
-          "label": "Rick et Morty",
-          "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:watchlist"
           ],
           "route": "Home",
           "params": null,
@@ -926,16 +903,16 @@
       ]
     },
     "home-filter-chip": {
-      "hash": "3b86e6f3be97",
-      "durationMs": 37886,
+      "hash": "4cfaadbe14a9",
+      "durationMs": 38550,
       "start": {
         "app": "foreground",
         "focus": "filter:remove",
         "label": "Netflix · Disney+",
         "frame": [
-          365,
-          56,
-          273,
+          343,
+          91,
+          259,
           52
         ],
         "groups": [
@@ -954,16 +931,16 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "nextUp:0",
-          "label": "Les Kassos",
+          "focus": "watchlist:0",
+          "label": "Rick et Morty",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:nextUp"
+            "section:watchlist"
           ],
           "route": "Home",
           "params": null,
@@ -980,10 +957,10 @@
           "focus": "reco:forYou:0",
           "label": "Spider-Man : No Way Home",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:reco:forYou"
@@ -1003,9 +980,9 @@
           "focus": "filter:remove",
           "label": "Netflix · Disney+",
           "frame": [
-            365,
-            56,
-            273,
+            343,
+            91,
+            259,
             52
           ],
           "groups": [
@@ -1026,9 +1003,9 @@
           "focus": "filter:remove",
           "label": "Netflix · Disney+",
           "frame": [
-            365,
-            56,
-            273,
+            343,
+            91,
+            259,
             52
           ],
           "groups": [
@@ -1049,10 +1026,10 @@
           "focus": "reco:forYou:0",
           "label": "Spider-Man : No Way Home",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:reco:forYou"
@@ -1082,10 +1059,10 @@
           "focus": "reco:forYou:5",
           "label": "28 Jours plus tard",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:reco:forYou"
@@ -1105,9 +1082,9 @@
           "focus": "filter:remove",
           "label": "Netflix · Disney+",
           "frame": [
-            365,
-            56,
-            273,
+            343,
+            91,
+            259,
             52
           ],
           "groups": [
@@ -1125,16 +1102,16 @@
         {
           "do": "up",
           "app": "foreground",
-          "focus": "nextUp:0",
-          "label": "Les Kassos",
+          "focus": "watchlist:0",
+          "label": "Rick et Morty",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:nextUp"
+            "section:watchlist"
           ],
           "route": "Home",
           "params": null,
@@ -1225,17 +1202,17 @@
       ]
     },
     "home-burst": {
-      "hash": "322272b81db6",
-      "durationMs": 31050,
+      "hash": "c0ce5274fbe4",
+      "durationMs": 29393,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -1253,16 +1230,16 @@
         {
           "do": "holddown:7",
           "app": "foreground",
-          "focus": "watchlist:0",
-          "label": "Rick et Morty",
+          "focus": "watched:0",
+          "label": "Les Trolls / Questions pour un Fougasse",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            259,
+            414,
+            325
           ],
           "groups": [
-            "section:watchlist"
+            "section:watched"
           ],
           "route": "Home",
           "params": null,
@@ -1277,12 +1254,12 @@
           "do": "holdup:7",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"

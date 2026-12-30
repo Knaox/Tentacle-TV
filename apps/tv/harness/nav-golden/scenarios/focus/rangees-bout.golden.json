@@ -3,32 +3,32 @@
   "domain": "focus",
   "suite": "rangees-bout",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
+    "label": "référence c3611db79"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "7997a67da0560d80",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 2",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T06:55:03.259Z",
+  "recordedAt": "2026-12-30T20:01:48.756Z",
   "scenarios": {
     "rangee-bout-sortie": {
-      "hash": "2b0858acdb59",
-      "durationMs": 41315,
+      "hash": "8f68da185e3b",
+      "durationMs": 40092,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -46,16 +46,16 @@
         {
           "do": "down",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -93,16 +93,16 @@
             "right"
           ],
           "app": "foreground",
-          "focus": "resume:11",
-          "label": "The Punisher : One Last Kill",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:12",
+          "label": "28 Jours plus tard",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
@@ -123,18 +123,48 @@
             "wait:0.5",
             "down",
             "wait:0.5",
-            "down",
-            "wait:0.5",
             "down"
+          ],
+          "app": "foreground",
+          "focus": "watched:0",
+          "label": "Les Trolls / Questions pour un Fougasse",
+          "frame": [
+            168,
+            259,
+            414,
+            325
+          ],
+          "groups": [
+            "section:watched"
+          ],
+          "route": "Home",
+          "params": null,
+          "stack": [
+            "Home"
+          ],
+          "panel": null,
+          "panelOwners": [],
+          "writes": []
+        },
+        {
+          "do": [
+            "up",
+            "wait:0.5",
+            "up",
+            "wait:0.5",
+            "up",
+            "wait:0.5",
+            "up",
+            "wait:0.5"
           ],
           "app": "foreground",
           "focus": "watchlist:0",
           "label": "Rick et Morty",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:watchlist"
@@ -149,52 +179,18 @@
           "writes": []
         },
         {
-          "do": [
-            "up",
-            "wait:0.5",
-            "up",
-            "wait:0.5",
-            "up",
-            "wait:0.5",
-            "up",
-            "wait:0.5",
-            "up",
-            "wait:0.5"
-          ],
-          "app": "foreground",
-          "focus": "nextUp:0",
-          "label": "Les Kassos",
-          "frame": [
-            177,
-            122,
-            333,
-            573
-          ],
-          "groups": [
-            "section:nextUp"
-          ],
-          "route": "Home",
-          "params": null,
-          "stack": [
-            "Home"
-          ],
-          "panel": null,
-          "panelOwners": [],
-          "writes": []
-        },
-        {
           "do": "up",
           "app": "foreground",
-          "focus": "resume:0",
-          "label": "Orgueil et Préjugés",
+          "focus": "library:db4c1708cbb5dd1676284a40f2950aba:0",
+          "label": "2001 : L'Odyssée de l'espace",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
-            "section:resume"
+            "section:library:db4c1708cbb5dd1676284a40f2950aba"
           ],
           "route": "Home",
           "params": null,
