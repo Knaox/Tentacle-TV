@@ -4,9 +4,10 @@ import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reani
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusTarget } from "../focus/FocusTarget";
 import { useNavFrame } from "../nav/navFrame";
+import { ITEM_WIDTH, LABEL_LEFT } from "../nav/navGeometry";
+import { navText } from "../nav/navText";
 import { FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../skin/skin";
 import { useSkin } from "../skin/SkinProvider";
-import { fonts } from "../theme/tokens";
 import { RequestsPeek } from "./RequestsPeek";
 import type { RequestsDockModel } from "./requestTypes";
 
@@ -55,9 +56,9 @@ function Body({ model, focused, expanded, openness, width }: BodyProps) {
       </View>
       {expanded ? (
         <Animated.View style={[styles.texts, labelIn]}>
-          <Text style={[styles.label, { color: focused ? FOCUS_INK : ink2 }]} numberOfLines={1}>{model.label}</Text>
+          <Text style={[navText.label, { color: focused ? FOCUS_INK : ink2 }]} numberOfLines={1}>{model.label}</Text>
           {model.caption ? (
-            <Text style={[styles.caption, { color: focused ? FOCUS_INK_SOFT : ink3 }]} numberOfLines={1}>{model.caption}</Text>
+            <Text style={[navText.caption, styles.caption, { color: focused ? FOCUS_INK_SOFT : ink3 }]} numberOfLines={1}>{model.caption}</Text>
           ) : null}
         </Animated.View>
       ) : null}
@@ -68,8 +69,8 @@ function Body({ model, focused, expanded, openness, width }: BodyProps) {
 const styles = StyleSheet.create({
   row: { height: N.itemHeight, flexDirection: "row", alignItems: "center", borderRadius: N.itemRadius },
   lit: { backgroundColor: FOCUS_WHITE },
-  glyph: { width: N.itemHeight, height: N.itemHeight },
-  texts: { flex: 1, marginLeft: 4, justifyContent: "center" },
-  label: { ...fonts.text[600], fontSize: 28, lineHeight: 34 },
-  caption: { ...fonts.text[500], fontSize: 22, lineHeight: 26, marginTop: -2 },
+  // L'éventail au milieu de la colonne des icônes, les mots alignés sur ceux des entrées.
+  glyph: { width: ITEM_WIDTH, height: N.itemHeight, alignItems: "center" },
+  texts: { position: "absolute", left: LABEL_LEFT, right: 20, top: 0, bottom: 0, justifyContent: "center" },
+  caption: { marginTop: -6 },
 });

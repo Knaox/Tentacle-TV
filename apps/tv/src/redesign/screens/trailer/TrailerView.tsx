@@ -196,7 +196,6 @@ function TrailerScreen(props: TrailerViewProps) {
             labels={{
               title: t(shownPanel.kind === "subtitles" ? "trailerSubtitles" : "trailerQuality"),
               auto: t("trailerQualityAuto"),
-              noteTitle: t("trailerNoteTitle"),
               note: t(shownPanel.kind === "subtitles" ? "trailerSubtitlesNote" : "trailerQualityNote"),
             }}
             onSelect={live ? (shownPanel.kind === "subtitles" ? props.onSelectSubtitle : props.onSelectQuality) : undefined}
