@@ -1,25 +1,32 @@
-import type { CodeState, LoginError, PairingStep, ServerError } from "../../../src/redesign/screens/pairing/PairingView";
+import { buildPairTvLink, buildQuickConnectAppLink } from "@tentacle-tv/shared";
+import type { CodeOrigin, CodeState, LoginError, PairingStep, ServerError } from "../../../src/redesign/screens/pairing/PairingView";
 import type { BenchData } from "./benchData";
 
 /**
  * Les étapes du jumelage, telles que l'intégration les tiendra. Les codes
  * suivent le vrai format (4 caractères, alphabet sans ambiguïté du relais :
- * ni I, ni L, ni O, ni 0, ni 1), la durée de vie est celle de l'app (5 min).
+ * ni I, ni L, ni O, ni 0, ni 1).
  */
 
-export const CODE_TTL = 300;
 export const RELAY_CODE = "K7QM";
 export const SERVER_CODE = "4HX9";
 /** L'adresse qu'un utilisateur saisit : son serveur sur le réseau local. */
 export const TYPED_SERVER = "http://192.168.1.20:3001";
 
-export const activeCode = (code: string, remainingSeconds = 272, extra: { qrLink?: string; refused?: boolean } = {}): CodeState => ({
+/** Un lien de connexion rapide sans rien de vrai, une clé de remplissage à la bonne longueur : la densité à l'écran est celle de l'app. */
+export const quickLink = (code: string): string =>
+  buildQuickConnectAppLink({ code, key: "a".repeat(43), serverId: "maquette-tentacle-tv" });
+
+/** Un code affiché : quatre signes, le jumelage ; plus long, la connexion rapide. */
+export const activeCode = (code: string, refused = false): CodeState => ({
   status: "active",
   code,
-  remainingSeconds,
-  totalSeconds: CODE_TTL,
-  ...extra,
+  qrLink: code.length === 4 ? buildPairTvLink(code) : quickLink(code),
+  refused,
 });
+
+export const relayCode = (code: CodeState): PairingStep => ({ kind: "relayCode", code, origin: { kind: "relay" } });
+export const serverCode = (code: CodeState, origin: CodeOrigin = { kind: "near", name: "192.168.1.20:3001" }): PairingStep => ({ kind: "serverCode", code, origin });
 
 /** Les cinq erreurs de `verifyServer`, avec l'adresse qui les provoque. */
 export const SERVER_ERRORS: Record<string, { url: string; error: ServerError }> = {

@@ -2,24 +2,24 @@ import { memo, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { loginKeyboardSubmits, loginSubmitPress } from "@tentacle-tv/tv-core";
+import {
+  PAIRING_ACTIONS_GROUP, PAIRING_PASSWORD_KEY, PAIRING_SIGN_IN_KEY, PAIRING_USERNAME_KEY, PAIRING_USE_CODE_KEY, loginKeyboardSubmits, loginSubmitPress,
+} from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
-import { useRemoteHints } from "../../remote/remoteHints";
 import { FormStage } from "./FormStage";
-import { PairingError } from "./PairingError";
 import { PairingField, type PairingFieldHandle } from "./PairingField";
 import type { LoginError } from "./pairingTypes";
-import { serverHost, spacedCode } from "./readable";
+import { codeGroups, serverHost } from "./readable";
 
 /**
  * L'identifiant et le mot de passe, après le serveur saisi à la main : le
- * serveur visé (on sait à QUI on donne son mot de passe), les deux champs,
- * l'erreur de la connexion sous eux, puis « Se connecter » et le recours,
- * « Jumeler avec un code » (le code du serveur ; absent sans `onUseCode`).
- * `quickCode` : le code de connexion rapide d'un Jellyfin en direct. La croix Retour, en haut à gauche, est posée par `PairingView`.
+ * serveur visé (on sait à QUI on donne son mot de passe), les deux champs, puis
+ * « Se connecter » et le recours, « Revenir au QR code » (celui de ce serveur ;
+ * absent sans `onUseCode`). L'erreur de la connexion se lit au pied (`FormStage`).
+ * `quickCode` : le code de connexion rapide d'un Jellyfin en direct.
  *
  * Un clavier ne s'ouvre que sur un appui : OK sur un champ, ou « Se
  * connecter », qui ouvre le premier champ vide au lieu d'envoyer un
@@ -59,7 +59,6 @@ export const LoginStep = memo(function LoginStep({
 }) {
   const { t } = useTranslation(["auth", "pairing"]);
   const skin = useSkin();
-  const hints = useRemoteHints();
   const usernameField = useRef<PairingFieldHandle>(null);
   const passwordField = useRef<PairingFieldHandle>(null);
   // « Se connecter » et la validation d'un clavier : la règle de tv-core (`session/loginForm`).
@@ -74,20 +73,20 @@ export const LoginStep = memo(function LoginStep({
   };
 
   return (
-    <FormStage title={t("pairing:tvSignInTitle")} note={t("pairing:tvSignInNote", { server: serverHost(serverUrl) })} crying={error !== null} hint={t(hints.loginTyping)}>
+    <FormStage title={t("pairing:tvSignInTitle")} note={t("pairing:tvSignInNote", { server: serverHost(serverUrl) })} error={error ? loginMessage(t, error) : null}>
       {quickCode ? (
         <View style={[styles.quick, { backgroundColor: skin.fill }]}>
           <View style={styles.quickText}>
             <Text style={[styles.quickTitle, { color: skin.ink }]}>{t("pairing:quick.nameJellyfin")}</Text>
             <Text style={[styles.quickHint, { color: skin.ink3 }]}>{t("pairing:tvJellyfinQuickHint")}</Text>
           </View>
-          <Text style={[styles.quickCode, { color: skin.ink }]}>{spacedCode(quickCode)}</Text>
+          <Text style={[styles.quickCode, { color: skin.ink }]}>{codeGroups(quickCode).join(" ")}</Text>
         </View>
       ) : null}
       <View style={styles.fields}>
         <PairingField
           ref={usernameField}
-          focusKey="pairing:username"
+          focusKey={PAIRING_USERNAME_KEY}
           icon="user"
           label={t("auth:username")}
           value={username}
@@ -99,7 +98,7 @@ export const LoginStep = memo(function LoginStep({
         <PairingField
           ref={passwordField}
           secure
-          focusKey="pairing:password"
+          focusKey={PAIRING_PASSWORD_KEY}
           icon="lock"
           label={t("auth:password")}
           value={password}
@@ -109,16 +108,15 @@ export const LoginStep = memo(function LoginStep({
           onSubmitEditing={submitIfComplete}
         />
       </View>
-      {error ? <PairingError message={loginMessage(t, error)} /> : null}
-      <FocusGroup focusKey="pairing:actions" style={styles.actions}>
+      <FocusGroup focusKey={PAIRING_ACTIONS_GROUP} style={styles.actions}>
         <PillButton
           variant="brand"
           label={signingIn ? t("auth:signingIn") : t("auth:signIn")}
-          focusKey="pairing:signIn"
+          focusKey={PAIRING_SIGN_IN_KEY}
           onPress={signingIn ? undefined : submit}
         />
         {quickCode === undefined ? (
-          <PillButton icon="phone" label={t("pairing:pairWithCode")} focusKey="pairing:useCode" onPress={signingIn ? undefined : onUseCode} />
+          <PillButton label={t("pairing:tvBackToQr")} focusKey={PAIRING_USE_CODE_KEY} onPress={signingIn ? undefined : onUseCode} />
         ) : null}
       </FocusGroup>
     </FormStage>
@@ -154,5 +152,5 @@ const styles = StyleSheet.create({
   quickHint: { ...fonts.medium, fontSize: 23, lineHeight: 31 },
   quickCode: { ...fonts.displayMid, fontSize: 60, lineHeight: 70, letterSpacing: 3 },
   fields: { gap: 14 },
-  actions: { flexDirection: "row", gap: 26, marginTop: 30 },
+  actions: { flexDirection: "row", gap: 16, marginTop: 26 },
 });
