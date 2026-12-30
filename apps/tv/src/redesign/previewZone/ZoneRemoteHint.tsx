@@ -3,8 +3,10 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { previewRemoteHintIds } from "@tentacle-tv/tv-core";
 import { Icon } from "../icons/Icon";
-import { colors, fonts } from "../theme/tokens";
 import { useRemoteHints } from "../remote/remoteHints";
+import { BRAND_SKIN } from "../skin/skin";
+import { useSkinColors } from "../skin/SkinProvider";
+import { fonts } from "../theme/tokens";
 
 /**
  * « Lecture/Pause : pause · maintenir : couper le son » — dans la colonne de
@@ -21,14 +23,15 @@ import { useRemoteHints } from "../remote/remoteHints";
 export const ZoneRemoteHint = memo(function ZoneRemoteHint({ paused, muted }: { paused: boolean; muted: boolean }) {
   const { t } = useTranslation("cards");
   const hints = useRemoteHints();
+  const { ink } = useSkinColors(BRAND_SKIN);
   const [press, hold] = previewRemoteHintIds({ paused, muted });
   return (
     <View>
       <View style={styles.line}>
-        <Icon name={paused ? "play" : "pause"} size={22} color={colors.text} />
-        <Text style={styles.text} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t(hints[press])}</Text>
+        <Icon name={paused ? "play" : "pause"} size={22} color={ink} />
+        <Text style={[styles.text, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t(hints[press])}</Text>
       </View>
-      <Text style={[styles.text, styles.hold]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t(hints[hold])}</Text>
+      <Text style={[styles.text, styles.hold, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t(hints[hold])}</Text>
     </View>
   );
 });
@@ -36,7 +39,7 @@ export const ZoneRemoteHint = memo(function ZoneRemoteHint({ paused, muted }: { 
 const styles = StyleSheet.create({
   // Sur le noir de la colonne : pas de pastille, la voix basse suffit.
   line: { flexDirection: "row", alignItems: "center", gap: 8 },
-  text: { ...fonts.medium, flexShrink: 1, fontSize: 21, lineHeight: 26, color: colors.text },
+  text: { ...fonts.medium, flexShrink: 1, fontSize: 21, lineHeight: 26 },
   // Sous le premier geste, aligné sur son texte (le pictogramme et l'écart).
   hold: { paddingLeft: 22 + 8 },
 });

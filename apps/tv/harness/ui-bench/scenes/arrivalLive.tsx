@@ -5,7 +5,7 @@ import { MY_TITLES_REFRESH } from "@tentacle-tv/tv-core";
 import { MediaCard } from "../../../src/redesign/cards/MediaCard";
 import { REQUESTS_DOCK_HEIGHT, RequestsDock } from "../../../src/redesign/requests/RequestsDock";
 import { HomeView } from "../../../src/redesign/screens/home/HomeView";
-import { colors } from "../../../src/redesign/theme/tokens";
+
 import { absentOf } from "../../../src/redesignWiring/vigie/absentStates";
 import type { ArrivalReading } from "../../../src/redesignWiring/vigie/arrivalModels";
 import { t as tf } from "../data/absentModels";
@@ -15,6 +15,7 @@ import { benchNav } from "../data/navModels";
 import { heroOf } from "../data/screenModels";
 import { heroItems, rowsOf } from "./homeScenes";
 import { RequestsPage } from "./requestScenes";
+import { ENCRE } from "../data/encre";
 
 /**
  * Le DIRECT au banc : un faux serveur qui avance tout seul — relu toutes les
@@ -136,6 +137,6 @@ export function LiveRail({ data, durationS, expanded }: { data: BenchData; durat
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bgTop, alignItems: "center", justifyContent: "center" },
+  page: { flex: 1, backgroundColor: ENCRE.bg, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", gap: 56 },
 });

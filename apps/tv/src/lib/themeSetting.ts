@@ -2,7 +2,6 @@ import { useSyncExternalStore } from "react";
 import {
   DEFAULT_THEME_CHOICE,
   readThemeChoice,
-  skinColors,
   THEME_FILM_KEY,
   THEME_SKIN_KEY,
   themeCode,
@@ -78,10 +77,4 @@ onSessionChanged(themeStore.sync);
 
 export function useThemeChoiceSetting(): ThemeChoice {
   return useSyncExternalStore(themeStore.subscribe, themeStore.readSnapshot, themeStore.readSnapshot);
-}
-
-/** Le fond de l'app, pour ce qui se dessine au-dessus de tout fournisseur (l'ouverture du démarrage). */
-export function useThemeGround(): string {
-  const { theme } = useThemeChoiceSetting();
-  return skinColors(theme, theme).bg;
 }

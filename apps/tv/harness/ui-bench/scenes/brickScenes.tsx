@@ -14,6 +14,7 @@ import type { BenchData } from "../data/benchData";
 import { cardOf, episodeLabel, resumeSubtitle, yearOf } from "../data/models";
 import { byName } from "../data/playerModels";
 import type { BenchScene } from "./types";
+import { ENCRE } from "../data/encre";
 
 /**
  * Les briques seules, sur les vraies images : cartes 16:9, affiches,
@@ -140,9 +141,9 @@ function Controls({ data }: { data: BenchData }) {
           <Chip label="Saison 2" detail="22" size="md" focusKey="chip:season" />
         </View>
         <View style={styles.row}>
-          <GlassSurface radius={32} style={styles.glassDemo}><Text style={text.body}>regular</Text></GlassSurface>
-          <GlassSurface radius={32} tone="strong" style={styles.glassDemo}><Text style={text.body}>strong</Text></GlassSurface>
-          <GlassSurface radius={32} tone="clear" style={styles.glassDemo}><Text style={text.body}>clear</Text></GlassSurface>
+          <GlassSurface radius={32} style={styles.glassDemo}><Text style={[text.body, { color: ENCRE.ink2 }]}>regular</Text></GlassSurface>
+          <GlassSurface radius={32} tone="strong" style={styles.glassDemo}><Text style={[text.body, { color: ENCRE.ink2 }]}>strong</Text></GlassSurface>
+          <GlassSurface radius={32} tone="clear" style={styles.glassDemo}><Text style={[text.body, { color: ENCRE.ink2 }]}>clear</Text></GlassSurface>
         </View>
       </View>
     </View>

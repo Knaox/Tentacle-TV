@@ -6,7 +6,8 @@ import { MetaLine } from "../hero/MetaLine";
 import { TitleArt } from "../hero/TitleArt";
 import { Icon } from "../icons/Icon";
 import { useSwap } from "../motion/useSwap";
-import { useSkin } from "../skin/SkinProvider";
+import { BRAND_SKIN } from "../skin/skin";
+import { useSkin, useSkinColors } from "../skin/SkinProvider";
 import { fonts, text } from "../theme/tokens";
 import { ZONE, type PreviewZoneModel } from "./zoneModel";
 import { ZoneSynopsis } from "./ZoneSynopsis";
@@ -47,6 +48,8 @@ export const ZoneText = memo(function ZoneText({ model, heroRoom, watching, watc
   hint: ZoneHintState | null;
 }) {
   const skin = useSkin();
+  // Le surtitre dit pourquoi ce titre est là : la voix de l'app, donc le thème, pas le film.
+  const brand = useSkinColors(BRAND_SKIN);
   const watchMounted = useMountedWhile(watching, PREVIEW_ZONE_PLAYBACK.returnMs);
   const { shown, progress } = useSwap(model.key, model, PREVIEW_ZONE_FADE.textMs, PREVIEW_ZONE_FADE.textMs);
   // Le repos et la version allégée, en fondu croisé ; un titre neuf les échange tous deux.
@@ -65,7 +68,7 @@ export const ZoneText = memo(function ZoneText({ model, heroRoom, watching, watc
         <View style={styles.stack}>
           {shown.kicker || shown.reason ? (
             <View style={styles.reason}>
-              {shown.kicker ? <Text style={text.kicker} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{shown.kicker}</Text> : null}
+              {shown.kicker ? <Text style={[text.kicker, { color: brand.key }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{shown.kicker}</Text> : null}
               {shown.reason ? (
                 <View style={styles.reasonLine}>
                   <Icon name="sparkles" size={24} color={skin.key} />

@@ -1,5 +1,6 @@
+import { skinColors } from "@tentacle-tv/theme";
 import { RENDER } from "../../render/renderProfile";
-import { alpha, GRAPHITE_SKIN, skinColors } from "../../skin/skin";
+import { alpha, GRAPHITE_SKIN } from "../../skin/skin";
 
 /**
  * La peau du lecteur : du graphite, pour ne pas teinter le film. Fixe — les

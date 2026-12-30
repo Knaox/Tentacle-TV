@@ -4,7 +4,7 @@ import { BOOT_INK } from "@tentacle-tv/brand-intro-native";
 import { readBootSoundSetting } from "../../lib/bootSoundSetting";
 import { StillnessProvider } from "../../redesign/motion/stillness";
 import { OpeningView } from "../../redesign/screens/overlays/OpeningView";
-import { colors } from "../../redesign/theme/tokens";
+import { useSkin } from "../../redesign/skin/SkinProvider";
 import { useOpeningRun } from "./useOpeningRun";
 
 /**
@@ -21,8 +21,9 @@ export function OpeningHost({ children }: { children: ReactNode }) {
 /** La même, son choisi par l'appelant (le banc la joue muette). */
 export function OpeningStage({ soundWanted, children }: { soundWanted: Promise<boolean>; children: ReactNode }) {
   const { scene, leave, waiting, landed } = useOpeningRun(soundWanted);
+  const ground = useSkin().bg;
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: ground }]}>
       <StillnessProvider value={!landed}>
         <View style={StyleSheet.absoluteFill}>{children}</View>
       </StillnessProvider>
@@ -32,5 +33,5 @@ export function OpeningStage({ soundWanted, children }: { soundWanted: Promise<b
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgTop },
+  root: { flex: 1 },
 });

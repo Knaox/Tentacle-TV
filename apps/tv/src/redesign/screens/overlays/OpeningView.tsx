@@ -4,7 +4,8 @@ import Animated, { Easing, interpolateColor, useAnimatedStyle, type SharedValue 
 import { BrandMark } from "../../brand/BrandMark";
 import { ActivitySpinner } from "../../controls/ActivitySpinner";
 import { RENDER } from "../../render/renderProfile";
-import { colors, text } from "../../theme/tokens";
+import { useSkin } from "../../skin/SkinProvider";
+import { text } from "../../theme/tokens";
 import { CSS_EASE, OPENING, OPENING_EASE } from "./openingTiming";
 
 /**
@@ -37,9 +38,10 @@ const fade = Easing.bezierFn(...CSS_EASE);
 const SIZE = 430;
 
 export const OpeningView = memo(function OpeningView({ scene, leave, from, waiting = false }: OpeningViewProps) {
+  const { bg, ink, ink2 } = useSkin();
   const root = useAnimatedStyle(() => ({
     opacity: 1 - leave.value,
-    backgroundColor: interpolateColor(arrive(Math.min(1, scene.value / OPENING.mascotMs)), [0, 1], [from, colors.bgTop]),
+    backgroundColor: interpolateColor(arrive(Math.min(1, scene.value / OPENING.mascotMs)), [0, 1], [from, bg]),
   }));
   const mascot = useAnimatedStyle(() => {
     const p = arrive(Math.min(1, scene.value / OPENING.mascotMs));
@@ -51,10 +53,10 @@ export const OpeningView = memo(function OpeningView({ scene, leave, from, waiti
       <Animated.View needsOffscreenAlphaCompositing={false} style={mascot}>
         <BrandMark size={SIZE} />
       </Animated.View>
-      <Animated.Text style={[text.d2, styles.name, name]}>Tentacle TV</Animated.Text>
+      <Animated.Text style={[text.d2, styles.name, { color: ink }, name]}>Tentacle TV</Animated.Text>
       {waiting ? (
         <View style={styles.waiting}>
-          <ActivitySpinner size="large" color={colors.textSecondary} />
+          <ActivitySpinner size="large" color={ink2} />
         </View>
       ) : null}
     </Animated.View>
