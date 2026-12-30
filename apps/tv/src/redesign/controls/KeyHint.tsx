@@ -31,7 +31,7 @@ export const KeyHint = memo(function KeyHint({ hints, style }: KeyHintProps) {
 const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: 30 },
   hint: { flexDirection: "row", alignItems: "center", gap: 12 },
-  cap: { paddingVertical: 7, paddingHorizontal: 14, borderRadius: 12 },
+  cap: { paddingVertical: 7, paddingHorizontal: 14, borderRadius: 12, borderCurve: "circular" },
   key: { ...fonts.bold, fontSize: 20, lineHeight: 24 },
   label: { ...fonts.semibold, fontSize: 24, lineHeight: 32 },
 });

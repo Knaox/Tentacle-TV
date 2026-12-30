@@ -54,5 +54,5 @@ function Menu({ items, onPress }: { items: NavMenuItem[]; onPress?: (key: string
 }
 
 const styles = StyleSheet.create({
-  panel: { position: "absolute", left: MENU.left, top: MENU.top, width: MENU.width, padding: MENU.padding, borderRadius: MENU.radius },
+  panel: { position: "absolute", left: MENU.left, top: MENU.top, width: MENU.width, padding: MENU.padding, borderRadius: MENU.radius, borderCurve: "circular" },
 });

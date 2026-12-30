@@ -334,7 +334,7 @@ rendus, décidés par `useGlassRendering()` :
 
 | Rendu | Quand | Ce qu'on voit |
 |---|---|---|
-| `native` | Liquid Glass activé, tvOS 26 | Le verre du système : flou, réfraction, liseré spéculaire. `regular` → style régulier, `strong` → régulier assombri (teinte noire 0,3), `clear` → style clair. |
+| `native` | Liquid Glass activé, tvOS 26 | Le verre du système : flou, réfraction, liseré spéculaire. `regular` → style régulier, `strong` → régulier assombri (teinte noire 0,3), `clear` → style clair. Depuis la « Mue TV » (30/12/2026), `GlassSurface` ne demande plus que `regular`, sous le voile de la peau (`pane`, à 62 % pour la barre et 66 % pour un volet) : le noir ajouté éteignait les couleurs de la page. |
 | `simulated` | Liquid Glass activé, tvOS 17–18 | Le voile blanc, le reflet et le liseré dessinés — le repli. |
 | `enriched` | Liquid Glass coupé | Le verre enrichi du bureau. |
 
