@@ -10,10 +10,17 @@ import { BRAND_SKIN, type Skin } from "./skin";
  */
 const known = new Map<string, Skin>();
 const KNOWN_MAX = 300;
+/** Les peaux choisies à la main, qui l'emportent sur le calcul. */
+const pinned = new Map<string, Skin>();
+
+/** Impose la peau d'une image : celles que l'artefact dessine (banc UI, scènes `lettre/`). */
+export function pinSkin(blurHash: string, skin: Skin): void {
+  pinned.set(blurHash, skin);
+}
 
 export function skinOfArtwork(blurHash?: string | null): Skin {
   if (!blurHash) return BRAND_SKIN;
-  const found = known.get(blurHash);
+  const found = pinned.get(blurHash) ?? known.get(blurHash);
   if (found) return found;
   const skin = skinOfSamples(sampleBlurHash(blurHash));
   if (known.size >= KNOWN_MAX) known.delete(known.keys().next().value as string);
