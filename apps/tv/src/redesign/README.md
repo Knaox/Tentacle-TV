@@ -68,6 +68,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `motion/useSwap` | L'échange d'un contenu unique (sortie, changement invisible, entrée) : le texte du héros |
 | `motion/useRowRecede` | `useRowFocus` (l'index focalisé d'une rangée, en valeur partagée) et `useRecede(place)` : les voisines reculent sans qu'aucune carte se redessine |
 | `motion/pressProgress` | L'appui (OK enfoncé) tenu par `FocusTarget` : `usePressProgress()`, `pressScale()` |
+| `motion/stillness` | `useStill()` : la page est posée sous l'ouverture du démarrage ; rien n'y bouge et ce qui ne se voit pas attend (`motion/useRowsUnderOpening` : ses rangées) |
 | `motion/Reveal` | Ce qui paraît après un temps d'arrêt du focus (`delayMs`), en fondu, et s'en va en fondu plus bref |
 | `rows/rowStage` | Le montage ÉCHELONNÉ des rangées d'une page (`RowStageProvider`, `useStagedRow` ; tv-core `render/rowStaging`) là où le profil le demande (`stagedRows`, Android TV) : l'écran d'abord, puis une part par image à l'heure ; la rangée qui a le focus passe devant |
 | `motion/useStagedMount` | Ce qui ne se voit pas encore, monté APRÈS l'entrée de la page, un rang par image (sections de la fiche : `SectionStage`) |
@@ -95,6 +96,7 @@ La référence est l'artefact de Damien (`.claude/mue-tv/`, hors dépôt) :
 | `brand/PlayGradient` · `BrandGradient` · `BrandPill` | Le dégradé de la lecture (suit la peau) · celui qui mesure (fixe) · la matière de la pilule de lecture |
 | `brand/BrandMark` | La mascotte des ILLUSTRATIONS, toujours en couleurs (`brand/logo-color.svg`), `crying` pour une panne — jamais un logo d'interface |
 | `screens/shared/StatusPanel` | Chargement, erreur, vide d'un écran entier (sur `StatePage`) |
+| `screens/overlays/OpeningView` | L'ouverture de l'app (Apple TV) : la mascotte arrive, le nom paraît, tout s'efface sur la première page |
 | `screens/overlays/NoteCard` · `BlockingPage` | L'avis en haut à droite, sans focus · la page qui couvre tout tant que la panne dure |
 | `icons/Icon` | Les pictogrammes Phosphor (`filled` : l'état posé), sous les noms de l'app ; en ajouter un : `scripts/generate-icons.mjs` |
 

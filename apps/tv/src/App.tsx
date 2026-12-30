@@ -52,7 +52,7 @@ import { ForegroundDataRefresher } from "./components/ForegroundDataRefresher";
 import { QualityBadgeHost } from "./redesignWiring/cards/QualityBadgeHost";
 import { TrailerPreviewHost } from "./redesignWiring/trailerPreview/TrailerPreviewHost";
 import { ThemeProvider, useTheme } from "./theme";
-import { BootIntroHost } from "./redesignWiring/boot/BootIntroHost";
+import { BootHost } from "./redesignWiring/boot/BootHost";
 import { bootIntroGate, useReportBlockedToBootIntro } from "@tentacle-tv/brand-intro-native";
 import { BOOT_PLAN_AT_START, bootPlanOf, claimColdStart } from "./redesignWiring/boot/bootPlan";
 
@@ -291,7 +291,7 @@ export function App() {
       </LiquidGlassProvider>
     </ThemeChoiceProvider>
   ) : null;
-  // L'app se monte DANS l'écran du poulpe ; sans ouverture, la mascotte jusqu'à ce qu'elle soit prête.
-  if (bootPlan === "intro") return <BootIntroHost>{app}</BootIntroHost>;
+  // L'app se monte SOUS l'ouverture (le film : dans l'écran du poulpe) ; sans elle, la mascotte jusqu'à ce qu'elle soit prête.
+  if (bootPlan === "intro") return <BootHost>{app}</BootHost>;
   return app ?? <BootScreen waiting={bootPlan === "pending"} />;
 }
