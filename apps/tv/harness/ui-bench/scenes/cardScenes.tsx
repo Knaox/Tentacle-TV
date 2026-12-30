@@ -176,7 +176,7 @@ export const CARD_SCENES: BenchScene[] = [
   scene("repos", "Deux rangées au repos", ["aucune"], (data) => <OpenScene data={data} rows={filmRows} />),
   scene("reprise", "Une reprise ouverte : ce qu'il reste, OK lit", ["resume:0", "nextUp:0"], (data) => <OpenScene data={data} rows={resumeRows} />),
   scene("bande-annonce", "La bande-annonce dans la carte", ["films:0"], (data) => <OpenScene data={data} rows={filmRows} mode="watching" />),
-  scene("absente", "Un titre absent, et une demande qui arrive", ["absent:1", "absent:0", "arriving:0"], (data) => <OpenScene data={data} rows={absentRows} />),
+  scene("absente", "Un titre absent, et une demande qui arrive", ["absent:1", "absent:2", "arriving:0"], (data) => <OpenScene data={data} rows={absentRows} />),
   scene("etats", "Vu, commencé, Ma liste, favori, sans affiche, titre long", ["states:0", "states:2", "long:0"], (data) => <OpenScene data={data} rows={stateRows} />),
   scene("petite", "Taille Petite", ["films:0"], (data) => <OpenScene data={data} rows={filmRows} size="small" />),
   scene("grande", "Taille Grande", ["films:0"], (data) => <OpenScene data={data} rows={filmRows} size="large" />),
