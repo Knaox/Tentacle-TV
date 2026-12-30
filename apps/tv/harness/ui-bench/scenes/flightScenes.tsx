@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { NavigationContainer, NavigationIndependentTree, useNavigation, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { TV_MOTION } from "@tentacle-tv/theme";
@@ -13,7 +13,7 @@ import { Rise, RiseGroup } from "../../../src/redesign/motion/rise";
 import { NavRail } from "../../../src/redesign/nav/NavRail";
 import { ListRow } from "../../../src/redesign/list/ListRow";
 import { SidePanel } from "../../../src/redesign/panel/SidePanel";
-import { SceneArt } from "../../../src/redesign/scene/SceneArt";
+import { SceneArt, SceneVeil } from "../../../src/redesign/scene/SceneArt";
 import { SkinProvider, useSkin } from "../../../src/redesign/skin/SkinProvider";
 import { DisplayTitle } from "../../../src/redesign/text/DisplayTitle";
 import { text } from "../../../src/redesign/theme/tokens";
@@ -99,7 +99,7 @@ function PageBodyOf({ imageUri, id }: { imageUri: string; id: string }) {
   const { bg } = useSkin();
   const title = demoTitle(id);
   return (
-    <ArrivalPage ground={bg} imageUri={imageUri}>
+    <ArrivalPage ground={bg} imageUri={imageUri} veil={<SceneVeil skin={title.skin} />}>
       <PageBody>
         <SceneArt uri={imageUri} skin={title.skin} />
         <Words id={id} />
@@ -164,9 +164,11 @@ function Toggling({ kind }: { kind: "rail" | "panel" }) {
         <NavRail {...demoNav("Home", { expanded: kind === "rail" && on })} />
         {kind === "panel" && on ? (
           <SidePanel title="Trier">
-            {["Derniers ajouts", "Titre", "Année", "Meilleures notes", "Durée"].map((label, index) => (
-              <ListRow key={label} title={label} trailingIcon={index === 0 ? "check" : undefined} focusKey={`passage:tri:${index}`} />
-            ))}
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {["Derniers ajouts", "Titre", "Année", "Meilleures notes", "Durée"].map((label, index) => (
+                <ListRow key={label} title={label} trailingIcon={index === 0 ? "check" : undefined} focusKey={`passage:tri:${index}`} />
+              ))}
+            </ScrollView>
           </SidePanel>
         ) : null}
       </View>
