@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  RAIL_MENU_ACTIONS, RAIL_MENU_RETURN_WITHIN_MS, canOpenRailMenu, railMenuEffect, railMenuItems, railMenuModel, railMenuReturnOnClose,
+  RAIL_MENU_ACTIONS, RAIL_MENU_RETURN_WITHIN_MS, canOpenRailMenu, railMenuEffect, railMenuEntry, railMenuItems, railMenuModel, railMenuReturnOnClose,
   railMenuReturnOnFocus, railMenuReturnTarget, type RailCatalogEntry,
 } from "./railMenu";
 
@@ -13,18 +13,15 @@ const entries: RailCatalogEntry[] = [
 ];
 
 describe("railMenu — le menu d'une entrée", () => {
-  it("s'ouvre sur une entrée organisable, jamais pendant un déplacement", () => {
-    expect(canOpenRailMenu("Library_a", false)).toBe(true);
-    expect(canOpenRailMenu("Library_a", true)).toBe(false);
-    for (const key of ["Search", "Home", "RailShowAll", "Settings"]) expect(canOpenRailMenu(key, false)).toBe(false);
+  it("s'ouvre sur une entrée organisable, et elle seule", () => {
+    expect(canOpenRailMenu("Library_a")).toBe(true);
+    for (const key of ["Search", "Home", "Requests", "SwitchProfile", "Settings"]) expect(canOpenRailMenu(key)).toBe(false);
   });
 
-  it("sa place parmi les organisables VISIBLES, et ce qu'on peut faire", () => {
-    expect(railMenuModel(entries, "Favorites")).toEqual({
-      key: "Favorites", label: "Mes favoris", position: 2, count: 3, canUp: true, canDown: true, canShowAll: true,
-    });
-    expect(railMenuModel(entries, "Recommendations")).toMatchObject({ position: 1, canUp: false });
-    expect(railMenuModel(entries, "Library_a")).toMatchObject({ position: 3, canDown: false });
+  it("ce qu'on peut faire, parmi les organisables VISIBLES", () => {
+    expect(railMenuModel(entries, "Favorites")).toEqual({ key: "Favorites", canUp: true, canDown: true });
+    expect(railMenuModel(entries, "Recommendations")).toMatchObject({ canUp: false });
+    expect(railMenuModel(entries, "Library_a")).toMatchObject({ canDown: false });
   });
 
   it("aucun menu sans entrée tenue, ni pour une entrée masquée", () => {
@@ -32,18 +29,20 @@ describe("railMenu — le menu d'une entrée", () => {
     expect(railMenuModel(entries, "Watchlist")).toBeNull();
   });
 
-  it("les lignes : impossibles estompées à leur place, « Tout afficher » seulement s'il y a du masqué", () => {
-    expect(railMenuItems({ canUp: false, canDown: true, canShowAll: false })).toEqual([
-      { action: "move" },
+  it("quatre lignes, toujours les mêmes : impossibles, elles restent à leur place", () => {
+    expect(railMenuItems({ canUp: false, canDown: true })).toEqual([
       { action: "up", disabled: true },
       { action: "down", disabled: false },
       { action: "hide" },
       { action: "settings" },
     ]);
-    expect(railMenuItems({ canUp: true, canDown: true, canShowAll: true }).map((item) => item.action)).toEqual([
-      "move", "up", "down", "hide", "showAll", "settings",
-    ]);
-    expect([...RAIL_MENU_ACTIONS]).toEqual(["move", "up", "down", "hide", "showAll", "settings"]);
+    expect([...RAIL_MENU_ACTIONS]).toEqual(["up", "down", "hide", "settings"]);
+  });
+
+  it("s'ouvre sur la première ligne possible", () => {
+    expect(railMenuEntry({ canUp: true, canDown: true })).toBe("up");
+    expect(railMenuEntry({ canUp: false, canDown: true })).toBe("down");
+    expect(railMenuEntry({ canUp: false, canDown: false })).toBe("hide");
   });
 
   it("Monter et Descendre passent par-dessus les masquées ; les autres actions ferment", () => {
@@ -52,8 +51,6 @@ describe("railMenu — le menu d'une entrée", () => {
     expect(railMenuEffect("up", "Favorites", keys, isHidden)).toEqual({ kind: "reorder", order: ["Favorites", "Recommendations", "Watchlist", "Library_a"] });
     expect(railMenuEffect("down", "Favorites", keys, isHidden)).toEqual({ kind: "reorder", order: ["Recommendations", "Watchlist", "Library_a", "Favorites"] });
     expect(railMenuEffect("hide", "Favorites", keys, isHidden)).toEqual({ kind: "hide", key: "Favorites" });
-    expect(railMenuEffect("showAll", "Favorites", keys, isHidden)).toEqual({ kind: "showAll", returnTo: "Favorites" });
-    expect(railMenuEffect("move", "Favorites", keys, isHidden)).toEqual({ kind: "move", key: "Favorites" });
     expect(railMenuEffect("settings", "Favorites", keys, isHidden)).toEqual({ kind: "settings" });
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { resolveBack } from "./backResolve";
-import { REQUESTS_CLOSE_GUARDED, REQUESTS_VISIBLE_ROWS, requestsDockLocked, requestsPanelBackLayers, requestsRowsFocusable } from "./railRequests";
+import { REQUESTS_CLOSE_GUARDED, REQUESTS_VISIBLE_ROWS, requestsPanelBackLayers, requestsRowsFocusable } from "./railRequests";
 
 describe("railRequests — les demandes dans le rail", () => {
   it("les lignes de la fenêtre : focalisables seulement au-delà de quatre", () => {
@@ -9,11 +9,6 @@ describe("railRequests — les demandes dans le rail", () => {
     expect(requestsRowsFocusable(0)).toBe(false);
     expect(requestsRowsFocusable(4)).toBe(false);
     expect(requestsRowsFocusable(5)).toBe(true);
-  });
-
-  it("l'aperçu est verrouillé pendant un déplacement", () => {
-    expect(requestsDockLocked(true)).toBe(true);
-    expect(requestsDockLocked(false)).toBe(false);
   });
 
   it("la croix est gardée du clic fantôme", () => {

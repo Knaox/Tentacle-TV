@@ -23,14 +23,3 @@ export interface RequestItemModel {
   /** « 42 % » à la dernière lecture, pour les lecteurs d'écran ; `null` sans avancement. */
   percentLabel: string | null;
 }
-
-export interface RequestsDockModel {
-  /** « Mes demandes ». */
-  label: string;
-  /** « 3 demandes », « Rien en file d'attente » ; `null` tant que la liste n'est pas lue. */
-  caption: string | null;
-  /** Les affiches de l'aperçu, ce qui bouge d'abord — trois au plus ; chacune arrive façon Apple. */
-  posters: Array<{ key: string; uri: string | null; arrival: ArrivalModel }>;
-  /** Le nombre de demandes en cours (la pastille, à partir de deux). */
-  count: number;
-}

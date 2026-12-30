@@ -11,6 +11,7 @@ import {
   type ProfileLaunch,
   type ProfileRefusal,
 } from "@tentacle-tv/tv-core";
+import { forgetThemeOf } from "../lib/themeSetting";
 import { adoptProfileSession } from "./profileSession";
 import type { UnpairContext } from "./unpair";
 
@@ -43,7 +44,7 @@ export type ProfilesLoad = { ok: true; listing: TvProfilesDto } | { ok: false; r
 
 /**
  * Les profils de la TV. Au passage, ce que la TV range par profil (l'avance
- * rapide) s'efface pour ceux qui ont quitté la famille, et la liste se garde :
+ * rapide, le thème) s'efface pour ceux qui ont quitté la famille, et la liste se garde :
  * au prochain lancement, « Qui regarde ? » paraît sans attendre.
  */
 export async function loadProfiles({ storage }: Pick<UnpairContext, "storage">, signal?: AbortSignal): Promise<ProfilesLoad> {
@@ -54,6 +55,7 @@ export async function loadProfiles({ storage }: Pick<UnpairContext, "storage">, 
     cacheProfiles(storage, listing);
     for (const gone of rememberProfiles(storage, listing.profiles.map((profile) => profile.userId))) {
       storage.removeItem(scrubCountdownKey(gone));
+      forgetThemeOf(gone);
     }
     return { ok: true, listing };
   } catch (error) {

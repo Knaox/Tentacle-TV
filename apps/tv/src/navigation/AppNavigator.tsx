@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useTentacleConfig } from "@tentacle-tv/api-client";
 import { tvSessionMode, type SessionStorage, type StartupRoute } from "@tentacle-tv/tv-core";
 import { TV_MOTION } from "@tentacle-tv/theme";
-import { Colors } from "../theme/colors";
+import { useSkin } from "../redesign/skin/SkinProvider";
 import type { RootStackParamList } from "./types";
 import { SkeletonLoader } from "./ScreenFallback";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -90,6 +90,8 @@ export function initialRouteOf(storage: SessionStorage): "Profiles" | "PairCode"
 export function AppNavigator() {
   const { storage } = useTentacleConfig();
   const initialRouteName = initialRouteOf(storage);
+  // Ce qu'on voit entre deux écrans : le fond du thème.
+  const ground = useSkin().bg;
 
   return (
     <Stack.Navigator
@@ -98,7 +100,7 @@ export function AppNavigator() {
         headerShown: false,
         animation: PAGE_FADE_OFF ? "none" : "fade",
         animationDuration: FADE_MS,
-        contentStyle: { backgroundColor: Colors.bgDeep },
+        contentStyle: { backgroundColor: ground },
         statusBarHidden: true,
         // Menu (Apple TV) ne dépile jamais un écran de lui-même — la pile de
         // couches du Retour décide (`BackScope`), et UIKit ne garde que la

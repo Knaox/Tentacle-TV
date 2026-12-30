@@ -1,32 +1,29 @@
-import type { ReactNode } from "react";
-import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { useMemo, type ReactNode } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { cssAngle } from "../background/cssAngle";
 import { Icon, type IconName } from "../icons/Icon";
-import { FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE } from "../skin/skin";
-import { ICON, ICON_PAD, ITEM, LABEL_LEFT } from "./navGeometry";
-import { ACTIVE_END, ACTIVE_GRADIENT, ACTIVE_START, RAIL_COLORS } from "./navSkin";
+import { FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE, type SkinColors } from "../skin/skin";
+import { useSkin } from "../skin/SkinProvider";
+import { ICON, ICON_PAD, ITEM, LABEL_LEFT, LABEL_TAIL } from "./navGeometry";
+import { ACTIVE_ANGLE, activeGradient } from "./navSkin";
+import { NavLabel } from "./NavLabel";
 import { navText } from "./navText";
 
 /**
  * Le DESSIN d'une entrée de la barre, sans focus ni geste : le pictogramme, le
- * libellé à côté, ce qu'il y a derrière à droite (« +3 »). Trois encres :
- * `rest`, `active` (la page courante, sur le dégradé de la marque, son
- * pictogramme plein), `focus` (noir sur le blanc du focus). Partagé par les
- * entrées (`NavItem`), le compte (`NavAccountItem`) et la barre montrée à la
- * préconfiguration (`screens/railSetup/RailPreview`).
+ * libellé à côté, ce qui attend derrière à droite (« 2 »). Trois encres :
+ * `rest`, `active` (la page courante, sur le dégradé du thème, son pictogramme
+ * plein), `focus` (noir sur le blanc du focus). Partagé par les entrées
+ * (`NavItem`), le compte (`NavAccountItem`) et la barre montrée à la
+ * préconfiguration (`NavStill`).
  */
 
 export type NavInk = "rest" | "active" | "focus";
 
-const INK: Readonly<Record<NavInk, string>> = {
-  rest: RAIL_COLORS.ink2,
-  active: "#ffffff",
-  focus: FOCUS_INK,
-};
-
-export const navInkSoft = (ink: NavInk): string => (ink === "focus" ? FOCUS_INK_SOFT : RAIL_COLORS.ink3);
-export const navInk = (ink: NavInk): string => INK[ink];
+export const navInkSoft = (ink: NavInk, skin: SkinColors): string => (ink === "focus" ? FOCUS_INK_SOFT : skin.ink3);
+export const navInk = (ink: NavInk, skin: SkinColors): string => (ink === "focus" ? FOCUS_INK : ink === "active" ? "#ffffff" : skin.ink2);
 
 export interface NavFaceProps {
   icon: IconName;
@@ -37,41 +34,39 @@ export interface NavFaceProps {
   /** Le pictogramme plein : l'entrée de la page courante, même sous le focus. */
   filled?: boolean;
   width: number;
-  /** Les libellés sont dessinés, dans une colonne de cette largeur. */
+  /** Les libellés sont dessinés. */
   labels: boolean;
-  labelWidth: number;
-  labelStyle?: StyleProp<ViewStyle>;
+  /** Le rang de l'entrée dans la barre : son libellé arrive à son tour. */
+  rank: number;
 }
 
-export function NavFace({ icon, label, badge, ink, filled = false, width, labels, labelWidth, labelStyle }: NavFaceProps) {
-  const color = INK[ink];
+export function NavFace({ icon, label, badge, ink, filled = false, width, labels, rank }: NavFaceProps) {
+  const skin = useSkin();
+  const color = navInk(ink, skin);
   return (
     <View style={[styles.row, { width }]}>
       <Icon name={icon} size={ICON} color={color} filled={filled} />
       {labels ? (
-        <Animated.View style={[styles.texts, { width: labelWidth }, labelStyle]}>
-          <Text style={[navText.label, styles.label, { color }]} numberOfLines={1}>
-            {label}
-          </Text>
-          {badge ? <NavBadge label={badge} ink={ink} /> : null}
-        </Animated.View>
+        // Posé à la largeur de la barre ouverte : au repli, il s'efface pendant
+        // que l'entrée a déjà repris sa taille de pictogramme.
+        <NavLabel rank={rank} style={styles.texts}>
+          <Text style={[navText.label, styles.label, { color }]} numberOfLines={1}>{label}</Text>
+          {badge ? (
+            <View style={[styles.badge, { backgroundColor: skin.fill2 }]}>
+              <Text style={[navText.badge, { color }]} numberOfLines={1}>{badge}</Text>
+            </View>
+          ) : null}
+        </NavLabel>
       ) : null}
     </View>
   );
 }
 
-/** La pastille d'une entrée : ce qui l'attend derrière. */
-export function NavBadge({ label, ink, style }: { label: string; ink: NavInk; style?: StyleProp<TextStyle> }) {
-  return (
-    <View style={[styles.badge, ink === "focus" && styles.badgeOnFocus]}>
-      <Text style={[navText.badge, { color: INK[ink] }, style]} numberOfLines={1}>{label}</Text>
-    </View>
-  );
-}
-
-/** L'entrée de la page courante : le dégradé de la marque, à demi-force. */
-export function ActiveFill({ radius }: { radius: number }) {
-  return <LinearGradient colors={ACTIVE_GRADIENT} start={ACTIVE_START} end={ACTIVE_END} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />;
+/** L'entrée de la page courante : le dégradé du thème, à demi-force. */
+export function ActiveFill({ radius, width }: { radius: number; width: number }) {
+  const skin = useSkin();
+  const line = useMemo(() => cssAngle(ACTIVE_ANGLE, width, ITEM), [width]);
+  return <LinearGradient colors={activeGradient(skin)} {...line} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />;
 }
 
 /** Le blanc du focus, en fondu ; il dit quand il s'est éteint, focus parti
@@ -96,11 +91,8 @@ export function FocusFill({ progress, focused, radius, onSettled, children }: {
 
 const styles = StyleSheet.create({
   row: { height: ITEM, flexDirection: "row", alignItems: "center", paddingLeft: ICON_PAD },
-  // Posés à côté du pictogramme, à la largeur de la barre ouverte : au repli, ils
-  // s'effacent pendant que l'entrée a déjà repris sa taille de pictogramme.
-  texts: { position: "absolute", left: LABEL_LEFT, top: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 12 },
+  texts: { left: LABEL_LEFT, right: LABEL_TAIL, gap: 22 },
   label: { flex: 1 },
-  badge: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 3, backgroundColor: RAIL_COLORS.fill2 },
-  badgeOnFocus: { backgroundColor: "rgba(20, 16, 24, 0.12)" },
+  badge: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 3 },
   focusFill: { backgroundColor: FOCUS_WHITE },
 });

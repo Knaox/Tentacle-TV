@@ -5,7 +5,6 @@ import {
   RAIL_SETUP_CONTINUE_KEY,
   RAIL_SETUP_SKIP_KEY,
   railSetupApplyTileKey,
-  railSetupMoveKey,
   railSetupRowKey,
   toggleRailSetupTarget,
 } from "@tentacle-tv/tv-core";
@@ -18,8 +17,7 @@ import type { BenchScene } from "./types";
 /**
  * La préconfiguration de la barre (« Quelles bibliothèques dans votre
  * barre ? ») : la liste du compte Knaoxtest, une bibliothèque retirée, une
- * famille bien garnie (la liste défile, l'aperçu suit), un déplacement en
- * cours, puis l'étape du propriétaire — après « Continuer », et depuis
+ * famille bien garnie (la liste défile), puis l'étape du propriétaire — après « Continuer », et depuis
  * Réglages › Navigation sans profil coché. La scène « vivante » répond à OK :
  * épingler, cocher.
  */
@@ -49,7 +47,6 @@ function LiveApply({ origin, selected: initial }: { origin: "setup" | "settings"
 
 const LIST_KEYS = (rows: number) => [
   railSetupRowKey(0),
-  railSetupMoveKey(0),
   ...(rows > 1 ? [railSetupRowKey(rows - 1)] : []),
   RAIL_SETUP_CONTINUE_KEY,
   RAIL_SETUP_SKIP_KEY,
@@ -69,28 +66,17 @@ export const RAIL_SETUP_SCENES: BenchScene[] = [
     id: "preconfig/retiree",
     group: "Préconfiguration",
     label: "Une bibliothèque retirée de la barre",
-    focusKeys: [railSetupRowKey(1), railSetupMoveKey(1)],
+    focusKeys: [railSetupRowKey(1)],
     render: (data) => <LiveLibraries data={data} options={{ unpinned: [lib(data, 1)] }} />,
   },
   {
     id: "preconfig/famille",
     group: "Préconfiguration",
     label: "Profil d'une famille, 14 bibliothèques (la liste défile)",
-    focusKeys: [railSetupRowKey(0), railSetupRowKey(MANY - 1), railSetupMoveKey(MANY - 1), RAIL_SETUP_CONTINUE_KEY],
+    focusKeys: [railSetupRowKey(0), railSetupRowKey(MANY - 1), RAIL_SETUP_CONTINUE_KEY],
     render: (data) => (
-      <LiveLibraries data={data} options={{ libraries: MANY, profileName: "Léa", unpinned: [lib(data, 4, MANY), lib(data, 7, MANY)] }} />
+      <LiveLibraries data={data} options={{ libraries: MANY, unpinned: [lib(data, 4, MANY), lib(data, 7, MANY)] }} />
     ),
-  },
-  {
-    id: "preconfig/deplacement",
-    group: "Préconfiguration",
-    label: "Une bibliothèque en cours de déplacement",
-    focusKeys: [railSetupMoveKey(1)],
-    render: (data) => {
-      const libs = benchLibraries(data).map((entry) => entry.key);
-      const order = [libs[1], libs[0], ...libs.slice(2)];
-      return <RailSetupView model={benchRailSetup(data, { order, movingKey: libs[0] })} />;
-    },
   },
   {
     id: "preconfig/proprietaire",
