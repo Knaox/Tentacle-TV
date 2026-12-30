@@ -26,10 +26,10 @@ export const ProfileSheet = memo(function ProfileSheet({ sheet, onRow, onRowBlur
 }) {
   const { t } = useTranslation("preferences");
   return (
-    <DuoStage subject={{ id: sheet.id, name: sheet.name, color: sheet.color, uri: sheet.avatarUri }}>
+    <DuoStage top={120} subject={{ id: sheet.id, name: sheet.name, color: sheet.color, uri: sheet.avatarUri }}>
       <DisplayTitle max={116} width={DUO_WIDTH} lines={1}>{sheet.name}</DisplayTitle>
-      <NoticeLine notice={sheet.notice} idle={sheet.detail} />
-      <FocusSection focusKey={MANAGE_SHEET_GROUP} list style={styles.rows}>
+      <NoticeLine notice={sheet.notice} idle={sheet.detail} style={styles.line} />
+      <FocusSection focusKey={MANAGE_SHEET_GROUP} list>
         {sheet.rows.map((row) => {
           const toggle = row.kind === "toggle";
           const state = toggle ? t(row.value ? "reglageActive" : "reglageDesactive") : row.state;
@@ -42,7 +42,8 @@ export const ProfileSheet = memo(function ProfileSheet({ sheet, onRow, onRowBlur
               note={row.description}
               value={state}
               valueActive={toggle && row.value === true}
-              chevron={row.opens}
+              // Un état et un chevron ne se disputent pas la droite : ce qui dit déjà quelque chose n'en porte pas.
+              chevron={row.opens && state === undefined}
               danger={row.tone === "danger" || row.armed}
               accessibilityLabel={[row.title, state, row.description].filter(Boolean).join(", ")}
               onPress={onRow ? () => onRow(row.key) : undefined}
@@ -58,5 +59,5 @@ export const ProfileSheet = memo(function ProfileSheet({ sheet, onRow, onRowBlur
 });
 
 const styles = StyleSheet.create({
-  rows: { marginTop: 26 },
+  line: { marginTop: 14, marginBottom: 30 },
 });

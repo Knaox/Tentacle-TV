@@ -21,7 +21,7 @@ export interface ManageRowView {
   invitation: boolean;
   /** Une invitation : « Annuler », à double appui ; null sinon. */
   action: { kind: ManageAction; hint: string } | null;
-  /** Le profil a une FICHE (des gestes pour la session) : OK l'ouvre. */
+  /** OK ouvre quelque chose : la FICHE du profil (des gestes pour la session), ou, pour soi, son compte. */
   opens: boolean;
 }
 
@@ -110,7 +110,7 @@ export interface ManageProfilesViewProps {
   onRetry?: () => void;
   onCreateGuest?: () => void;
   onInvite?: () => void;
-  /** OK sur une ligne : ouvre sa fiche, ou arme / exécute « Annuler l'invitation ». */
+  /** OK sur une ligne : ouvre sa fiche (ou son compte), ou arme / exécute « Annuler l'invitation ». */
   onRowAction?: (id: string) => void;
   onRowBlur?: (id: string) => void;
   /** OK sur une ligne de la fiche (sa clé). */

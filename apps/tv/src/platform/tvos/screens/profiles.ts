@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
 import {
   GUEST_COLORS_GROUP,
-  MANAGE_BACK_BAR_KEY,
-  MANAGE_BACK_KEY,
-  PROFILES_BACK_BAR_KEY,
-  PROFILES_BACK_KEY,
+  PROFILES_TILES_GROUP,
   guestColorsEntryKey,
   manageGuardedKeys,
+  profileTileKey,
   profilesGuardedKeys,
 } from "@tentacle-tv/tv-core";
-import { useBackFocus } from "../back/backFocus";
 import type { FocusStore } from "../focus/focusStore";
 import { useSectionEntry } from "../focus/sectionEntry";
 
@@ -17,8 +14,7 @@ import { useSectionEntry } from "../focus/sectionEntry";
  * L'applicateur tvOS des PROFILS (Famille) — « Qui regarde ? », le pavé du
  * code PIN, « Gérer les profils ». Les décisions sont celles de tv-core
  * (`focus/profilesFocus.ts`, `nav/profilesBack.ts`) ; ce module ne fait que
- * les poser : la garde du clic fantôme, la croix Retour reverrouillée à
- * chaque étape, et l'entrée réclamée. HAUT / BAS d'une rangée à l'autre :
+ * les poser : la garde du clic fantôme, et l'entrée réclamée. HAUT / BAS d'une rangée à l'autre :
  * les SECTIONS des vues (`FocusSection`), la règle commune des autres pages
  * (tv-core `focus/sections`, au plus proche) — plus de guides qui mémorisent.
  */
@@ -32,27 +28,26 @@ export function useProfilesGroups(store: FocusStore): void {
 }
 
 /**
- * La croix (reverrouillée à chaque étape, `arrival`) et l'entrée, réclamée à
- * chaque changement de clé — et de tour (`round`, tv-core
- * `profilesEntryRound` : le pavé remis à zéro y revient au premier chiffre).
+ * L'entrée, réclamée à chaque changement de clé et de tour (`round`, tv-core
+ * `profilesEntryRound` : le pavé remis à zéro y revient à son milieu).
  */
-export function useProfilesFocus(
-  store: FocusStore,
-  { entryKey, arrival, round }: { entryKey: string | null; arrival: string; round?: string },
-): void {
-  useBackFocus(store, { backKey: PROFILES_BACK_KEY, barKey: PROFILES_BACK_BAR_KEY, entryKey, arrival });
+export function useProfilesFocus(store: FocusStore, { entryKey, round }: { entryKey: string | null; round?: string }): void {
   useEffect(() => (entryKey ? store.claim(entryKey) : undefined), [entryKey, round, store]);
 }
 
-/** « Gérer les profils » : la garde du clic fantôme ; sa croix et son entrée (`useManageFocus`). */
+/** « Qui regarde ? » : BAS depuis les boutons du haut rend le profil qu'on avait quitté, `index`. */
+export function useProfilesTilesEntry(store: FocusStore, index: number): void {
+  useSectionEntry(store, PROFILES_TILES_GROUP, profileTileKey(index));
+}
+
+/** « Gérer les profils » : la garde du clic fantôme ; son entrée (`useManageFocus`). */
 export function useManageGroups(store: FocusStore): void {
   useState(() => {
     for (const key of manageGuardedKeys()) store.bind(key, { phantomPressGuard: true });
   });
 }
 
-export function useManageFocus(store: FocusStore, { entryKey, arrival }: { entryKey: string | null; arrival: string }): void {
-  useBackFocus(store, { backKey: MANAGE_BACK_KEY, barKey: MANAGE_BACK_BAR_KEY, entryKey, arrival });
+export function useManageFocus(store: FocusStore, entryKey: string | null): void {
   useEffect(() => (entryKey ? store.claim(entryKey) : undefined), [entryKey, store]);
 }
 

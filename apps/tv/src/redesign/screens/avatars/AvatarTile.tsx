@@ -12,10 +12,8 @@ import { colors, scrim } from "../../theme/tokens";
 import type { AvatarGalleryCharacter } from "./avatarGalleryTypes";
 
 /** Le côté d'une tuile au repos. */
-export const AVATAR_TILE = 132;
-/** L'écart entre deux tuiles, en ligne comme en colonne. */
-export const AVATAR_TILE_GAP = 20;
-const RADIUS = 30;
+const AVATAR_TILE = 148;
+const RADIUS = 34;
 const LIFT = focusScale(TV_STAGE.focus.cardScale) - 1;
 const BADGE = 42;
 
