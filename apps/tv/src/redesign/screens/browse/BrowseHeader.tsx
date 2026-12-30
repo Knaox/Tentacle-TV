@@ -1,11 +1,12 @@
 import { memo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { BACK_TOP, BackButton } from "../../controls/BackButton";
 import { FocusGroup } from "../../focus/FocusGroup";
 import { useSkin } from "../../skin/SkinProvider";
-import { fonts, text } from "../../theme/tokens";
+import { text } from "../../theme/tokens";
 import { GiantTitle } from "../detail/GiantTitle";
+import { PersonPortrait } from "../detail/PersonPortrait";
 
 /**
  * L'en-tête de Parcourir : la croix Retour en haut à gauche (la sortie se
@@ -42,19 +43,6 @@ const WIDTH = 1920 - TV_STAGE.contentLeft - TV_STAGE.safe.x;
 const NARROW_WIDTH = 900;
 const GAP = 44;
 
-function Portrait({ uri, initials }: { uri?: string; initials?: string }) {
-  const { bg3, ink } = useSkin();
-  return (
-    <View style={[styles.portrait, { backgroundColor: bg3 }]}>
-      {uri ? (
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
-      ) : (
-        <Text style={[styles.initials, { color: ink }]}>{initials}</Text>
-      )}
-    </View>
-  );
-}
-
 export const BrowseHeader = memo(function BrowseHeader({ kind, kicker, name, meta, portraitUri, initials, narrow = false, onBack }: BrowseHeaderProps) {
   const { ink2 } = useSkin();
   const person = kind === "person";
@@ -65,7 +53,11 @@ export const BrowseHeader = memo(function BrowseHeader({ kind, kicker, name, met
         <BackButton focusKey="browse:back" onPress={onBack} />
       </View>
       <View style={styles.identity}>
-        {person ? <Portrait uri={portraitUri} initials={initials} /> : null}
+        {person ? (
+          <View style={styles.portrait}>
+            <PersonPortrait uri={portraitUri} initials={initials ?? ""} />
+          </View>
+        ) : null}
         <View style={styles.texts}>
           <GiantTitle title={name} max={NAME_MAX} width={person ? column - PORTRAIT - GAP : column} />
           <Text style={[styles.meta, { color: ink2 }]} numberOfLines={narrow ? 2 : 1}>{meta ? `${kicker} · ${meta}` : kicker}</Text>
@@ -80,8 +72,7 @@ const styles = StyleSheet.create({
   // La grille commence à la marge du haut : la croix descend à sa place commune.
   back: { alignSelf: "flex-start", marginTop: BACK_TOP - TV_STAGE.safe.y, marginBottom: 54 },
   identity: { flexDirection: "row", alignItems: "center", gap: GAP },
-  portrait: { width: PORTRAIT, height: PORTRAIT, borderRadius: PORTRAIT / 2, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  initials: { ...fonts.displayMid, fontSize: 64 },
+  portrait: { width: PORTRAIT, height: PORTRAIT, borderRadius: PORTRAIT / 2, overflow: "hidden" },
   texts: { flex: 1, gap: 24 },
   meta: { ...text.body },
 });
