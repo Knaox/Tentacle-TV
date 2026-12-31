@@ -17,12 +17,12 @@ describe("les places d'une rangée recyclée", () => {
   });
 
   it("d'un bout à l'autre, chaque pas trouve sa voisine et ce que l'écran montre", () => {
-    let window = rowSlotsAt(null, 0, HEAD, 40);
+    let slots = rowSlotsAt(null, 0, HEAD, 40);
     for (const at of [...Array(40).keys(), ...[...Array(40).keys()].reverse()]) {
-      window = rowSlotsAt(window, at, HEAD, 40);
-      expect(window.end - window.start).toBe(COUNT);
-      expect(window.start).toBeLessThanOrEqual(Math.max(0, at - 1));
-      expect(window.end).toBeGreaterThanOrEqual(Math.min(40, at + HEAD));
+      slots = rowSlotsAt(slots, at, HEAD, 40);
+      expect(slots.end - slots.start).toBe(COUNT);
+      expect(slots.start).toBeLessThanOrEqual(Math.max(0, at - 1));
+      expect(slots.end).toBeGreaterThanOrEqual(Math.min(40, at + HEAD));
     }
   });
 
@@ -54,8 +54,8 @@ describe("les places d'une rangée recyclée", () => {
   });
 
   it("rien ne change : le même objet, la rangée ne se redessine pas", () => {
-    const window = rowSlotsAt(null, 0, HEAD, 40);
-    expect(rowSlotsAt(window, 2, HEAD, 40)).toBe(window);
+    const slots = rowSlotsAt(null, 0, HEAD, 40);
+    expect(rowSlotsAt(slots, 2, HEAD, 40)).toBe(slots);
   });
 
   it("une liste neuve : la fenêtre suit le titre, sinon garde sa place, sinon la dernière carte", () => {
