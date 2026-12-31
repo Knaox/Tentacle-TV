@@ -110,6 +110,9 @@ env:
   # livraison au cran store.
   PLAY_TV_PRODUCTION: "tv:production"
   PLAY_PACKAGE: "com.tentacletv.mobile"
+  # Ce que le moteur de la TV n'embarque pas (`core/tools/env.sh`) : « octave offline admin » retire la musique, les titres
+  # gardés sur l'appareil et l'administration, que la TV n'a pas. Vide : la bibliothèque entière, celle du mobile.
+  TENTACLE_CORE_WITHOUT: ""
 
 # Jeton en LECTURE par défaut : chaque job qui écrit (tag, Release, push,
 # image) le déclare lui-même, au plus juste.

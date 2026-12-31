@@ -52,3 +52,13 @@ case "${TENTACLE_JELLYFIN_DIRECT:-0}" in
   "" | 0 | false) core_features="" ;;
   *) echo "TENTACLE_JELLYFIN_DIRECT : 1 ou 0, pas « $TENTACLE_JELLYFIN_DIRECT »" >&2; return 2 2>/dev/null || exit 2 ;;
 esac
+
+# CE QU'UNE APP N'EMBARQUE PAS (`TENTACLE_CORE_WITHOUT="octave offline admin"`, vide d'office) : son code quitte la bibliothèque,
+# la porte ne connaît plus ses questions (`tentacle-core`, `without-…`). La TV n'a aucun des trois.
+for _core_part in ${TENTACLE_CORE_WITHOUT:-}; do
+  case "$_core_part" in
+    octave | offline | admin) core_features="$core_features --features tentacle-core/without-$_core_part" ;;
+    *) echo "TENTACLE_CORE_WITHOUT : octave, offline, admin ; pas « $_core_part »" >&2; return 2 2>/dev/null || exit 2 ;;
+  esac
+done
+unset _core_part

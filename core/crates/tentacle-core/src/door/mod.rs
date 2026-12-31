@@ -135,6 +135,7 @@ impl Core {
             Intent::Session(intent) => Answer::Session(Box::pin(session::handle(context, intent)).await?),
             Intent::Library(intent) => Answer::Library(Box::pin(library::handle(context, intent)).await?),
             Intent::Playback(intent) => Answer::Playback(Box::pin(playback::handle(context, intent)).await?),
+            #[cfg(not(feature = "without-offline"))]
             Intent::Offline(intent) => Answer::Offline(Box::pin(offline::handle(context, intent)).await?),
             Intent::Accounts(intent) => Answer::Accounts(Box::pin(accounts::handle(context, intent)).await?),
             Intent::Family(intent) => Answer::Family(Box::pin(family::handle(context, intent)).await?),
@@ -143,6 +144,7 @@ impl Core {
                 Answer::WatchTogether(Box::pin(watch_together::handle(context, intent)).await?)
             }
             Intent::Extensions(intent) => Answer::Extensions(Box::pin(extensions::handle(context, intent)).await?),
+            #[cfg(not(feature = "without-octave"))]
             Intent::Octave(intent) => Answer::Octave(Box::pin(octave::handle(context, intent)).await?),
             Intent::Probe(intent) => Answer::Probe(Box::pin(probe::handle(context, intent)).await?),
             Intent::Host(intent) => Answer::Host(Box::pin(bridge::handle(context, intent)).await?),
@@ -152,7 +154,9 @@ impl Core {
                 Answer::Connectivity(Box::pin(crate::connectivity::handle(context, intent)).await?)
             }
             Intent::Community(intent) => Answer::Community(Box::pin(crate::community::handle(context, intent)).await?),
+            #[cfg(not(feature = "without-admin"))]
             Intent::Admin(intent) => Answer::Admin(Box::pin(admin::handle(context, intent)).await?),
+            #[cfg(not(feature = "without-admin"))]
             Intent::Setup(intent) => Answer::Setup(Box::pin(setup::handle(context, intent)).await?),
             Intent::AppUpdate(intent) => Answer::AppUpdate(Box::pin(crate::app_update::handle(context, intent)).await?),
             Intent::Rapid(intent) => Answer::Rapid(Box::pin(crate::session::rapid::handle(context, intent)).await?),
