@@ -157,17 +157,12 @@ function Arriving({ absent, arrival, uri, title, year, width, height, focused, w
 function Grey({ absent, uri, title, year, width, height, focused, wordless = false }: ArtworkProps) {
   const p = useFocusProgress(focused);
   const inColor = absent.inColor === true;
-  // L'affiche en couleurs, sous la couche grise : montée au premier focus (le
-  // temps du retour compris, elle reste), d'emblée pour une recommandation.
-  const [colorShown, setColorShown] = useState(inColor);
-  if (focused && !colorShown) setColorShown(true);
   const { rest, focused: lit } = !uri ? VEIL.lettered : inColor ? VEIL.colored : VEIL.image;
   const said = focused ? !wordless : inColor || absent.tone !== "neutral";
   const veil = useAnimatedStyle(() => ({ opacity: rest + (lit - rest) * p.value }));
   const grey = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {uri && colorShown ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
       {uri && !inColor ? (
         <Animated.View style={[StyleSheet.absoluteFill, grey]}>
           <GreyscaleImage uri={uri} width={width} height={height} />
@@ -181,8 +176,19 @@ function Grey({ absent, uri, title, year, width, height, focused, wordless = fal
 }
 
 export const AbsentArtwork = memo(function AbsentArtwork(props: ArtworkProps) {
-  const arrival = props.absent.arrival;
-  return arrival ? <Arriving {...props} arrival={arrival} /> : <Grey {...props} />;
+  const { absent: { arrival, inColor }, uri, focused } = props;
+  // L'affiche en couleurs, sous la couche grise : montée au premier focus (le
+  // temps du retour compris, elle reste), d'emblée pour une recommandation.
+  // Demandé sous les yeux, le titre la garde : l'affiche qui arrive se pose dessus en
+  // fondu, au lieu de laisser un cadre vide le temps qu'elle se charge.
+  const [colorShown, setColorShown] = useState(!arrival && inColor === true);
+  if (!arrival && focused && !colorShown) setColorShown(true);
+  return (
+    <>
+      {uri && colorShown ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+      {arrival ? <Arriving {...props} arrival={arrival} /> : <Grey {...props} />}
+    </>
+  );
 });
 
 const styles = StyleSheet.create({
