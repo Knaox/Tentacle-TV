@@ -48,6 +48,8 @@ export interface CardModel {
   palette?: ArtworkPalette;
   /** OK ouvre un mur d'affiches (une collection), pas une fiche : son image ne s'envole pas. */
   opensWall?: true;
+  /** Une affiche FANTÔME : son titre n'est pas encore là (`ghostCards`, Android TV). Jamais une cible. */
+  ghost?: true;
   /** Un titre ABSENT de la bibliothèque : son affiche (TMDB) grisée, et son
    *  badge. Ni marqueurs ni progression : rien de lui n'est dans Jellyfin. */
   absent?: AbsentModel;

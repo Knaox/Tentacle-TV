@@ -28,7 +28,7 @@ export const OpenTrack = memo(function OpenTrack({ rowKey, cards, shown, metrics
   const scroller = useRef<ScrollView>(null);
   const track = useRef<TrackHandle>(null);
   const head = openRowHead(metrics, inset);
-  const { indexes, slot, goTo, rewind } = useRowSlots(cards, head, shown);
+  const { indexes, slot, goTo, rewind } = useRowSlots(rowKey, cards, head, shown);
   useLayoutEffect(() => {
     toStart.current = () => {
       scroller.current?.scrollTo({ x: 0, y: 0, animated: false });
@@ -36,6 +36,13 @@ export const OpenTrack = memo(function OpenTrack({ rowKey, cards, shown, metrics
       rewind();
     };
   }, [toStart, rewind]);
+  // Ces vues servaient à une autre rangée : la piste revient à son début, avant l'image.
+  const drawn = useRef(rowKey);
+  useLayoutEffect(() => {
+    if (drawn.current === rowKey) return;
+    drawn.current = rowKey;
+    toStart.current();
+  }, [rowKey, toStart]);
   const focus = useCallback(
     (index: number, card: CardModel) => {
       goTo(index, card.id);

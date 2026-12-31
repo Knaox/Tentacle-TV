@@ -1,4 +1,4 @@
-import { memo, useCallback, type ReactNode } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, type ReactNode } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { openFirstRowReveal, openRowReveal, type OpenCardMetrics } from "@tentacle-tv/tv-core";
@@ -17,6 +17,14 @@ import { useOpenPagePlace } from "./OpenCardPage";
  * port des rangées (retour au début une fois sortie de l'écran). Dans une page qui
  * arrive morceau par morceau (`RiseGroup`), elle monte à son rang, sans fondu.
  */
+/**
+ * Où la section se pose dans la page, quand c'est la page qui le décide (des rangées
+ * recyclées, `GroupRowsWindow`) : elle ne le mesure alors pas. `null` : pas encore su ;
+ * `undefined`, sans fournisseur : elle se mesure.
+ */
+const RowTopContext = createContext<number | null | undefined>(undefined);
+export const RowTopProvider = RowTopContext.Provider;
+
 export const OpenRowSection = memo(function OpenRowSection({
   rowKey, title, count, cards, metrics, pending, accessory, stageRank, rank, onLayout, onPressCard, onLongPressCard, onFocusCard, onNearEnd,
 }: {
@@ -39,17 +47,25 @@ export const OpenRowSection = memo(function OpenRowSection({
   const rewind = useRowRewindPort();
   const { anchorTop, firstTop, onFirstRow } = useOpenPagePlace();
   const reveal = rank === 0 ? openFirstRowReveal(firstTop, anchorTop) : openRowReveal(anchorTop);
+  const place = useCallback((y: number, height: number) => {
+    rewind?.layout(rowKey, y, height);
+    if (rank === 0) onFirstRow(y);
+  }, [rewind, rowKey, rank, onFirstRow]);
   const layout = useCallback(
     (event: LayoutChangeEvent) => {
       onLayout?.(event);
       const { y, height } = event.nativeEvent.layout;
-      rewind?.layout(rowKey, y, height);
-      if (rank === 0) onFirstRow(y);
+      place(y, height);
     },
-    [onLayout, rewind, rowKey, rank, onFirstRow],
+    [onLayout, place],
   );
+  const top = useContext(RowTopContext);
+  const { rowHeight } = metrics;
+  useEffect(() => {
+    if (typeof top === "number") place(top, rowHeight);
+  }, [top, place, rowHeight]);
   return (
-    <FocusSection focusKey={`section:${rowKey}`} reveal={reveal} rowRevealStart onLayout={layout}>
+    <FocusSection focusKey={`section:${rowKey}`} reveal={reveal} rowRevealStart onLayout={top === undefined ? layout : undefined}>
       <Rise index={rank ?? 0} solid>
         <OpenRow
           rowKey={rowKey}

@@ -159,7 +159,10 @@ export const FocusTarget = memo(function FocusTarget({
   );
 });
 
-export type CardTargetProps = Pick<FocusTargetProps, "focusKey" | "onPress" | "onLongPress" | "onFocusChange" | "accessibilityLabel" | "flight" | "style" | "children">;
+export type CardTargetProps = Pick<FocusTargetProps, "focusKey" | "onPress" | "onLongPress" | "onFocusChange" | "accessibilityLabel" | "flight" | "style" | "children"> & {
+  /** Une vue qui sert à plusieurs cartes à son tour (Android TV) : `false` tant que la sienne n'est pas là. */
+  ready?: boolean;
+};
 
 /**
  * La cible d'une CARTE. Apple TV : `FocusTarget`, telle quelle.
@@ -172,11 +175,15 @@ export type CardTargetProps = Pick<FocusTargetProps, "focusKey" | "onPress" | "o
  */
 export const CardTarget = memo(NATIVE_RING ? SilentTarget : FollowedTarget);
 
-function FollowedTarget(props: CardTargetProps) {
+function FollowedTarget({ ready: _, ...props }: CardTargetProps) {
   return <FocusTarget {...props} form="card" />;
 }
 
-function SilentTarget({ focusKey, onPress, onLongPress, onFocusChange, accessibilityLabel, style, children }: CardTargetProps) {
+/** Dit dans les deux sens : ôter la propriété rendrait la vue infocalisable. */
+const UNLOCKED = { tvFocusable: true } as object;
+const LOCKED = { tvFocusable: false } as object;
+
+function SilentTarget({ focusKey, onPress, onLongPress, onFocusChange, accessibilityLabel, style, ready, children }: CardTargetProps) {
   const binding = useFocusBinding(focusKey, "card");
   const guard = usePressGuard();
   const holding = useRef(false);
@@ -203,7 +210,9 @@ function SilentTarget({ focusKey, onPress, onLongPress, onFocusChange, accessibi
 
   return (
     <Pressable
+      {...(ready ? UNLOCKED : undefined)}
       {...binding?.native}
+      {...(ready === false ? LOCKED : undefined)}
       ref={binding?.ref}
       onPressIn={guard.pressIn}
       onPress={onPress ? handlePress : undefined}

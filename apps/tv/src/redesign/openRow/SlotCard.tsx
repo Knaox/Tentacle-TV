@@ -59,7 +59,7 @@ export const SlotCard = memo(function SlotCard({ card, index, rowKey, metrics, t
     <View collapsable={false} style={[styles.cell, { left, width, height }]}>
       {/* Dessinée SOUS la cible : rien ne la recouvre. */}
       {open ? <View pointerEvents="none" style={[styles.body, { width: openWidth, height }]}><SlotVisual card={card} metrics={metrics} /></View> : null}
-      <CardTarget focusKey={focusKey} onPress={onPress} onLongPress={onLongPress} onFocusChange={onTargetFocusChange} accessibilityLabel={card.title} style={StyleSheet.absoluteFill}>
+      <CardTarget focusKey={focusKey} onPress={onPress} onLongPress={onLongPress} onFocusChange={onTargetFocusChange} accessibilityLabel={card.title} ready={!card.ghost} style={StyleSheet.absoluteFill}>
         {face}
       </CardTarget>
     </View>
@@ -72,10 +72,10 @@ export const SlotCard = memo(function SlotCard({ card, index, rowKey, metrics, t
  * une rangée tenue en faisait une par pas.
  */
 function useGround(card: CardModel): string {
-  const page = useSkin().bg2;
+  const { bg2: page, fill } = useSkin();
   const pictured = (card.posterUri ?? card.landscapeUri) !== undefined;
   const own = useSkinColors(useMemo(() => (pictured ? BRAND_SKIN : skinOfPalette(card.palette)), [pictured, card.palette])).bg2;
-  return pictured ? page : own;
+  return card.ghost ? fill : pictured ? page : own;
 }
 
 const styles = StyleSheet.create({

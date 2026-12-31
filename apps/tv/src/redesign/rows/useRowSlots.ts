@@ -5,9 +5,10 @@ import { rowSlotCount, rowSlotsAnchor, rowSlotsAt, slotOf, type RowSlots } from 
  * Les cartes qu'une rangée recyclée monte (tv-core `cards/rowSlots`), et la vue
  * que chacune occupe : un pas du focus fait glisser la fenêtre d'une carte, donc
  * change le titre d'une vue. Une liste neuve garde la fenêtre sur le titre
- * qu'elle montrait.
+ * qu'elle montrait ; une autre RANGÉE (`row`, une page qui recycle les siennes) repart de son début.
  */
 interface State {
+  row: string;
   ids: readonly { id: string }[];
   head: number;
   slots: RowSlots;
@@ -24,13 +25,15 @@ export interface RowSlotsModel {
   rewind: () => void;
 }
 
-export function useRowSlots(cards: readonly { id: string }[], head: number, limit: number): RowSlotsModel {
+export function useRowSlots(row: string, cards: readonly { id: string }[], head: number, limit: number): RowSlotsModel {
   const held = useRef<{ at: number; id: string | null }>({ at: 0, id: null });
-  const [kept, setState] = useState<State>(() => ({ ids: cards, head, slots: rowSlotsAt(null, 0, head, cards.length) }));
+  const [kept, setState] = useState<State>(() => ({ row, ids: cards, head, slots: rowSlotsAt(null, 0, head, cards.length) }));
   let state = kept;
-  if (state.ids !== cards || state.head !== head) {
+  if (state.ids !== cards || state.head !== head || state.row !== row) {
+    // Une autre rangée dans les mêmes vues : elle part de son début.
+    if (state.row !== row) held.current = { at: 0, id: null };
     held.current.at = rowSlotsAnchor(held.current.at, held.current.id, cards);
-    state = { ids: cards, head, slots: rowSlotsAt(state.slots, held.current.at, head, cards.length) };
+    state = { row, ids: cards, head, slots: rowSlotsAt(state.slots, held.current.at, head, cards.length) };
     setState(state);
   }
   const follow = useCallback(() => {

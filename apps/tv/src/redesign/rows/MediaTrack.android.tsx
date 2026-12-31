@@ -23,7 +23,7 @@ export const mediaTrackLimit = (total: number, seen: number): number => rowSlotC
 
 export const MediaTrack = memo(function MediaTrack({ rowKey, cards, shown, head, variant, width, height, inset, underRail, toStart, onPressCard, onLongPressCard, onItemFocus }: MediaTrackProps) {
   const scroller = useRef<ScrollView>(null);
-  const { indexes, slot, goTo, rewind } = useRowSlots(cards, head, shown);
+  const { indexes, slot, goTo, rewind } = useRowSlots(rowKey, cards, head, shown);
   useLayoutEffect(() => {
     toStart.current = () => {
       scroller.current?.scrollTo({ x: 0, y: 0, animated: false });

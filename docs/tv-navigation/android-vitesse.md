@@ -18,7 +18,9 @@ préparation des bandes-annonces et des fonds voisins, la tête d'un mur.
 | Le cadre blanc | un état React, une vue et un ressort par carte | tracé par la vue de l'image, dans l'image même où le focus arrive (`TentacleFocusFace`, `FocusRings`) |
 | Les cartes passées, celles que la carte ouverte pousse | trois styles et quatre valeurs Reanimated PAR carte | un animateur par rangée (`OpenRowMotion`), les cartes à l'écran seulement |
 | Ce qui passe sous la barre | un évènement de défilement par image, un style par carte | posé par la piste avant chaque image (`UnderRailFade`) |
-| La suite d'une rangée | huit cartes montées d'un coup, gardées toutes | les vues se RECYCLENT (tv-core `cards/rowSlots`) : un pas change le titre d'UNE vue, hors de l'écran |
+| La suite d'une rangée | huit cartes montées d'un coup, gardées toutes | les vues se RECYCLENT (tv-core `cards/rowSlots`) : trois vues changent de titre tous les trois pas, hors de l'écran |
+| La rangée suivante d'une bibliothèque | une rangée entière montée à chaque pas (90 composants, 29 vues), une autre jetée | sept rangées qui se RECYCLENT (tv-core `cards/pageSlots`, `GroupRowsWindow`), vides puis remplies (`ghostCards`) |
+| Les cartes d'une page de titres de plus | toute la rangée reconstruite | les titres neufs seulement (`cards/cardModelCache`) ; une rangée traversée ne construit que sa tête (`useRowHead`) |
 | L'image d'une vue recyclée | démontée, remontée | la même vue, une autre adresse (Fresco l'efface de lui-même) |
 | La fin d'une course | arrêt net, à pleine vitesse | elle se pose (tv-core `burstLands`) |
 | Le bout d'une rangée, flèche tenue | toute la fenêtre parcourue à chaque pas | retenu 300 ms (`DeadEnd`) |
@@ -33,6 +35,13 @@ vue native existe, et le profil ne « voyage » pas) ; les pistes ont deux fichi
   d'enfant : les vues se recyclent. Ses clés de focus suivent le rang, comme avant.
 - **Une vue recyclée qui a le focus** (Retour vers la première carte, une liste neuve) : la
   piste le voit avant l'image et repose la rangée sur elle (`TentacleCullTrack.followMovedFocus`).
+- **Une rangée recyclée change de GROUPE en vivant** : rien de ce qu'elle retient d'un rendu
+  à l'autre ne parle du groupe d'avant (`useOwnTitles`, `useRowSlots(rowKey…)`, `retire`).
+- **Des vues recyclées gardent l'ORDRE de leurs places**, seule leur position change : mises
+  dans l'ordre des rangs, React les déplace d'un parent à l'autre au retour vers le haut, et
+  la vue focalisée, retirée puis remise, perd le focus.
+- **`accessible` rend une vue focalisable** sur Android : un texte se dit par `SPOKEN`
+  (`redesign/text/spoken`), sinon DROITE au bout d'une rangée va sur le titre de la carte.
 - **Une carte ne sait pas qu'elle a le focus** : `useCardFocused` rend toujours faux, sauf si
   elle le demande (`rested`), et seulement une fois le focus posé. Une carte qui doit changer
   de dessin au focus passe par là, jamais par un état à elle.
