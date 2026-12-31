@@ -9,9 +9,22 @@
 #import <React/RCTBridgeModule.h>
 #import <React/RCTConvert.h>
 #import <React/RCTImageView.h>
+#import <objc/runtime.h>
 #import "TentacleOpening.h"
 
 static const CFTimeInterval kImagesEvery = 0.034;
+static const void *kRefused = &kRefused;
+
+typedef void (*Loaded)(id, SEL, UIImage *, NSError *, id, BOOL);
+static Loaded sLoaded;
+
+/// React Native ne garde aucune trace d'une image refusée (absente du serveur) : elle ressemble à une image en route,
+/// et l'ouverture l'attendrait pour rien, à chaque lancement. On la marque ; une image reçue efface la marque.
+static void MarkedLoaded(id self, SEL _cmd, UIImage *image, NSError *error, id source, BOOL partial)
+{
+  objc_setAssociatedObject(self, kRefused, error ? @YES : nil, OBJC_ASSOCIATION_RETAIN);
+  sLoaded(self, _cmd, image, error, source, partial);
+}
 
 /// Une image de la page, à l'écran, demandée et pas encore là — même encore transparente : elle attend souvent d'être chargée pour paraître.
 static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
@@ -21,7 +34,8 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
     RCTImageView *image = (RCTImageView *)view;
     // Les pixels sont dans la vue du dedans (`TentacleRoundImage.m`).
     UIImageView *picture = (UIImageView *)view.subviews.firstObject;
-    if ([picture isKindOfClass:UIImageView.class] && picture.image == nil && image.imageSources.count > 0) {
+    if ([picture isKindOfClass:UIImageView.class] && picture.image == nil && image.imageSources.count > 0 &&
+        objc_getAssociatedObject(view, kRefused) == nil) {
       CGRect frame = [view convertRect:view.bounds toView:root];
       return !CGRectIsEmpty(frame) && CGRectIntersectsRect(frame, root.bounds);
     }
@@ -50,6 +64,13 @@ static void WhenDrawn(CFTimeInterval left, dispatch_block_t go)
 @implementation TentacleOpening
 
 RCT_EXPORT_MODULE();
+
++ (void)initialize
+{
+  if (self != TentacleOpening.class) return;
+  Method loaded = class_getInstanceMethod(RCTImageView.class, NSSelectorFromString(@"imageLoaderLoadedImage:error:forImageSource:partial:"));
+  if (loaded) sLoaded = (Loaded)method_setImplementation(loaded, (IMP)MarkedLoaded);
+}
 
 + (BOOL)requiresMainQueueSetup
 {
