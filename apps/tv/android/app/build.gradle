@@ -60,6 +60,13 @@ android {
             }
         }
     }
+    packaging {
+        dex {
+            // Le code Java rangé sans compression : Android le lit dans l'app même, au lieu de l'en extraire au
+            // lancement. Le téléchargement n'en pèse pas plus (le Play Store compresse à son tour).
+            useLegacyPackaging = false
+        }
+    }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
