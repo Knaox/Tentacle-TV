@@ -7,34 +7,32 @@ Google Play (max 500). UN seul bloc sert iOS ET Android, sauf si un bloc
 en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobile`).
 
 ## [ios-1.55.0]
-<!-- Notes de l'App Store seules (canal `ios`), 4000 caractères. Fin du moteur Rust sur mobile, vagues A, B et C. Aucun nom d'extension. Jamais le mot « téléchargement ». Ne jamais nommer Android. -->
+<!-- Notes de l'App Store seules (canal `ios`), 4000 caractères. L'App Store passe de la 1.40.1 à la 1.55.0 (la 1.50.0 y a été retirée de l'examen) : les notes de `[ios-1.50.0]` suivent celles-ci toutes seules (notes cumulées), d'où la refonte et le moteur en tête ici, et rien d'un défaut né dans la 1.50.0. Aucun nom d'extension. Jamais le mot « téléchargement ». Ne jamais nommer Android. -->
 ### FR
+- Une app redessinée, aux couleurs de ce que vous regardez, en clair comme en sombre
+- Un nouveau moteur, réécrit en Rust : lecteur, musique, hors ligne, bibliothèques et réglages passent tous par lui
 - Partager un titre depuis Shazam lance bien la musique, même quand Tentacle était fermé, et avec tous les titres
-- Le nouveau moteur est complet : lecteur, musique, hors ligne, bibliothèques et réglages passent tous par lui
 - Lecteur vidéo : l'écran verrouillé répond aussitôt, et la position se garde même quand l'app dort
 - Casque débranché ou appel reçu : le film se met en pause, comme la musique
-- AirPlay : le bouton du lecteur ouvre de nouveau la liste des appareils, au lieu de fermer l'app
 - Octave : un titre coupé reprend tout seul, et « Lecture » repart de là où vous étiez
 - Hors ligne, Octave s'ouvre en entier : pages déjà vues, playlists, titres likés et leurs pochettes
 - « Wi-Fi seulement » est respecté, même quand l'app est fermée
 - « Annuler » un titre retiré d'une playlist gardée ne fait plus rien repasser par le réseau
 - Un droit, un réglage ou une playlist changés ailleurs arrivent en direct
 - En connexion directe à Jellyfin : messages de l'administrateur et télécommande
-- De nombreux correctifs
 
 ### EN
+- A redesigned app that takes on the colors of what you watch, in light and dark
+- A new engine, rewritten in Rust: player, music, offline, libraries and settings all run on it
 - Sharing a song from Shazam now starts the music, even when Tentacle was closed
-- The new engine is complete: player, music, offline, libraries and settings all run on it
 - Video player: the Lock Screen responds instantly, and your position is kept even while the app sleeps
 - Headphones unplugged or a call coming in: the movie pauses, just like music
-- AirPlay: the player button opens the device list again instead of closing the app
 - Octave: an interrupted track resumes on its own, and Play picks up where you left off
 - Offline, all of Octave opens: pages you've seen, playlists, liked songs and their covers
 - "Wi-Fi only" is respected, even when the app is closed
 - Undoing a track removed from a kept playlist no longer goes through the network again
 - A permission, a setting or a playlist changed elsewhere arrives live
 - Connected directly to Jellyfin: administrator messages and remote control
-- Many fixes
 
 ## [1.55.0]
 <!-- Bloc nu : Google Play (500 caractères) ; l'App Store lit `[ios-1.55.0]`. Aucun nom d'extension. Jamais le mot « téléchargement ». -->
@@ -59,10 +57,8 @@ en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobil
 - Settings and playlists changed elsewhere arrive live
 
 ## [ios-1.50.0]
-<!-- Notes de l'App Store seules (canal `ios`) : le texte de Google Play, plus bas, dit un correctif propre à Android, qu'Apple refuserait de voir nommé. La refonte « Mue », vagues 1 à 4. Aucun nom d'extension, aucune demande de film. Jamais le mot « téléchargement ». -->
+<!-- Notes de l'App Store seules (canal `ios`) : le texte de Google Play, plus bas, dit un correctif propre à Android, qu'Apple refuserait de voir nommé. La refonte « Mue », vagues 1 à 4. Jamais servie seule par l'App Store : ce bloc part à la suite de `[ios-1.55.0]`, qui dit déjà la refonte et le moteur. Aucun nom d'extension, aucune demande de film. Jamais le mot « téléchargement ». -->
 ### FR
-- Une app redessinée, aux couleurs de ce que vous regardez, en clair comme en sombre
-- Un nouveau moteur : environ 80 % est déjà réécrit en Rust, la suite arrive dans une prochaine mise à jour
 - Les extensions de votre serveur s'intègrent complètement : leurs pages sont dessinées par l'app, avec les mêmes composants que le reste
 - Accueil : choisissez une reprise d'un appui, lancez-la du suivant ; vos réglages d'accueil s'appliquent aussitôt
 - Bibliothèques rangées par couleur, prêtes dès l'ouverture
@@ -74,8 +70,6 @@ en `[X.Y.Z]` au moment d'envoyer (la version vient de `versions.json` → `mobil
 - De nombreux correctifs : lecteur, notifications, calendrier, listes et favoris
 
 ### EN
-- A redesigned app that takes on the colors of what you watch, in light and dark
-- A new engine: about 80% is already rewritten in Rust, with the rest coming in a future update
 - Your server's extensions are now fully integrated: the app draws their pages with the same components as everything else
 - Home: tap once to pick what to resume, tap again to play it; your home settings apply right away
 - Libraries sorted by color, ready the moment you open them
