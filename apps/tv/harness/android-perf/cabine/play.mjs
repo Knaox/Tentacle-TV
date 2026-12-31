@@ -15,7 +15,7 @@ import { BACKEND_PORT, DEVICE_DEV_PORT, PORT, ROOT, UI_BENCH_PORT } from "./path
 /** L'app installée, en une ligne : même paquet que le passage d'avant, rien à refaire. */
 const stampFile = path.join(ROOT, "installee.json");
 /** Change quand ce que la session du banc contient change : une session d'avant est refaite. */
-const SESSION = 3;
+const SESSION = 4;
 const installed = () => {
   try {
     return JSON.parse(fs.readFileSync(stampFile, "utf8"));
