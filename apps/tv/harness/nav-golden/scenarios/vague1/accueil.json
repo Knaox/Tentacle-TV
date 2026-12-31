@@ -129,7 +129,7 @@
     },
     {
       "id": "bandeau-recommandations-tardives",
-      "title": "« Pour vous » répond en 3 s : le bandeau ne montre pas les reprises en attendant",
+      "title": "« Pour vous » répond en 3 s : les reprises à l'affiche au départ, « Pour vous » dès qu'on revient sur l'Accueil, « Reprendre » dessous",
       "start": {
         "fixtures": [
           "vague1/bandeau-pour-vous-tard"
@@ -141,9 +141,72 @@
       },
       "steps": [
         {
+          "do": [
+            "left",
+            "wait:0.8",
+            "down",
+            "wait:0.6",
+            "select",
+            "wait:3"
+          ],
+          "settleMs": 900,
+          "expect": {
+            "route": "Recommendations"
+          }
+        },
+        {
+          "do": [
+            "left",
+            "wait:0.8",
+            "up",
+            "wait:0.6"
+          ],
+          "settleMs": 600,
+          "expect": {
+            "focus": "nav:Home"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 3000,
+          "expect": {
+            "route": "Home",
+            "focus": "hero:primary"
+          },
+          "why": "le libellé relevé dit le titre : une recommandation"
+        },
+        {
           "do": "down",
           "expect": {
             "focus": "resume:0"
+          }
+        }
+      ],
+      "why": "L'attente du bandeau reste de 2,5 s (axe accueil, 31/12) : rien ne change sous les yeux, le retour sur la page corrige."
+    },
+    {
+      "id": "bandeau-hors-bibliotheque",
+      "title": "« Pour vous » dont la première rangée n'a que des titres absents : le bandeau prend la rangée « Dans votre bibliothèque »",
+      "start": {
+        "fixtures": [
+          "vague1/pour-vous-hors-bibliotheque"
+        ],
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "down",
+          "expect": {
+            "focus": "resume:0"
+          }
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "hero:primary"
           }
         }
       ]

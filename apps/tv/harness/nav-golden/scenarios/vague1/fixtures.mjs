@@ -23,5 +23,10 @@ export default {
   "accueil-vivant": { description: "les réglages de l'accueil se gardent d'une lecture à l'autre ; le bandeau part des reprises", apply: (data) => livingLayout(data, "resume") },
   "bandeau-pour-vous": { description: "le bandeau « Pour vous » déjà choisi, réglages gardés", apply: (data) => livingLayout(data, "reco") },
   "bandeau-pour-vous-tard": { description: "le bandeau « Pour vous » déjà choisi, la page de recommandations répond en 3 s", apply: lateReco },
+  "pour-vous-hors-bibliotheque": { description: "le bandeau « Pour vous » choisi, sa rangée « Pour vous » sans aucun titre de la bibliothèque", apply: (data) => {
+    livingLayout(data, "reco");
+    const row = data.snapshot.extras?.recoState?.rows?.find((r) => r.key === "forYou");
+    if (row) row.items = row.items.filter((item) => item.jellyfinItemId === null);
+  } },
   "sans-reprise": { description: "le bandeau « Pour vous » choisi, et aucune reprise : pas de rangée vide dessous", apply: (data) => { data.setList("resume", []); livingLayout(data, "reco"); } },
 };

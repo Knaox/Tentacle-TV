@@ -52,7 +52,16 @@
         {
           "do": "wait:3",
           "settleMs": 500,
-          "why": "l'avis s'efface, la carte garde le focus"
+          "why": "la carte demandée reste en place, « En attente », et garde le focus"
+        },
+        {
+          "do": [
+            "down",
+            "wait:0.8",
+            "up"
+          ],
+          "settleMs": 1500,
+          "why": "sortir de la rangée la fait partir ; y revenir retombe sur une carte, sans trou"
         },
         {
           "do": "left",
