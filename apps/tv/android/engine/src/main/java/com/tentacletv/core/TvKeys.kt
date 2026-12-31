@@ -27,7 +27,7 @@ internal object TentacleKeys {
   private const val KEY = "key"
   private const val VALUE = "value"
 
-  /** Une clé, ou une FAMILLE finie par « : » (une par compte). La liste : `src/core/engineKeys.ts`. */
+  /** Une clé, ou une FAMILLE finie par « : » (une par compte). La liste : tv-core `engine/engineKeys.ts`. */
   @Volatile private var opened: Set<String> = emptySet()
 
   /** Prévenu du NOM de chaque clé que le moteur vient d'écrire ; le JavaScript relit la valeur ([read]). */

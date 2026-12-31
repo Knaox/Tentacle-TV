@@ -29,7 +29,7 @@ export interface ReadOptions {
   staleTime: number | (() => number);
   gcTime: number;
   retry: false;
-  refetchInterval: (query: never) => number | false;
+  refetchInterval: (...args: unknown[]) => number | false;
 }
 
 /** `asking` : l'écran a une question à poser. `active` : il est devant. */

@@ -9,6 +9,14 @@ import type { PasswordPairingError } from "./passwordPairing";
 /** La marque d'une session directe, écrite par le moteur avec le jeton et le compte (`session/store.rs`). */
 export const DIRECT_SESSION_KEY = "tentacle_direct_session";
 
+/**
+ * Les comptes Jellyfin que l'appareil retient sans serveur Tentacle, écrits par le moteur : noms, photos, essais de code
+ * PIN — ni jeton (au coffre) ni code en clair. Et la dernière composition lue de leur famille. Comme les profils retenus
+ * d'un jumelage, ils survivent à un changement de profil et partent au DÉJUMELAGE.
+ */
+export const DEVICE_ACCOUNTS_KEY = "tentacle_device_accounts";
+export const DIRECT_FAMILY_CACHE_KEY = "tentacle_direct_family";
+
 export interface DirectSessionMark {
   /** L'adresse du Jellyfin. */
   baseUrl: string;
