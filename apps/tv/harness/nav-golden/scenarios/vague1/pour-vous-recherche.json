@@ -1,34 +1,125 @@
 {
   "domain": "vague1",
   "reference": "HEAD",
-  "defaults": { "settleMs": 900 },
+  "defaults": {
+    "settleMs": 900
+  },
   "scenarios": [
     {
       "id": "demande-depuis-pour-vous",
       "title": "« Pour vous », un titre absent de la bibliothèque : OK ouvre son volet, « Demander » le demande, le focus revient à la carte",
       "why": "Demande 3 de Damien (31/12) : un défaut graphique à la demande d'un film depuis « Pour vous ».",
-      "start": { "fixtures": ["base/demandes-on"], "route": { "name": "Recommendations" }, "keys": ["wait:4", "down", "wait:0.4", "down", "wait:0.4", "down", "wait:0.4", "down", "wait:0.4", "down", "wait:0.8", "down", "wait:0.8", "down", "wait:0.8"] },
+      "start": {
+        "fixtures": [
+          "base/demandes-on"
+        ],
+        "route": {
+          "name": "Recommendations"
+        },
+        "keys": [
+          "wait:4",
+          "down",
+          "wait:0.4",
+          "down",
+          "wait:0.4",
+          "down",
+          "wait:0.4",
+          "down",
+          "wait:0.4",
+          "down",
+          "wait:0.8",
+          "down",
+          "wait:0.8",
+          "down",
+          "wait:0.8"
+        ]
+      },
       "steps": [
-        { "do": "select", "settleMs": 1500 },
-        { "do": "menu", "settleMs": 1200 },
-        { "do": "hold:1.2", "settleMs": 1500 },
-        { "do": "select", "settleMs": 2500 },
-        { "do": "menu", "settleMs": 1500 }
+        {
+          "do": "right",
+          "settleMs": 700,
+          "why": "un film absent, à côté d'une série absente"
+        },
+        {
+          "do": "select",
+          "settleMs": 1500
+        },
+        {
+          "do": "select",
+          "settleMs": 2500,
+          "why": "« Demander »"
+        },
+        {
+          "do": "wait:3",
+          "settleMs": 500,
+          "why": "l'avis s'efface, la carte garde le focus"
+        },
+        {
+          "do": "left",
+          "settleMs": 700
+        },
+        {
+          "do": "select",
+          "settleMs": 1500,
+          "why": "la série : le choix des saisons"
+        },
+        {
+          "do": "menu",
+          "settleMs": 1200
+        }
       ]
     },
     {
       "id": "recherche-dictee",
       "title": "Recherche : le champ ouvre le clavier du système (sa dictée), le texte arrive d'un bloc comme une phrase dictée, les résultats suivent",
       "why": "Demande 2 de Damien (31/12) : pas de moyen clair d'utiliser le micro de la Siri Remote. La dictée elle-même ne se simule pas : ici, le texte posé d'un coup.",
-      "start": { "fixtures": ["base/vigie-off", "ecrans/recherche"], "route": { "name": "Search" }, "keys": ["wait:5"] },
+      "start": {
+        "fixtures": [
+          "base/vigie-off",
+          "ecrans/recherche"
+        ],
+        "route": {
+          "name": "Search"
+        },
+        "keys": [
+          "wait:5"
+        ]
+      },
       "steps": [
-        { "do": "up", "expect": { "focus": "search:field" } },
-        { "do": "select", "settleMs": 1500 },
-        { "do": "type:orgueil", "settleMs": 2500 },
-        { "do": "menu", "settleMs": 1500, "expect": { "route": "Search", "app": "foreground" } },
-        { "do": "right", "settleMs": 900 },
-        { "do": "left", "settleMs": 900 },
-        { "do": "menu", "settleMs": 1500 }
+        {
+          "do": "up",
+          "expect": {
+            "focus": "search:field"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 1500
+        },
+        {
+          "do": "type:orgueil",
+          "settleMs": 2500
+        },
+        {
+          "do": "menu",
+          "settleMs": 1500,
+          "expect": {
+            "route": "Search",
+            "app": "foreground"
+          }
+        },
+        {
+          "do": "right",
+          "settleMs": 900
+        },
+        {
+          "do": "left",
+          "settleMs": 900
+        },
+        {
+          "do": "menu",
+          "settleMs": 1500
+        }
       ]
     }
   ]
