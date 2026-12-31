@@ -56,7 +56,8 @@ class OpeningModule(reactContext: ReactApplicationContext) : ReactContextBaseJav
     val overlay = OpeningOverlay.current ?: return promise.resolve(null)
     val wait = maxOf(OpeningOverlay.POSED_AT - overlay.elapsed, soundAheadMs, 0L)
     if (soundLeadMs >= 0) {
-      reactApplicationContext.getNativeModule(BootSoundModule::class.java)?.playAt(System.nanoTime() / 1e6 + wait - soundLeadMs)
+      // Par son nom : par sa classe, React Native exige une annotation que ce module n'a pas, et l'app tombait.
+      (reactApplicationContext.getNativeModule("TentacleBootSound") as? BootSoundModule)?.playAt(System.nanoTime() / 1e6 + wait - soundLeadMs)
     }
     // Au début d'une image : la page que React vient de monter est dessinée avant que le fondu ne parte.
     main.postDelayed({ Choreographer.getInstance().postFrameCallback { overlay.leave(fadeMs) { promise.resolve(null) } } }, wait)
