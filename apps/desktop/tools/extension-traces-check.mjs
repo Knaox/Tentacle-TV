@@ -41,6 +41,7 @@ const WIRE = [
   { name: /\bstepJellyseerr(Title|Body)\b/, why: "clés i18n du guide des bandes-annonces (`trailerHelp`)" },
   { name: /\btrailersSeerr(On|Off)\b/, why: "clés i18n de l'administration (`adminJellyfin`)" },
   { name: /\brec_seer_[a-z_]+\b/, why: "clés i18n des extensions recommandées (`adminRecommended`)" },
+  { name: /"redesignWiring\/vigie"/, why: "nom d'un dossier de l'app TV, lu sur le disque, dans ses plafonds (`core/tools/tv-ts-rules.json`)" },
 ];
 
 // Hors contrôle : données de référence, essais, binaires.
