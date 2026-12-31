@@ -1,0 +1,55 @@
+# Android TV : ce que coûte un pas du focus (31/12/2026)
+
+Suite d'[android-focus.md](android-focus.md) (la cadence, le suivi) et
+d'[android-perf.md](android-perf.md) (le mode de mesure). Le but : flèche tenue ou
+appuis pressés, dans tous les sens, la page suit la télécommande sans image perdue
+visible, sans carte vide, sans focus en retard, sans arrêt net — y compris sur une
+télé à 2 Go.
+
+## La règle
+
+**Un pas du focus ne coûte que deux cartes, et ni React ni Reanimated.** Tout ce qui
+accompagne le focus attend qu'il se POSE (tv-core `focus/focusRest`, 180 ms ; une carte
+s'ouvre à 260 ms) : la carte qui s'ouvre, l'affiche grise qui reprend ses couleurs, la
+préparation des bandes-annonces et des fonds voisins, la tête d'un mur.
+
+| Ce qui bouge | Avant | Maintenant |
+|---|---|---|
+| Le cadre blanc | un état React, une vue et un ressort par carte | tracé par la vue de l'image, dans l'image même où le focus arrive (`TentacleFocusFace`, `FocusRings`) |
+| Les cartes passées, celles que la carte ouverte pousse | trois styles et quatre valeurs Reanimated PAR carte | un animateur par rangée (`OpenRowMotion`), les cartes à l'écran seulement |
+| Ce qui passe sous la barre | un évènement de défilement par image, un style par carte | posé par la piste avant chaque image (`UnderRailFade`) |
+| La suite d'une rangée | huit cartes montées d'un coup, gardées toutes | les vues se RECYCLENT (tv-core `cards/rowSlots`) : un pas change le titre d'UNE vue, hors de l'écran |
+| L'image d'une vue recyclée | démontée, remontée | la même vue, une autre adresse (Fresco l'efface de lui-même) |
+| La fin d'une course | arrêt net, à pleine vitesse | elle se pose (tv-core `burstLands`) |
+| Le bout d'une rangée, flèche tenue | toute la fenêtre parcourue à chaque pas | retenu 300 ms (`DeadEnd`) |
+
+Apple TV : rien ne change. L'aiguillage est `redesign/focus/nativeRing` (`NATIVE_RING` : la
+vue native existe, et le profil ne « voyage » pas) ; les pistes ont deux fichiers,
+`OpenTrack(.android)` et `MediaTrack(.android)`.
+
+## À savoir avant d'y toucher
+
+- **Une carte se reconnaît à sa PLACE** (son bord gauche dans la piste), jamais à son rang
+  d'enfant : les vues se recyclent. Ses clés de focus suivent le rang, comme avant.
+- **Une vue recyclée qui a le focus** (Retour vers la première carte, une liste neuve) : la
+  piste le voit avant l'image et repose la rangée sur elle (`TentacleCullTrack.followMovedFocus`).
+- **Une carte ne sait pas qu'elle a le focus** : `useCardFocused` rend toujours faux, sauf si
+  elle le demande (`rested`), et seulement une fois le focus posé. Une carte qui doit changer
+  de dessin au focus passe par là, jamais par un état à elle.
+- **`FocusFace` est le premier enfant de sa cible** : l'appui (OK enfoncé) ne lui arrive que
+  de là. Le focus, lui, la trouve à n'importe quelle profondeur.
+- **Une `ScrollView` que personne n'écoute** envoie quand même un évènement par image au
+  JavaScript : `scrollEventThrottle={SILENT_SCROLL_MS}`.
+- **Toute nouvelle préparation au focus** (requête, image à charger) passe par `useFocusRest`.
+
+## Mesurer
+
+```bash
+W="$PWD"   # le worktree
+~/.cache/tentacle-test/tv-vagues/android.sh "$W" v-rangee v-bibliotheque --gestes=apps/tv/harness/android-burst/gestes.mjs
+~/.cache/tentacle-test/tv-vagues/android.sh "$W" --avec node apps/tv/harness/android-burst/jsHot.mjs v-rangee
+```
+
+Les gestes tiennent la flèche ou pressent vite (`harness/android-burst/gestes.mjs`) ; la
+grande bibliothèque est le jeu `vitesse/grande-bibliotheque` (1 200 films). `jsHot.mjs` dit
+où passe le temps du fil JavaScript, fonction par fonction, en Release.
