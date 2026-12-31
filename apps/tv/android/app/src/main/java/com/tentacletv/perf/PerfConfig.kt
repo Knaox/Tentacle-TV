@@ -8,6 +8,7 @@ package com.tentacletv.perf
  *   adb shell setprop debug.tentacle.perf 1    puis relancer l'app
  *   adb logcat -s TentaclePerf                 le journal « [perf] »
  *   adb shell setprop debug.tentacle.perf 0    pour l'éteindre
+ *   adb shell setprop debug.tentacle.perf 2    mesure, et relève en plus la taille des images (`ImageAudit`)
  *
  * Éteint, il ne coûte rien : la propriété est lue une fois, aucun écouteur
  * n'est posé, aucun fil n'est créé, et le JS n'appelle jamais le module.
@@ -16,7 +17,12 @@ package com.tentacletv.perf
 internal object PerfConfig {
   private const val PROPERTY = "debug.tentacle.perf"
 
-  val enabled: Boolean by lazy { systemProperty(PROPERTY) == "1" }
+  private val level: String? by lazy { systemProperty(PROPERTY) }
+
+  val enabled: Boolean by lazy { level == "1" || level == "2" }
+
+  /** Le relevé des images montées, à chaque repos (`ImageAudit`). */
+  val imageAudit: Boolean by lazy { level == "2" }
 
   /**
    * Les EFFETS COUPÉS pour mesurer leur coût (lot Lite, L1) — l'app de MESURE
