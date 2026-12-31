@@ -9,6 +9,7 @@ import { RENDER } from "../../render/renderProfile";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
 import { codeGroups } from "./readable";
+import { READABLE } from "../../text/readable";
 
 /**
  * Le code en clair, au bout de son bandeau : six chiffres en deux groupes, huit
@@ -24,7 +25,7 @@ export const CodeDigits = memo(function CodeDigits({ code, pending, faded }: { c
   const color = faded ? alpha(skin.ink, 0.4) : skin.ink;
   let rank = 0;
   return (
-    <View key={code} accessible accessibilityLabel={code.split("").join(" ")} style={[styles.code, size < 70 ? styles.eight : null]}>
+    <View key={code} {...READABLE} accessibilityLabel={code.split("").join(" ")} style={[styles.code, size < 70 ? styles.eight : null]}>
       {codeGroups(code).map((group, at) => (
         <View key={at} style={styles.group}>
           {group.split("").map((sign, i) => <Sign key={i} sign={sign} rank={rank++} size={size} color={color} />)}

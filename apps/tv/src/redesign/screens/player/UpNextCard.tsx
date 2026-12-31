@@ -7,6 +7,7 @@ import { fonts } from "../../theme/tokens";
 import { CORNER_ACTIONS, CORNER_BOX_INNER, CornerBox } from "./Corner";
 import type { PlayerLabels, UpNextModel } from "./playerTypes";
 import { PLAYER } from "./surfaces";
+import { READABLE } from "../../text/readable";
 
 /**
  * « À suivre », pendant le générique, dans le coin : l'image de l'épisode
@@ -31,7 +32,7 @@ export const UpNextCard = memo(function UpNextCard({ model, labels, onPlayNext, 
         <View style={styles.image}>
           {model.imageUri ? <Image source={{ uri: model.imageUri }} style={styles.picture} resizeMode="cover" fadeDuration={0} /> : null}
         </View>
-        <View accessible accessibilityLiveRegion="polite" style={styles.words}>
+        <View {...READABLE} accessibilityLiveRegion="polite" style={styles.words}>
           <Text style={styles.kicker} numberOfLines={1}>{model.kicker}</Text>
           <DisplayTitle max={62} lines={2} width={CORNER_BOX_INNER - IMAGE.width - GAP}>{model.title}</DisplayTitle>
         </View>

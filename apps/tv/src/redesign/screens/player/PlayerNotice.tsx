@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reani
 import { Icon, type IconName } from "../../icons/Icon";
 import { fonts } from "../../theme/tokens";
 import { PLAYER } from "./surfaces";
+import { READABLE } from "../../text/readable";
 
 /**
  * L'avis du lecteur, en haut à droite, comme ceux de l'app : ce qu'il dit sans
@@ -31,7 +32,7 @@ export const PlayerNotice = memo(function PlayerNotice({ icon, tint = PLAYER.ink
   return (
     <Animated.View pointerEvents="none" style={[styles.notice, enter]}>
       <Icon name={icon} size={36} color={tint} filled />
-      <View style={styles.texts} accessible accessibilityLiveRegion="polite">
+      <View style={styles.texts} {...READABLE} accessibilityLiveRegion="polite">
         <Text style={styles.title} numberOfLines={2}>{title}</Text>
         {detail ? <Text style={styles.detail} numberOfLines={3}>{detail}</Text> : null}
         {countdown ? <Text style={styles.countdown} numberOfLines={1}>{countdown}</Text> : null}

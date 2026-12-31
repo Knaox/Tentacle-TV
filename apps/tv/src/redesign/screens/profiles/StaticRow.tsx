@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { LIST_ROW } from "../../list/ListRow";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
+import { READABLE } from "../../text/readable";
 
 /**
  * La même ligne que `ListRow`, SANS focus : ce qui se lit sans se choisir — le
@@ -19,7 +20,7 @@ export const StaticRow = memo(function StaticRow({ leading, title, note, value, 
   const skin = useSkin();
   return (
     <View
-      accessible
+      {...READABLE}
       accessibilityLabel={[title, note, value].filter(Boolean).join(", ")}
       needsOffscreenAlphaCompositing={false}
       style={[styles.row, quiet ? styles.quiet : null]}
