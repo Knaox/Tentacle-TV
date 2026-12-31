@@ -15,13 +15,9 @@ describe("le profil Lite", () => {
     for (const profile of [RENDER_PROFILES.tvos, RENDER_PROFILES.androidtv]) {
       expect(profile).toMatchObject({
         motionStyle: "full",
-        cardFocus: "lift",
-        ambient: "lights",
         ambientFollow: "focus",
-        glass: "layered",
         gradients: "smooth",
         pageTransition: "fade",
-        heroTextSwap: true,
       });
     }
   });
@@ -31,17 +27,11 @@ describe("le profil Lite", () => {
     expect(LITE_PROFILE).toEqual({
       ...android,
       motionStyle: "brief",
-      cardFocus: "outline",
-      ambient: "tint",
       ambientFollow: "fixed",
-      shadows: "border",
-      glass: "flat",
       gradients: "twoStop",
       pageTransition: "cut",
-      heroTextSwap: false,
     });
-    // Les flous ne coûtent rien : gardés ; images, montage et culling : ceux d'Android TV.
-    expect(LITE_PROFILE.halos).toBe(android.halos);
+    // Images, montage et culling : ceux d'Android TV.
     expect(LITE_PROFILE.cardArtwork).toBe(android.cardArtwork);
     expect(LITE_PROFILE.motion).toBe(true);
   });
