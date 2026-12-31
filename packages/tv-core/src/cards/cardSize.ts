@@ -69,6 +69,14 @@ function scaled(frame: CardFrameSize, scale: number, ratio: number): CardFrameSi
   return { width, height: Math.round(width * ratio), radius: Math.round(frame.radius * Math.min(scale, 1.15)) };
 }
 
+/**
+ * Un gabarit à lui, hors des rangées (un épisode, un extra), à la taille `size` :
+ * le même facteur que les autres. Normale : le gabarit donné, tel quel.
+ */
+export function cardFrameAt(frame: CardFrameSize, size: CardSize): CardFrameSize {
+  return scaled(frame, CARD_SIZE_SCALE[size], 9 / 16);
+}
+
 /** Les gabarits des cartes à la taille `size`. Normale : les gabarits de base, tels quels. */
 export function cardMetricsOf(size: CardSize, base: CardBaseMetrics): CardMetrics {
   const scale = CARD_SIZE_SCALE[size];

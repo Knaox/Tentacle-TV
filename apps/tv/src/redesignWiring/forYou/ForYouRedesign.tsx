@@ -12,7 +12,7 @@ import { useSectionHead } from "../../platform/tvos/focus/sectionEntry";
 import { useTitleFollow, useTitleRows } from "../../platform/tvos/focus/useTitleFollow";
 import type { RootStackParamList } from "../../navigation/types";
 import { SCENE_BACKDROP_WIDTH, backdropUriOf } from "../cards/cardArtwork";
-import { sceneModelOf, stripItemOf } from "../hero/heroModel";
+import { sceneModelOf, stripItemOf, useStripPixels } from "../hero/heroModel";
 import { rowTitleOf } from "../cards/rowTitle";
 import { useStripIndex } from "../hero/useStripIndex";
 import { prefetchImage } from "../home/heroImageReady";
@@ -76,7 +76,8 @@ export function ForYouRedesign({ navigation }: Props) {
   const titles = scene ?? NO_TITLES;
   const stripTitles = useMemo(() => titles.map(({ item }) => rowTitleOf(item)), [titles]);
   const index = useStripIndex(focus, stripTitles, follow);
-  const strip = useMemo(() => titles.map(({ item }) => stripItemOf(client, item, false)), [titles, client]);
+  const pixels = useStripPixels();
+  const strip = useMemo(() => titles.map(({ item }) => stripItemOf(client, item, false, pixels)), [titles, client, pixels]);
   const current = titles[index];
   const hero = useMemo(
     () =>
