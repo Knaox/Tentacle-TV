@@ -78,6 +78,8 @@ RULES = [
     ("apps/tv/ios/*/Images.xcassets/*.brandassets/Top Shelf Image Wide.imageset/*.png", "banner-topshelf-wide.svg"),
     ("apps/tv/ios/*/Images.xcassets/*.brandassets/Top Shelf Image.imageset/*.png", "banner-topshelf.svg"),
     ("apps/tv/ios/*/Images.xcassets/LaunchLogo.imageset/*.png", "launch-logo.svg"),
+    # La mascotte de l'ouverture (`TentacleOpening.m`), à sa taille à l'écran : 430 points.
+    ("apps/tv/ios/*/Images.xcassets/OpeningMascot.imageset/*.png", "logo-color.svg"),
     # ── webOS : VOLONTAIREMENT ABSENT ────────────────────────────────────────
     # `apps/tv-webos/scripts/icons.mjs` produit ces images, et lui seul le peut :
     # il rend un maître de 5200 px avant de réduire en Lanczos (un rendu direct à

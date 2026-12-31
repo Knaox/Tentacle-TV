@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { runOnJS, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
-import { bootIntroGate, bootSound, useBootIntroReport } from "@tentacle-tv/brand-intro-native";
+import { bootSound } from "@tentacle-tv/brand-intro-native";
 import {
-  BOOT_INTRO_MAX_HOLD_MS,
   BOOT_SOUND_FILE_AT,
   INTRO_HOLD_AT,
   INTRO_SOUND_TA_OFFSET_S,
   TA_DUM_GAP_S,
-  bootIntroOutcome,
   bootSoundLeads,
 } from "@tentacle-tv/tv-core/boot";
 import { OPENING } from "../../redesign/screens/overlays/openingTiming";
+import { useFirstScreen, useOpeningLanded } from "./useFirstScreen";
 
 /** Où tombe le « dum » dans le fichier du son : la vague, le « ta », puis lui. */
 const DUM_AT = (INTRO_SOUND_TA_OFFSET_S + TA_DUM_GAP_S) * 1000;
@@ -21,8 +20,6 @@ const DUM_AT = (INTRO_SOUND_TA_OFFSET_S + TA_DUM_GAP_S) * 1000;
  * Le son demandé, l'horloge suit le temps réel : le fondu reste calé sur lui.
  */
 const MAX_FRAME_MS = 34;
-/** La traîne du son sur la première page ; le lecteur se libère ensuite. */
-const SOUND_TAIL_MS = 5_000;
 const UNSET = -1;
 
 export interface OpeningRun {
@@ -50,7 +47,6 @@ export function useOpeningRun(soundWanted: Promise<boolean>): OpeningRun {
   const leaveAt = useSharedValue(UNSET);
   const [landed, setLanded] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const [heldOut, setHeldOut] = useState(false);
 
   const sound = useRef<Promise<boolean> | null>(null);
   if (sound.current === null) {
@@ -84,37 +80,18 @@ export function useOpeningRun(soundWanted: Promise<boolean>): OpeningRun {
     if (leave.value === 1) runOnJS(land)();
   }, true);
 
-  const report = useBootIntroReport();
-  const outcome = bootIntroOutcome({
-    route: report.route,
-    screen: report.route === null ? null : report.screens[report.route] ?? null,
-    blocked: report.blocked,
-    heldMs: heldOut ? BOOT_INTRO_MAX_HOLD_MS : 0,
-  });
-  // Dans les deux sens : un premier écran prêt qui en ouvre un autre, lui en chargement, se fait attendre.
+  const outcome = useFirstScreen();
   useEffect(() => {
     ready.value = outcome === "go";
   }, [outcome, ready]);
 
   useEffect(() => {
     const slow = setTimeout(() => setWaiting(true), OPENING.waitingAt);
-    const out = setTimeout(() => setHeldOut(true), OPENING.posedAt + BOOT_INTRO_MAX_HOLD_MS);
-    return () => {
-      clearTimeout(slow);
-      clearTimeout(out);
-    };
+    return () => clearTimeout(slow);
   }, []);
-
-  // Tant qu'elle se joue, rien ne sonne ni ne s'ouvre par-dessus (les aperçus de bande-annonce).
+  useOpeningLanded(landed);
   useEffect(() => {
-    bootIntroGate.reportPlaying(!landed);
-  }, [landed]);
-
-  useEffect(() => {
-    if (!landed) return undefined;
-    frame.setActive(false);
-    const timer = setTimeout(() => bootSound.dispose(), SOUND_TAIL_MS);
-    return () => clearTimeout(timer);
+    if (landed) frame.setActive(false);
   }, [landed, frame]);
 
   return { scene, leave, waiting: waiting && outcome === "wait", landed };

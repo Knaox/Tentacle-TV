@@ -3,6 +3,7 @@
 #import <React/RCTBundleURLProvider.h>
 #import <React/RCTEventEmitter.h>
 #import <React/RCTRootView.h>
+#import "TentacleOpening.h"
 #import "TentacleTV-Swift.h"
 
 @implementation AppDelegate
@@ -17,7 +18,10 @@
   // They will be passed down to the ViewController used by React Native.
   self.initialProps = @{};
 
-  return [super application:application didFinishLaunchingWithOptions:launchOptions];
+  const BOOL launched = [super application:application didFinishLaunchingWithOptions:launchOptions];
+  // L'ouverture part avec la fenêtre, sans attendre le JavaScript (`TentacleOpening.m`).
+  [TentacleOpeningView playInWindow:self.window];
+  return launched;
 }
 
 // L'écran de lancement reste à l'écran jusqu'au premier rendu de React. Sans
