@@ -6,6 +6,7 @@ import { useOpenCardMetrics } from "../../redesign/openRow/OpenCardPage";
 import { OpenRowSection } from "../../redesign/openRow/OpenRowSection";
 import { useCardModels } from "../cards/cardModels";
 import { yearSubtitle } from "../grid/usePosterGrid";
+import { GroupRowsWindow } from "./GroupRowsWindow";
 import { groupTitle } from "./groupTitle";
 import type { RowCardActions } from "./useRowCardActions";
 
@@ -44,11 +45,7 @@ export const ListGroupRows = memo(function ListGroupRows({ groups, items, action
   const metrics = useOpenCardMetrics();
   const byId = useMemo(() => new Map(items.map((item) => [item.Id, item])), [items]);
   return (
-    <>
-      {groups.map((group, rank) => (
-        <ListGroupRow key={group.key} group={group} byId={byId} rank={rank} metrics={metrics} actions={actions} />
-      ))}
-    </>
+    <GroupRowsWindow groups={groups} metrics={metrics} render={(group, rank) => <ListGroupRow group={group} byId={byId} rank={rank} metrics={metrics} actions={actions} />} />
   );
 });
 

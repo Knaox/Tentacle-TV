@@ -5,6 +5,7 @@ import { GRID_END_REACHED_SCREENS, GRID_KEY_PREFIX, gridIndexOf, revealOffset } 
 import { useCardMetrics } from "../../cards/cardSizeMode";
 import { useForcedFocusKey } from "../../focus/focusPreview";
 import { FocusGroup } from "../../focus/FocusGroup";
+import { NATIVE_RING } from "../../focus/nativeRing";
 import { Rise, RiseGroup } from "../../motion/rise";
 import { mountProfile } from "../../render/mountProfile";
 import { GRID_GAP, lineHeight, lineStride, posterWidth } from "./gridGeometry";
@@ -12,6 +13,7 @@ import { useGridLines, type GridLineOf } from "./gridLines";
 import { createGridMotion } from "./gridMotion";
 import { useGridSettleSignals } from "./gridSettlePort";
 import { GridSkeleton } from "./GridSkeleton";
+import { settledTold } from "./settledTold";
 import { Spectrum } from "./Spectrum";
 import { useGridAhead } from "./useGridAhead";
 import { WALL, WALL_LINE_REVEAL, wallViewport } from "./wallLayout";
@@ -56,8 +58,10 @@ export interface PosterWallProps {
   onEndReached?: () => void;
 }
 
-export const PosterWall = memo(function PosterWall({ tools, told, cards, spectrum = null, loading = false, empty = null, ...wall }: PosterWallProps) {
+export const PosterWall = memo(function PosterWall({ tools, told: source, cards, spectrum = null, loading = false, empty = null, ...wall }: PosterWallProps) {
   const rainbow = spectrum !== null;
+  // Android TV : la tête attend que le focus se pose, elle n'écrit pas chaque titre dépassé.
+  const told = useMemo(() => (NATIVE_RING ? settledTold(source) : source), [source]);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <RiseGroup>

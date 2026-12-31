@@ -2,10 +2,12 @@ import { memo, useCallback } from "react";
 import { Image, StyleSheet } from "react-native";
 import { gridLineKey } from "@tentacle-tv/tv-core";
 import { CardFrame } from "../../cards/CardFrame";
+import { CardPicture } from "../../cards/CardPicture";
 import { CardShell } from "../../cards/CardShell";
 import { MissingArt } from "../../cards/MediaCard";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { FocusSection } from "../../focus/FocusSection";
+import { NATIVE_RING } from "../../focus/nativeRing";
 import { Rise } from "../../motion/rise";
 import { useSkin } from "../../skin/SkinProvider";
 import { GRID_GAP } from "./gridGeometry";
@@ -70,9 +72,16 @@ const WallCell = memo(function WallCell({ card, index, width, height, radius, fo
       accessibilityLabel={card.title}
       flightUri={card.opensWall ? null : card.posterUri}
       frame={
-        <CardFrame width={width} height={height} radius={radius} focused={focused} ground={bg}>
-          {card.posterUri ? <Image key={card.posterUri} source={{ uri: card.posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : <MissingArt title={card.title} />}
-        </CardFrame>
+        NATIVE_RING ? (
+          // L'image porte son arrondi : une vue de moins par affiche que des coins peints.
+          <CardFrame width={width} height={height} radius={radius} focused={false} clip={false}>
+            {card.posterUri ? <CardPicture uri={card.posterUri} radius={radius} /> : <MissingArt title={card.title} />}
+          </CardFrame>
+        ) : (
+          <CardFrame width={width} height={height} radius={radius} focused={focused} ground={bg}>
+            {card.posterUri ? <Image key={card.posterUri} source={{ uri: card.posterUri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : <MissingArt title={card.title} />}
+          </CardFrame>
+        )
       }
     />
   );

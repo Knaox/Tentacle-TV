@@ -8,6 +8,7 @@ import { useOpenCardMetrics } from "../../redesign/openRow/OpenCardPage";
 import { OpenRowSection } from "../../redesign/openRow/OpenRowSection";
 import { useCardModels } from "../cards/cardModels";
 import { yearSubtitle } from "../grid/usePosterGrid";
+import { GroupRowsWindow } from "./GroupRowsWindow";
 import { groupTitle } from "./groupTitle";
 import { groupRowParams } from "./libraryRowParams";
 import type { RowCardActions } from "./useRowCardActions";
@@ -39,10 +40,11 @@ export const LibraryGroupRows = memo(function LibraryGroupRows({ libraryId, grou
   const [reach, setReach] = useState(FETCH_AHEAD);
   const onReach = useCallback((rank: number) => setReach((r) => Math.max(r, rank + FETCH_AHEAD)), []);
   return (
-    <>
-      {groups.map((group, rank) => (
+    <GroupRowsWindow
+      groups={groups}
+      metrics={metrics}
+      render={(group, rank) => (
         <LibraryGroupRow
-          key={group.key}
           libraryId={libraryId}
           group={group}
           base={base}
@@ -53,8 +55,8 @@ export const LibraryGroupRows = memo(function LibraryGroupRows({ libraryId, grou
           actions={actions}
           onReach={onReach}
         />
-      ))}
-    </>
+      )}
+    />
   );
 });
 
