@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BURST_FOLLOW, ROW_RAPID_STEP_MS, burstSegmentMs, clampRowOffset, linearAt, rowRevealOffset, rowStepIsRapid, settleVelocity } from "./burstFollow";
+import { BURST_FOLLOW, ROW_RAPID_STEP_MS, burstLands, burstSegmentMs, clampRowOffset, linearAt, rowRevealOffset, rowStepIsRapid, settleVelocity } from "./burstFollow";
 import { springAt } from "./revealMotion";
 
 describe("burstSegmentMs — la durée d'un segment de rafale", () => {
@@ -122,5 +122,29 @@ describe("rowStepIsRapid — un pas de rangée qui suit le précédent de près 
   it("DROITE répété à la main (~3,7 pas/s, ~270 ms) : une rafale, que tvOS joue", () => {
     expect(rowStepIsRapid(270)).toBe(true);
     expect(rowStepIsRapid(ROW_RAPID_STEP_MS - 1)).toBe(true);
+  });
+});
+
+describe("burstLands — la course tenue se pose à son bout au lieu de s'y arrêter net", () => {
+  it("en chemin, le segment garde sa vitesse", () => {
+    expect(burstLands(340, 3400)).toBe(false);
+    expect(burstLands(3399, 3400)).toBe(false);
+  });
+
+  it("au début, à la fin, ou dans une page qui ne défile pas : le ressort", () => {
+    expect(burstLands(0, 3400)).toBe(true);
+    expect(burstLands(3400, 3400)).toBe(true);
+    expect(burstLands(0, 0)).toBe(true);
+  });
+
+  it("le ressort repris à pleine vitesse ne dépasse pas le bout", () => {
+    // Un pas de 340 points en 87 ms (la tenue la plus vite), repris à 340 points du bout.
+    const v = settleVelocity(-340, (340 * 1000) / 87, 0.5);
+    const omega = (2 * Math.PI) / 0.5;
+    for (let ms = 0; ms <= 600; ms += 16) {
+      const t = ms / 1000;
+      const x = Math.exp(-omega * t) * (-340 + (v - omega * 340) * t);
+      expect(x).toBeLessThanOrEqual(1e-6);
+    }
   });
 });

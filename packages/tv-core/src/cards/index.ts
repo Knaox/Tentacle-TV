@@ -23,3 +23,5 @@ export * from "./previewZonePlayback";
 export * from "./previewZoneSynopsis";
 export * from "./trailerPreviewWarmTv";
 export * from "./openCard";
+export * from "./pageSlots";
+export * from "./rowSlots";

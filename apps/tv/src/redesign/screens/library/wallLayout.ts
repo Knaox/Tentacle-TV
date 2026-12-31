@@ -1,5 +1,7 @@
 import { TV_STAGE } from "@tentacle-tv/theme";
+import { revealOffset } from "@tentacle-tv/tv-core";
 import type { FocusSectionReveal } from "../../focus/FocusSection";
+import { GRID_GAP } from "./gridGeometry";
 
 /**
  * Les cotes d'un MUR d'affiches (artefact « Mue TV », `.wallh` et `.wall`) : la
@@ -26,3 +28,9 @@ export const wallViewport = (spectrum: boolean): number => 1080 - (spectrum ? WA
 
 /** Le mur ne glisse que s'il le faut : l'affiche visée reste à 150 des bords de sa fenêtre (`data-sc="near"`). */
 export const WALL_LINE_REVEAL: FocusSectionReveal = { mode: "nearest", margin: 150 };
+
+/** Où le mur se pose quand le banc y fige le focus sur la ligne `line` : là où le focus l'aurait mené. */
+export function frozenWallOffset({ line, lines, height, stride, rainbow }: { line: number; lines: number; height: number; stride: number; rainbow: boolean }): number {
+  const content = WALL.padTop + lines * stride - GRID_GAP + WALL.padBottom;
+  return revealOffset(WALL_LINE_REVEAL, { top: WALL.padTop + line * stride, height }, { viewport: wallViewport(rainbow), content, insetTop: 0, insetBottom: 0 }, 0);
+}

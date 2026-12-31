@@ -24,7 +24,7 @@ export const OpenPoster = memo(function OpenPoster({ card, width, height, radius
   }
   return (
     <>
-      {uri ? <CardPicture uri={uri} radius={radius} /> : <MissingArt title={card.title} />}
+      {uri || card.ghost ? <CardPicture uri={uri} radius={radius} /> : <MissingArt title={card.title} />}
       <CardMarkerLayer markers={card.markers} progress={card.progress} />
     </>
   );

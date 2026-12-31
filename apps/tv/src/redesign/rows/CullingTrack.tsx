@@ -1,7 +1,6 @@
-import type { ReactNode } from "react";
-import { UIManager, requireNativeComponent, type HostComponent, type StyleProp, type ViewProps, type ViewStyle } from "react-native";
-import { TV_MOTION, TV_STAGE } from "@tentacle-tv/theme";
-import { ROW_RECEDE } from "@tentacle-tv/tv-core";
+import { forwardRef, useImperativeHandle, useRef, type ElementRef, type ReactNode } from "react";
+import { UIManager, codegenNativeCommands, requireNativeComponent, type HostComponent, type StyleProp, type ViewProps, type ViewStyle } from "react-native";
+import { TV_MOTION } from "@tentacle-tv/theme";
 import { RENDER } from "../render/renderProfile";
 
 /**
@@ -16,19 +15,22 @@ import { RENDER } from "../render/renderProfile";
  * marges, l'espacement) et les cartes : une ligne, au même espacement — la
  * même mise en page.
  *
- * `recede` : la piste joue aussi le RECUL des voisines de la carte focalisée
- * (`RowRecede.kt`, profil `nativeRecede`), avec les jetons du thème — les
- * cartes désignent leur cadre (`RowPlace.native`) et n'animent plus rien.
+ * Elle joue aussi ce qui bouge dans la rangée, sans React ni valeur animée :
+ * - `open` : la carte qui s'ouvre, celles qui la suivent, celles qui sont passées
+ *   (`OpenRowMotion.kt`). L'ouverture se demande par sa poignée (`TrackHandle`) ;
+ * - `underRail` : ce qui passe sous la barre repliée s'efface (`UnderRailFade.kt`,
+ *   la règle de `PassingCell`).
  */
 
 const VIEW_NAME = "TentacleCullTrack";
 
 interface NativeTrackProps extends ViewProps {
-  recedeFrames?: boolean;
-  recedeOpacity?: number;
-  recedeMs?: number;
-  recedeReleaseMs?: number;
-  recedeCurve?: readonly number[];
+  pastOpacity?: number;
+  pastMs?: number;
+  openShift?: number;
+  openMs?: number;
+  openCurve?: readonly number[];
+  underRail?: readonly number[];
 }
 
 const NativeTrack: HostComponent<NativeTrackProps> | null =
@@ -37,33 +39,60 @@ const NativeTrack: HostComponent<NativeTrackProps> | null =
 /** Vrai quand la piste élaguée existe sur cet appareil. */
 export const CULLING_TRACK = NativeTrack !== null;
 
-/** Vrai quand la piste joue le recul des voisines (`RowPlace.native`). */
-export const NATIVE_RECEDE = CULLING_TRACK && RENDER.nativeRecede;
+type NativeTrackRef = ElementRef<HostComponent<NativeTrackProps>>;
 
-export function CullingTrack({
-  gap,
-  recede = false,
-  style,
-  children,
-}: {
+/** Ce qu'on demande à la piste, une fois montée (`TentacleCullTrackManager.receiveCommand`). */
+const commands = codegenNativeCommands<{
+  openCard: (track: NativeTrackRef, left: number) => void;
+  closeCard: (track: NativeTrackRef) => void;
+  rewindRow: (track: NativeTrackRef) => void;
+}>({ supportedCommands: ["openCard", "closeCard", "rewindRow"] });
+
+export interface TrackHandle {
+  /** La carte posée à `left` (points, dans la piste) s'ouvre : son dessin vient d'être monté. */
+  openCard(left: number): void;
+  closeCard(): void;
+  /** La rangée revient à son début : plus aucune carte passée, sans animation. */
+  rewind(): void;
+}
+
+export interface OpenMotion {
+  /** L'opacité d'une carte passée. */
+  pastOpacity: number;
+  pastMs: number;
+  /** Ce que la carte ouverte gagne en largeur : les suivantes glissent d'autant. */
+  shift: number;
+  openMs: number;
+}
+
+export const CullingTrack = forwardRef<TrackHandle, {
   gap: number;
-  /** Elle joue le recul des voisines (seulement là où `NATIVE_RECEDE`). */
-  recede?: boolean;
+  open?: OpenMotion;
+  /** `[disparue à, entière à, opacité]` : le bord gauche d'une carte à l'écran. */
+  underRail?: readonly [number, number, number];
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
-}) {
+}>(function CullingTrack({ gap, open, underRail, style, children }, handle) {
+  const view = useRef<NativeTrackRef>(null);
+  useImperativeHandle(handle, () => ({
+    openCard: (left) => view.current && commands.openCard(view.current, left),
+    closeCard: () => view.current && commands.closeCard(view.current),
+    rewind: () => view.current && commands.rewindRow(view.current),
+  }), []);
   if (!NativeTrack) return <>{children}</>;
   return (
     <NativeTrack
+      ref={view}
       collapsable={false}
       style={[{ flexDirection: "row", gap }, style]}
-      recedeFrames={recede && NATIVE_RECEDE}
-      recedeOpacity={TV_STAGE.focus.recede}
-      recedeMs={TV_MOTION.focus.recedeMs}
-      recedeReleaseMs={ROW_RECEDE.releaseMs}
-      recedeCurve={TV_MOTION.curve.inOut}
+      pastOpacity={open?.pastOpacity ?? 0}
+      pastMs={open?.pastMs}
+      openShift={open?.shift}
+      openMs={open?.openMs}
+      openCurve={TV_MOTION.curve.out}
+      underRail={underRail}
     >
       {children}
     </NativeTrack>
   );
-}
+});

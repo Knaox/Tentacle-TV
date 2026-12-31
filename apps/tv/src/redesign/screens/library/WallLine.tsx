@@ -6,11 +6,13 @@ import { CardShell } from "../../cards/CardShell";
 import { MissingArt } from "../../cards/MediaCard";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { FocusSection } from "../../focus/FocusSection";
+import { NATIVE_RING } from "../../focus/nativeRing";
 import { Rise } from "../../motion/rise";
 import { useSkin } from "../../skin/SkinProvider";
 import { GRID_GAP } from "./gridGeometry";
 import type { GridLineOf } from "./gridLines";
 import { WALL_LINE_REVEAL } from "./wallLayout";
+import { WallSlotCell } from "./WallSlotCell";
 
 /** Une affiche du mur, réduite à ce qu'elle montre : ni marques, ni légende. */
 export interface WallCard {
@@ -33,6 +35,17 @@ export interface WallLineProps {
   onFocusCard?: (card: WallCard, index: number) => void;
 }
 
+/** Ce que les lignes d'un mur reçoivent, défilées par la liste (`PosterWall`) ou recyclées sous le focus (`WallSlots`). */
+export interface WallLinesProps extends Pick<WallLineProps, "onPressCard" | "onLongPressCard" | "onFocusCard"> {
+  cards: readonly WallCard[];
+  /** Le mur commence sous un spectre. */
+  rainbow: boolean;
+  columns?: number;
+  focusPrefix?: string;
+  onSettled?: (index: number) => void;
+  onEndReached?: () => void;
+}
+
 /**
  * Une LIGNE du mur : une section (`<préfixe>:line:<n>`), ses affiches à leurs
  * colonnes. Recyclée par la liste : ses cellules sont clées par leur PLACE, et
@@ -42,13 +55,15 @@ export const WallLine = memo(function WallLine({ line, index, height, focusPrefi
   return (
     <FocusSection focusKey={gridLineKey(focusPrefix, index)} reveal={WALL_LINE_REVEAL}>
       <Rise index={index} style={[styles.line, { height }]}>
-        {line.cards.map((card, i) => <WallCell key={i} card={card} index={line.start + i} height={height} focusPrefix={focusPrefix} {...cell} />)}
+        {line.cards.map((card, i) => <Cell key={i} card={card} index={line.start + i} height={height} focusPrefix={focusPrefix} {...cell} />)}
       </Rise>
     </FocusSection>
   );
 });
 
-const WallCell = memo(function WallCell({ card, index, width, height, radius, focusPrefix, onPressCard, onLongPressCard, onFocusCard }: Omit<WallLineProps, "line"> & { card: WallCard }) {
+export type WallCellProps = Omit<WallLineProps, "line"> & { card: WallCard };
+
+const WallCell = memo(function WallCell({ card, index, width, height, radius, focusPrefix, onPressCard, onLongPressCard, onFocusCard }: WallCellProps) {
   const focusKey = `${focusPrefix}:${index}`;
   // Vingt-quatre affiches à l'écran, sur l'aplat de la page : au repos, aucune ne se rogne.
   const { bg } = useSkin();
@@ -77,6 +92,9 @@ const WallCell = memo(function WallCell({ card, index, width, height, radius, fo
     />
   );
 });
+
+/** Une seule façon par appareil. */
+const Cell = NATIVE_RING ? WallSlotCell : WallCell;
 
 const styles = StyleSheet.create({
   // Les affiches à leurs colonnes ; le débord laisse la place au cadre blanc.

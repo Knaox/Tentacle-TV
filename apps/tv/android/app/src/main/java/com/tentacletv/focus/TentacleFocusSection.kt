@@ -138,6 +138,7 @@ class TentacleFocusSection(context: Context) : ReactViewGroup(context) {
    * diagonale.
    */
   private fun move(focused: View, direction: Int, holdIntervalMs: Double?): Boolean {
+    if (holdIntervalMs != null && DeadEnd.holds(focused, direction)) return true
     RevealScroller.currentStep = holdIntervalMs?.let { RevealScroller.Step(burst = true, intervalMs = it) }
     try {
       val target = when (direction) {
@@ -146,7 +147,7 @@ class TentacleFocusSection(context: Context) : ReactViewGroup(context) {
       } ?: BeamSearch.target(focused, direction)
       // Une tenue qui sortirait d'une section qui la retient : le focus reste.
       if (holdIntervalMs != null && holdInside && target != null && !FocusGeometry.isDescendant(target, this)) return true
-      if (target != null) RevealScroller.beforeFocus(this, target)
+      if (target == null) DeadEnd.note(focused, direction) else RevealScroller.beforeFocus(this, target)
       target?.requestFocus(direction)
       return true
     } finally {

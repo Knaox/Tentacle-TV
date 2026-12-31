@@ -81,6 +81,17 @@ export function settleVelocity(x0: number, v0: number, response: number): number
   return towards * Math.min(Math.abs(v0), omega * Math.abs(x0));
 }
 
+/**
+ * Le BOUT de la course : un pas de rafale qui mène la page ou la rangée à l'une
+ * de ses extrémités n'aura pas de suivant. À vitesse constante, elle s'y
+ * arrêtait net, en pleine course ; elle y va donc sur le ressort, comme à la
+ * flèche relâchée, avec sa vitesse bornée (`settleVelocity`) — elle se pose. Le
+ * focus, lui, garde sa cadence jusqu'au dernier élément.
+ */
+export function burstLands(target: number, max: number): boolean {
+  return target <= 0.5 || target >= max - 0.5;
+}
+
 /** Une rangée qui défile horizontalement, dans le repère de son contenu. */
 export interface RowTrack {
   /** La largeur visible. */

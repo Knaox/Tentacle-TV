@@ -103,8 +103,11 @@ internal class RevealFollower private constructor(private val scroll: ViewGroup,
     return decay * (x0 * cos(b * t) + bb * sin(b * t)) to decay * (v0 * cos(b * t) - (a * bb + b * x0) * sin(b * t))
   }
 
-  /** Va à `to` : un pas isolé (`segmentMs` null) sur le ressort, ou un segment de rafale. */
-  fun moveTo(to: Float, spring: Pair<Float, Float>, segmentMs: Float?) {
+  /**
+   * Va à `to` : un pas isolé (`segmentMs` null) sur le ressort, ou un segment de rafale. `lands`
+   * (`burstLands`) : le bout de la course — ce segment-là se pose au lieu de s'arrêter net.
+   */
+  fun moveTo(to: Float, spring: Pair<Float, Float>, segmentMs: Float?, lands: Boolean = false) {
     val now = System.nanoTime()
     val (x, v) = stateAt(now)
     response = max(0.05f, spring.first)
@@ -128,21 +131,31 @@ internal class RevealFollower private constructor(private val scroll: ViewGroup,
       x0 = x - to
       v0 = v
     }
+    if (segmentMs != null && lands) settle(x, v)
     lastSet = position()
     Choreographer.getInstance().removeFrameCallback(this)
     Choreographer.getInstance().postFrameCallback(this)
   }
 
+  /** Se pose à `to`, sans mouvement. */
+  fun place(to: Float) {
+    stop()
+    if (abs(to - position()) >= 0.5f) set(to)
+  }
+
   /** La rafale finie : un segment en vol finit sur le ressort, sans dépasser (`settleVelocity`). */
   fun settle() {
     if (mode != Mode.LINEAR) return
-    val now = System.nanoTime()
-    val (x, v) = stateAt(now)
+    val (x, v) = stateAt(System.nanoTime())
+    settle(x, v)
+  }
+
+  private fun settle(x: Float, v: Float) {
     val dx = x - target
     val omega = (2 * PI / response).toFloat()
     val towards = -sign(dx)
     mode = Mode.SPRING
-    startNanos = now
+    startNanos = System.nanoTime()
     x0 = dx
     v0 = if (dx == 0f || sign(v) != towards) 0f else towards * min(abs(v), omega * abs(dx))
   }

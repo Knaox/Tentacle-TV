@@ -15,6 +15,13 @@ import type { FocusExtras, FocusStore } from "../../tvos/focus/focusStore";
  * cible focalisée faisait boucler react-native-tvos dans le guide qui la vise
  * — débordement de pile, l'app tombait au jumelage. Le verrou attend alors
  * la perte du focus ; un déverrouillage entre-temps l'annule.
+ *
+ * Et jamais sous un GUIDE qui la vise encore : un guide essaie sa destination,
+ * puis ses parents, donc lui-même — une destination qui se refuse le fait
+ * boucler de la même façon. La vue focalisée retirée (Android cherche alors à qui
+ * donner le focus) suffisait : « Filtrer », puis un critère, et l'app tombait.
+ * `onFocusLock` prévient les guides AVANT le verrou, `isFocusLocked` leur dit de
+ * ne plus la viser (`entryGuide`).
  */
 
 /** Les props d'une cible verrouillée (Android : `tvFocusable`). */
@@ -25,7 +32,36 @@ type Settable = { setNativeProps?: (props: object) => void };
 /** Les verrous en attente de la perte du focus, par magasin puis par clé : leur désabonnement. */
 const waiting = new WeakMap<FocusStore, Map<string, () => void>>();
 
+const lockedKeys = new WeakMap<FocusStore, Set<string>>();
+type LockListener = (focusKey: string, locked: boolean) => void;
+const lockListeners = new WeakMap<FocusStore, Set<LockListener>>();
+
+export function isFocusLocked(focus: FocusStore, focusKey: string): boolean {
+  return lockedKeys.get(focus)?.has(focusKey) ?? false;
+}
+
+/** Prévenu juste AVANT qu'une clé se verrouille, ou se libère. Rend le désabonnement. */
+export function onFocusLock(focus: FocusStore, listener: LockListener): () => void {
+  let listeners = lockListeners.get(focus);
+  if (!listeners) lockListeners.set(focus, (listeners = new Set()));
+  const all = listeners;
+  all.add(listener);
+  return () => {
+    all.delete(listener);
+  };
+}
+
+function remember(focus: FocusStore, key: string, locked: boolean): void {
+  let keys = lockedKeys.get(focus);
+  if (!keys) lockedKeys.set(focus, (keys = new Set()));
+  if (keys.has(key) === locked) return;
+  if (locked) keys.add(key);
+  else keys.delete(key);
+  lockListeners.get(focus)?.forEach((listener) => listener(key, locked));
+}
+
 function apply(focus: FocusStore, key: string, locked: boolean): void {
+  remember(focus, key, locked);
   focus.bind(key, locked ? FOCUS_LOCKED : null);
   (focus.node(key) as Settable | null)?.setNativeProps?.({ tvFocusable: !locked });
 }

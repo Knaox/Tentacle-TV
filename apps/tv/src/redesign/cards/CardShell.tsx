@@ -1,12 +1,12 @@
 import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import type { ArtworkPalette } from "../color/artworkPalette";
-import { FocusTarget } from "../focus/FocusTarget";
+import { CardTarget } from "../focus/FocusTarget";
 import { CARD_FOCUS_SCALE } from "./cardFocus";
 
 /**
  * L'ossature d'une carte focalisable : sa LÉGENDE, puis sa cible
- * (`FocusTarget form="card"`), qui couvre la carte entière — image et légende
+ * (`CardTarget`), qui couvre la carte entière — image et légende
  * — mais ne porte que l'IMAGE.
  *
  * - Rien ne recouvre la cible : tvOS ne propose pas au focus un élément
@@ -74,9 +74,8 @@ export const CardShell = memo(function CardShell(props: CardShellProps) {
       {children}
       {/* En DERNIER : rien ne recouvre la cible. L'appui (OK enfoncé) qu'elle
           tient, l'image le lit (`usePressProgress`). */}
-      <FocusTarget
+      <CardTarget
         focusKey={focusKey}
-        form="card"
         onPress={onPress}
         onLongPress={onLongPress}
         onFocusChange={onTargetFocusChange}
@@ -85,7 +84,7 @@ export const CardShell = memo(function CardShell(props: CardShellProps) {
         style={StyleSheet.absoluteFill}
       >
         {renderFrame}
-      </FocusTarget>
+      </CardTarget>
     </View>
   );
 });

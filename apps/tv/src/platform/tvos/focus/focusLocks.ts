@@ -14,6 +14,10 @@ import type { FocusExtras, FocusStore } from "./focusStore";
 /** Les props d'une cible verrouillée (tvOS : `isTVSelectable`). */
 export const FOCUS_LOCKED: FocusExtras = { native: { isTVSelectable: false } };
 
+/** Un guide peut viser une cible verrouillée sans dommage sur tvOS ; Android TV a sa variante (`androidtv/focus/focusLocks`). */
+export const isFocusLocked = (_focus: FocusStore, _focusKey: string): boolean => false;
+export const onFocusLock = (_focus: FocusStore, _listener: (focusKey: string, locked: boolean) => void): (() => void) => () => undefined;
+
 type Settable = { setNativeProps?: (props: object) => void };
 
 export function setFocusLocked(focus: FocusStore, key: string, locked: boolean): void {
