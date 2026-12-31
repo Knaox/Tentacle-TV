@@ -79,7 +79,7 @@ internal object RevealScroller {
         val spring = (revealing ?: FocusGeometry.innermostSection(focused))?.let { it.revealResponse to it.revealDamping }
           ?: (DEFAULT_RESPONSE to 1f)
         val target = if (revealing != null) pageTarget(page, revealing, follower.base()) else if (jumped != pageAt.toFloat()) jumped else null
-        if (target != null) follower.moveTo(target, spring, segment)
+        if (target != null) follower.moveTo(target, spring, segment, lands(target, room(page.getChildAt(0)?.height, page.height - page.paddingTop - page.paddingBottom)))
         // V10 : la section montrée par un pas isolé reste en place si un montage la déplace.
         val keeper = ShownKeeper.of(page)
         if (revealing != null && segment == null) {
@@ -93,15 +93,34 @@ internal object RevealScroller {
         if (row.scrollX != rowAt) row.scrollTo(rowAt, row.scrollY)
         val section = revealing ?: FocusGeometry.innermostSection(focused)
         val spring = section?.let { it.revealResponse to it.revealDamping } ?: (DEFAULT_RESPONSE to 1f)
-        follower.moveTo(rowTarget(row, focused, follower.base(), section?.rowRevealStart == true), spring, segment)
+        val target = rowTarget(row, focused, follower.base(), section?.rowRevealStart == true)
+        follower.moveTo(target, spring, segment, lands(target, room(row.getChildAt(0)?.width, row.width - row.paddingLeft - row.paddingRight)))
       }
     }
   }
 
   private const val DEFAULT_RESPONSE = 0.5f
 
+  /** De combien une vue peut défiler. */
+  private fun room(content: Int?, viewport: Int): Float = max(0, (content ?: 0) - viewport).toFloat()
+
+  /** `burstLands` (burstFollow.ts) : ce pas mène au bout, il n'aura pas de suivant. */
+  private fun lands(target: Float, max: Float): Boolean = target <= 0.5f || target >= max - 0.5f
+
   /** `burstSegmentMs` (burstFollow.ts) : l'intervalle jusqu'au pas suivant, plus une image ; bornes 40 et 250 ms. */
   private fun burstSegmentMs(intervalMs: Double): Float = min(250.0, max(40.0, intervalMs + 17.0)).toFloat()
+
+  /**
+   * La carte focalisée a changé de place dans sa rangée sans que le focus ne bouge (une vue
+   * recyclée, une liste neuve) : la rangée se repose sur elle d'un coup, avant l'image.
+   */
+  fun placeRow(card: View) {
+    val focused = card.findFocus() ?: return
+    val section = FocusGeometry.innermostSection(focused) ?: return
+    val row = FocusGeometry.ancestor<ReactHorizontalScrollView>(focused, stop = section) ?: return
+    val follower = RevealFollower.of(row, horizontal = true)
+    follower.place(rowTarget(row, focused, follower.base(), section.rowRevealStart))
+  }
 
   /** Relève, avant que les ScrollView ne sautent, ce que le focus de `focused` fera défiler. */
   fun capture(section: TentacleFocusSection, focused: View): Plan? {
