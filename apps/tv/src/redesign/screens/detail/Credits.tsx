@@ -6,6 +6,7 @@ import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
 import { CREDIT, type CreditLine } from "./creditLines";
 import { CREDIT_LINE, DETAIL_LEFT } from "./detailLayout";
+import { SPOKEN } from "../../text/spoken";
 
 /**
  * Le générique composé comme sur une affiche (artefact « Mue TV », `.bill`) :
@@ -19,7 +20,7 @@ export const Credits = memo(function Credits({ lines }: { lines: CreditLine[] })
   const { ink, ink3 } = useSkin();
   if (lines.length === 0) return null;
   return (
-    <View accessible accessibilityRole="text">
+    <View {...SPOKEN} accessibilityRole="text">
       <RowHeader title={t("media:credits")} inset={DETAIL_LEFT} />
       {lines.map((line, index) => (
         <View key={index} style={styles.line}>
