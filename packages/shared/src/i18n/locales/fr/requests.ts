@@ -34,7 +34,8 @@ export default {
 
   // Apple TV — demander un titre absent de la bibliothèque (collection,
   // recherche, feuille des saisons).
-  followOnPhone: "Pour suivre son état, ouvrez Tentacle sur votre téléphone.",
+  // « Demande envoyée. » : où la retrouver, sur la télé même.
+  followHere: "Suivez-la dans « Mes demandes ».",
   hintRequest: "OK : demander",
   // Le serveur tarde à répondre : OK a bien été pris.
   sending: "Envoi de la demande…",

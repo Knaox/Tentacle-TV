@@ -106,6 +106,7 @@ export const REQUEST_SCENES: BenchScene[] = [
   { id: "demandes/page", group: G, label: "Page — chaque état", focusKeys: ROWS, settleMs: SETTLE, render: (data) => <RequestsPage data={data} titles={benchAllStates(data)} /> },
   { id: "demandes/page-longue", group: G, label: "Page — longue liste (elle défile)", focusKeys: ROWS, settleMs: SETTLE, render: (data) => <RequestsPage data={data} titles={benchLong(data)} /> },
   { id: "demandes/page-une", group: G, label: "Page — une seule demande", focusKeys: [requestRowKey("movie:9000")], settleMs: SETTLE, render: (data) => <RequestsPage data={data} titles={benchOne(data)} /> },
+  { id: "demandes/page-sans-affiche", group: G, label: "Page — une demande sans affiche", focusKeys: [requestRowKey("movie:9000")], settleMs: SETTLE, render: (data) => <RequestsPage data={data} titles={benchOne(data).map((title) => ({ ...title, title: "Pirates des Caraïbes : La Malédiction du Black Pearl", imageUrl: null }))} /> },
   { id: "demandes/page-vide", group: G, label: "Page — rien en file d'attente", focusKeys: ["empty:primary"], settleMs: SETTLE, render: (data) => <RequestsPage data={data} titles={[]} /> },
   { id: "demandes/page-chargement", group: G, label: "Page — pas encore lue", settleMs: SETTLE, render: (data) => <RequestsPage data={data} titles={null} /> },
   { id: "demandes/sortie", group: G, label: "Une demande arrivée sort, puis revient (2,5 s)", settleMs: 600, render: (data) => <ExitScene data={data} /> },
