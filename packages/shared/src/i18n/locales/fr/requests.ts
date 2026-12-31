@@ -36,6 +36,8 @@ export default {
   // recherche, feuille des saisons).
   followOnPhone: "Pour suivre son état, ouvrez Tentacle sur votre téléphone.",
   hintRequest: "OK : demander",
+  // Le serveur tarde à répondre : OK a bien été pris.
+  sending: "Envoi de la demande…",
   hintSeasons: "OK : choisir les saisons",
   searchRow: "À demander",
   seasonsSubtitle: "Cochez les saisons à demander.",

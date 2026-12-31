@@ -75,6 +75,9 @@ export interface HoldOptions {
   onDismiss?: (title: AbsentTitle) => void;
 }
 
+/** Sans réponse au bout de ce temps, on dit que la demande part : OK a été pris. */
+const SENDING_NOTICE_MS = 500;
+
 const fetcher = (url: string) => tentacleApiFetch(url);
 
 export function useTitleRequests(): TitleRequests | null {
@@ -131,6 +134,7 @@ export function useTitleRequests(): TitleRequests | null {
     if (first === "noticeMine" && already) return showNotice({ kind: "info", title: mineLabel(tr, already), text: tr("requests:followOnPhone") });
     if (first === "noticeArrived") return showNotice({ kind: "success", title: tr(ARRIVED_LABEL_KEY) });
     busy.current.add(title.key);
+    let sending: ReturnType<typeof setTimeout> | null = null;
     try {
       const state = await qc.fetchQuery<TitleState | null>({
         queryKey: titleStateQueryKey(g.provider, g.lang, title.key),
@@ -144,13 +148,19 @@ export function useTitleRequests(): TitleRequests | null {
         seasons: g.provider.seasonsPath !== null,
         badge: !!state?.badge,
       });
-      if (press === "request") return answer(title, await requestTitle(title.key), null);
+      if (press === "request") {
+        sending = setTimeout(() => showNotice({ kind: "info", title: tr("requests:sending") }), SENDING_NOTICE_MS);
+        const outcome = await requestTitle(title.key);
+        clearTimeout(sending);
+        return answer(title, outcome, null);
+      }
       if (press === "seasonsSheet") return setSeasonsOf({ title });
       if (press === "noticeBadge" && state?.badge) return showNotice({ kind: "info", title: state.badge.label, text: tr("requests:followOnPhone") });
       showNotice({ kind: "info", title: tr("cards:notInLibraryNotice") });
     } catch {
       showNotice({ kind: "error", title: tr("cards:requestFailed") });
     } finally {
+      if (sending) clearTimeout(sending);
       busy.current.delete(title.key);
     }
   }, [qc, requestTitle, answer]);

@@ -24,6 +24,7 @@ export default {
   // search, seasons sheet).
   followOnPhone: "To follow its progress, open Tentacle on your phone.",
   hintRequest: "OK: request",
+  sending: "Sending the request…",
   hintSeasons: "OK: choose seasons",
   searchRow: "Available to request",
   seasonsSubtitle: "Check the seasons to request.",
