@@ -25,7 +25,7 @@ ouverture ; le simulateur ne montre pas la panne elle-même. Le mobile garde le 
   est (`wear`, gardées pour le lancement suivant : le thème se lit après la première image).
 - **Sur Apple TV l'arrivée attend que l'app soit active** (`waitForScreen`, 0,7 s au plus) : tvOS montre son écran de
   lancement jusque-là, et partie dessous la mascotte paraissait d'un bond (jusqu'à 69 % de l'arrivée en une image, 22 %
-  au plus ainsi). La page est dessinée quelques images avant le fondu (0,99) : sinon la première les attend, et saute.
+  au plus ainsi). La page est dessinée quelques images avant le fondu (0,996) : sinon la première les attend, et saute.
 - **`OpeningView` reste le repli** : le banc, une app sans le module, un lancement où le natif s'est abstenu. Les temps
   sont écrits deux fois, à changer ensemble : `openingTiming.ts` et les constantes du natif.
 - **La page est dessous**, à sa taille, ni rognée, ni agrandie, ni fondue : c'est l'ouverture qui s'efface

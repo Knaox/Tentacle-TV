@@ -276,9 +276,9 @@ static BOOL LaunchMayBeSober(void)
     [self removeFromSuperview];
     done();
   }];
-  // 0,99 dès maintenant : la page, jamais dessinée tant qu'elle est cachée, l'est quelques images avant le fondu.
+  // 0,996 dès maintenant (invisible) : la page, jamais dessinée tant qu'elle est cachée, l'est quelques images avant le fondu.
   // Sinon la première image du fondu les attend, et saute.
-  CABasicAnimation *fade = [self animate:@"opacity" from:@0.99 at:at during:duration curve:Curve(0.25, 0.1, 0.25, 1)];
+  CABasicAnimation *fade = [self animate:@"opacity" from:@0.996 at:at during:duration curve:Curve(0.25, 0.1, 0.25, 1)];
   self.layer.opacity = 0;
   [self.layer addAnimation:fade forKey:@"leave"];
   [CATransaction commit];
