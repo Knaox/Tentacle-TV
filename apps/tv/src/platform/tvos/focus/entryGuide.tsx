@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType, type Ref } from "react";
-import { TVFocusGuideView, type View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import type { View } from "react-native";
 import { groupEntryKey } from "@tentacle-tv/tv-core";
 import type { FocusGroupContainerProps } from "../../../redesign/focus/focusBinding";
+import type { GuideHandle } from "./entryGuideTypes";
+import { EntryGuideView } from "./entryGuideView";
 import { isFocusLocked, onFocusLock } from "./focusLocks";
 import type { FocusStore } from "./focusStore";
 import { guideFocusable } from "./guideFocusable";
@@ -46,7 +48,6 @@ export interface EntryGuideOptions {
 }
 
 const NONE: View[] = [];
-type Guide = { setDestinations?: (destinations: View[]) => void };
 
 export function createEntryGuide(store: FocusStore, options: EntryGuideOptions): ComponentType<FocusGroupContainerProps> {
   const { owns, fallback, remember = true, trapLeft = false, trapRight = false } = options;
@@ -54,7 +55,7 @@ export function createEntryGuide(store: FocusStore, options: EntryGuideOptions):
   return function EntryGuide({ style, pointerEvents, children }: FocusGroupContainerProps) {
     const [target, setTarget] = useState<View[]>(NONE);
     const last = useRef<string | null>(null);
-    const guide = useRef<Guide | null>(null);
+    const guide = useRef<GuideHandle | null>(null);
     const aimed = useRef<string | null>(null);
 
     const aim = useCallback(() => {
@@ -78,12 +79,12 @@ export function createEntryGuide(store: FocusStore, options: EntryGuideOptions):
     // — hors du rendu en cours, qui est souvent celui qui verrouille et libère.
     useEffect(() => onFocusLock(store, (key, locked) => {
       if (locked) {
-        if (key === aimed.current) guide.current?.setDestinations?.([]);
+        if (key === aimed.current) guide.current?.aim([]);
       } else if (owns(key)) {
         queueMicrotask(() => {
           aim();
           const node = aimed.current === null ? null : store.node(aimed.current);
-          guide.current?.setDestinations?.(node ? [node] : []);
+          guide.current?.aim(node ? [node] : []);
         });
       }
     }), [aim]);
@@ -91,8 +92,8 @@ export function createEntryGuide(store: FocusStore, options: EntryGuideOptions):
     useEffect(aim);
 
     return (
-      <TVFocusGuideView
-        ref={guide as Ref<never>}
+      <EntryGuideView
+        handle={guide}
         style={style}
         pointerEvents={pointerEvents}
         destinations={target}
@@ -101,7 +102,7 @@ export function createEntryGuide(store: FocusStore, options: EntryGuideOptions):
         trapFocusRight={trapRight}
       >
         {children}
-      </TVFocusGuideView>
+      </EntryGuideView>
     );
   };
 }
