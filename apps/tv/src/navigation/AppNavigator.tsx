@@ -54,6 +54,22 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
  */
 const FADE_MS = RENDER.travel ? TV_MOTION.page.fadeMs : TV_MOTION.page.plainFadeMs;
 
+/** Les écrans préchauffés, du plus probable au moins : une fiche, une bibliothèque, un film. */
+const CORE_SCREENS: readonly (() => Promise<unknown>)[] = [
+  () => import("../screens/MediaDetailScreen"),
+  () => import("../screens/LibraryScreen"),
+  () => import("../screens/PlayerScreen"),
+  () => import("../screens/SearchScreen"),
+  () => import("../screens/RecommendationsScreen"),
+  () => import("../screens/SettingsScreen"),
+  () => import("../screens/WatchlistScreen"),
+  () => import("../screens/FavoritesScreen"),
+  () => import("../screens/SearchBrowseScreen"),
+];
+/** Android TV : un écran à la fois, avec ce repos entre deux. Les évaluer d'un
+ *  bloc retenait le fil JavaScript d'une petite box au moment des premières touches. */
+const CORE_SCREEN_EVERY_MS = 150;
+
 /**
  * Préchauffe les écrans lazy après le premier rendu de l'accueil : le registre
  * de modules étant partagé, React.lazy résout ensuite instantanément (élimine
@@ -63,15 +79,17 @@ const FADE_MS = RENDER.travel ? TV_MOTION.page.fadeMs : TV_MOTION.page.plainFade
  * chargée, jamais dans le chemin critique.
  */
 export function preloadCoreScreens() {
-  void import("../screens/LibraryScreen");
-  void import("../screens/MediaDetailScreen");
-  void import("../screens/PlayerScreen");
-  void import("../screens/SearchScreen");
-  void import("../screens/SearchBrowseScreen");
-  void import("../screens/RecommendationsScreen");
-  void import("../screens/SettingsScreen");
-  void import("../screens/WatchlistScreen");
-  void import("../screens/FavoritesScreen");
+  if (!RENDER.stagedRows) {
+    for (const load of CORE_SCREENS) void load();
+    return;
+  }
+  const next = (rank: number) => {
+    const load = CORE_SCREENS[rank];
+    if (!load) return;
+    void load();
+    setTimeout(() => next(rank + 1), CORE_SCREEN_EVERY_MS);
+  };
+  next(0);
 }
 
 /**
