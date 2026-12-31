@@ -141,10 +141,37 @@ export function sampleBlurHash(hash: string | null | undefined): [number, number
   });
 }
 
-/** La palette d'une œuvre depuis son BlurHash ; null s'il manque ou est illisible. */
+/** Une empreinte se lit-elle ? Sa première lettre dit combien de composantes la suivent. */
+function isReadable(hash: string): boolean {
+  if (hash.length < 6) return false;
+  const size = decode83(hash[0]);
+  return hash.length === 4 + 2 * (Math.floor(size / 9) + 1) * ((size % 9) + 1);
+}
+
+/**
+ * La palette d'une œuvre depuis son BlurHash ; null s'il manque ou est illisible.
+ *
+ * Ses lumières ne se calculent que si on les lit : une liste fait la palette de
+ * CHAQUE titre qu'elle reçoit, et la plupart n'en demandent que l'empreinte (la
+ * peau d'une page ou d'une carte, `skin/artworkSkin`).
+ */
 export function paletteFromBlurHash(hash: string | null | undefined): ArtworkPalette | null {
-  const c = hash ? components(hash) : null;
-  if (!c) return null;
+  if (!hash || !isReadable(hash)) return null;
+  let lights: Pick<ArtworkPalette, "glows" | "deep"> | null = null;
+  const read = () => (lights ??= lightsOf(hash));
+  return {
+    get glows() {
+      return read().glows;
+    },
+    get deep() {
+      return read().deep;
+    },
+    hash,
+  };
+}
+
+function lightsOf(hash: string): Pick<ArtworkPalette, "glows" | "deep"> {
+  const c = components(hash)!;
   const left = sample(c, 0.12, 0.45);
   const middle = sample(c, 0.5, 0.35);
   const right = sample(c, 0.88, 0.55);
@@ -152,7 +179,6 @@ export function paletteFromBlurHash(hash: string | null | undefined): ArtworkPal
   return {
     glows: [glow(left), glow(middle), glow(right)],
     deep: toHex([h, Math.min(isVioletHue(h) ? 0.16 : 0.5, s), 0.07]),
-    hash: hash ?? undefined,
   };
 }
 
