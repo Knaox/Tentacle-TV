@@ -155,7 +155,7 @@ export function SearchRedesign() {
     <RedesignScreen screen={screen}>
       <SearchView
         nav={screen.nav}
-        query={input.query}
+        query={input.source}
         content={content}
         labels={labels}
         dictation={dictation.dictation}
@@ -178,7 +178,7 @@ export function SearchRedesign() {
       />
       <HiddenSearchInput
         inputRef={keyboard.input.ref}
-        value={input.query}
+        query={input.source}
         onChangeText={setQuery}
         onSubmitEditing={keyboard.input.onSubmitEditing}
         onEndEditing={keyboard.input.onEndEditing}

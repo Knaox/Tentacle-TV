@@ -8,6 +8,7 @@ import { Rise, RiseGroup } from "../../motion/rise";
 import { NavRail, type NavRailProps } from "../../nav/NavRail";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
+import type { QuerySource } from "./querySource";
 import { SearchEmpty } from "./SearchEmpty";
 import { SearchField } from "./SearchField";
 import { SearchKeyboard } from "./SearchKeyboard";
@@ -50,7 +51,7 @@ import {
 
 export interface SearchViewProps {
   nav: NavRailProps;
-  query: string;
+  query: string | QuerySource;
   content: SearchContentModel;
   labels: SearchInputLabels;
   dictation: "system" | "key" | "systemAndKey";

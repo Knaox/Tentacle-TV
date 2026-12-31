@@ -65,7 +65,7 @@ function useLasting(on: boolean, ms: number): boolean {
  * vraiment prend la forme d'aplats.
  */
 export function useSearchResults(src: SearchModelSources, input: SearchInput, gate: VigieGate | null): SearchResults {
-  const { query, debounced, recents } = input;
+  const { source, debounced, recents } = input;
   const search = useTentacleSearch(debounced, { limit: RESULTS_LIMIT });
   const episodes = useSearchEpisodes(debounced, { limit: RESULTS_LIMIT });
   const discover = useSearchDiscover(true);
@@ -116,7 +116,7 @@ export function useSearchResults(src: SearchModelSources, input: SearchInput, ga
   return {
     content,
     submitAnswer: searchSubmitAnswer({
-      typed: query, debounced, current, fetching: search.isFetching, failed: search.isError, sections: sections.length,
+      typed: source.get(), debounced, current, fetching: search.isFetching, failed: search.isError, sections: sections.length,
     }),
     firstKey: searchFirstResultKey(sections.map((section) => section.key)),
     itemOf,

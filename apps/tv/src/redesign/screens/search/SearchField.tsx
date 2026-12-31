@@ -5,6 +5,7 @@ import { alpha, FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { useSkin } from "../../skin/SkinProvider";
 import { fonts } from "../../theme/tokens";
 import { querySize, queryTracking } from "./querySize";
+import { useQueryText, type QuerySource } from "./querySource";
 import { KEYBOARD_WIDTH } from "./searchViewModel";
 
 /**
@@ -24,7 +25,8 @@ const LINE = 104;
 const PLATE = 20;
 
 export interface SearchFieldProps {
-  query: string;
+  /** La source que l'app fait vivre (le champ se redessine seul), ou un texte. */
+  query: string | QuerySource;
   placeholder: string;
   /** Le champ vide, pour un lecteur d'écran. */
   label: string;
@@ -33,7 +35,7 @@ export interface SearchFieldProps {
 
 const faceOf = (size: number) => (size >= 70 ? fonts.display : fonts.displayMid);
 
-function Face({ query, placeholder, focused }: Pick<SearchFieldProps, "query" | "placeholder"> & { focused: boolean }) {
+function Face({ query, placeholder, focused }: { query: string; placeholder: string; focused: boolean }) {
   const { ink } = useSkin();
   const color = focused ? FOCUS_INK : ink;
   const size = querySize(query.trim() || placeholder);
@@ -54,9 +56,10 @@ function Face({ query, placeholder, focused }: Pick<SearchFieldProps, "query" | 
 }
 
 export const SearchField = memo(function SearchField({ query, placeholder, label, onPress }: SearchFieldProps) {
+  const typed = useQueryText(query);
   return (
-    <FocusTarget focusKey="search:field" form="row" onPress={onPress} accessibilityLabel={query || label}>
-      {(focused) => <Face query={query} placeholder={placeholder} focused={focused} />}
+    <FocusTarget focusKey="search:field" form="row" onPress={onPress} accessibilityLabel={typed || label}>
+      {(focused) => <Face query={typed} placeholder={placeholder} focused={focused} />}
     </FocusTarget>
   );
 });
