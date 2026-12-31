@@ -29,10 +29,14 @@ ouverture ; le simulateur ne montre pas la panne elle-même. Le mobile garde le 
   (`OpeningHost`). Trois dessins, faits une fois ; aucune surface hors écran (`allowsGroupOpacity` coupé,
   `hasOverlappingRendering` faux : le fondu se multiplie dans chacun).
 - **La page est immobile** tant qu'elle est couverte (`redesign/motion/stillness`) : ni fondu d'arrivée, ni dérive de
-  l'image, ni rangée hors du premier écran (`useRowsUnderOpening`), ni bande-annonce (la porte de l'ouverture).
+  l'image (même après), ni rangée hors du premier écran (`useRowsUnderOpening`), ni bande-annonce (la porte de l'ouverture).
 - **Quand elle part** : tout est posé (1 s) et le premier écran est prêt (`useFirstScreen` ; la règle est celle du film,
-  `bootIntroOutcome`, 8 s d'attente au plus). Apple TV : elle attend encore les images vides de cet écran, 600 ms au
-  plus (`HasEmptyImage`), pour qu'aucune n'apparaisse après coup. Un indicateur paraît sous le nom au bout de 2,6 s.
+  `bootIntroOutcome`, 8 s d'attente au plus). Le natif attend encore les images de cet écran qui sont vides, 1,5 s au
+  plus (`HasEmptyImage`, `hasEmptyImage`) : au premier lancement, aucune n'est en cache, et la grande image claquait sur
+  une page déjà découverte. Un indicateur paraît sous le nom au bout de 2,6 s.
+- **Le bon écran** : l'accueil peut céder aussitôt la place (« Qui regarde ? » au passage à la Famille, la fiche d'une
+  lecture relancée). `holdOpening` retient l'ouverture jusqu'à la réponse, 1,5 s au plus.
+- **Rien ne bouge après coup** : l'image de fond de la page est posée d'emblée ; sa dérive reprend au titre suivant.
 - **Le son** : le même fichier, le même réglage. « Ta » à l'image où la page commence à paraître, « dum » (0,28 s plus
   tard) quand elle est là. Sur Apple TV il ne retarde rien. Sur Android TV la sortie écrit en avance (`outputLeadMs`) :
   elle est prise sur l'arrivée de la mascotte quand la page est prête tôt, attendue sinon. Pas encore préparé : silence.

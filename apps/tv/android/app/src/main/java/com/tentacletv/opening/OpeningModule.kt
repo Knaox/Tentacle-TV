@@ -1,8 +1,12 @@
 package com.tentacletv.opening
 
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.view.Choreographer
+import android.view.View
+import android.view.ViewGroup
+import com.facebook.drawee.view.DraweeView
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -31,20 +35,45 @@ class OpeningModule(reactContext: ReactApplicationContext) : ReactContextBaseJav
 
   /**
    * `soundLeadMs` : du début du fichier au « ta » (-1 : en silence). `soundAheadMs` :
-   * ce que la sortie demande d'avance. `imagesMs` : sans objet ici, l'Apple TV seule
-   * attend les images de la page.
+   * ce que la sortie demande d'avance. `imagesMs` : ce qu'on attend au plus les
+   * images encore vides de la page.
    */
   @ReactMethod
-  fun leave(fadeMs: Double, soundLeadMs: Double, soundAheadMs: Double, @Suppress("UNUSED_PARAMETER") imagesMs: Double, promise: Promise) {
-    main.post {
-      val overlay = OpeningOverlay.current ?: return@post promise.resolve(null)
-      val wait = maxOf(OpeningOverlay.POSED_AT - overlay.elapsed, soundAheadMs.toLong(), 0L)
-      if (soundLeadMs >= 0) {
-        val at = System.nanoTime() / 1e6 + wait
-        reactApplicationContext.getNativeModule(BootSoundModule::class.java)?.playAt(at - soundLeadMs)
-      }
-      // Au début d'une image : la page que React vient de monter est dessinée avant que le fondu ne parte.
-      main.postDelayed({ Choreographer.getInstance().postFrameCallback { overlay.leave(fadeMs.toLong()) { promise.resolve(null) } } }, wait)
+  fun leave(fadeMs: Double, soundLeadMs: Double, soundAheadMs: Double, imagesMs: Double, promise: Promise) {
+    main.post { whenDrawn(imagesMs.toLong()) { depart(fadeMs.toLong(), soundLeadMs, soundAheadMs.toLong(), promise) } }
+  }
+
+  /** La page se découvre complète : ses images à l'écran d'abord, un temps borné. */
+  private fun whenDrawn(left: Long, go: () -> Unit) {
+    val overlay = OpeningOverlay.current
+    val page = (overlay?.parent as? ViewGroup)?.getChildAt(0)
+    if (left <= 0 || page == null || !hasEmptyImage(page)) return go()
+    main.postDelayed({ whenDrawn(left - IMAGES_EVERY, go) }, IMAGES_EVERY)
+  }
+
+  private fun depart(fadeMs: Long, soundLeadMs: Double, soundAheadMs: Long, promise: Promise) {
+    val overlay = OpeningOverlay.current ?: return promise.resolve(null)
+    val wait = maxOf(OpeningOverlay.POSED_AT - overlay.elapsed, soundAheadMs, 0L)
+    if (soundLeadMs >= 0) {
+      reactApplicationContext.getNativeModule(BootSoundModule::class.java)?.playAt(System.nanoTime() / 1e6 + wait - soundLeadMs)
     }
+    // Au début d'une image : la page que React vient de monter est dessinée avant que le fondu ne parte.
+    main.postDelayed({ Choreographer.getInstance().postFrameCallback { overlay.leave(fadeMs) { promise.resolve(null) } } }, wait)
+  }
+
+  private fun hasEmptyImage(view: View): Boolean {
+    if (view.visibility != View.VISIBLE) return false
+    if (view is DraweeView<*>) return view.getGlobalVisibleRect(Rect()) && isLoading(view)
+    return view is ViewGroup && (0 until view.childCount).any { hasEmptyImage(view.getChildAt(it)) }
+  }
+
+  /** Fresco ne dit l'état d'une image que dans sa description : demandée, ni reçue ni refusée. */
+  private fun isLoading(view: DraweeView<*>): Boolean {
+    val state = view.controller?.toString() ?: return false
+    return "isRequestSubmitted=true" in state && "hasFetchFailed=false" in state && "fetchedImage=0" in state
+  }
+
+  private companion object {
+    const val IMAGES_EVERY = 34L
   }
 }
