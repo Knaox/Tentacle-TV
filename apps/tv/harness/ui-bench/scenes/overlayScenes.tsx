@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AccountAccessOverlay } from "../../../src/redesign/screens/overlays/AccountAccessOverlay";
 import { BootView } from "../../../src/redesign/screens/overlays/BootView";
+import { EngineDownOverlay } from "../../../src/redesign/screens/overlays/EngineDownOverlay";
 import { MigrationOverlay } from "../../../src/redesign/screens/overlays/MigrationOverlay";
 import { NoteStack } from "../../../src/redesign/screens/overlays/NoteStack";
 import { NoticeToast } from "../../../src/redesign/screens/overlays/NoticeToast";
@@ -35,6 +36,19 @@ function OverHome({ data, children }: { data: BenchData; children: ReactNode }) 
 const firstLibrary = (data: BenchData) => data.snapshot.libraries.find((lib) => lib.collectionType === "movies") ?? data.snapshot.libraries[0];
 
 export const OVERLAY_SCENES: BenchScene[] = [
+  {
+    // Le moteur Rust n'a pas démarré : la page des pannes, un seul geste, et le code du support.
+    id: "surimpressions/moteur-en-panne",
+    group: "Surimpressions",
+    label: "Moteur en panne (bloquant)",
+    focusKeys: ["engine:retry"],
+    settleMs: 1700,
+    render: (data) => (
+      <OverHome data={data}>
+        <EngineDownOverlay cause="storage" />
+      </OverHome>
+    ),
+  },
   {
     id: "surimpressions/hors-ligne",
     group: "Surimpressions",

@@ -126,5 +126,14 @@ déclare cette archive épinglée à un commit et bornée au groupe `org.rustls`
 
 ## Et la TV ?
 
-`apps/tv` n'utilise pas Expo : pour prendre ce module, elle devra embarquer `expo-modules-core` (ou n'appeler
-que `TentacleCore`, qui n'en dépend pas, par un module à elle).
+`apps/tv` n'embarque pas Expo : elle a son relais à elle, et COMPILE d'ici, sans les copier, les pièces qui n'en dépendent pas.
+
+| | Apple TV (`apps/tv/ios/TentacleTV/Engine/`) | Android TV (`apps/tv/android/engine/`) |
+|---|---|---|
+| Lier | le projet Xcode : `TentacleCore.xcframework` et les fichiers d'ici | module Gradle `:tentacle-engine`, `engine.gradle` d'ici appliqué |
+| Commun | `TentacleCoreBridge`, `TentacleCore`, `TentacleHost`, `TentacleVault`, `TentacleCollation`, `TentacleFolder` | les mêmes en Kotlin, le manifeste, les bibliothèques |
+| À elle | `TentacleEngine` (le relais au JavaScript), `TentacleKeys` (ses clés : `NSUserDefaults`) | `TentacleEngineModule`, `TentacleKeys` (la base d'AsyncStorage) |
+
+`TentacleKeys` existe donc une fois par app, au même nom et aux deux mêmes fonctions (`read`, `write`). Un fichier d'ici ajouté
+pour le mobile seul se retire de la TV dans `apps/tv/android/engine/build.gradle` (`mobileOnly`) ; un fichier commun s'ajoute au
+projet Xcode. Pour un écran : `apps/tv/src/core/README.md`.

@@ -5,6 +5,7 @@
 import type { AnswerOf, Intent } from "@tentacle-tv/core";
 import { askCore } from "../askCore";
 import { whenCoreDoorSettled } from "../coreDoorStore";
+import { coreSessionCaughtUp } from "../sessionCatchUp";
 
 export class CoreRefusal extends Error {
   constructor(readonly code: string) {
@@ -25,6 +26,8 @@ export const RATE_LIMITED = "rate_limited";
 export async function askOrRefuse<I extends Intent>(intent: I): Promise<AnswerOf<I>> {
   const door = await whenCoreDoorSettled();
   if (!door) throw new CoreRefusal(NO_CORE);
+  // Un profil ou un compte vient de changer : la question ne se pose pas au nom de celui d'avant.
+  await coreSessionCaughtUp();
   const answer = await askCore(door, intent);
   if (!answer.ok) throw new CoreRefusal(answer.code);
   return answer.data;

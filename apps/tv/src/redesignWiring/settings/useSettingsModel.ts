@@ -14,6 +14,7 @@ import type {
   SettingsPlayback,
   SwitchKey,
 } from "../../redesign/screens/settings/settingsTypes";
+import { useServerLabel } from "../../core/useServerLabel";
 import { useAccountActions } from "../../hooks/useAccountActions";
 import { useInterfaceLanguage } from "../../hooks/useInterfaceLanguage";
 import { useLibraryTrackPrefs } from "../../hooks/useLibraryTrackPrefs";
@@ -81,9 +82,10 @@ export function useSettingsModel() {
   const photo = photoCapable ? (ownPhoto === false ? "choose" : "change") : null;
 
   const name = paired.name ?? "—";
+  const serverUrl = useServerLabel(paired.serverUrl);
   const account = useMemo<SettingsAccount>(
-    () => ({ name, avatarUri: portrait, serverUrl: paired.serverUrl, deviceLabel: TV_PLATFORM_LABEL, photo }),
-    [name, portrait, paired.serverUrl, photo],
+    () => ({ name, avatarUri: portrait, serverUrl, deviceLabel: TV_PLATFORM_LABEL, photo }),
+    [name, portrait, serverUrl, photo],
   );
 
   const libraryModels = useMemo<LibraryPrefModel[]>(
@@ -117,8 +119,8 @@ export function useSettingsModel() {
   );
 
   const about = useMemo<SettingsAbout>(
-    () => ({ version: TV_VERSION, serverUrl: paired.serverUrl, userName: name, deviceLabel: TV_PLATFORM_LABEL }),
-    [paired.serverUrl, name],
+    () => ({ version: TV_VERSION, serverUrl, userName: name, deviceLabel: TV_PLATFORM_LABEL }),
+    [serverUrl, name],
   );
 
   /** Ce qui bascule d'un OK, réglage par réglage ; le bandeau et le code PIN sont à leurs crochets. */

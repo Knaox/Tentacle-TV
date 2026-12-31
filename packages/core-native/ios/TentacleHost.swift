@@ -6,7 +6,7 @@ import Foundation
 ///
 /// | Demande | Qui répond |
 /// |---|---|
-/// | `storageGet`, `storageSet`, `storageRemove` | la copie native des clés (`TentacleStore`) ; un secret, le trousseau (`TentacleSecrets`) |
+/// | `storageGet`, `storageSet`, `storageRemove` | les clés de l'app (`TentacleKeys`, un par app : le mobile a une copie native et le trousseau, la TV ses réglages) |
 /// | `vaultGet`, `vaultSet`, `vaultRemove` | le coffre du moteur (`TentacleVault`) |
 /// | `collate` | ce fichier (`TentacleCollation`) |
 /// | `deviceInfo` | ce fichier, d'après ce que l'app a donné avant le démarrage |
@@ -55,13 +55,12 @@ final class TentacleHost {
     do {
       switch request["kind"] as? String {
       case "storageGet":
-        let value = TentacleSecrets.keys.contains(key) ? try TentacleSecrets.get(key) : try TentacleStore.shared.engineGet(key)
-        return ["kind": "value", "value": value ?? NSNull()]
+        return ["kind": "value", "value": try TentacleKeys.read(key) ?? NSNull()]
       case "storageSet":
-        try write(key, request["value"] as? String ?? "")
+        try TentacleKeys.write(key, request["value"] as? String ?? "")
         return ["kind": "done"]
       case "storageRemove":
-        try write(key, nil)
+        try TentacleKeys.write(key, nil)
         return ["kind": "done"]
       case "vaultGet":
         return ["kind": "value", "value": try TentacleVault.get(key) ?? NSNull()]
@@ -80,19 +79,11 @@ final class TentacleHost {
         // Une demande d'un moteur plus récent que cette app.
         return Self.failed("unsupported")
       }
-    } catch TentacleStore.Failure.notFilled {
+    } catch is TentacleKeysNotReady {
       return Self.failed("unavailable")
     } catch {
       return Self.failed("failed")
     }
-  }
-
-  private func write(_ key: String, _ value: String?) throws {
-    let store = TentacleStore.shared
-    guard TentacleSecrets.keys.contains(key) else { return try store.engineWrite(key, value) }
-    guard store.isOpen(key) else { throw TentacleStore.Failure.closedKey }
-    try TentacleSecrets.set(key, value)
-    store.announce(key)
   }
 
   private func respond(_ id: Int, _ result: [String: Any]) {

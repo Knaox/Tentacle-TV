@@ -79,6 +79,7 @@ export default {
   // The app's engine did not start (mobile).
   engineTitle: "Tentacle couldn't start",
   engineText: "Your account, your settings and the titles you kept are still here. Try again. If nothing changes, close the app and reopen it, then restart your device.",
+  tvEngineText: "Your account and your settings are still here. Try again. If nothing changes, close the app and reopen it, then restart your TV.",
   // WHAT TO DO.
   actionOpenSettings: "Open Settings",
   actionManageOffline: "Manage offline titles",

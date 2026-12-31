@@ -1,0 +1,15 @@
+// OÙ SE PREND le composant Kotlin du vérificateur de certificats du moteur Rust (`org.rustls`) : le projet rustls ne le publie
+// que dans une archive Maven de son dépôt. L'adresse est ÉPINGLÉE à un commit de sa branche `maven-archive`, qui peut bouger ;
+// l'empreinte du fichier est contrôlée par `engine.gradle`, à côté, et rien d'autre ne vient de là, ni ce groupe d'ailleurs.
+//
+// À appliquer dans le `build.gradle` RACINE de l'app : `allprojects { apply from: "…/rustls-repository.gradle" }`.
+repositories {
+  exclusiveContent {
+    forRepository {
+      maven {
+        url = uri('https://github.com/rustls/rustls-platform-verifier/raw/1aa691352a5e0c215210dfc9a3c2f2078639dc91/android-release-support/maven/')
+      }
+    }
+    filter { includeGroup('org.rustls') }
+  }
+}

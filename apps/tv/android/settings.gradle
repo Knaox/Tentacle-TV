@@ -21,3 +21,6 @@ dependencyResolutionManagement {
 
 rootProject.name = 'TentacleTV'
 include ':app'
+// Le moteur Rust, le même que le mobile et le bureau (`engine/build.gradle`).
+include ':tentacle-engine'
+project(':tentacle-engine').projectDir = new File(rootDir, 'engine')

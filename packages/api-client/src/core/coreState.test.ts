@@ -4,6 +4,8 @@ import { notifyUserChange } from "../hooks/useUserId";
 import { provideCoreDoor } from "./coreDoorStore";
 import { getCoreFeatures } from "./coreFeatures";
 import { coreHostStorage, getCoreSession, restoreCoreSession, sessionKeyWritten, setCoreLanguage, startCoreSession } from "./coreSession";
+import { askOrRefuse } from "./data/askOrRefuse";
+import { coreSessionCaughtUp } from "./sessionCatchUp";
 
 /**
  * La session et les fonctions du cœur, suivies par l'app : le cœur relit la
@@ -101,6 +103,38 @@ describe("la session du cœur, au pas de celle de l'app", () => {
     watched.setItem("tentacle_user", "{}");
     await flush();
     expect(types(core)).toEqual(["session/restore"]);
+  });
+
+  it("la TV change de profil : la relecture attend que le stockage l'ait pris, et une question attend la relecture", async () => {
+    let land = (): void => {};
+    sessionKeyWritten("tentacle_token", new Promise<void>((resolve) => { land = resolve; }));
+    sessionKeyWritten("tentacle_user");
+    notifyUserChange();
+    const asked = askOrRefuse({ domain: "library", type: "navBar" } as never);
+    await flush();
+    expect(types(core)).toEqual([]);
+    land();
+    await asked;
+    expect(types(core)).toEqual(["session/restore", "library/navBar"]);
+    await coreSessionCaughtUp();
+  });
+
+  it("une clé écrite pendant la relecture en vaut une de plus", async () => {
+    sessionKeyWritten("tentacle_token");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    sessionKeyWritten("tentacle_user");
+    await coreSessionCaughtUp();
+    expect(types(core).length).toBeGreaterThan(0);
+    expect(types(core).at(-1)).toBe("session/restore");
+    core.intents.length = 0;
+    await flush();
+    expect(types(core)).toEqual([]);
+  });
+
+  it("au lancement, si l'app le demande, les questions attendent la première relecture", async () => {
+    void startCoreSession({ language: "fr" }, { questionsWait: true });
+    await askOrRefuse({ domain: "library", type: "navBar" } as never);
+    expect(types(core)).toEqual(["session/configure", "session/restore", "library/navBar"]);
   });
 
   it("le compte change côté TypeScript (`notifyUserChange`) : le cœur relit", async () => {

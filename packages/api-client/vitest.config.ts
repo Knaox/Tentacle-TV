@@ -18,18 +18,32 @@ import { defineConfig } from "vitest/config";
  * mélangeait : « Invalid hook call ». Les tests résolvent donc `react` comme
  * `react-dom`, et TanStack passe par Vite (`inline`) pour suivre l'alias. Le
  * code livré n'en dépend pas : le bundler de chaque application n'a qu'un React.
+ *
+ * DEUX React Query : l'app TV est encore sur la v4. Les crochets du moteur (`src/core/data`) y servent comme sur le
+ * mobile : leurs essais, les mêmes, se rejouent avec la version que la TV installe.
  */
 const require = createRequire(import.meta.url);
 const reactDom = dirname(require.resolve("react-dom/package.json"));
 const react = dirname(createRequire(`${reactDom}/`).resolve("react/package.json"));
 
+const oneReact = { find: /^react(\/.*)?$/, replacement: `${react}$1` };
+const onTv = createRequire(new URL("../../apps/tv/package.json", import.meta.url));
+const queryOfTv = dirname(onTv.resolve("@tanstack/react-query/package.json"));
+
+const common = {
+  testTimeout: 20_000,
+  hookTimeout: 30_000,
+  server: { deps: { inline: [/@tanstack\/react-query/] } },
+};
+
 export default defineConfig({
-  resolve: {
-    alias: [{ find: /^react(\/.*)?$/, replacement: `${react}$1` }],
-  },
   test: {
-    testTimeout: 20_000,
-    hookTimeout: 30_000,
-    server: { deps: { inline: [/@tanstack\/react-query/] } },
+    projects: [
+      { resolve: { alias: [oneReact] }, test: { ...common, name: "api-client" } },
+      {
+        resolve: { alias: [oneReact, { find: /^@tanstack\/react-query$/, replacement: queryOfTv }] },
+        test: { ...common, name: "tv", include: ["src/core/data/**/*.test.ts"] },
+      },
+    ],
   },
 });
