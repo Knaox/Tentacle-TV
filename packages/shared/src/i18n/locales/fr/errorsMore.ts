@@ -81,6 +81,7 @@ export default {
   // Le moteur de l'app n'a pas démarré (mobile) : rien ne marche sans lui, rien n'est perdu.
   engineTitle: "Tentacle n'a pas pu démarrer",
   engineText: "Votre compte, vos réglages et vos titres gardés sont toujours là. Réessayez. Si rien ne change, fermez l'app et rouvrez-la, puis redémarrez l'appareil.",
+  tvEngineText: "Votre compte et vos réglages sont toujours là. Réessayez. Si rien ne change, fermez l'app et rouvrez-la, puis redémarrez la TV.",
   // QUOI FAIRE.
   actionOpenSettings: "Ouvrir les réglages",
   actionManageOffline: "Gérer les titres hors ligne",

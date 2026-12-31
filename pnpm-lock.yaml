@@ -509,6 +509,9 @@ importers:
       '@tentacle-tv/brand-intro-native':
         specifier: workspace:*
         version: link:../../packages/brand-intro-native
+      '@tentacle-tv/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@tentacle-tv/shared':
         specifier: workspace:*
         version: link:../../packages/shared

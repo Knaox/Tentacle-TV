@@ -10,13 +10,11 @@
 import { useCallback } from "react";
 import type { AnswerOf, Intent } from "@tentacle-tv/core";
 import { useQuery, useQueryClient, type QueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { askOrRefuse, codeOf, RATE_LIMITED } from "./askOrRefuse";
-import { attachCoreData, readOptions, type CoreData } from "./coreData";
+import { askOrRefuse, codeOf } from "./askOrRefuse";
+import { attachCoreData, type CoreData } from "./coreData";
 import { coreKey } from "./coreKey";
 import { useCoreScreenActive } from "./coreScreenActive";
-
-/** Le serveur demande d'attendre : on repose la question à ce pas. Le moteur ne l'envoie qu'une fois la voie libre. */
-const RATE_LIMITED_RETRY_MS = 10_000;
+import { readOptions } from "./readOptions";
 
 export type CoreQueryStatus = "loading" | "ready" | "refused";
 
@@ -50,10 +48,6 @@ export async function read<I extends Intent>(client: QueryClient, data: CoreData
   return askOrRefuse(intent);
 }
 
-/** La question repart d'elle-même quand le serveur a demandé d'attendre. */
-export const patience = (query: { state: { error: unknown } }): number | false =>
-  codeOf(query.state.error) === RATE_LIMITED ? RATE_LIMITED_RETRY_MS : false;
-
 /** Ce qu'un écran lit d'une requête. */
 export function told<T>(result: Pick<UseQueryResult<T>, "data" | "error" | "isFetching" | "refetch">): CoreQuery<T> {
   const code = codeOf(result.error);
@@ -79,11 +73,8 @@ export function useCoreQuery<const I extends Intent, T = AnswerOf<I>>(
   const result = useQuery<AnswerOf<I>, Error, T>({
     queryKey: intent ? coreKey(intent) : ["core", null],
     queryFn: () => read(client, data, intent as I),
-    enabled: intent !== null && options.enabled !== false,
     select: options.select,
-    subscribed: active,
-    refetchInterval: patience,
-    ...readOptions(data, intent),
+    ...readOptions(client, data, intent, { asking: intent !== null && options.enabled !== false, active }),
   });
   return told(result);
 }
@@ -99,8 +90,9 @@ export function useCorePrefetch(): <const I extends Intent>(intent: I) => Promis
 
 export async function prefetchCore<const I extends Intent>(client: QueryClient, intent: I): Promise<AnswerOf<I> | undefined> {
   const data = attachCoreData(client);
-  const { staleTime, gcTime } = readOptions(data, intent);
+  const { staleTime, ...kept } = readOptions(client, data, intent, { asking: true, active: true });
   const queryKey = coreKey(intent);
-  await client.prefetchQuery({ queryKey, queryFn: () => read(client, data, intent), staleTime: staleTime(), gcTime, retry: false });
+  const fresh = typeof staleTime === "function" ? staleTime() : staleTime;
+  await client.prefetchQuery({ ...kept, queryKey, queryFn: () => read(client, data, intent), staleTime: fresh });
   return client.getQueryData<AnswerOf<I>>(queryKey);
 }

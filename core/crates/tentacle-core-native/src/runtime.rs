@@ -73,8 +73,19 @@ static COMMANDS: OnceLock<UnboundedSender<Command>> = OnceLock::new();
 /// Un seul démarrage à la fois : deux appels concurrents ne créent pas deux cœurs.
 static STARTING: Mutex<()> = Mutex::new(());
 
+/// CE QUE CE BINAIRE PORTE, lisible dans le fichier livré sans le lancer : le cœur y est, et la connexion directe à Jellyfin
+/// est compilée ou non. Lu par `core/tools/engine-check.mjs`, en CI, dans le paquet d'une app — où les noms des fonctions
+/// ont disparu.
+const BUILD_MARK: &str = if tentacle_core::session::BUILT_WITH_JELLYFIN_DIRECT {
+    "tentacle-engine:jellyfin-direct=on;"
+} else {
+    "tentacle-engine:jellyfin-direct=off;"
+};
+
 /// Démarre le cœur sur son fil. Déjà démarré : rien ne change, c'est un succès.
 pub fn start(config_json: &str) -> Result<(), StartFailure> {
+    // Sans cet usage, l'éditeur de liens retirerait la marque.
+    std::hint::black_box(BUILD_MARK);
     let _starting = STARTING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if COMMANDS.get().is_some() {
         return Ok(());

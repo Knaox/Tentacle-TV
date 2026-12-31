@@ -34,6 +34,16 @@
 		501CE5EA2C00000000000001 /* VoiceSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 501CE5EA2C00000000000002 /* VoiceSearch.swift */; };
 		501CE5EA2C00000000000003 /* VoiceSearch.m in Sources */ = {isa = PBXBuildFile; fileRef = 501CE5EA2C00000000000004 /* VoiceSearch.m */; };
 		5EC4E7C0DE00000000000001 /* TentacleSecret.m in Sources */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000002 /* TentacleSecret.m */; };
+		5EC4E7C0DE00000000000040 /* TentacleEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000020 /* TentacleEngine.swift */; };
+		5EC4E7C0DE00000000000041 /* TentacleEngine.m in Sources */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000021 /* TentacleEngine.m */; };
+		5EC4E7C0DE00000000000043 /* TentacleCoreBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000023 /* TentacleCoreBridge.m */; };
+		5EC4E7C0DE00000000000044 /* TentacleVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000024 /* TentacleVault.swift */; };
+		5EC4E7C0DE00000000000045 /* TentacleCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000025 /* TentacleCore.swift */; };
+		5EC4E7C0DE00000000000046 /* TentacleHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000026 /* TentacleHost.swift */; };
+		5EC4E7C0DE00000000000047 /* TentacleCollation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000027 /* TentacleCollation.swift */; };
+		5EC4E7C0DE00000000000048 /* TentacleFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000028 /* TentacleFolder.swift */; };
+		5EC4E7C0DE00000000000049 /* TentacleKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000029 /* TentacleKeys.swift */; };
+		5EC4E7C0DE00000000000050 /* TentacleCore.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5EC4E7C0DE00000000000030 /* TentacleCore.xcframework */; };
 		D1A9C0DE5EC0A11B0000F001 /* PlayerLoadProbe.m in Sources */ = {isa = PBXBuildFile; fileRef = D1A9C0DE5EC0A11B0000F002 /* PlayerLoadProbe.m */; };
 		AB12CD34EF5601234567CC01 /* PrismBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5601234567CC02 /* PrismBridge.swift */; };
 		AB12CD34EF5601234567CC03 /* PrismBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF5601234567CC04 /* PrismBridge.m */; };
@@ -108,6 +118,17 @@
 		501CE5EA2C00000000000002 /* VoiceSearch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = VoiceSearch.swift; path = TentacleTV/VoiceSearch.swift; sourceTree = "<group>"; };
 		501CE5EA2C00000000000004 /* VoiceSearch.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = VoiceSearch.m; path = TentacleTV/VoiceSearch.m; sourceTree = "<group>"; };
 		5EC4E7C0DE00000000000002 /* TentacleSecret.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleSecret.m; path = TentacleTV/TentacleSecret.m; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000020 /* TentacleEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TentacleEngine.swift; path = TentacleTV/Engine/TentacleEngine.swift; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000021 /* TentacleEngine.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleEngine.m; path = TentacleTV/Engine/TentacleEngine.m; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000022 /* TentacleCoreBridge.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = TentacleCoreBridge.h; path = ../../../packages/core-native/ios/TentacleCoreBridge.h; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000023 /* TentacleCoreBridge.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TentacleCoreBridge.m; path = ../../../packages/core-native/ios/TentacleCoreBridge.m; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000024 /* TentacleVault.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TentacleVault.swift; path = ../../../packages/core-native/ios/TentacleVault.swift; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000025 /* TentacleCore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TentacleCore.swift; path = ../../../packages/core-native/ios/TentacleCore.swift; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000026 /* TentacleHost.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TentacleHost.swift; path = ../../../packages/core-native/ios/TentacleHost.swift; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000027 /* TentacleCollation.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TentacleCollation.swift; path = ../../../packages/core-native/ios/TentacleCollation.swift; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000028 /* TentacleFolder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TentacleFolder.swift; path = ../../../packages/core-native/ios/TentacleFolder.swift; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000029 /* TentacleKeys.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TentacleKeys.swift; path = TentacleTV/Engine/TentacleKeys.swift; sourceTree = "<group>"; };
+		5EC4E7C0DE00000000000030 /* TentacleCore.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = TentacleCore.xcframework; path = ../../../packages/core-native/ios/TentacleCore.xcframework; sourceTree = "<group>"; };
 		D1A9C0DE5EC0A11B0000F002 /* PlayerLoadProbe.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PlayerLoadProbe.m; path = TentacleTV/PlayerLoadProbe.m; sourceTree = "<group>"; };
 		AB12CD34EF5601234567CC02 /* PrismBridge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = PrismBridge.swift; path = TentacleTV/PrismBridge.swift; sourceTree = "<group>"; };
 		AB12CD34EF5601234567CC04 /* PrismBridge.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = PrismBridge.m; path = TentacleTV/PrismBridge.m; sourceTree = "<group>"; };
@@ -155,6 +176,7 @@
 			files = (
 				0C80B921A6F3F58F76C31292 /* libPods-TentacleTV.a in Frameworks */,
 				AB12CD34EF5601234567DD03 /* PrismCore in Frameworks */,
+				5EC4E7C0DE00000000000050 /* TentacleCore.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -187,6 +209,17 @@
 				501CE5EA2C00000000000002 /* VoiceSearch.swift */,
 				501CE5EA2C00000000000004 /* VoiceSearch.m */,
 				5EC4E7C0DE00000000000002 /* TentacleSecret.m */,
+				5EC4E7C0DE00000000000020 /* TentacleEngine.swift */,
+				5EC4E7C0DE00000000000021 /* TentacleEngine.m */,
+				5EC4E7C0DE00000000000022 /* TentacleCoreBridge.h */,
+				5EC4E7C0DE00000000000023 /* TentacleCoreBridge.m */,
+				5EC4E7C0DE00000000000024 /* TentacleVault.swift */,
+				5EC4E7C0DE00000000000025 /* TentacleCore.swift */,
+				5EC4E7C0DE00000000000026 /* TentacleHost.swift */,
+				5EC4E7C0DE00000000000027 /* TentacleCollation.swift */,
+				5EC4E7C0DE00000000000028 /* TentacleFolder.swift */,
+				5EC4E7C0DE00000000000029 /* TentacleKeys.swift */,
+				5EC4E7C0DE00000000000030 /* TentacleCore.xcframework */,
 				D1A9C0DE5EC0A11B0000F002 /* PlayerLoadProbe.m */,
 				AB12CD34EF5601234567CC02 /* PrismBridge.swift */,
 				AB12CD34EF5601234567CC04 /* PrismBridge.m */,
@@ -572,6 +605,15 @@
 				501CE5EA2C00000000000001 /* VoiceSearch.swift in Sources */,
 				501CE5EA2C00000000000003 /* VoiceSearch.m in Sources */,
 				5EC4E7C0DE00000000000001 /* TentacleSecret.m in Sources */,
+				5EC4E7C0DE00000000000040 /* TentacleEngine.swift in Sources */,
+				5EC4E7C0DE00000000000041 /* TentacleEngine.m in Sources */,
+				5EC4E7C0DE00000000000043 /* TentacleCoreBridge.m in Sources */,
+				5EC4E7C0DE00000000000044 /* TentacleVault.swift in Sources */,
+				5EC4E7C0DE00000000000045 /* TentacleCore.swift in Sources */,
+				5EC4E7C0DE00000000000046 /* TentacleHost.swift in Sources */,
+				5EC4E7C0DE00000000000047 /* TentacleCollation.swift in Sources */,
+				5EC4E7C0DE00000000000048 /* TentacleFolder.swift in Sources */,
+				5EC4E7C0DE00000000000049 /* TentacleKeys.swift in Sources */,
 				D1A9C0DE5EC0A11B0000F001 /* PlayerLoadProbe.m in Sources */,
 				AB12CD34EF5601234567CC01 /* PrismBridge.swift in Sources */,
 				AB12CD34EF5601234567CC03 /* PrismBridge.m in Sources */,
@@ -681,6 +723,10 @@
 					"$(inherited)",
 					"-ObjC",
 					"-lc++",
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.tentacle.mobile;
 				PRODUCT_NAME = TentacleTV;
@@ -710,6 +756,10 @@
 					"$(inherited)",
 					"-ObjC",
 					"-lc++",
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.tentacle.mobile;
 				PRODUCT_NAME = TentacleTV;

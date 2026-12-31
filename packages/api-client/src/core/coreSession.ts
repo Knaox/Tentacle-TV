@@ -16,7 +16,9 @@
  * - `coreHostStorage` : le stockage de l'app tel que le cœur le voit — ses
  *   propres écritures ne provoquent pas de relecture ;
  * - `sessionKeyWritten` / `onUserChange` : l'app a écrit → une relecture,
- *   regroupée (jeton puis compte s'écrivent d'affilée) ;
+ *   regroupée (jeton puis compte s'écrivent d'affilée) ; d'ici là, une question
+ *   posée au cœur ATTEND (`sessionCatchUp.ts`) : elle serait servie au nom du
+ *   compte ou du profil d'avant ;
  * - `useCoreSession` : la vue de la session (jamais le jeton).
  */
 import { useSyncExternalStore } from "react";
@@ -27,6 +29,7 @@ import { askCore } from "./askCore";
 import { onCoreDoorReady, whenCoreDoorSettled } from "./coreDoorStore";
 import { noteCoreSessionProviders } from "./directSession";
 import { attachJellyfinRoute, refreshJellyfinRoute } from "./jellyfinRouteSync";
+import { isCatchingUp, noteSessionCatchUp } from "./sessionCatchUp";
 
 /** Les clés qui portent la session (`session/store.rs`) : y écrire, c'est en changer. */
 export const CORE_SESSION_KEYS: ReadonlySet<string> = new Set([
@@ -53,7 +56,8 @@ let settingsSent = true;
 let running: Promise<SessionView | null> | null = null;
 let again = false;
 let coreWrites = 0;
-let scheduled: ReturnType<typeof setTimeout> | null = null;
+/** Les écritures de l'app que la plateforme n'a peut-être pas encore prises. */
+const landing: PromiseLike<unknown>[] = [];
 
 function setView(next: SessionView | null): void {
   view = next;
@@ -107,11 +111,16 @@ export function configureCoreSession(next: CoreSessionSettings): void {
   settingsSent = false;
 }
 
-/** Au démarrage de l'app, une fois la porte remise : les réglages, puis la session laissée par le lancement précédent. */
-export function startCoreSession(initial: CoreSessionSettings = {}): Promise<SessionView | null> {
+/**
+ * Au démarrage de l'app, une fois la porte remise : les réglages, puis la session laissée par le lancement précédent.
+ * `questionsWait` : une question posée d'ici là attend cette première relecture, au lieu d'un refus « pas de session ».
+ */
+export function startCoreSession(initial: CoreSessionSettings = {}, { questionsWait = false } = {}): Promise<SessionView | null> {
   started = true;
   configureCoreSession(initial);
-  return restoreCoreSession();
+  const first = restoreCoreSession();
+  if (questionsWait && !isCatchingUp()) noteSessionCatchUp(first.then(() => undefined).finally(settleCatchUp));
+  return first;
 }
 
 /** La langue de l'interface a changé : le cœur l'apprend, sans relire la session. */
@@ -123,13 +132,29 @@ export function setCoreLanguage(language: string): void {
   });
 }
 
-/** L'app a écrit `key` dans son stockage : si c'est une clé de session, et pas une écriture du cœur, il la relit. */
-export function sessionKeyWritten(key: string): void {
-  if (!started || coreWrites > 0 || !CORE_SESSION_KEYS.has(key) || scheduled) return;
-  scheduled = setTimeout(() => {
-    scheduled = null;
-    void restoreCoreSession();
-  }, 0);
+/** Relit la session quand tout ce que l'app a écrit est lisible, jusqu'à ce que plus rien n'arrive. */
+async function catchUp(): Promise<void> {
+  do {
+    // Jeton, compte, adresse : le geste entier d'abord.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    while (landing.length > 0) await Promise.allSettled(landing.splice(0));
+    await restoreCoreSession();
+  } while (landing.length > 0);
+}
+
+/**
+ * L'app a écrit `key` dans son stockage : si c'est une clé de session, et pas une écriture du cœur, il la relit.
+ * `landed` : quand la plateforme l'aura prise, là où le cœur lit le stockage sans passer par le JavaScript (la TV).
+ */
+export function sessionKeyWritten(key: string, landed: PromiseLike<unknown> = Promise.resolve()): void {
+  if (!started || coreWrites > 0 || !CORE_SESSION_KEYS.has(key)) return;
+  landing.push(landed);
+  if (!isCatchingUp()) noteSessionCatchUp(catchUp().finally(settleCatchUp));
+}
+
+/** La relecture attendue est faite ; l'app a pu écrire pendant la toute première. */
+function settleCatchUp(): void {
+  noteSessionCatchUp(landing.length > 0 ? catchUp().finally(settleCatchUp) : null);
 }
 
 /** Le stockage de l'app, tel que le cœur le voit : ce qu'IL écrit ne compte pas comme un changement de l'app. */
@@ -151,7 +176,8 @@ export function coreHostStorage(storage: HostStorage): HostStorage {
 
 // Le compte a changé côté TypeScript (connexion, déconnexion, profil) : le cœur relit.
 onUserChange(() => {
-  if (started && coreWrites === 0) void restoreCoreSession();
+  // Une relecture attend déjà que les clés soient écrites : celle-ci lirait celles d'avant.
+  if (started && coreWrites === 0 && !isCatchingUp()) void restoreCoreSession();
 });
 
 // Ce que le cœur dit de la session : la vue suit. Une session DIRECTE qu'il ferme est dite à l'app — il

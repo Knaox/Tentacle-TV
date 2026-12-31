@@ -41,6 +41,7 @@ const DEVICE_KEYS: Record<string, string> = {
   tentacle_reco_time_budget: "le temps de la soirée (« Combien de temps avez-vous ? », la clé du bureau et du mobile) : un nombre de minutes, rien d'un compte",
   tentacle_launch_guard: "où en était le dernier lancement, et ses chutes (`boot/launchGuard`) : lu avant tout profil",
   tentacle_unpair_pending: "le marqueur des purges et révocations",
+  tentacle_last_session_mode: "par un serveur ou en direct, la dernière fois : le moteur y ramène la connexion, et ne dit rien d'un compte",
 };
 
 /** Rangées par identifiant de profil : chacune n'appartient qu'à lui. */

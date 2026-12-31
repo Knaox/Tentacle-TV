@@ -14,6 +14,7 @@ import com.facebook.react.soloader.OpenSourceMergedSoMapping
 import com.facebook.soloader.SoLoader
 import com.swmansion.rnscreens.ScreenStack
 import com.tentacletv.boot.BootSoundPackage
+import com.tentacletv.core.TentacleEnginePackage
 import com.tentacletv.device.DevicePackage
 import com.tentacletv.device.DeviceSignals
 import com.tentacletv.device.RenderTierStore
@@ -45,7 +46,7 @@ class MainApplication : Application(), ReactApplication {
         override fun getPackages(): List<ReactPackage> {
             // Fresco réglé pour la TV (`render/ImagePipelineTuning` : textures envoyées d'avance).
             val images = TvHttpClients.forImages { ImagePipelineTuning.config(this@MainApplication) }
-            val packages = PackageList(this@MainApplication, MainPackageConfig(images)).packages + listOf(VoiceRecognitionPackage(), MpvPackage(), ExoPackage(), TentacleFocusPackage(), PlayerProbePackage(), RenderPackage(), MediaCapabilitiesPackage(), DevicePackage(), BootSoundPackage(), OpeningPackage())
+            val packages = PackageList(this@MainApplication, MainPackageConfig(images)).packages + listOf(VoiceRecognitionPackage(), MpvPackage(), ExoPackage(), TentacleFocusPackage(), PlayerProbePackage(), RenderPackage(), MediaCapabilitiesPackage(), DevicePackage(), BootSoundPackage(), OpeningPackage(), TentacleEnginePackage())
             return packages + LazyViewsPackage(packages)
         }
 

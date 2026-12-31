@@ -1,0 +1,51 @@
+// Le moteur Rust de Tentacle TV pour Android TV. L'app TV n'embarque pas Expo : ce module remplace celui du mobile
+// (`packages/core-native`), dont il COMPILE les pièces communes sans les copier — la porte (`TentacleCore`), ce que la
+// plateforme rend au moteur (`TentacleHost`), le coffre, le tri de texte, le manifeste, la bibliothèque par ABI et ses contrôles.
+// À lui : le relais au JavaScript (`TentacleEngineModule`) et l'endroit où l'app range ses clés (`TentacleKeys`).
+//
+// À construire avant l'app : `sh core/tools/build-android.sh` (une bibliothèque par ABI de `reactNativeArchitectures`).
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+def corePackage = file("$projectDir/../../../../packages/core-native/android")
+
+// Ce que la TV ne prend pas : les modules Expo, le rangement du mobile, ses lecteurs.
+def mobileOnly = [
+    'TentacleCoreModule', 'TentacleStoreModule', 'TentaclePixelsModule',
+    'TentacleKeys', 'TentacleStore', 'TentacleSecrets',
+    'TentacleStill', 'TentaclePlayerLink', 'TentacleOtherMedia',
+].collect { "com/tentacletv/core/${it}.kt".toString() }
+
+android {
+    namespace "com.tentacletv.core"
+    compileSdk rootProject.ext.compileSdkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+        // R8 est éteint sur la TV ; le jour où il s'allume, ces règles gardent ce que la bibliothèque appelle par son nom.
+        consumerProguardFiles "$corePackage/consumer-rules.pro"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    sourceSets.main {
+        manifest.srcFile "$corePackage/src/main/AndroidManifest.xml"
+        jniLibs.srcDirs = ["$corePackage/src/main/jniLibs"]
+    }
+}
+
+kotlin.sourceSets.main.kotlin {
+    srcDir "$corePackage/src/main/java"
+    exclude mobileOnly
+}
+
+dependencies {
+    implementation("com.facebook.react:react-android")
+    // Les clés de l'app vivent dans la base d'AsyncStorage : le moteur les y lit lui-même.
+    implementation project(':react-native-async-storage_async-storage')
+}
+
+// Le vérificateur de certificats, contrôlé, et une bibliothèque par ABI livrée : les mêmes gardes que le mobile.
+apply from: "$corePackage/engine.gradle"
