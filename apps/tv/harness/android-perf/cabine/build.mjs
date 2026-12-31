@@ -10,7 +10,7 @@ import { instrument, saveNames } from "./moduleTrace.mjs";
 import { ROOT, SDK } from "./paths.mjs";
 
 const NATIVES = path.join(ROOT, "natif");
-const KEPT_NATIVES = 5;
+const KEPT_NATIVES = 8;
 const tools = () => path.join(SDK, "build-tools", fs.readdirSync(path.join(SDK, "build-tools")).sort().at(-1));
 const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", maxBuffer: 64 << 20 });
 const sha = (value) => crypto.createHash("sha256").update(value).digest("hex").slice(0, 12);
