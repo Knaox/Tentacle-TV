@@ -32,20 +32,9 @@ allprojects {
     google()
     mavenCentral()
     maven { url 'https://www.jitpack.io' }
-    // Le composant Kotlin du vérificateur de certificats du moteur Rust (`org.rustls`, voulu par
-    // `packages/core-native`) : le projet rustls ne le publie que dans une archive Maven de son
-    // dépôt. L'adresse est ÉPINGLÉE à un commit de sa branche `maven-archive`, qui peut bouger ;
-    // l'empreinte du fichier est contrôlée par `packages/core-native/android/build.gradle`, et
-    // rien d'autre ne vient de là, ni ce groupe d'ailleurs.
-    exclusiveContent {
-      forRepository {
-        maven {
-          url = uri('https://github.com/rustls/rustls-platform-verifier/raw/1aa691352a5e0c215210dfc9a3c2f2078639dc91/android-release-support/maven/')
-        }
-      }
-      filter { includeGroup('org.rustls') }
-    }
   }
+  // Le moteur Rust (`packages/core-native`) : où se prend son vérificateur de certificats, comme sur la TV.
+  apply from: "$rootDir/../../../packages/core-native/android/rustls-repository.gradle"
 }
 
 apply plugin: "expo-root-project"

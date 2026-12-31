@@ -12,7 +12,7 @@ import org.json.JSONObject
  *
  * | Demande | Qui répond |
  * |---|---|
- * | `storageGet`, `storageSet`, `storageRemove` | la copie native des clés ([TentacleStore]) ; un secret, [TentacleSecrets] |
+ * | `storageGet`, `storageSet`, `storageRemove` | les clés de l'app ([TentacleKeys], un par app : le mobile a une copie native et ses secrets, la TV le stockage de React Native) |
  * | `vaultGet`, `vaultSet`, `vaultRemove` | le coffre du moteur ([TentacleVault]) |
  * | `collate` | ce fichier ([TentacleCollation]) |
  * | `deviceInfo` | ce fichier, d'après ce que l'app a donné avant le démarrage |
@@ -56,12 +56,9 @@ internal class TentacleHost(private val send: (String) -> Unit) {
     val key = request.optString("key")
     val context = checkNotNull(context)
     when (request.optString("kind")) {
-      "storageGet" -> {
-        val value = if (key in TentacleSecrets.KEYS) TentacleSecrets.get(context, key) else TentacleStore.shared(context).engineGet(key)
-        JSONObject().put("kind", "value").put("value", value ?: JSONObject.NULL)
-      }
-      "storageSet" -> done { write(context, key, request.getString("value")) }
-      "storageRemove" -> done { write(context, key, null) }
+      "storageGet" -> JSONObject().put("kind", "value").put("value", TentacleKeys.read(context, key) ?: JSONObject.NULL)
+      "storageSet" -> done { TentacleKeys.write(context, key, request.getString("value")) }
+      "storageRemove" -> done { TentacleKeys.write(context, key, null) }
       "vaultGet" -> JSONObject().put("kind", "value").put("value", TentacleVault.get(context, key) ?: JSONObject.NULL)
       "vaultSet" -> done { TentacleVault.set(context, key, request.getString("value")) }
       "vaultRemove" -> done { TentacleVault.remove(context, key) }
@@ -74,18 +71,10 @@ internal class TentacleHost(private val send: (String) -> Unit) {
       // Une demande d'un moteur plus récent que cette app.
       else -> failed("unsupported")
     }
-  } catch (_: TentacleStore.NotFilled) {
+  } catch (_: KeysNotReady) {
     failed("unavailable")
   } catch (_: Exception) {
     failed("failed")
-  }
-
-  private fun write(context: Context, key: String, value: String?) {
-    val store = TentacleStore.shared(context)
-    if (key !in TentacleSecrets.KEYS) return store.engineWrite(key, value)
-    if (!store.isOpen(key)) throw TentacleStore.ClosedKey()
-    TentacleSecrets.set(context, key, value)
-    store.announce(key)
   }
 
   private inline fun done(work: () -> Unit): JSONObject {

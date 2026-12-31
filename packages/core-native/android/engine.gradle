@@ -1,0 +1,72 @@
+// CE QUE TOUTE APP QUI EMBARQUE LE MOTEUR DOIT AVOIR, écrit une fois : le mobile (module Expo, `build.gradle` à côté) et la TV
+// (`apps/tv/android/engine/build.gradle`) l'appliquent. Le composant Kotlin du vérificateur de certificats, contrôlé, et une
+// bibliothèque du moteur par ABI livrée.
+import java.security.MessageDigest
+
+// Le dossier Android de `packages/core-native`, d'où que ce fichier soit appliqué.
+def corePackage = buildscript.sourceFile.parentFile
+
+// Le composant Kotlin du vérificateur de certificats : la bibliothèque Rust s'en sert pour
+// demander au magasin d'Android si un certificat est bon. Le projet rustls ne le publie que dans
+// une archive Maven de son dépôt GitHub : l'app la déclare, épinglée à un commit et bornée au
+// groupe `org.rustls` (`android/build.gradle` racine), et ce qui en vient est contrôlé ICI.
+// Monter de version : celle du crate `rustls-platform-verifier-android` de `Cargo.lock`,
+// l'empreinte, et le commit de l'archive — les trois ensemble.
+def rustlsVerifierVersion = '0.2.0'
+def rustlsVerifierSha256 = 'aa021794230fbc2f0be355999e2cf67398dd563de066a2e17001ffbd0b69101b'
+
+configurations {
+  // Le même fichier que celui que l'app reçoit, résolu à part pour en lire l'empreinte.
+  rustlsVerifierArchive {
+    canBeConsumed = false
+    canBeResolved = true
+    transitive = false
+  }
+}
+
+dependencies {
+  implementation "org.rustls:rustls-platform-verifier:${rustlsVerifierVersion}"
+  rustlsVerifierArchive "org.rustls:rustls-platform-verifier:${rustlsVerifierVersion}@aar"
+}
+
+// L'empreinte se contrôle dans une tâche à part : la vérification de Gradle
+// (`verification-metadata.xml`) porterait sur TOUTES les dépendances de l'app.
+def checkRustlsVerifier = tasks.register('checkRustlsPlatformVerifier') {
+  description = "Contrôle l'empreinte du vérificateur de certificats (org.rustls)."
+  def archive = configurations.rustlsVerifierArchive
+  def lockFile = new File(corePackage, "../../../Cargo.lock").canonicalFile
+  inputs.files(archive)
+  inputs.file(lockFile)
+  doLast {
+    def found = MessageDigest.getInstance('SHA-256').digest(archive.singleFile.bytes).encodeHex().toString()
+    if (found != rustlsVerifierSha256) {
+      throw new GradleException("org.rustls:rustls-platform-verifier:${rustlsVerifierVersion} n'est pas le fichier attendu.\n" +
+        "  attendu : ${rustlsVerifierSha256}\n  reçu    : ${found}\nRien ne se construit avec lui (packages/core-native/android/engine.gradle).")
+    }
+    if (!(lockFile.text =~ /name = "rustls-platform-verifier-android"\r?\nversion = "${java.util.regex.Pattern.quote(rustlsVerifierVersion)}"/)) {
+      throw new GradleException("Cargo.lock ne porte pas rustls-platform-verifier-android ${rustlsVerifierVersion} : " +
+        "le composant Kotlin et le crate doivent avoir la même version (packages/core-native/android/engine.gradle).")
+    }
+  }
+}
+
+// Une bibliothèque par ABI que l'app empaquette. Sans l'une d'elles, l'app s'installerait et
+// tournerait sans moteur sur ces appareils : la construction s'arrête, et dit quoi lancer.
+def checkCoreLibraries = tasks.register('checkTentacleCoreLibraries') {
+  description = 'Vérifie que le moteur Rust est construit pour chaque ABI de l\'app.'
+  def abis = (rootProject.findProperty('reactNativeArchitectures') ?: 'armeabi-v7a,arm64-v8a,x86,x86_64')
+    .toString().split(',').collect { it.trim() }.findAll { it }
+  def libraries = new File(corePackage, 'src/main/jniLibs')
+  doLast {
+    def missing = abis.findAll { !new File(libraries, "$it/libtentacle_core.so").exists() }
+    if (missing) {
+      throw new GradleException("Le moteur Rust n'est pas construit pour Android (${missing.join(', ')}) : ${libraries} est incomplet.\n" +
+        "Depuis la racine du dépôt :\n\n    sh core/tools/build-android.sh ${missing.join(' ')}\n\n" +
+        "Ou ne construire que les ABI présentes : -PreactNativeArchitectures=<abi>,<abi>.")
+    }
+  }
+}
+
+tasks.named('preBuild').configure {
+  dependsOn checkCoreLibraries, checkRustlsVerifier
+}
