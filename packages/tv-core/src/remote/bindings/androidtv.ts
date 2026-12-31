@@ -184,7 +184,8 @@ export const ANDROIDTV_BINDINGS: RemoteBindings = {
   system: [
     { control: "Accueil, appui", effect: "l'écran d'accueil d'Android TV / Google TV" },
     { control: "Accueil, maintien", effect: "les applications récentes ou le panneau rapide (selon le système)" },
-    { control: "Assistant / micro", effect: "l'Assistant Google ; la dictée passe par le module de reconnaissance de l'app" },
+    { control: "Assistant / micro", effect: "l'Assistant Google ; la dictée est celle de l'app, à la touche micro de son clavier" },
+    { control: "Recherche (certaines télécommandes)", effect: "la recherche de l'app, qui écoute (`MainActivity.onSearchRequested`)" },
     { control: "Volume, sourdine, alimentation, entrée", effect: "le téléviseur ou le boîtier (HDMI-CEC ou infrarouge)" },
     { control: "Touches d'app (Netflix, YouTube…), bouton personnalisable de la Shield", effect: "le système lance l'app ou l'action réglée" },
     { control: "Retour, maintien", effect: "rien de plus qu'un appui (Android le rend au relâchement)" },
@@ -208,7 +209,7 @@ export const ANDROIDTV_BINDINGS: RemoteBindings = {
     // Pas d'iPhone qui propose de saisir : sur Android TV, le téléphone tape
     // dans le champ par l'appli Google TV.
     loginTyping: "pairing:tvLoginHintAndroid",
-    // La touche micro du clavier système, qu'ouvre le champ.
+    // La touche micro du clavier à l'écran : c'est l'app qui écoute.
     searchDictation: "search:tv.dictationKey",
   },
 };

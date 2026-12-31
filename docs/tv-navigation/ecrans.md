@@ -228,6 +228,16 @@ partagés avec Android TV, NON modifiés : `components/search/useSearchSubmit.ts
   monte le clavier plein écran de tvOS et sa dictée (maintenir le micro de la
   Siri Remote). Aucun micro pour l'app, jamais de bouton micro sur tvOS. Ce
   qui est tapé, dicté ou validé revient à la saisie, débattue 150 ms.
+- **RE-4 bis** Le micro, sans passer par le champ (31/12/2026). Sur tvOS, un
+  appui BREF ouvre la dictée du système par-dessus N'IMPORTE quel écran de
+  l'app, qu'on tient ensuite pour parler ; la phrase revient par
+  `SearchTentacleIntent` (`ShowInAppSearchResultsIntent`, tvOS 17.2). TENIR le
+  micro hors du clavier système appelle Siri : tvOS ne le remet à aucune app.
+  Sur Android TV, la touche `key:mic` du clavier à l'écran (l'app écoute), et
+  la touche de recherche d'une télécommande qui en a une. Où mène la phrase :
+  `voiceQueryStep` (tv-core) — la recherche affichée la prend, un écran où l'on
+  regarde l'ouvre, une porte (« Qui regarde ? », code PIN, jumelage, première
+  configuration) la fait attendre 60 s au plus. Elle vaut validation : RE-5 bis.
 - **RE-5** « Rechercher » (validation) : `searchSubmitAnswer` (tv-core) sur
   `typed`, `debounced`, `current`, `fetching`, `failed`, `sections` →
   `results` / `none` / `pending`. Quand le clavier est PARTI (la barre a repris

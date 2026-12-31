@@ -6,3 +6,4 @@ export * from "./searchSubmitFlow";
 export * from "./searchFocus";
 export * from "./searchTopExit";
 export * from "./searchShelfReturn";
+export * from "./voiceSearch";
