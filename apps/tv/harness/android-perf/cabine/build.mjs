@@ -131,7 +131,7 @@ export async function worktreeApk(worktree, { bench = false, trace = false, borr
       fs.writeFileSync(js, instrument(source));
     }
     const hermesc = path.join(fs.realpathSync(path.join(tv, "node_modules/react-native")), "sdks/hermesc/osx-bin/hermesc");
-    await run(hermesc, ["-w", "-emit-binary", "-max-diagnostic-width=80", "-O", "-out", path.join(work, "assets/index.android.bundle"), js]);
+    await run(hermesc, ["-w", "-emit-binary", "-max-diagnostic-width=80", "-O", "-output-source-map", "-out", path.join(work, "assets/index.android.bundle"), js]);
     const staged = path.join(work, "app.apk");
     fs.copyFileSync(path.join(native.dir, "release.apk"), staged, fs.constants.COPYFILE_FICLONE);
     warnMissingImages(path.join(work, "res"), staged);
