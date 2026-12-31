@@ -7,7 +7,6 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.SystemClock
@@ -17,9 +16,9 @@ import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.ProgressBar
 import android.widget.TextView
 import com.tentacletv.R
+import com.tentacletv.render.TentacleSpinnerView
 import kotlin.math.roundToInt
 
 /**
@@ -40,7 +39,7 @@ class OpeningOverlay private constructor(context: Context) : FrameLayout(context
   private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
   private val mascot = ImageView(context)
   private val name = TextView(context)
-  private var waiting: ProgressBar? = null
+  private var waiting = false
   private var ground = INK
   private var turning: ValueAnimator? = null
   private val startedAt = SystemClock.uptimeMillis()
@@ -107,13 +106,13 @@ class OpeningOverlay private constructor(context: Context) : FrameLayout(context
   }
 
   private fun showWaiting() {
-    if (leaving) return
-    val spinner = ProgressBar(context)
-    spinner.indeterminateTintList = ColorStateList.valueOf(name.currentTextColor)
-    addView(spinner, LayoutParams(dp(56f), dp(56f), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(140f) })
+    if (leaving || waiting) return
+    waiting = true
+    val spinner = TentacleSpinnerView(context)
+    spinner.color = name.currentTextColor
+    addView(spinner, LayoutParams(dp(SPINNER), dp(SPINNER), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(168f - SPINNER / 2) })
     spinner.alpha = 0f
     spinner.animate().alpha(0.7f).setDuration(300).start()
-    waiting = spinner
   }
 
   /** Le fond et l'encre de la page : pour cette ouverture, et pour celle du prochain lancement. */
@@ -147,6 +146,7 @@ class OpeningOverlay private constructor(context: Context) : FrameLayout(context
     private const val FONT = "fonts/BricolageCondensedMid-W800.ttf"
     private const val MASCOT = 430f
     private const val GAP = 30f
+    private const val SPINNER = 64f
     private const val NAME_SIZE = 62f
     private const val NAME_TRACKING = -0.6944f // `midTracking(62)`, `redesign/theme/tokens.ts`
     private const val MASCOT_MS = 900L
