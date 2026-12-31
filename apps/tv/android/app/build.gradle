@@ -10,7 +10,9 @@ react {
     autolinkLibrariesWithApp()
 }
 
-def enableProguardInReleaseBuilds = false
+// R8 retire le code Java et Kotlin que rien n'appelle (`proguard-rules.pro`).
+// `-PtentacleNoR8=1` : sans lui, pour savoir s'il est en cause.
+def enableProguardInReleaseBuilds = !project.hasProperty('tentacleNoR8')
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -33,6 +35,9 @@ android {
         def resolvedTvVersionName = (project.findProperty('tvVersionName') ?: '1.0.0').toString()
         versionCode resolvedTvVersionCode
         versionName resolvedTvVersionName
+        // L'app parle français et anglais : les 80 langues des bibliothèques d'Android
+        // (Media3, AppCompat) ne s'afficheraient qu'au milieu de la nôtre.
+        resourceConfigurations += ['fr', 'en']
     }
     signingConfigs {
         debug {
