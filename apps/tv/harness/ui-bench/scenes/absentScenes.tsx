@@ -61,12 +61,12 @@ const sagaScene = (id: string, label: string, saga: Saga, focusKeys = SAGA_KEYS,
 });
 
 const notInLibrary = (): NoticeModel => ({ id: 1, kind: "info", title: t("cards:notInLibraryNotice") });
-const sent = (): NoticeModel => ({ id: 2, kind: "success", title: t("cards:requestSent"), text: t("requests:followOnPhone") });
+const sent = (): NoticeModel => ({ id: 2, kind: "success", title: t("cards:requestSent"), text: t("requests:followHere") });
 const inProgress = (): NoticeModel => ({
   id: 3,
   kind: "info",
   title: `${t("requests:stateArriving")} · ${t("requests:percent", { percent: 42 })}`,
-  text: t("requests:followOnPhone"),
+  text: t("requests:willAppear"),
 });
 
 /** La recherche « marvel », la bibliothèque puis « À demander » — et ce qu'on pose dessus. */

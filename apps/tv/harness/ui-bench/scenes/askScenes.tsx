@@ -37,7 +37,8 @@ interface Ask {
   id: string;
   label: string;
   title?: string;
-  poster?: null;
+  /** Sans affiche ; ou une adresse qui ne répond pas. */
+  poster?: null | string;
   overview?: null;
   /** L'état du titre ; absent : à demander. */
   absent?: () => AbsentModel;
@@ -53,12 +54,14 @@ const ASKS: Ask[] = [
   { id: "raison", label: "rien à demander : sa raison", note: "reason" },
   { id: "titre-long", label: "un titre très long", title: LONG_TITLE, note: "request" },
   { id: "sans-image", label: "sans affiche", poster: null, note: "request" },
+  { id: "image-morte", label: "une affiche qui ne se lit pas", poster: "https://127.0.0.1:9/affiche.jpg", note: "request" },
   { id: "sans-resume", label: "sans résumé", overview: null, note: "request" },
   { id: "attente", label: "demandé : en attente", absent: () => absentOf(t, mine("pending"), null) },
   { id: "en-route", label: "demandé : en route", absent: () => absentOf(t, mine("arriving", 42), null) },
   { id: "bloque", label: "demandé : bloqué", absent: () => absentOf(t, mine("blocked"), null) },
   { id: "arrive", label: "arrivé", absent: () => absentArrived(t) },
   { id: "attente-sans-image", label: "demandé, sans affiche", poster: null, absent: () => absentOf(t, mine("pending"), null) },
+  { id: "attente-image-morte", label: "demandé, affiche illisible", poster: "https://127.0.0.1:9/affiche.jpg", absent: () => absentOf(t, mine("pending"), null) },
   { id: "autre", label: "demandé par un autre", absent: other },
 ];
 
@@ -70,7 +73,7 @@ function askCard(ask: Ask, at: number): CardModel {
       id: `absent:movie:${at}`,
       title: ask.title ?? "Taken",
       year: 2008,
-      posterUri: ask.poster === null ? undefined : tmdbPosterUri(POSTER),
+      posterUri: ask.poster === null ? undefined : ask.poster ?? tmdbPosterUri(POSTER),
       absent: { ...state, inColor: true, overview: ask.overview === null ? undefined : OVERVIEW },
     }),
     focusNote: note,
@@ -139,7 +142,7 @@ function LeavingLive({ data, at, focusAt = at, stray = false }: { data: BenchDat
   return <FocusBindingProvider bind={bind}><ForYouView nav={nav} hero={null} shelves={shelves} /></FocusBindingProvider>;
 }
 
-const sent = (): NoticeModel => ({ id: 2, kind: "success", title: t("cards:requestSent"), text: t("requests:followOnPhone") });
+const sent = (): NoticeModel => ({ id: 2, kind: "success", title: t("cards:requestSent"), text: t("requests:followHere") });
 const refused = (): NoticeModel => ({ id: 3, kind: "error", title: t("cards:requestFailed"), text: "Vous avez atteint votre limite de demandes pour cette semaine. Elle se renouvelle lundi." });
 
 const header = (title: string, uri?: string) => ({ title, subtitle: `2008 · ${t("cards:notInLibrary")}`, imageUri: uri });

@@ -80,7 +80,7 @@ export function useSeriesGapTabs(requests: TitleRequests | null, item: MediaItem
     const tab = latest.current?.find((season) => season.number === number);
     if (!tab || !openSeasons || !series || !key) return;
     if (gapTabPress(tab) === "noticeState") {
-      showNotice({ kind: "info", title: tab.status || t("requests:statePending"), text: t("requests:followOnPhone") });
+      showNotice({ kind: "info", title: tab.status || t("requests:statePending") });
       return;
     }
     // L'affiche de la bibliothèque : celle que montrent aussitôt les demandes du compte.
