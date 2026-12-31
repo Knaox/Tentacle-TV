@@ -6,17 +6,16 @@ import { sleep } from "../lib/device.mjs";
 import { attachedNow } from "../lib/lite/screenViews.mjs";
 import { createCapture } from "../lib/lite/capture.mjs";
 import { describeLite } from "../lib/lite/liteReport.mjs";
-import { playEndurance } from "../lib/lite/route.mjs";
-import { hostLoad } from "../lib/lite/throttle.mjs";
 import { createPlayer } from "../lib/play.mjs";
 import { summarizeScenario } from "../lib/report.mjs";
+import { playMemory } from "./memory.mjs";
 import { describeTrace, readTrace } from "./moduleTrace.mjs";
 import { BACKEND_PORT, DEVICE_DEV_PORT, PORT, ROOT, UI_BENCH_PORT } from "./paths.mjs";
 
 /** L'app installée, en une ligne : même paquet que le passage d'avant, rien à refaire. */
 const stampFile = path.join(ROOT, "installee.json");
 /** Change quand ce que la session du banc contient change : une session d'avant est refaite. */
-const SESSION = 2;
+const SESSION = 3;
 const installed = () => {
   try {
     return JSON.parse(fs.readFileSync(stampFile, "utf8"));
@@ -80,7 +79,7 @@ export async function playGestures(context, gestures) {
   const results = [];
   for (const gesture of gestures) {
     if (gesture.kind === "scenario") results.push(await playMeasured(context, { ...gesture.scenario, ...(jeux ? { fixtures: jeux } : {}) }, player, capture));
-    else if (gesture.kind === "memory") results.push(await playMemory(context, player, capture));
+    else if (gesture.kind === "memory") results.push(await playMemory(context, { player, capture, openHome }));
     else if (gesture.kind === "modules") results.push(await playModules(context));
     else {
       player.applyFixtures(jeux ?? ["base/vigie-off"]);
@@ -110,34 +109,6 @@ async function playMeasured({ device, options, pkg, out }, scenario, player, cap
   const screen = { ...summary, gfxFull: played.map((r) => r.gfxFull), memory: played.map((r) => r.memory), attached: played.map((r) => r.attached) };
   console.log(describeLite(screen));
   return { ...screen, rounds: played.map(({ records: _records, ...round }) => round) };
-}
-
-/** `memoire` : au repos, puis après `--fois` tours de navigation (rangées, fiche, films). */
-async function playMemory({ device, options, pkg }, player, capture) {
-  player.applyFixtures(["base/vigie-off"]);
-  await openHome(device);
-  await sleep(10_000);
-  const samples = [];
-  const sample = (label) => {
-    const app = capture.meminfo();
-    const views = attachedNow(device, pkg);
-    samples.push({ label, hostLoad: hostLoad(), app, attached: views, system: capture.system() });
-    console.log(`  ${label} : ${app.totalPss} Mo (Java ${app.javaHeap}, natif ${app.nativeHeap}, autre ${app.privateOther}, code ${app.code}) · vues ${app.views} dont attachées ${views.views} · libre ${samples.at(-1).system.availableMb} Mo`);
-  };
-  sample("repos");
-  for (let loop = 1; loop <= Number(options.fois ?? 3); loop++) {
-    const drift = await playEndurance(device);
-    if (!device.pid()) {
-      console.log(`  ✗ l'app a été tuée au tour ${loop}`);
-      break;
-    }
-    if (drift) {
-      console.log(`  ✗ dérive au tour ${loop} : ${drift}`);
-      break;
-    }
-    sample(`tour ${loop}`);
-  }
-  return { id: "memoire", samples };
 }
 
 /** `modules` : ce que le JavaScript évalue au lancement (`moduleTrace.mjs`). */

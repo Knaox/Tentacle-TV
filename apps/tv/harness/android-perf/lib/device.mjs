@@ -132,7 +132,7 @@ export function createDevice(serial = process.env.ANDROID_SERIAL ?? "emulator-55
       for (const [key, value] of Object.entries(entries)) insert.run(key, value);
       db.close();
       const remote = "/data/local/tmp/android-perf-rk.db";
-      adb(["push", file, remote]);
+      adb(["push", file, remote], { stdio: "pipe" });
       fs.rmSync(file, { force: true });
       shell(`run-as ${PACKAGE} mkdir -p databases`);
       shell(`cat ${remote} | run-as ${PACKAGE} sh -c 'cat > databases/RKStorage'`);
@@ -154,7 +154,7 @@ export function createDevice(serial = process.env.ANDROID_SERIAL ?? "emulator-55
     },
 
     pushKeys(dex) {
-      adb(["push", dex, KEYS_DEX]);
+      adb(["push", dex, KEYS_DEX], { stdio: "pipe" });
     },
 
     forceStop() {

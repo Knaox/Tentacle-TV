@@ -58,6 +58,8 @@ export async function takeEmulator(who) {
     if (read(path.join(LOCK, "pid")) === String(process.pid)) fs.rmSync(LOCK, { recursive: true, force: true });
   };
   process.on("exit", release);
+  // Un passage interrompu rend sa place aussitôt.
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => process.exit(130));
   let said = false;
   while (!(waiting()[0] === ticket && tryLock(who))) {
     if (!said) console.log(`… émulateur pris par « ${read(path.join(LOCK, "qui")) || "?"} », ${waiting().length} dans la file (dont vous) : attente`);

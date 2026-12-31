@@ -12,7 +12,7 @@ import { AVD, BACKEND_PORT, PHOTOS, PORT, ROOT } from "./paths.mjs";
 import { queueLength, takeEmulator } from "./queue.mjs";
 import { ensureBackend, ensureEmulator, stopService } from "./services.mjs";
 
-const VALUED = new Set(["natif-de", "niveau", "fois", "jeux", "gestes", "tag"]);
+const VALUED = new Set(["films", "natif-de", "niveau", "fois", "jeux", "gestes", "tag"]);
 const words = process.argv.slice(2);
 const after = words.indexOf("--avec");
 const command = after >= 0 ? words.splice(after).slice(1) : null;
