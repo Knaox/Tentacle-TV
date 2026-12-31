@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { OPEN_CARD_MOTION, OPEN_CARD_PAST_OPACITY, previewZoneWatchingMs, type OpenCardMetrics } from "@tentacle-tv/tv-core";
@@ -41,6 +41,8 @@ export interface OpenRowPlace {
   opened: SharedValue<number>;
   anchor: SharedValue<number>;
   index: number;
+  /** La carte qui a le focus n'est plus à la même place. Stable. */
+  moved: (index: number) => void;
 }
 
 export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey, onPress, onLongPress, onFocusChange }: {
@@ -58,7 +60,7 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
   const open = useSharedValue(0);
   const shift = useSharedValue(0);
   const past = useSharedValue(0);
-  const { opened, anchor, index } = place;
+  const { opened, anchor, index, moved } = place;
   const { height, posterWidth: width, openWidth, posterRadius } = metrics;
   const delta = openWidth - width;
   useAnimatedReaction(
@@ -74,6 +76,12 @@ export const OpenCard = memo(function OpenCard({ card, place, metrics, focusKey,
     },
     [index, reduced],
   );
+  // Un titre qui part avant elle la déplace SANS que le focus le dise : la rangée se recale sur elle.
+  const last = useRef(index);
+  useLayoutEffect(() => {
+    if (focused && last.current !== index) moved(index);
+    last.current = index;
+  }, [focused, index, moved]);
   const visual = useOpened(focused, focusKey, opened, index);
   // Ouverte, c'est toute la carte qui part vers la fiche, avec le fond du film ; tant qu'il n'est pas là, son affiche.
   const wide = useLoadedImage(visual && !card.absent && !card.opensWall ? card.billboard?.backdropUri : undefined);
@@ -160,6 +168,9 @@ function WatchedVisual({ card, metrics, open, light, focused }: { card: CardMode
  * La carte ouverte est montée quand le focus a tenu, PUIS elle s'ouvre : jamais
  * une ouverture sur du vide. Elle reste ouverte tant qu'aucun autre élément de la
  * PAGE n'a pris le focus (`pageSections`) ; fermée, elle se démonte ensuite.
+ * Retirée de la rangée pendant qu'elle est ouverte (un titre qu'on vient de demander,
+ * une suggestion refusée), elle la referme en partant : sa place, elle, reste, et la
+ * carte qui la prend s'ouvrait sur un trou.
  */
 function useOpened(focused: boolean, focusKey: string, opened: SharedValue<number>, index: number): boolean {
   const forced = useForcedFocusKey() !== null;
@@ -185,6 +196,11 @@ function useOpened(focused: boolean, focusKey: string, opened: SharedValue<numbe
     const timer = setTimeout(() => setState((now) => (now === "closing" ? "closed" : now)), OPEN_CARD_MOTION.openMs + 160);
     return () => clearTimeout(timer);
   }, [state, opened, index, hold, focusKey, close]);
+  const isOpen = useRef(false);
+  isOpen.current = state === "open";
+  useLayoutEffect(() => () => {
+    if (isOpen.current) opened.value = -1;
+  }, [opened]);
   return state !== "closed";
 }
 

@@ -1,5 +1,6 @@
 import { ABSENT_SCENES } from "./absentScenes";
 import { ARRIVAL_SCENES } from "./arrivalScenes";
+import { ASK_SCENES } from "./askScenes";
 import { BENCH_SCENES } from "./benchScenes";
 import { BRICK_SCENES } from "./brickScenes";
 import { BROWSE_SCENES } from "./browseScenes";
@@ -85,6 +86,7 @@ export const SCENES: BenchScene[] = [
   ...GAP_SCENES,
   ...BROWSE_SCENES,
   ...FOR_YOU_SCENES,
+  ...ASK_SCENES,
   ...FOCUS_HOLD_SCENES,
   ...RAIL_HOLD_SCENES,
   ...COVERED_SCENES,

@@ -79,8 +79,22 @@ export const OpenRow = memo(function OpenRow({
   toStart.current = () => {
     track.current?.scrollTo({ x: 0, y: 0, animated: false });
     anchor.value = 0;
+    placed.current = 0;
   };
   useEffect(() => rewind?.register(rowKey, () => toStart.current()), [rewind, rowKey]);
+  // La dernière carte est partie alors que la rangée était calée sur elle : la voilà calée sur la nouvelle dernière.
+  const placed = useRef(0);
+  useEffect(() => {
+    if (placed.current < cards.length || cards.length === 0) return;
+    placed.current = cards.length - 1;
+    anchor.value = placed.current;
+  }, [cards.length, anchor]);
+  const { step } = metrics;
+  const moved = useCallback((index: number) => {
+    anchor.value = index;
+    placed.current = index;
+    track.current?.scrollTo({ x: index * step, y: 0, animated: false });
+  }, [anchor, step]);
   const warm = useCardPreviewWarm();
   const latest = useRef(cards);
   latest.current = cards;
@@ -92,6 +106,7 @@ export const OpenRow = memo(function OpenRow({
       if (!isFocused) return;
       onSectionFocus(`${rowKey}:${index}`);
       anchor.value = index;
+      placed.current = index;
       const next = openRowMounted(mountedRef.current, openHead, index, latest.current.length);
       if (next !== mountedRef.current) setMounted(next);
       if (mountProfile().rowTails === "eager" || index > 0) demand();
@@ -119,7 +134,7 @@ export const OpenRow = memo(function OpenRow({
         >
           <CullingTrack gap={metrics.gap}>
             {cards.slice(0, Math.min(shown, Math.max(mounted, Math.min(openHead, cards.length)))).map((card, index) => (
-              <RowCard key={card.id} card={card} index={index} opened={opened} anchor={anchor} rowKey={rowKey} metrics={metrics} onPressCard={onPressCard} onLongPressCard={onLongPressCard} onItemFocus={onItemFocus} />
+              <RowCard key={card.id} card={card} index={index} opened={opened} anchor={anchor} moved={moved} rowKey={rowKey} metrics={metrics} onPressCard={onPressCard} onLongPressCard={onLongPressCard} onItemFocus={onItemFocus} />
             ))}
           </CullingTrack>
         </ScrollView>
@@ -144,18 +159,19 @@ function PendingRow({ title, metrics, inset }: { title: string; metrics: OpenCar
 }
 
 /** Une carte de la rangée, ses gestionnaires liés à SA carte une fois pour toutes. */
-const RowCard = memo(function RowCard({ card, index, opened, anchor, rowKey, metrics, onPressCard, onLongPressCard, onItemFocus }: {
+const RowCard = memo(function RowCard({ card, index, opened, anchor, moved, rowKey, metrics, onPressCard, onLongPressCard, onItemFocus }: {
   card: CardModel;
   index: number;
   opened: OpenRowPlace["opened"];
   anchor: OpenRowPlace["anchor"];
+  moved: OpenRowPlace["moved"];
   rowKey: string;
   metrics: OpenCardMetrics;
   onPressCard?: (card: CardModel) => void;
   onLongPressCard?: (card: CardModel) => void;
   onItemFocus: (index: number, focused: boolean, card: CardModel) => void;
 }) {
-  const place = useMemo(() => ({ opened, anchor, index }), [opened, anchor, index]);
+  const place = useMemo(() => ({ opened, anchor, index, moved }), [opened, anchor, index, moved]);
   const onPress = useMemo(() => (onPressCard ? () => onPressCard(card) : undefined), [onPressCard, card]);
   const onLongPress = useMemo(() => (onLongPressCard ? () => onLongPressCard(card) : undefined), [onLongPressCard, card]);
   const onFocusChange = useCallback((isFocused: boolean) => onItemFocus(index, isFocused, card), [onItemFocus, index, card]);

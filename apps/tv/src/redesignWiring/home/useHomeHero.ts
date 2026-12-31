@@ -6,7 +6,7 @@ import { cardPressOf, heroArtWindow, heroShown, holdPanelOf, type RowTitle, type
 import type { HeroModel } from "../../redesign/hero/heroTypes";
 import type { FocusStore } from "../../platform/tvos/focus/focusStore";
 import { backdropUriOf, SCENE_BACKDROP_WIDTH } from "../cards/cardArtwork";
-import { sceneModelOf, stripItemOf } from "../hero/heroModel";
+import { sceneModelOf, stripItemOf, useStripPixels } from "../hero/heroModel";
 import { rowTitleOf } from "../cards/rowTitle";
 import { useStripIndex } from "../hero/useStripIndex";
 import { recoLeadOf } from "../reco/recoLead";
@@ -77,7 +77,8 @@ export function useHomeHero(focus: FocusStore, follow: TitleFollow, actions: Hom
   const current = shown.current;
   const art = current ? arts.artOf(current) ?? current : null;
 
-  const strip = useMemo(() => items.map((item) => stripItemOf(client, item, fromResume)), [items, client, fromResume]);
+  const pixels = useStripPixels();
+  const strip = useMemo(() => items.map((item) => stripItemOf(client, item, fromResume, pixels)), [items, client, fromResume, pixels]);
   const hero = useMemo(() => {
     if (!current || !art) return null;
     const reco = source === "reco" ? recoOf.get(current.Id) : undefined;

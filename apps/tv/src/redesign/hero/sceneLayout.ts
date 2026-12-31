@@ -1,5 +1,7 @@
-import { OPEN_PAGE } from "@tentacle-tv/tv-core";
+import { useMemo } from "react";
+import { HERO_STRIP_VISIBLE, heroStripTileWidth, OPEN_PAGE, type CardSize } from "@tentacle-tv/tv-core";
 import { TV_STAGE } from "@tentacle-tv/theme";
+import { useCardMetrics } from "../cards/cardSizeMode";
 
 /**
  * La SCÈNE d'une page (Accueil, « Pour vous ») — les cotes de l'artefact « Mue
@@ -26,11 +28,29 @@ export const SCENE = {
   stripGap: 40,
 } as const;
 
-/** Une vignette de la bande : cinq tiennent dans la largeur du contenu. */
-export const STRIP = { width: 312, height: 176, gap: 24, radius: 16, barInset: 14, labelGap: 20, labelHeight: 34 } as const;
+/** Ce qu'une vignette de la bande a de fixe ; sa taille suit le réglage (`stripTileOf`). */
+export const STRIP = { gap: 24, radius: 16, barInset: 14, labelGap: 20, labelHeight: 34 } as const;
 
-/** La hauteur de la bande, légende comprise. */
-export const STRIP_HEIGHT = STRIP.height + STRIP.labelGap + STRIP.labelHeight;
+export interface StripTile {
+  /** Ce qui tient à l'écran. */
+  visible: number;
+  width: number;
+  height: number;
+  /** D'une vignette à la suivante. */
+  step: number;
+}
+
+/** Une vignette de la bande à la taille réglée : la largeur du contenu en parts égales. Normale : 312 × 176, celle de l'artefact. */
+export function stripTileOf(size: CardSize): StripTile {
+  const visible = HERO_STRIP_VISIBLE[size];
+  const width = heroStripTileWidth(SCENE.width - SCENE.left - TV_STAGE.safe.x, STRIP.gap, visible);
+  return { visible, width, height: Math.ceil((width * 9) / 16), step: width + STRIP.gap };
+}
+
+export function useStripTile(): StripTile {
+  const { size } = useCardMetrics();
+  return useMemo(() => stripTileOf(size), [size]);
+}
 
 /**
  * Le corps du titre géant : le plus grand qui tienne sur UNE ligne de 1080, 200

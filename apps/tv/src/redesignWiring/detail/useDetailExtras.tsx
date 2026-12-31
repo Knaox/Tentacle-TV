@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useFicheExtras, useItemsExtras, useJellyfinClient, type ItemTrailerOptions } from "@tentacle-tv/api-client";
 import { ficheExtraTiles, sortTrailersByLang, trailerVersionLabelKey, type FicheExtraTile, type MediaItem, type TrailerTarget } from "@tentacle-tv/shared";
 import type { ExtraModel } from "../../redesign/screens/detail/detailTypes";
+import { useCardMetrics } from "../../redesign/cards/cardSizeMode";
 import { localExtraUri } from "./detailImages";
 
 /**
@@ -103,16 +104,17 @@ export function useDetailExtras(item: MediaItem | undefined, parentSeries: Media
   );
 
   const dead = useDeadThumbs(tiles);
+  const { scale } = useCardMetrics();
   const extras = useMemo<ExtraModel[]>(
     () =>
       tiles.map((tile) => ({
         id: tile.key,
         title: tile.title,
         subtitle: detailOfTile(t, tile, lang),
-        imageUri: tile.target.kind === "local" ? localExtraUri(client, tile.target.itemId) : tile.thumbUrl ?? undefined,
+        imageUri: tile.target.kind === "local" ? localExtraUri(client, tile.target.itemId, scale) : tile.thumbUrl ?? undefined,
         unavailable: dead.has(tile.key),
       })),
-    [tiles, dead, client, t, lang],
+    [tiles, dead, client, t, lang, scale],
   );
   const targetOf = useCallback((id: string) => tiles.find((tile) => tile.key === id)?.target, [tiles]);
   return { extras, targetOf };

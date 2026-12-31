@@ -5,7 +5,7 @@ import { tvEpisodeCode, tvRating, tvRuntime, tvTimeLeft } from "@tentacle-tv/tv-
 import { isLogoLegibleOnDark } from "../../redesign/color/artworkPalette";
 import type { HeroModel, HeroPress, HeroStripItem } from "../../redesign/hero/heroTypes";
 import type { MetaItem } from "../../redesign/hero/MetaLine";
-import { STRIP } from "../../redesign/hero/sceneLayout";
+import { stripTileOf, useStripTile } from "../../redesign/hero/sceneLayout";
 import { backdropUriOf, blurHashOf, landscapeOf, logoUriOf, paletteOfItem, progressOf, SCENE_BACKDROP_WIDTH } from "../cards/cardArtwork";
 import { timeLeftOf } from "../cards/cardFacts";
 import { imagePixels } from "../cards/imagePixels";
@@ -63,16 +63,20 @@ export function legibleLogoOf(client: ImageClient, item: MediaItem, width?: numb
 
 /** Les genres dits dans la scène, au plus. */
 const SCENE_GENRES = 3;
-const TILE_WIDTH = imagePixels(STRIP.width);
+
+/** Les pixels d'une vignette à la taille réglée ; une petite garde l'image de la normale, déjà en cache. */
+export function useStripPixels(): number {
+  return imagePixels(Math.max(useStripTile().width, stripTileOf("normal").width));
+}
 
 /** Une vignette de la bande ; `started` : la bande des reprises, avec la barre et ce qu'il reste. */
-export function stripItemOf(client: ImageClient, item: MediaItem, started: boolean): HeroStripItem {
+export function stripItemOf(client: ImageClient, item: MediaItem, started: boolean, pixels: number): HeroStripItem {
   // Un film : son fond, sans titre incrusté — le nom est écrit dessous ; un épisode : son image.
-  const wide = item.Type === "Episode" ? undefined : backdropUriOf(client, item, TILE_WIDTH);
+  const wide = item.Type === "Episode" ? undefined : backdropUriOf(client, item, pixels);
   return {
     id: item.Id,
     title: (item.Type === "Episode" ? item.SeriesName : null) ?? item.Name ?? "",
-    imageUri: wide ?? landscapeOf(client, item, TILE_WIDTH).uri,
+    imageUri: wide ?? landscapeOf(client, item, pixels).uri,
     progress: started ? progressOf(item) : undefined,
     palette: started ? undefined : paletteOfItem(item),
     note: started ? tvTimeLeft(item.RunTimeTicks, item.UserData?.PlayedPercentage) ?? undefined : undefined,

@@ -1,10 +1,11 @@
+import type { CardSize } from "../cards/cardSize";
 import { HERO_PRIMARY_KEY } from "../focus/homeEntry";
 import type { Direction } from "../remote/intents";
 import { HERO_MAX_ITEMS } from "./heroShown";
 
 /**
  * La SCÈNE de l'Accueil et de « Pour vous » se commande par sa BANDE (« Mue
- * TV », décision de Damien du 30/12) : cinq vignettes à l'écran, chacune une
+ * TV », décision de Damien du 30/12) : cinq vignettes à l'écran (taille Normale), chacune une
  * cible, comme les cartes d'une rangée. Elle remplace la bannière à une cible
  * qui tournait, et la rangée « Reprendre » que cette bannière doublait.
  *
@@ -50,32 +51,42 @@ export function heroStripShown(index: number, count: number): number {
   return Math.max(0, Math.min(index, count - 1));
 }
 
-/** Ce que la bande montre d'un coup : cinq vignettes, toute la largeur du contenu. */
-export const HERO_STRIP_VISIBLE = HERO_MAX_ITEMS;
+/**
+ * Ce que la bande montre d'un coup, à la taille réglée (« Taille des cartes ») :
+ * toujours toute la largeur du contenu, donc MOINS de vignettes quand elles sont plus
+ * grandes. Normale : les cinq de l'artefact.
+ */
+export const HERO_STRIP_VISIBLE: Readonly<Record<CardSize, number>> = { small: 6, normal: 5, large: 4 };
+
+/** La largeur d'une vignette : `width`, le contenu, en `visible` parts égales, à `gap` l'une de l'autre. */
+export function heroStripTileWidth(width: number, gap: number, visible: number): number {
+  return Math.floor((width - (visible - 1) * gap) / visible);
+}
 
 /**
  * La première vignette à l'écran une fois le focus à `index` : la bande bouge le
  * MOINS possible pour le montrer. C'est la règle des rangées (`focus/burstFollow`,
  * `rowRevealOffset`), qui joue le défilement : celle-ci dit ce qu'elle montre.
  */
-export function heroStripFirst(first: number, index: number, count: number): number {
-  const last = Math.max(0, count - HERO_STRIP_VISIBLE);
-  const wanted = Math.max(index - HERO_STRIP_VISIBLE + 1, Math.min(first, index));
+export function heroStripFirst(first: number, index: number, count: number, visible: number): number {
+  const last = Math.max(0, count - visible);
+  const wanted = Math.max(index - visible + 1, Math.min(first, index));
   return Math.max(0, Math.min(wanted, last));
 }
 
 /** La vignette `index` est-elle à l'écran, entière ? */
-export function heroStripInView(first: number, index: number): boolean {
-  return index >= first && index < first + HERO_STRIP_VISIBLE;
+export function heroStripInView(first: number, index: number, visible: number): boolean {
+  return index >= first && index < first + visible;
 }
 
 /**
  * Les titres dont la scène prépare l'image et la fiche : ceux autour de la
- * vignette visée, jamais toute la bande. De `start` compris à `end` exclu.
+ * vignette visée, jamais toute la bande : cinq, quelle que soit leur taille. De
+ * `start` compris à `end` exclu.
  */
 export function heroArtWindow(index: number, count: number): { start: number; end: number } {
-  const start = Math.max(0, Math.min(index - Math.floor(HERO_STRIP_VISIBLE / 2), count - HERO_STRIP_VISIBLE));
-  return { start, end: Math.min(count, start + HERO_STRIP_VISIBLE) };
+  const start = Math.max(0, Math.min(index - Math.floor(HERO_MAX_ITEMS / 2), count - HERO_MAX_ITEMS));
+  return { start, end: Math.min(count, start + HERO_MAX_ITEMS) };
 }
 
 /** Où HAUT entre dans la bande : la vignette montrée ; `null` : aucune bande. */

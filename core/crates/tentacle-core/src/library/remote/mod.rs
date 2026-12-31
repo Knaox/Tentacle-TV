@@ -31,6 +31,8 @@ pub mod hero_slides;
 mod hero_slides_tests;
 pub mod hero_text;
 pub mod home;
+#[cfg(test)]
+mod home_banner_tests;
 pub mod home_page;
 #[cfg(test)]
 mod home_page_tests;

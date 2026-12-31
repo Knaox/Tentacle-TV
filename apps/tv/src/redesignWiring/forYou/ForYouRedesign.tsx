@@ -12,7 +12,7 @@ import { useSectionHead } from "../../platform/tvos/focus/sectionEntry";
 import { useTitleFollow, useTitleRows } from "../../platform/tvos/focus/useTitleFollow";
 import type { RootStackParamList } from "../../navigation/types";
 import { SCENE_BACKDROP_WIDTH, backdropUriOf } from "../cards/cardArtwork";
-import { sceneModelOf, stripItemOf } from "../hero/heroModel";
+import { sceneModelOf, stripItemOf, useStripPixels } from "../hero/heroModel";
 import { rowTitleOf } from "../cards/rowTitle";
 import { useStripIndex } from "../hero/useStripIndex";
 import { prefetchImage } from "../home/heroImageReady";
@@ -21,6 +21,7 @@ import { useRecoFilter } from "../reco/useRecoFilter";
 import { RedesignScreen } from "../screen/RedesignScreen";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
 import type { AbsentTitle } from "../vigie/absentTitle";
+import { useAskedHold } from "../vigie/useAskedHold";
 import { useTitleRequests } from "../vigie/useTitleRequests";
 import { useForYouModels, type SceneTitle } from "./useForYouModels";
 import { useTimeBudget } from "./useTimeBudget";
@@ -46,8 +47,8 @@ type Props = NativeStackScreenProps<RootStackParamList, "Recommendations">;
  * Garde Vigie ouverte, un titre HORS bibliothèque se demande à OK (un film
  * d'un geste, une série par la feuille de ses saisons — `useTitleRequests`),
  * et l'appui maintenu ouvre son panneau, avec « Ne plus me proposer ». Sa
- * carte est tenue tant qu'une de ses feuilles est ouverte : demandé, il
- * quitte « Pour vous » à leur fermeture, jamais dessous.
+ * carte est tenue tant qu'une de ses feuilles est ouverte, et, demandé d'un OK,
+ * tant que le focus est dans sa rangée (`useAskedHold`) : jamais sous le focus.
  */
 export function ForYouRedesign({ navigation }: Props) {
   const { t, i18n } = useTranslation();
@@ -66,6 +67,7 @@ export function ForYouRedesign({ navigation }: Props) {
   const focus = useFocusStore();
   // La page se recalcule pendant qu'on la regarde : le focus suit un titre, jamais une place.
   const follow = useTitleFollow(focus);
+  const askedHold = useAskedHold(focus);
   // La scène attend ses titres : au premier affichage la page se dit en chargement ; ensuite, une
   // page recalculée garde la scène d'avant le temps que la nouvelle arrive.
   const lastScene = useRef<readonly SceneTitle[] | null>(null);
@@ -74,7 +76,8 @@ export function ForYouRedesign({ navigation }: Props) {
   const titles = scene ?? NO_TITLES;
   const stripTitles = useMemo(() => titles.map(({ item }) => rowTitleOf(item)), [titles]);
   const index = useStripIndex(focus, stripTitles, follow);
-  const strip = useMemo(() => titles.map(({ item }) => stripItemOf(client, item, false)), [titles, client]);
+  const pixels = useStripPixels();
+  const strip = useMemo(() => titles.map(({ item }) => stripItemOf(client, item, false, pixels)), [titles, client, pixels]);
   const current = titles[index];
   const hero = useMemo(
     () =>
@@ -173,9 +176,12 @@ export function ForYouRedesign({ navigation }: Props) {
       // OK : la fiche de son item, ou la demande d'un titre absent (tv-core `cards/cardPress`).
       const press = cardPressOf({ surface: "forYou", absent: target.absent !== undefined });
       if (press === "detail" && target.item) detail(target.item.Id);
-      else if (press === "request" && target.absent) openRequest?.(target.absent);
+      else if (press === "request" && target.absent) {
+        askedHold(shelfKey, target.absent.key);
+        openRequest?.(target.absent);
+      }
     },
-    [targetOf, detail, openRequest],
+    [targetOf, detail, openRequest, askedHold],
   );
   const dismiss = useCallback(
     (title: AbsentTitle) => sendFeedback({ itemKey: title.key, action: "dismissed" }),
@@ -188,9 +194,12 @@ export function ForYouRedesign({ navigation }: Props) {
       // Le panneau d'une reco, ou celui d'un titre absent qui garde le refus (tv-core `cards/cardHold`).
       const panel = holdPanelOf({ surface: "forYou", absent: target.absent !== undefined });
       if (panel?.kind === "reco") openReco(target.reco);
-      else if (panel?.kind === "absent" && target.absent) holdRequest?.(target.absent, panel.dismiss ? { onDismiss: dismiss } : undefined);
+      else if (panel?.kind === "absent" && target.absent) {
+        askedHold(shelfKey, target.absent.key);
+        holdRequest?.(target.absent, panel.dismiss ? { onDismiss: dismiss } : undefined);
+      }
     },
-    [targetOf, openReco, holdRequest, dismiss],
+    [targetOf, openReco, holdRequest, dismiss, askedHold],
   );
 
   return (

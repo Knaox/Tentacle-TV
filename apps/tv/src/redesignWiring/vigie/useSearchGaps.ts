@@ -7,7 +7,7 @@ import { seriesGapPress } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../redesign/cards/cardTypes";
 import { absentCard } from "../cards/absentCards";
 import { showNotice } from "../overlays/transientNotice";
-import { absentFromMine, mineLabel } from "./absentStates";
+import { absentFromMine, mineNotice } from "./absentStates";
 import type { AbsentTitle } from "./absentTitle";
 import type { TitleRequests } from "./useTitleRequests";
 import type { VigieGate } from "./useVigieGate";
@@ -114,5 +114,5 @@ export function useSearchGaps(
 export function openSearchGap(requests: TitleRequests, gap: SearchGap, t: TFunction): void {
   const press = seriesGapPress({ missing: gap.count, mine: gap.mine !== undefined });
   if (press === "seasonsSheet") return requests.openSeasons(gap.title, { seriesId: gap.seriesId });
-  if (press === "noticeMine" && gap.mine) showNotice({ kind: "info", title: mineLabel(t, gap.mine), text: t("requests:followOnPhone") });
+  if (press === "noticeMine" && gap.mine) showNotice(mineNotice(t, gap.mine));
 }

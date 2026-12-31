@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Svg, { ClipPath, Defs, Image as SvgImage, Rect } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { MY_TITLE_PERCENT_KEY } from "@tentacle-tv/shared";
+import { Icon } from "../../icons/Icon";
 import { SIDE_PANEL_INNER } from "../../panel/SidePanel";
 import { ArrivalArtwork } from "../../requests/ArrivalArtwork";
 import type { ArrivalModel } from "../../requests/arrivalTypes";
@@ -59,10 +60,10 @@ function Poster({ uri }: { uri: string }) {
 }
 
 function Still({ header }: { header: SheetHeaderModel }) {
-  const { fill } = useSkin();
+  const { fill, ink3 } = useSkin();
   return (
     <View style={styles.header}>
-      {header.imageUri ? <Poster uri={header.imageUri} /> : <View style={[styles.art, { backgroundColor: fill }]} />}
+      {header.imageUri ? <Poster uri={header.imageUri} /> : <View style={[styles.art, styles.bare, { backgroundColor: fill }]}><Icon name="film" size={40} color={ink3} /></View>}
       <Texts header={header} />
     </View>
   );
@@ -86,6 +87,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: GAP, paddingHorizontal: PAD, marginBottom: 26 },
   art: { width: SHEET_POSTER.width, height: SHEET_POSTER.height, borderRadius: SHEET_POSTER.radius, borderCurve: "circular" },
   clip: { overflow: "hidden" },
+  bare: { alignItems: "center", justifyContent: "center" },
   // iOS pose un texte un point plus bas que l'artefact, à position égale.
   text: { flex: 1, top: -1 },
   subtitle: { ...fonts.text[500], fontSize: 24, lineHeight: 34, marginTop: 8 },

@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { TV_STAGE } from "@tentacle-tv/theme";
-import { cardMetricsOf, type CardMetrics, type CardSize } from "@tentacle-tv/tv-core";
+import { cardFrameAt, cardMetricsOf, type CardFrameSize, type CardMetrics, type CardSize } from "@tentacle-tv/tv-core";
 
 /**
  * La taille des cartes vue par les vues de la refonte : les gabarits de la
@@ -28,6 +28,12 @@ export function CardSizeProvider({ size, children }: { size: CardSize; children:
   // Trois objets figés : une taille inchangée rend le même objet, rien ne se redessine.
   const value = useMemo(() => METRICS[size], [size]);
   return <CardSizeContext.Provider value={value}>{children}</CardSizeContext.Provider>;
+}
+
+/** Un gabarit à lui (un épisode, un extra), à la taille réglée ; `frame` : une constante. */
+export function useCardFrame(frame: CardFrameSize): CardFrameSize {
+  const { size } = useContext(CardSizeContext);
+  return useMemo(() => cardFrameAt(frame, size), [frame, size]);
 }
 
 /** Les gabarits des cartes à la taille réglée. */

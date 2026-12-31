@@ -1,20 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { useFeaturedItems, useHomeLayout, useMediaItem, useResumeItems, type RecoRowItem } from "@tentacle-tv/api-client";
 import { hasHeroImage, recoHeroKindOf, type MediaItem } from "@tentacle-tv/shared";
 import {
-  HERO_SOURCE_WAIT_MS,
+  heroChoiceOf,
   heroItemsFrom,
   heroModeOf,
+  heroOwnSource,
   heroResumesFrom,
-  heroSourceFor,
+  heroStep,
   type HeroInputs,
-  type HeroMode,
   type HeroSource,
+  type HeroStand,
 } from "@tentacle-tv/tv-core";
+import { useHeroEyes, useHeroWait } from "./heroPatience";
 import { useHomeRecoHero } from "./useHomeRecoHero";
+import { useKeepHero, useKeptHero } from "./useKeptHero";
 
 export interface HeroSources {
-  items: MediaItem[];
+  items: readonly MediaItem[];
   /** D'où viennent les titres ; `null` : pas encore connu — l'accueil attend. */
   source: HeroSource | null;
   /** La recommandation d'un titre tiré de « Pour vous » (sa raison). */
@@ -49,9 +52,11 @@ function withImage(list: readonly MediaItem[] | undefined): MediaItem[] | undefi
  */
 export function useHeroSources(): HeroSources {
   const layoutQuery = useHomeLayout();
-  const mode = heroModeOf(layoutQuery.data, layoutQuery.isError);
+  // Sans serveur Tentacle, la mise en page ne se demande pas (`useHomeLayout`) : la reprise, jamais une attente sans fin.
+  const mode = heroModeOf(layoutQuery.data, layoutQuery.isError || layoutQuery.fetchStatus === "idle");
   const resumeList = settledList(useResumeItems());
-  const featuredList = settledList(useFeaturedItems());
+  const featuredQuery = useFeaturedItems();
+  const featuredList = settledList(featuredQuery);
   const resume = useMemo(() => heroResumesFrom(resumeList, hasHeroImage), [resumeList]);
   const featured = useMemo(() => withImage(featuredList), [featuredList]);
 
@@ -63,22 +68,28 @@ export function useHeroSources(): HeroSources {
 
   const reco = useHomeRecoHero(recoHeroKindOf(mode));
 
-  // L'attente bornée d'une source lente : la reprise prend le relais.
-  const [waitedOut, setWaitedOut] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setWaitedOut(true), HERO_SOURCE_WAIT_MS);
-    return () => clearTimeout(timer);
-  }, []);
-
+  const choice = heroChoiceOf(mode, fixedId);
+  const kept = useKeptHero(choice);
+  // Un serveur en panne n'est pas « rien à montrer » : les titres gardés valent mieux que les reprises.
+  const holds = kept !== null;
+  const featuredIn = holds && featuredQuery.isError && !featuredQuery.data ? undefined : featured;
+  const fixedIn = holds && fixedQuery.isError && !fixedData ? undefined : fixed;
+  const recoIn = holds && reco.failed ? undefined : reco.items;
   const inputs = useMemo<HeroInputs<MediaItem>>(
-    () => ({ resume, featured, fixed, reco: withImage(reco.items) }),
-    [resume, featured, fixed, reco.items],
+    () => ({ resume, featured: featuredIn, fixed: fixedIn, reco: withImage(recoIn) }),
+    [resume, featuredIn, fixedIn, recoIn],
   );
-  // La source déjà montrée reste, tant que le mode ne change pas : rien ne saute sous les yeux.
-  const previous = useRef<{ mode: HeroMode; source: HeroSource } | null>(null);
-  const source = heroSourceFor(mode, inputs, { waitedOut, previous: previous.current });
-  const items = useMemo(() => heroItemsFrom(source, inputs), [source, inputs]);
-  if (mode && source && items.length > 0) previous.current = { mode, source };
+  useKeepHero(choice, useMemo(() => (mode ? heroItemsFrom(heroOwnSource(mode), inputs) : NONE), [mode, inputs]), reco.recoOf);
+  // Un repli n'est que provisoire, et rien ne saute sous les yeux : `heroStep` part de ce que la scène montre.
+  const waitedOut = useHeroWait(choice);
+  const { watched, touched } = useHeroEyes();
+  const shown = useRef<HeroStand<MediaItem> | null>(null);
+  const stand = useMemo(
+    () => (shown.current = heroStep(shown.current, { mode, choice, inputs, remembered: kept?.items, waitedOut, watched, touched })),
+    [mode, choice, inputs, kept, waitedOut, watched, touched],
+  );
 
-  return { items, source, recoOf: reco.recoOf };
+  // La raison d'un titre gardé est gardée avec lui.
+  const keptRecos = useMemo(() => new Map(kept?.recos.flatMap((one) => (one.jellyfinItemId ? [[one.jellyfinItemId, one] as const] : []))), [kept]);
+  return { items: stand?.items ?? NONE, source: stand?.source ?? null, recoOf: stand?.kept ? keptRecos : reco.recoOf };
 }

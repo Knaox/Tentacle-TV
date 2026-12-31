@@ -30,10 +30,13 @@ export const GreyscaleImage = memo(function GreyscaleImage({
   uri,
   width,
   height,
+  onError,
 }: {
   uri: string;
   width: number;
   height: number;
+  /** L'image ne se lit pas : à l'appelant de dire le titre autrement. */
+  onError?: () => void;
 }) {
   const shown = useSharedValue(0);
   const appear = useAnimatedStyle(() => ({ opacity: shown.value }));
@@ -44,7 +47,7 @@ export const GreyscaleImage = memo(function GreyscaleImage({
     return (
       // Le fondu passe à l'image et à son gris, chacun pour soi : aucune surface de plus par affiche.
       <Animated.View needsOffscreenAlphaCompositing={false} pointerEvents="none" style={[StyleSheet.absoluteFill, appear]}>
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
+        <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} onError={onError} />
         <NativeDesaturate pointerEvents="none" style={StyleSheet.absoluteFill} />
       </Animated.View>
     );

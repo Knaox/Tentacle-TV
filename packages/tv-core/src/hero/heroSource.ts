@@ -18,9 +18,19 @@ import { HERO_MAX_ITEMS } from "./heroShown";
  * retombe sur `resume` : jamais un héros vide. Ce que le mode attend se
  * DIT (`null`) : l'accueil ne se montre pas avec un héros qui sauterait
  * ensuite. Au-delà de `HERO_SOURCE_WAIT_MS`, l'attente cesse (`waitedOut`) :
- * une recommandation lente cède la place à la reprise. Et un héros déjà
- * montré garde sa source tant que le mode ne change pas (`previous`) : une
- * page de recommandations arrivée après coup ne remplace rien sous les yeux.
+ * une recommandation lente cède la place à la reprise.
+ *
+ * Ce repli est PROVISOIRE (`heroStep`) : il cède la place dès que la source
+ * choisie arrive, tant que personne n'a touché la télécommande ; ensuite rien ne
+ * saute sous les yeux, et c'est au prochain passage. Et il est rare : les derniers
+ * titres montrés pour ce choix sont GARDÉS sur l'appareil (`heroKept.ts`), ils
+ * s'affichent tout de suite et se renouvellent au passage suivant. Un choix neuf
+ * (un autre mode, un autre titre fixe) a sa propre attente (`heroWaitMs`) :
+ * jusque-là, ce qui était montré reste.
+ *
+ * La source elle-même vit aussi dans le moteur (`library/home/hero.rs`,
+ * `reco_hero.rs`) ; il répond d'un bloc et n'a donc ni attente ni repli
+ * provisoire.
  * Module pur.
  */
 
@@ -44,8 +54,6 @@ export interface HeroInputs<T> {
 export interface HeroSourceOptions {
   /** L'attente bornée est échue : une source lente vaut « rien ». */
   waitedOut?: boolean;
-  /** La source déjà montrée, et le mode qui l'a choisie. */
-  previous?: { mode: HeroMode; source: HeroSource } | null;
 }
 
 function itemsOf<T>(source: HeroSource, inputs: HeroInputs<T>): readonly T[] {
@@ -84,8 +92,7 @@ function fallbackOf<T>(inputs: HeroInputs<T>): HeroSource | null {
  */
 export function heroSourceFor<T>(mode: HeroMode | null, inputs: HeroInputs<T>, options: HeroSourceOptions = {}): HeroSource | null {
   if (mode === null) return null;
-  const { previous, waitedOut = false } = options;
-  if (previous && previous.mode === mode && itemsOf(previous.source, inputs).length > 0) return previous.source;
+  const { waitedOut = false } = options;
   switch (mode) {
     case "random":
       return inputs.featured === undefined ? null : "featured";
@@ -100,6 +107,92 @@ export function heroSourceFor<T>(mode: HeroMode | null, inputs: HeroInputs<T>, o
     case "resume":
       return fallbackOf(inputs);
   }
+}
+
+/** Ce que le compte a choisi, en une clé : un autre titre fixe est un autre choix. */
+export function heroChoiceOf(mode: HeroMode | null, fixedId?: string | null): string | null {
+  return mode === "fixed" ? `fixed:${fixedId ?? ""}` : mode;
+}
+
+/** Ce qu'il reste à attendre d'un choix. Le premier compte depuis l'ouverture de la page ; un choix fait ensuite a son attente entière. */
+export function heroWaitMs(first: boolean, sinceOpenedMs: number): number {
+  return first ? Math.max(0, HERO_SOURCE_WAIT_MS - sinceOpenedMs) : HERO_SOURCE_WAIT_MS;
+}
+
+/** Ce que la scène montre : le choix, d'où viennent ses titres, et lesquels. */
+export interface HeroStand<T> {
+  choice: string;
+  source: HeroSource;
+  items: readonly T[];
+  /** Les titres gardés d'une autre fois, pas encore renouvelés. */
+  kept?: boolean;
+}
+
+export interface HeroStepInput<T> {
+  /** `null` : pas encore lu. */
+  mode: HeroMode | null;
+  choice: string | null;
+  inputs: HeroInputs<T>;
+  /** Les titres gardés sur l'appareil pour CE choix ; vide : aucun. */
+  remembered?: readonly T[];
+  /** L'attente de CE choix est échue. */
+  waitedOut: boolean;
+  /** L'accueil est à l'écran. */
+  watched: boolean;
+  /** Une touche a été pressée depuis qu'il y est : plus rien ne change sous les yeux. */
+  touched: boolean;
+}
+
+/** La source d'un mode : toute autre est un repli. */
+export function heroOwnSource(mode: HeroMode): HeroSource {
+  return mode === "resume" ? "resume" : mode === "random" ? "featured" : mode === "fixed" ? "fixed" : "reco";
+}
+
+/**
+ * Le pas suivant de la scène, d'après ce qu'elle montre (`stand`).
+ * - Hors de l'écran, elle prend la source du choix dès qu'elle a répondu.
+ * - À l'écran, un repli cède la place aux titres du choix tant qu'aucune touche n'a été
+ *   pressée ; des titres du choix, eux, ne changent plus, même gardés d'une autre fois.
+ *   Un choix fait pendant qu'on regarde se suit dès que ses titres sont là.
+ * - Tant que rien n'est décidé, ce qui était montré reste : jamais un vide entre deux.
+ */
+export function heroStep<T>(
+  stand: HeroStand<T> | null,
+  { mode, choice, inputs, remembered = [], waitedOut, watched, touched }: HeroStepInput<T>,
+): HeroStand<T> | null {
+  if (mode === null || choice === null) return null;
+  const own = heroOwnSource(mode);
+  const at = (source: HeroSource): HeroStand<T> => ({ choice, source, items: heroItemsFrom(source, inputs) });
+  const answered = heroSourceFor(mode, inputs);
+  const recalled: HeroStand<T> | null = remembered.length > 0 ? { choice, source: own, items: remembered, kept: true } : null;
+  const late = waitedOut ? heroSourceFor(mode, inputs, { waitedOut }) : null;
+  const next = answered ? at(answered) : recalled ?? (late && at(late));
+  if (!stand || stand.items.length === 0) return next;
+
+  const same = stand.choice === choice;
+  const live = !stand.kept && itemsOf(stand.source, inputs).length > 0;
+  /** Ce qu'elle montrait, tenu à jour ; `named` : à qui il répond désormais. */
+  const stay = (named: string): HeroStand<T> => (live ? { choice: named, source: stand.source, items: heroItemsFrom(stand.source, inputs) } : { ...stand, choice: named });
+  if (next === null) return stay(stand.choice);
+  if (!watched || !(live || stand.kept)) return next;
+  const mine = next.source === own;
+  if (same) return stand.source !== own && mine && !touched ? next : stay(choice);
+  // Un autre choix, sous les yeux : ses titres, ou l'attente de ses titres — jamais un repli pour un autre.
+  return mine || answered ? next : stay(waitedOut ? choice : stand.choice);
+}
+
+/**
+ * Les titres de « Pour vous » que la bannière peut montrer. La rangée se compose de
+ * tout ce qui existe : avec une extension de demande, elle peut n'avoir AUCUN titre de
+ * la bibliothèque, et le héros retombait sur la reprise — le réglage semblait sans
+ * effet. « Dans votre bibliothèque », au même goût, prend alors sa place. C'est la
+ * règle du moteur (`reco_hero.rs`, `reco_hero_picks`) ; `pick` : son tirage.
+ */
+export function heroRecoPicks<R extends { key: string }, T>(rows: readonly R[] | undefined, pick: (rows: readonly R[]) => T[]): T[] {
+  const picks = pick(rows ?? []);
+  if (picks.length > 0) return picks;
+  const library = rows?.find((row) => row.key === "inLibrary");
+  return library ? pick([{ ...library, key: "forYou" }, ...(rows ?? []).filter((row) => row.key !== "forYou")]) : picks;
 }
 
 /**
