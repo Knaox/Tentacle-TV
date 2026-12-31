@@ -33,7 +33,7 @@ export {
   TV_SHADOW,
 } from "@tentacle-tv/theme";
 export {
-  Colors, Spacing, Typography, Fonts, Radius,
+  Colors, Spacing, Radius,
   HeroConfig, CardConfig, AmbientConfig,
 } from "./colors";
 export { Durations, Easings } from "./motion";
