@@ -54,7 +54,7 @@ comme telles.
   cœur que par une **API d'hôte** à liste fermée, et les clients ne lui parlent qu'à travers un **relais**
   du cœur (`/api/plugins/sillon/*`) qui authentifie le compte.
 - **YouTube se ménage.** Une seule adresse IP sert les bandes-annonces ET Sillon : un **budget commun**
-  (150 requêtes/h, 20/min dont 12 au plus pour le fond, disjoncteur anti-robot partagé) est tenu par le cœur.
+  (150 requêtes/h ; dans la minute, 12 au plus pour le fond et 40 pour les gestes ; disjoncteur anti-robot partagé) est tenu par le cœur.
   Sur le **bureau**, TOUTES les requêtes YouTube d'un compte (recherche, album, artiste, playlist, radio,
   lecture, préchauffage) partent de l'appareil (**requêtes déléguées**), et le flux audio est lu **en direct**
   par l'appareil : cent bureaux ne font pas bloquer le serveur.
