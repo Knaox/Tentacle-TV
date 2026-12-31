@@ -40,7 +40,7 @@ export function claimColdStart(): boolean {
 export async function bootPlanOf(coldStart: boolean): Promise<BootIntroPlan> {
   const plan = await decide(coldStart);
   // Le natif part avant cette réponse, sur les mêmes raisons ; s'il s'était trompé, il se retire.
-  if (plan === "boot") void nativeOpening.leave({ fadeMs: OPENING.leaveMs, soundLeadMs: -1, imagesMs: 0 });
+  if (plan === "boot") void nativeOpening.leave({ fadeMs: OPENING.leaveMs });
   return plan;
 }
 

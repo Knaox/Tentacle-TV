@@ -2,11 +2,13 @@ package com.tentacletv
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Bundle
 import android.view.KeyEvent
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import com.tentacletv.opening.OpeningOverlay
 
 class MainActivity : ReactActivity() {
 
@@ -17,6 +19,12 @@ class MainActivity : ReactActivity() {
     val cfg = Configuration()
     cfg.densityDpi = TvDensity.densityDpi(newBase)
     applyOverrideConfiguration(cfg)
+  }
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    // L'ouverture part avec la fenêtre, sans attendre le JavaScript (`opening/OpeningOverlay`).
+    OpeningOverlay.play(this)
   }
 
   override fun getMainComponentName(): String = "TentacleTV"

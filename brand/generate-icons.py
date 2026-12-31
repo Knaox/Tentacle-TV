@@ -66,6 +66,8 @@ RULES = [
     # ── Android TV ───────────────────────────────────────────────────────────
     ("apps/tv/android/app/src/main/res/mipmap-*/ic_launcher*.png", "app-icon-color.svg"),
     ("apps/tv/android/app/src/main/res/drawable-*/tv_banner.png", "banner-16x9.svg"),
+    # La mascotte de l'ouverture (`opening/OpeningOverlay.kt`), à sa taille à l'écran : 430 dp.
+    ("apps/tv/android/app/src/main/res/drawable-*/opening_mascot.png", "logo-color.svg"),
     ("apps/tv/store-assets/tv-banner-*.png", "banner-16x9.svg"),
     ("apps/tv/store-assets/icon-*.png", "app-icon-color.svg"),
     # ── tvOS : l'icône est faite de COUCHES (effet de parallaxe) ─────────────

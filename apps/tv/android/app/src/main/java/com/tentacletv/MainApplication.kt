@@ -22,6 +22,7 @@ import com.tentacletv.focus.TentacleFocusPackage
 import com.tentacletv.media.MediaCapabilitiesPackage
 import com.tentacletv.memory.LiteMemory
 import com.tentacletv.mpv.MpvPackage
+import com.tentacletv.opening.OpeningPackage
 import com.tentacletv.probe.PlayerProbePackage
 import com.tentacletv.render.ImagePipelineTuning
 import com.tentacletv.render.RenderPackage
@@ -41,7 +42,7 @@ class MainApplication : Application(), ReactApplication {
       object : DefaultReactNativeHost(this) {
         override fun getPackages(): List<ReactPackage> =
             // Fresco réglé pour la TV (`render/ImagePipelineTuning` : textures envoyées d'avance).
-            PackageList(this@MainApplication, MainPackageConfig(ImagePipelineTuning.config(this@MainApplication))).packages + listOf(VoiceRecognitionPackage(), MpvPackage(), ExoPackage(), TentacleFocusPackage(), PlayerProbePackage(), RenderPackage(), MediaCapabilitiesPackage(), DevicePackage(), BootSoundPackage())
+            PackageList(this@MainApplication, MainPackageConfig(ImagePipelineTuning.config(this@MainApplication))).packages + listOf(VoiceRecognitionPackage(), MpvPackage(), ExoPackage(), TentacleFocusPackage(), PlayerProbePackage(), RenderPackage(), MediaCapabilitiesPackage(), DevicePackage(), BootSoundPackage(), OpeningPackage())
 
         override fun getJSMainModuleName(): String = "index"
 

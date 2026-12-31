@@ -26,8 +26,6 @@
 
 #import "TentacleOpening.h"
 #import <QuartzCore/QuartzCore.h>
-#import <React/RCTBridgeModule.h>
-#import <React/RCTConvert.h>
 #import <React/RCTImageView.h>
 #import "TentacleBootSound.h"
 
@@ -52,7 +50,7 @@ static const CGFloat kNameKern = -0.6944; // `midTracking(62)`, `redesign/theme/
 static NSString *const kColorsKey = @"opening_colors";
 static NSString *const kLaunchGuardKey = @"tentacle_launch_guard";
 
-static __weak TentacleOpeningView *sOpening;
+static __weak TentacleOpeningView *sCurrent;
 
 static CAMediaTimingFunction *Curve(float a, float b, float c, float d)
 {
@@ -62,18 +60,6 @@ static CAMediaTimingFunction *Curve(float a, float b, float c, float d)
 #pragma mark - Les couleurs de la prochaine ouverture
 
 /// Le fond et l'encre de la dernière page couverte : le thème n'est lu que bien après la première image.
-static void KeepColors(UIColor *ground, UIColor *ink)
-{
-  NSMutableArray<NSNumber *> *kept = [NSMutableArray new];
-  for (UIColor *color in @[ ground, ink ]) {
-    CGFloat r = 0, g = 0, b = 0, a = 0;
-    if (![color getRed:&r green:&g blue:&b alpha:&a]) return;
-    [kept addObjectsFromArray:@[ @(r), @(g), @(b) ]];
-  }
-  if ([[NSUserDefaults.standardUserDefaults arrayForKey:kColorsKey] isEqualToArray:kept]) return;
-  [NSUserDefaults.standardUserDefaults setObject:kept forKey:kColorsKey];
-}
-
 static NSArray<UIColor *> *KeptColors(void)
 {
   NSArray *kept = [NSUserDefaults.standardUserDefaults arrayForKey:kColorsKey];
@@ -126,13 +112,30 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
   BOOL _leaving;
 }
 
++ (TentacleOpeningView *)current
+{
+  return sCurrent;
+}
+
++ (void)keepGround:(UIColor *)ground ink:(UIColor *)ink
+{
+  NSMutableArray<NSNumber *> *kept = [NSMutableArray new];
+  for (UIColor *color in @[ ground, ink ]) {
+    CGFloat r = 0, g = 0, b = 0, a = 0;
+    if (![color getRed:&r green:&g blue:&b alpha:&a]) return;
+    [kept addObjectsFromArray:@[ @(r), @(g), @(b) ]];
+  }
+  if ([[NSUserDefaults.standardUserDefaults arrayForKey:kColorsKey] isEqualToArray:kept]) return;
+  [NSUserDefaults.standardUserDefaults setObject:kept forKey:kColorsKey];
+}
+
 + (void)playInWindow:(UIWindow *)window
 {
   UIImage *mascot = [UIImage imageNamed:@"OpeningMascot"];
   if (window == nil || mascot == nil || UIAccessibilityIsReduceMotionEnabled() || LaunchMayBeSober()) return;
   TentacleOpeningView *opening = [[self alloc] initWithFrame:window.bounds mascot:mascot];
   [window addSubview:opening];
-  sOpening = opening;
+  sCurrent = opening;
   [opening arrive];
 }
 
@@ -238,7 +241,6 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
 
 #pragma mark Le départ
 
-/// `soundLead` : du début du fichier au « ta » ; négatif, en silence. `images` : ce qu'on attend au plus les images de la page.
 - (void)leaveDuring:(CFTimeInterval)duration soundLead:(CFTimeInterval)soundLead images:(CFTimeInterval)images done:(dispatch_block_t)done
 {
   if (_leaving) {
@@ -265,56 +267,6 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
   self.layer.opacity = 0;
   [self.layer addAnimation:fade forKey:@"leave"];
   [CATransaction commit];
-}
-
-@end
-
-#pragma mark - Le pont
-
-@interface TentacleOpening : NSObject <RCTBridgeModule>
-@end
-
-@implementation TentacleOpening
-
-RCT_EXPORT_MODULE();
-
-+ (BOOL)requiresMainQueueSetup
-{
-  return NO;
-}
-
-- (dispatch_queue_t)methodQueue
-{
-  return dispatch_get_main_queue();
-}
-
-/// Depuis combien de ms elle se joue ; -1 : elle ne se joue pas.
-RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(elapsed)
-{
-  TentacleOpeningView *opening = sOpening;
-  return @(opening ? opening.elapsed * 1000 : -1);
-}
-
-/// Le fond et l'encre de la page : pour cette ouverture, et pour la suivante.
-RCT_EXPORT_METHOD(wear:(UIColor *)ground ink:(UIColor *)ink)
-{
-  if (!ground || !ink) return;
-  KeepColors(ground, ink);
-  [sOpening wearGround:ground ink:ink];
-}
-
-RCT_EXPORT_METHOD(leave:(double)fadeMs
-                  soundLeadMs:(double)soundLeadMs
-                  imagesMs:(double)imagesMs
-                  resolver:(RCTPromiseResolveBlock)resolve
-                  rejecter:(__unused RCTPromiseRejectBlock)reject)
-{
-  TentacleOpeningView *opening = sOpening;
-  if (!opening) {
-    resolve(nil);
-    return;
-  }
-  [opening leaveDuring:fadeMs / 1000 soundLead:soundLeadMs / 1000 images:imagesMs / 1000 done:^{ resolve(nil); }];
 }
 
 @end
