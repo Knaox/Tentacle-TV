@@ -37,6 +37,7 @@ import { useServerReachable } from "./hooks/useServerReachable";
 import { MigrationCurtain, MigrationRedesign, useMigrationScreen } from "./redesignWiring/overlays/MigrationRedesign";
 import { AccountAccessRedesign, useAccountAccessScreen } from "./redesignWiring/overlays/AccountAccessRedesign";
 import { navigationRef } from "./navigation/navigationRef";
+import { VoiceSearchHost } from "./voice/VoiceSearchHost";
 import { wakeRevocationDrain } from "./auth/revocationQueue";
 import { leaveProfileAtBoot } from "./auth/profileSession";
 import { ForegroundSessionValidator } from "./components/ForegroundSessionValidator";
@@ -182,6 +183,8 @@ function AppContent() {
       <TVPlaybackOutbox storage={storage} />
       <TVProfilesBridge />
       <TVColdStartLanding storage={storage} />
+      {/* Chercher à la voix depuis n'importe quel écran (le micro de la télécommande). */}
+      <VoiceSearchHost />
       {/* La qualité des titres, lue au focus des cartes de la refonte : une source pour toute l'app. */}
       <QualityBadgeHost>
       {/* L'aperçu de bande-annonce au focus des cartes de rangée : une session à la fois pour toute l'app. */}

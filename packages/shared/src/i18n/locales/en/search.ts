@@ -84,8 +84,13 @@ export default {
   tvFieldHint: "Title, actor…",
   // TV search, to the letter of the « Mue TV » design.
   tv: {
-    dictation: "Dictation: the remote’s microphone.",
+    dictation: "Press the mic button, then hold it and speak.",
+    dictationField: "Dictation: open the field, then hold the mic.",
     dictationKey: "Dictation: the mic key.",
+    listening: "Go ahead, I’m listening…",
+    micDenied: "Mic access denied. Allow it in the TV’s settings.",
+    micUnheard: "I didn’t hear anything. Try again.",
+    micFailed: "Dictation isn’t responding. Try again, or type.",
     noResultsHint: "Check the spelling, or search for an actor, a director, a genre, a studio.",
     titles: "Movies and series",
   },
