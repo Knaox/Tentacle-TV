@@ -48,6 +48,7 @@ export const LibraryGroupRows = memo(function LibraryGroupRows({ libraryId, grou
     <GroupRowsWindow
       groups={groups}
       metrics={metrics}
+      mayVanish={platformIds.length > 0}
       render={(group, rank) => (
         <LibraryGroupRow
           libraryId={libraryId}

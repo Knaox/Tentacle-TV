@@ -3,6 +3,7 @@ import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { PAGE_SLOT_COUNT, pageSlotsAt, rankOfSlot, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import { NATIVE_RING } from "../../redesign/focus/nativeRing";
 import { RowTopProvider } from "../../redesign/openRow/OpenRowSection";
+import { PageRows } from "../../redesign/openRow/PageRows";
 import { useSectionRanks } from "../../redesign/openRow/pageSections";
 
 /**
@@ -19,9 +20,15 @@ interface GroupRowsProps<G extends { key: string }> {
   groups: readonly G[];
   metrics: OpenCardMetrics;
   render: (group: G, rank: number) => ReactNode;
+  /** Une rangée peut se révéler vide (un filtre que le serveur ne sait pas appliquer) : elle ne prend alors aucune
+   *  place, ce que des rangées posées d'avance ne savent pas faire — elles se montent et se démontent (`PageRows`). */
+  mayVanish?: boolean;
 }
 
 export function GroupRowsWindow<G extends { key: string }>(props: GroupRowsProps<G>) {
+  const { rowHeight } = props.metrics;
+  const heightOf = useCallback(() => rowHeight, [rowHeight]);
+  if (NATIVE_RING && props.mayVanish) return <PageRows rows={props.groups} firstRank={0} limit={props.groups.length} heightOf={heightOf} render={props.render} />;
   if (NATIVE_RING) return <RecycledRows {...props} />;
   return <>{props.groups.map((group, rank) => <Fragment key={group.key}>{props.render(group, rank)}</Fragment>)}</>;
 }
