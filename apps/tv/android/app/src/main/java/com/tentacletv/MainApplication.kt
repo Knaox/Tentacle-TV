@@ -26,6 +26,7 @@ import com.tentacletv.network.TvHttpClients
 import com.tentacletv.probe.PlayerProbePackage
 import com.tentacletv.render.ImagePipelineTuning
 import com.tentacletv.render.RenderPackage
+import com.tentacletv.startup.LazyViewsPackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -40,9 +41,15 @@ class MainApplication : Application(), ReactApplication {
 
   override val reactNativeHost: ReactNativeHost =
       object : DefaultReactNativeHost(this) {
-        override fun getPackages(): List<ReactPackage> =
+        override fun getPackages(): List<ReactPackage> {
             // Fresco réglé pour la TV (`render/ImagePipelineTuning` : textures envoyées d'avance).
-            PackageList(this@MainApplication, MainPackageConfig(TvHttpClients.forImages { ImagePipelineTuning.config(this@MainApplication) })).packages + listOf(VoiceRecognitionPackage(), MpvPackage(), ExoPackage(), TentacleFocusPackage(), PlayerProbePackage(), RenderPackage(), MediaCapabilitiesPackage(), DevicePackage(), BootSoundPackage())
+            val images = TvHttpClients.forImages { ImagePipelineTuning.config(this@MainApplication) }
+            val packages = PackageList(this@MainApplication, MainPackageConfig(images)).packages + listOf(VoiceRecognitionPackage(), MpvPackage(), ExoPackage(), TentacleFocusPackage(), PlayerProbePackage(), RenderPackage(), MediaCapabilitiesPackage(), DevicePackage(), BootSoundPackage())
+            return packages + LazyViewsPackage(packages)
+        }
+
+        // Une vue native ne se décrit au JavaScript qu'à son premier usage (`startup/LazyViewsPackage`).
+        override fun getLazyViewManagersEnabled(): Boolean = true
 
         override fun getJSMainModuleName(): String = "index"
 
