@@ -30,13 +30,16 @@ const SectionsContext = createContext<PageSections | null>(null);
 
 export function PageSectionsProvider({ children }: { children: ReactNode }) {
   const at = useSharedValue(0);
+  const current = useRef<number | null>(null);
   const open = useRef<{ key: string; close: () => void } | null>(null);
   const listeners = useRef(new Set<(rank: number) => void>());
   const page = useMemo<PageSections>(
     () => ({
       at,
       focus(rank, key) {
-        if (rank !== undefined) {
+        // Un pas dans la même rangée ne change pas de section : rien à dire à personne.
+        if (rank !== undefined && rank !== current.current) {
+          current.current = rank;
           at.value = rank;
           listeners.current.forEach((listener) => listener(rank));
         }

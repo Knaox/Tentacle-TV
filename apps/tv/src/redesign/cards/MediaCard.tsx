@@ -69,7 +69,8 @@ export const MEDIA_CARD_SUBTITLE_LINE = CAPTION.subtitle;
 const BAR_INSET = 14;
 
 export const MediaCard = memo(function MediaCard(props: MediaCardProps) {
-  const cardFocus = useCardFocused(props.focusKey, props.onFocusChange);
+  // Android TV : au focus, seule une affiche absente change de dessin, et seule une carte à aperçu a quelque chose à demander.
+  const cardFocus = useCardFocused(props.focusKey, props.onFocusChange, props.previewable === true || props.card.absent !== undefined);
   return props.previewable ? <PreviewableCard {...props} cardFocus={cardFocus} /> : <CardBody {...props} cardFocus={cardFocus} />;
 });
 

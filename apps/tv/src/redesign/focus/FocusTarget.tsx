@@ -8,6 +8,7 @@ import { motionTo } from "../motion/motion";
 import { PressProgressContext } from "../motion/pressProgress";
 import { useFocusBinding, type FocusForm } from "./focusBinding";
 import { useFocusVisual } from "./focusPreview";
+import { NATIVE_RING } from "./nativeRing";
 
 export interface FocusTargetProps {
   /** La clé que le banc sait figer (`useFocusVisual`) et que l'intégration
@@ -157,3 +158,64 @@ export const FocusTarget = memo(function FocusTarget({
     </Pressable>
   );
 });
+
+export type CardTargetProps = Pick<FocusTargetProps, "focusKey" | "onPress" | "onLongPress" | "onFocusChange" | "accessibilityLabel" | "flight" | "style" | "children">;
+
+/**
+ * La cible d'une CARTE. Apple TV : `FocusTarget`, telle quelle.
+ *
+ * Android TV, où le natif trace le cadre et enfonce l'image (`nativeRing`,
+ * `FocusFace`) : la même cible — mêmes clés, mêmes liaisons, même garde contre le
+ * clic fantôme, même avis de perte quand elle se démonte —, sans l'état du focus
+ * ni la valeur animée de l'appui, que rien n'y lit. Une rangée en porte quinze, et
+ * un pas du focus n'en redessine aucune.
+ */
+export const CardTarget = memo(NATIVE_RING ? SilentTarget : FollowedTarget);
+
+function FollowedTarget(props: CardTargetProps) {
+  return <FocusTarget {...props} form="card" />;
+}
+
+function SilentTarget({ focusKey, onPress, onLongPress, onFocusChange, accessibilityLabel, style, children }: CardTargetProps) {
+  const binding = useFocusBinding(focusKey, "card");
+  const guard = usePressGuard();
+  const holding = useRef(false);
+  const live = useRef({ binding, onFocusChange, onPress });
+  live.current = { binding, onFocusChange, onPress };
+
+  const handleFocus = useCallback(() => {
+    holding.current = true;
+    live.current.binding?.onFocus?.();
+    live.current.onFocusChange?.(true);
+  }, []);
+  const handleBlur = useCallback(() => {
+    holding.current = false;
+    guard.blur();
+    live.current.binding?.onBlur?.();
+    live.current.onFocusChange?.(false);
+  }, [guard]);
+  useEffect(() => () => {
+    if (holding.current) handleBlur();
+  }, [handleBlur]);
+  const handlePress = useCallback(() => {
+    if (guard.press(live.current.binding?.phantomPressGuard === true)) live.current.onPress?.();
+  }, [guard]);
+
+  return (
+    <Pressable
+      {...binding?.native}
+      ref={binding?.ref}
+      onPressIn={guard.pressIn}
+      onPress={onPress ? handlePress : undefined}
+      onLongPress={onLongPress}
+      delayLongPress={LONG_PRESS_THRESHOLD_MS}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={style}
+    >
+      {children(false)}
+    </Pressable>
+  );
+}

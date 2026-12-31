@@ -1,16 +1,14 @@
-import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { ROW_STAGING, belowZoneFrameCap, rowHeadCards } from "@tentacle-tv/tv-core";
 import { CARD_FOCUS_SCALE } from "../cards/cardFocus";
-import { MEDIA_CARD_CAPTION_HEIGHT, MEDIA_CARD_SUBTITLE_LINE, MediaCard } from "../cards/MediaCard";
+import { MEDIA_CARD_CAPTION_HEIGHT, MEDIA_CARD_SUBTITLE_LINE } from "../cards/MediaCard";
 import type { CardModel } from "../cards/cardTypes";
 import { mountProfile } from "../render/mountProfile";
 import { useCardMetrics } from "../cards/cardSizeMode";
 import { useInPreviewZone } from "./BelowZonePage";
-import { CullingTrack } from "./CullingTrack";
-import { PassingCell } from "./PassingCell";
+import { MediaTrack, mediaTrackLimit } from "./MediaTrack";
 import { ROW_HEADER_HEIGHT, RowHeader } from "./RowHeader";
 import { useRowRewindPort } from "./rowRewindPort";
 import { useStagedRow } from "./rowStage";
@@ -28,7 +26,7 @@ import { useStagedRow } from "./rowStage";
  *
  * `stageRank` : sa place dans une page dont les rangées se montent par
  * échelons (`rowStage`, Android TV) — elle ne rend que les cartes libérées.
- * Chaque carte est mémoïsée avec des gestionnaires STABLES (`RowCard`) : une
+ * Chaque carte est mémoïsée avec des gestionnaires STABLES (`MediaRowCard`) : une
  * rangée qui s'allonge, ou dont la liste change, ne redessine pas les cartes
  * qu'elle a déjà.
  *
@@ -95,31 +93,29 @@ export const MediaRow = memo(function MediaRow({
   onLongPressCard,
   onFocusCard,
 }: MediaRowProps) {
-  const track = useRef<Animated.ScrollView>(null);
-  // Où en est la rangée : ses cartes s'effacent en passant sous la barre.
-  const scrollX = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    scrollX.value = event.contentOffset.x;
-  });
   // La largeur des cartes de la variante : celle de `MediaCard`, à la taille réglée — plafonnée
   // dans une page à zone, pour que la rangée focalisée y tienne entière (`frameCapOf`).
   const metrics = useCardMetrics();
   const inZone = useInPreviewZone();
   const lines = cards.some((card) => card.subtitleLines === 2) ? 2 : 1;
+  const captioned = cards.some((card) => card.subtitle);
   const natural = cardWidth ?? metrics[variant].width;
   const width = inZone ? Math.min(natural, Math.floor(frameCapOf(lines) / RATIO[variant])) : natural;
   const rewind = useRowRewindPort();
   // Mode Lite : la tête ajustée à ce que la piste montre (`rowHeadCards`).
   const head = mountProfile().fitRowHeads ? rowHeadCards(1920 - inset, width + TV_STAGE.row.gap) : ROW_STAGING.headCards;
-  const { shown, demand, retire } = useStagedRow(stageRank, cards.length, head);
+  // Ce que l'écran en montre, et la suivante.
+  const seen = Math.ceil((1920 - inset) / (width + TV_STAGE.row.gap)) + 1;
+  const { shown, demand, retire } = useStagedRow(stageRank, mediaTrackLimit(cards.length, seen), head);
   // La carte qui a le focus dans la rangée, ou null : jamais retirée sous le focus.
   const focusedIndex = useRef<number | null>(null);
   // La remise au début, relue à l'appel : la rangée ne s'inscrit qu'UNE fois au
   // port — s'y réinscrire (à chaque rendu, avant le 17/10) lui faisait oublier
   // qu'elle était défilée, et elle ne revenait plus au début.
+  const trackToStart = useRef<() => void>(() => undefined);
   const toStart = useRef<() => void>(() => undefined);
   toStart.current = () => {
-    track.current?.scrollTo({ x: 0, y: 0, animated: false });
+    trackToStart.current();
     // Sortie de l'écran (ou page quittée) : elle revient à sa tête (mode Lite),
     // à l'image suivante — sauf si le focus est (revenu) sur sa queue.
     if (!mountProfile().retireOffscreenRows) return;
@@ -149,71 +145,26 @@ export const MediaRow = memo(function MediaRow({
   return (
     <View style={styles.row}>
       <RowHeader title={title} note={note} inset={inset} accessory={accessory} />
-      <Animated.ScrollView
-        ref={track}
-        horizontal
-        onScroll={underRail ? onScroll : undefined}
-        scrollEventThrottle={16}
-        showsHorizontalScrollIndicator={false}
-        style={styles.track}
-        contentContainerStyle={[styles.content, { paddingLeft: inset, paddingRight: TV_STAGE.safe.x }]}
-      >
-        <CullingTrack gap={TV_STAGE.row.gap}>
-          {cards.slice(0, shown).map((card, index) => {
-            const key = recycleCards ? index : card.id;
-            const cell = (
-              <RowCard
-                key={key}
-                card={card}
-                index={index}
-                rowKey={rowKey}
-                variant={variant}
-                width={width}
-                onPressCard={onPressCard}
-                onLongPressCard={onLongPressCard}
-                onItemFocus={onItemFocus}
-              />
-            );
-            if (!underRail) return cell;
-            return <PassingCell key={key} scrollX={scrollX} left={inset + index * (width + TV_STAGE.row.gap)}>{cell}</PassingCell>;
-          })}
-        </CullingTrack>
-      </Animated.ScrollView>
+      <MediaTrack
+        rowKey={rowKey}
+        cards={cards}
+        shown={shown}
+        head={seen}
+        variant={variant}
+        width={width}
+        height={Math.round(width * RATIO[variant]) + MEDIA_CARD_CAPTION_HEIGHT + (captioned ? lines - 1 : -1) * MEDIA_CARD_SUBTITLE_LINE}
+        inset={inset}
+        underRail={underRail}
+        recycleCards={recycleCards}
+        toStart={trackToStart}
+        onPressCard={onPressCard}
+        onLongPressCard={onLongPressCard}
+        onItemFocus={onItemFocus}
+      />
     </View>
-  );
-});
-
-/** Une carte de la rangée, ses gestionnaires liés à SA carte une fois pour toutes. */
-const RowCard = memo(function RowCard({
-  card,
-  index,
-  rowKey,
-  variant,
-  width,
-  onPressCard,
-  onLongPressCard,
-  onItemFocus,
-}: {
-  card: CardModel;
-  index: number;
-  rowKey: string;
-  variant: MediaRowProps["variant"];
-  width?: number;
-  onPressCard?: (card: CardModel) => void;
-  onLongPressCard?: (card: CardModel) => void;
-  onItemFocus: (index: number, focused: boolean, card: CardModel) => void;
-}) {
-  const onPress = useMemo(() => (onPressCard ? () => onPressCard(card) : undefined), [onPressCard, card]);
-  const onLongPress = useMemo(() => (onLongPressCard ? () => onLongPressCard(card) : undefined), [onLongPressCard, card]);
-  const onFocusChange = useCallback((focused: boolean) => onItemFocus(index, focused, card), [onItemFocus, index, card]);
-  return (
-    <MediaCard card={card} focusKey={`${rowKey}:${index}`} onPress={onPress} onLongPress={onLongPress} onFocusChange={onFocusChange} variant={variant} width={width} />
   );
 });
 
 const styles = StyleSheet.create({
   row: { marginBottom: ROW_GAP },
-  // Le débord laisse la place au cadre blanc des cartes.
-  track: { overflow: "visible" },
-  content: { gap: TV_STAGE.row.gap },
 });

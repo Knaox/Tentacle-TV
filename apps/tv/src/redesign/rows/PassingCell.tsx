@@ -2,20 +2,12 @@ import { memo, type ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { OPEN_CARD_PAST_OPACITY } from "@tentacle-tv/tv-core";
+import { GONE_AT, WHOLE_AT } from "./underRail";
 
 /** Ce qu'une cellule posée dit d'elle (`onLayout`). */
 export interface PlaceEvent {
   nativeEvent: { layout: { x: number; width: number } };
 }
-
-/**
- * Le bord GAUCHE de la cellule à l'écran : entière à sa colonne, disparue une
- * fois sous les pictogrammes de la barre (de 67 à 101). Le bord droit ne disait
- * rien d'une vignette large restée à cheval — quatrième d'une rangée visée, la
- * première s'arrête à 96 —, et les pictogrammes se lisaient sur elle.
- */
-const GONE_AT = 80;
-const WHOLE_AT = 150;
 
 /**
  * Une vignette (une affiche, une pastille) d'une rangée qui défile : passée sous
