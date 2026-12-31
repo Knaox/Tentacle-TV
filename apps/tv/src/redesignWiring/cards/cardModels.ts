@@ -80,6 +80,8 @@ function useMarkerContext(): MarkerContext {
   );
 }
 
+const scopeOf = (options: CardModelOptions) => options.scope ?? (options.variant === "landscape" ? "item" : "series");
+
 /** Le titre d'une carte : la série pour un épisode (son visage), sinon l'item. */
 export function cardTitleOf(item: MediaItem): string {
   return item.Type === "Episode" ? item.SeriesName ?? item.Name ?? "" : item.Name ?? "";
@@ -95,7 +97,7 @@ export function useCardModelFactory(): CardModelFactory {
   const artwork = useCardArtwork();
   return useCallback<CardModelFactory>(
     (item, options, seriesRatings) => {
-      const scope = options.scope ?? (options.variant === "landscape" ? "item" : "series");
+      const scope = scopeOf(options);
       const seriesId = seriesStateId(item);
       // Une affiche n'affiche la vignette qu'à défaut d'affiche, rognée dans son cadre 2:3.
       const landscape = options.variant === "poster" ? landscapeOf(client, item, POSTER_FALLBACK_LANDSCAPE_WIDTH) : landscapeOf(client, item, artwork.landscapeWidth);
@@ -131,22 +133,54 @@ export function useCardModelFactory(): CardModelFactory {
   );
 }
 
-/** Les cartes d'une liste, en reprenant l'objet précédent de chaque titre
- *  qui n'a pas changé. Un titre en double ne garde que sa première carte. */
-function stableCards(
-  previous: ReadonlyMap<string, CardModel>,
-  items: readonly MediaItem[] | null | undefined,
-  build: (item: MediaItem) => CardModel,
-): Map<string, CardModel> {
-  const next = new Map<string, CardModel>();
-  for (const item of items ?? []) {
-    if (!item?.Id || next.has(item.Id)) continue;
-    const fresh = build(item);
-    const old = previous.get(item.Id);
-    next.set(item.Id, old && sameCard(old, fresh) ? old : fresh);
-  }
-  return next;
+interface BuiltCard {
+  item: MediaItem;
+  rating: number | null;
+  card: CardModel;
 }
+/** Une liste déjà construite, et avec quoi : la même recette rend la même carte. */
+interface CardShelf {
+  recipe: readonly unknown[] | null;
+  built: ReadonlyMap<string, BuiltCard>;
+}
+const NO_SHELF: CardShelf = { recipe: null, built: new Map() };
+
+const sameRecipe = (a: CardShelf["recipe"], b: CardShelf["recipe"]) => !!a && !!b && a.length === b.length && a.every((part, i) => part === b[i]);
+
+/**
+ * Les cartes d'une liste, en reprenant l'objet précédent de chaque titre qui n'a pas changé. Le même titre
+ * (le même objet, la même note) avec la même recette n'est même pas refait : une page de plus ne construit que
+ * ses titres neufs, au lieu de toute la rangée, pendant que la flèche est tenue. `recipe` nulle : tout se refait,
+ * et se compare. Un titre en double ne garde que sa première carte.
+ */
+function stableCards(
+  previous: CardShelf,
+  items: readonly MediaItem[] | null | undefined,
+  recipe: CardShelf["recipe"],
+  ratingOf: (item: MediaItem) => number | null,
+  build: (item: MediaItem) => CardModel,
+): CardShelf {
+  const built = new Map<string, BuiltCard>();
+  const same = sameRecipe(previous.recipe, recipe);
+  for (const item of items ?? []) {
+    if (!item?.Id || built.has(item.Id)) continue;
+    const old = previous.built.get(item.Id);
+    const rating = ratingOf(item);
+    if (same && old && old.item === item && old.rating === rating) {
+      built.set(item.Id, old);
+      continue;
+    }
+    const fresh = build(item);
+    built.set(item.Id, { item, rating, card: old && sameCard(old.card, fresh) ? old.card : fresh });
+  }
+  return { recipe, built };
+}
+
+const cardsOf = (shelf: CardShelf): CardModel[] => Array.from(shelf.built.values(), (entry) => entry.card);
+
+/** La note d'une série absente de la tuile : elle arrive après la carte, et la refait seule. */
+const ratingWith = (options: CardModelOptions, seriesRatings: ReadonlyMap<string, number> | null | undefined) => (item: MediaItem) =>
+  cardRatingFor(item, scopeOf(options), seriesRatings).rating;
 
 /**
  * Les cartes d'une liste, stables d'un rendu à l'autre. Un titre présent deux
@@ -157,12 +191,12 @@ export function useCardModels(items: readonly MediaItem[] | null | undefined, op
   const factory = useCardModelFactory();
   const missing = useMemo(() => missingSeriesRatingIds(items ?? []), [items]);
   const seriesRatings = useSeriesRatings(missing);
-  const previous = useRef(new Map<string, CardModel>());
+  const previous = useRef(NO_SHELF);
   const { variant, subtitle, scope, badge } = options;
   return useMemo(() => {
-    const next = stableCards(previous.current, items, (item) => factory(item, { variant, subtitle, scope, badge }, seriesRatings));
-    previous.current = next;
-    return [...next.values()];
+    const own = { variant, subtitle, scope, badge };
+    previous.current = stableCards(previous.current, items, [factory, variant, subtitle, scope, badge], ratingWith(own, seriesRatings), (item) => factory(item, own, seriesRatings));
+    return cardsOf(previous.current);
   }, [items, factory, seriesRatings, variant, subtitle, scope, badge]);
 }
 
@@ -183,16 +217,18 @@ export type CardListBuilder = (
  */
 export function useCardLists(seriesRatings?: ReadonlyMap<string, number> | null): CardListBuilder {
   const factory = useCardModelFactory();
-  const lists = useRef(new Map<string, Map<string, CardModel>>());
+  const lists = useRef(new Map<string, CardShelf>());
   return useCallback<CardListBuilder>(
     (listKey, items, options, decorate) => {
       const build = (item: MediaItem) => {
         const card = factory(item, options, seriesRatings);
         return decorate ? decorate(item, card) : card;
       };
-      const next = stableCards(lists.current.get(listKey) ?? new Map(), items, build);
+      // Une raison, une étiquette ajoutée peut changer sans que le titre change : ces cartes-là se refont et se comparent.
+      const recipe = decorate ? null : [factory, options.variant, options.subtitle, options.scope, options.badge];
+      const next = stableCards(lists.current.get(listKey) ?? NO_SHELF, items, recipe, ratingWith(options, seriesRatings), build);
       lists.current.set(listKey, next);
-      return [...next.values()];
+      return cardsOf(next);
     },
     [factory, seriesRatings],
   );

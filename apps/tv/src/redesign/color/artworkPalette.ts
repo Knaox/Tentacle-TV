@@ -242,14 +242,14 @@ export function brandLight(palette: ArtworkPalette): ArtworkPalette {
 export function isLogoLegibleOnDark(hash: string | null | undefined): boolean {
   const c = hash ? components(hash) : null;
   if (!c) return true;
-  let brightest = 0;
+  // Le premier point clair suffit : presque tous les logos se décident au premier, au lieu de quinze.
   for (const u of [0.1, 0.3, 0.5, 0.7, 0.9]) {
     for (const v of [0.2, 0.5, 0.8]) {
       const [r, g, b] = sample(c, u, v);
-      brightest = Math.max(brightest, (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255);
+      if ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 >= 0.04) return true;
     }
   }
-  return brightest >= 0.04;
+  return false;
 }
 
 /** La luminance relative d'une couleur (WCAG). */
