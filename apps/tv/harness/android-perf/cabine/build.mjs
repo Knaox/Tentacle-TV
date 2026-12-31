@@ -71,13 +71,15 @@ export function storeNative(hash, release, debug, from) {
   return dir;
 }
 
-export async function nativeApk(worktree) {
-  const hash = nativeHash(worktree);
+/** `borrowed` : l'empreinte d'une app déjà construite, prise telle quelle (le JavaScript seul se mesure, sans attendre Gradle). */
+export async function nativeApk(worktree, borrowed = null) {
+  const hash = borrowed ?? nativeHash(worktree);
   const dir = path.join(NATIVES, hash);
   if (fs.existsSync(path.join(dir, "release.apk"))) {
     fs.utimesSync(dir, new Date(), new Date());
     return { hash, dir };
   }
+  if (borrowed) throw new Error(`aucune app native gardée sous « ${borrowed} » (${fs.readdirSync(NATIVES).join(", ")})`);
   console.log(`▶ code natif nouveau (${hash}) : Gradle, une fois (file commune des compilations)`);
   const android = path.join(worktree, "apps/tv/android");
   await run("sh", [path.join(worktree, "core/tools/heavy.sh"), "./gradlew", "assembleRelease", "assembleDebug", "-x", "lint", "-x", "lintVitalAnalyzeRelease", "-x", "lintVitalReportRelease", "-x", "lintVitalRelease", "-PtentaclePerfApp=1", "-PreactNativeArchitectures=arm64-v8a", "--max-workers=4", "--no-daemon"], {
@@ -102,8 +104,8 @@ function jsState(worktree, entry) {
 }
 
 /** L'APK du worktree : le natif de son empreinte, SON JavaScript (l'app, ou le banc UI). */
-export async function worktreeApk(worktree, { bench = false, trace = false } = {}) {
-  const native = await nativeApk(worktree);
+export async function worktreeApk(worktree, { bench = false, trace = false, borrowed = null } = {}) {
+  const native = await nativeApk(worktree, borrowed);
   const entry = bench ? "harness/ui-bench/entry.js" : "index.js";
   const stamp = sha(`${native.hash} ${jsState(worktree, entry)}${trace ? " trace" : ""}`);
   const out = path.join(ROOT, "app", `${path.basename(worktree)}${bench ? "-banc" : trace ? "-modules" : ""}`);

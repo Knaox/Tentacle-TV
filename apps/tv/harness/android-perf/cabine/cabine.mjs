@@ -12,7 +12,7 @@ import { AVD, BACKEND_PORT, PHOTOS, PORT, ROOT } from "./paths.mjs";
 import { queueLength, takeEmulator } from "./queue.mjs";
 import { ensureBackend, ensureEmulator, stopService } from "./services.mjs";
 
-const VALUED = new Set(["niveau", "fois", "jeux", "gestes", "tag"]);
+const VALUED = new Set(["natif-de", "niveau", "fois", "jeux", "gestes", "tag"]);
 const words = process.argv.slice(2);
 const after = words.indexOf("--avec");
 const command = after >= 0 ? words.splice(after).slice(1) : null;
@@ -49,8 +49,8 @@ async function main() {
   const scenes = chosen.filter((g) => g.kind === "scenes");
 
   // Construire se fait AVANT de prendre l'émulateur : personne n'attend un paquet.
-  const app = needsApp ? await worktreeApk(worktree, { trace: Boolean(options.modules) }) : null;
-  const bench = scenes.length ? await worktreeApk(worktree, { bench: true }) : null;
+  const app = needsApp ? await worktreeApk(worktree, { trace: Boolean(options.modules), borrowed: options["natif-de"] ?? null }) : null;
+  const bench = scenes.length ? await worktreeApk(worktree, { bench: true, borrowed: options["natif-de"] ?? null }) : null;
 
   await takeEmulator(name);
   const serial = await ensureEmulator();
