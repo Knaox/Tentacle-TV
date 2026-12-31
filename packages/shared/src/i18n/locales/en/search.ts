@@ -84,7 +84,7 @@ export default {
   tvFieldHint: "Title, actor…",
   // TV search, to the letter of the « Mue TV » design.
   tv: {
-    dictation: "Press the mic button, then hold it and speak.",
+    dictation: "Remote’s mic button: press it, then hold and speak.",
     dictationField: "Dictation: open the field, then hold the mic.",
     dictationKey: "Dictation: the mic key.",
     listening: "Go ahead, I’m listening…",

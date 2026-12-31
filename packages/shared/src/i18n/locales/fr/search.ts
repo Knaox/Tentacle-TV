@@ -90,7 +90,7 @@ export default {
   // La recherche des téléviseurs, à la lettre de l'artefact « Mue TV ».
   tv: {
     // Apple TV : un appui bref sur le micro ouvre la dictée du système, qu'on tient ensuite pour parler.
-    dictation: "Appuyez sur le micro, puis maintenez-le et parlez.",
+    dictation: "Micro de la télécommande : appuyez, puis maintenez et parlez.",
     // Apple TV d'avant tvOS 17.2 : la dictée n'existe que dans le clavier système, qu'ouvre le champ.
     dictationField: "Dictée : ouvrez le champ, puis maintenez le micro.",
     // Android TV : la touche micro du clavier à l'écran.

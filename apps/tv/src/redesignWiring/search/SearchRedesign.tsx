@@ -63,7 +63,7 @@ export function SearchRedesign() {
   const screen = useRedesignScreen({ railKey: "Search", entryKey: SEARCH_ENTRY_KEY });
   const { focus } = screen;
   useSearchGroups(focus);
-  const keyboard = useSearchKeyboard(focus, results.submitAnswer, results.firstKey, navigation);
+  const keyboard = useSearchKeyboard(focus, results, navigation);
   const { openPoster, openLandscape, sheet } = useTVCardActions();
   const hints = useRemoteHints();
   const labels = useMemo(() => searchInputLabels(t, hints), [t, hints]);

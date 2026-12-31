@@ -47,7 +47,7 @@ export function useSpeechRecognition({ onResult, locale }: SpeechOptions) {
   const request = useRef(0);
 
   useEffect(() => {
-    if (!voice) return undefined;
+    if (!voice?.mode) return undefined;
     let shown = true;
     voice.mode().then((found) => {
       if (shown) setMode(found);

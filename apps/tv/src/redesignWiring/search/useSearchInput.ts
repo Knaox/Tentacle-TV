@@ -15,8 +15,6 @@ const DEBOUNCE_MS = 150;
  */
 export function useSearchInput() {
   const [source] = useState(createQuerySource);
-  // La frappe n'est pas encore cherchée : change deux fois par salve, pas à chaque lettre.
-  const [, setTyping] = useState(false);
   const [debounced, setDebounced] = useState("");
   const [recents, setRecents] = useState<string[]>(() => readRecentSearches());
 
@@ -24,11 +22,7 @@ export function useSearchInput() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stop = source.subscribe(() => {
       clearTimeout(timer);
-      setTyping(true);
-      timer = setTimeout(() => {
-        setTyping(false);
-        setDebounced(source.get().trim());
-      }, DEBOUNCE_MS);
+      timer = setTimeout(() => setDebounced(source.get().trim()), DEBOUNCE_MS);
     });
     return () => {
       stop();
