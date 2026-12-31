@@ -9,7 +9,7 @@ import { Grid, PosterCard, Rail, Section, useKitSize, WaitingRail } from "@/kit"
 import { openTitleSheet } from "@/title/titleSheetStore";
 import { titleOfFicheCard } from "@/title/titleAsks";
 import { useAimTitle } from "@/title/useAimTitle";
-import { ratingText } from "@/title/titleWords";
+import { noteText } from "@/components/titles/words";
 
 /** Une affiche d'une rangée de fiche : elle s'ouvre, elle a sa feuille. */
 export const FichePoster = memo(function FichePoster({ card, note, width }: { card: LibraryFicheCard; note?: string; width?: number }) {
@@ -21,7 +21,7 @@ export const FichePoster = memo(function FichePoster({ card, note, width }: { ca
     <PosterCard
       title={card.name} note={note ?? (card.year ? String(card.year) : undefined)} picture={card.imageUrl} origin={`media:${card.id}`} width={width}
       // La barre d'avancement prend la place de la note : les deux se chevauchaient.
-      rating={card.communityRating && !started ? ratingText(card.communityRating, i18n.language) : undefined}
+      rating={card.communityRating && !started ? noteText(card.communityRating, i18n.language) : undefined}
       seen={card.watched} progress={started ? card.progressPercent / 100 : undefined}
       spoken={card.watched ? t("watched") : undefined} holdLabel={t("moreGestures")}
       onPressIn={() => aim(card.id)} onPress={() => router.push(`/media/${card.id}`)} onLongPress={() => openTitleSheet(titleOfFicheCard(card))}

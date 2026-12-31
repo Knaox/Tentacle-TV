@@ -18,6 +18,6 @@ id: string | null,
  */
 path: string, 
 /**
- * Son nom, si le titre en cours le dit ; une playlist se nomme par la liste des playlists.
+ * Son nom, si le titre en cours le dit ; celui d'une playlist vient de la liste du compte (`names.rs`).
  */
 name: string | null, };

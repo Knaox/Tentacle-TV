@@ -1,27 +1,23 @@
 // Dérivé de Streamyfin — https://github.com/streamyfin/streamyfin
 // (modules/mpv-player/ios/MpvPlayerView.swift, révision 4faddc5f du 2026-09-12),
 // publié sous Mozilla Public License 2.0. Ce fichier reste couvert par la
-// MPL-2.0 (https://mozilla.org/MPL/2.0/) ; adaptation Tentacle TV.
+// MPL-2.0 (https://mozilla.org/MPL/2.0/) ; adaptation Tentacle TV : la vue ne
+// reçoit que le numéro de sa séance, le moteur Tentacle mène mpv.
 import AVFoundation
 import ExpoModulesCore
+import TentacleCoreNative
 import UIKit
 
-/// La vue native exposée à React Native : hôte de la couche d'affichage du
-/// moteur, et traduction 1:1 des rappels du moteur en événements JS. Toute la
-/// logique de lecture vit dans `MpvEngine`.
+/// La vue native exposée à React Native : la surface du film, et le lien de mpv
+/// avec sa séance de lecture (`MpvPlayerView+Link.swift`). L'app n'en apprend
+/// que ce qu'elle pose autour : la forme de l'image, l'image dans l'image, AirPlay.
 final class MpvPlayerView: ExpoView {
   let engine = MpvEngine()
+  var link: TentaclePlayerLink?
+  private var session = 0
 
-  let onLoad = EventDispatcher()
-  let onProgress = EventDispatcher()
-  let onRestart = EventDispatcher()
-  let onBuffering = EventDispatcher()
-  let onEnd = EventDispatcher()
-  let onError = EventDispatcher()
-  let onTracksChanged = EventDispatcher()
-  let onVideoParams = EventDispatcher()
+  let onPicture = EventDispatcher()
   let onPipChanged = EventDispatcher()
-  let onPlaybackStateChange = EventDispatcher()
   let onAirPlayRoute = EventDispatcher()
 
   required init(appContext: AppContext? = nil) {
@@ -32,11 +28,13 @@ final class MpvPlayerView: ExpoView {
     engine.displayLayer.frame = bounds
     engine.displayLayer.contentsScale = contentScaleFactor
     layer.addSublayer(engine.displayLayer)
-    do {
-      try engine.start()
-    } catch {
-      onError(["message": "démarrage du rendu impossible : \(error.localizedDescription)", "code": 0, "load": 0])
-    }
+  }
+
+  /// La séance que ce lecteur joue : il s'y présente, et n'en change plus.
+  func setSession(_ number: Int) {
+    guard number > 0, session == 0, !engine.isShutDown else { return }
+    session = number
+    link = TentaclePlayerLink(session: number, engine: "mpv") { [weak self] order in self?.obey(order) }
   }
 
   override func layoutSubviews() {
@@ -69,116 +67,15 @@ final class MpvPlayerView: ExpoView {
     guard superview == nil else { return }
     DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
       guard let self, self.superview == nil, !self.engine.isPictureInPictureActive else { return }
-      self.engine.shutdown()
+      self.release()
     }
   }
 
   /// Quitter le lecteur : tout s'éteint, de façon déterministe — mpv, image
   /// dans l'image, écran verrouillé, session audio. La vue ne se relance pas.
   func release() {
+    link?.close()
+    link = nil
     engine.shutdown()
-  }
-
-  // MARK: - Source et transport
-
-  func load(_ config: MpvLoadConfig) {
-    engine.load(config)
-  }
-
-  func setPaused(_ paused: Bool) {
-    engine.setPaused(paused)
-  }
-
-  func setSpeed(_ speed: Double) {
-    engine.setSpeed(speed)
-  }
-
-  func seek(to seconds: Double) {
-    engine.seek(to: seconds)
-  }
-
-  /// Arrête et détruit l'instance mpv ; la vue reste utilisable.
-  func stop() {
-    engine.stop()
-  }
-
-  func getPosition() -> Double {
-    engine.cachedPosition
-  }
-
-  // MARK: - Pistes
-
-  func setAudioTrack(_ id: Int) {
-    engine.renderer.setAudioTrack(id)
-  }
-
-  func setSubtitleTrack(_ id: Int) {
-    engine.renderer.setSubtitleTrack(id)
-  }
-
-  func addSubtitle(url: String, select: Bool) {
-    engine.renderer.addSubtitle(url: url, select: select)
-  }
-
-  /// La complétion arrive sur la file mpv.
-  func getTracks(completion: @escaping ([[String: Any]]) -> Void) {
-    engine.renderer.getTracks(completion: completion)
-  }
-
-  func getTechnicalInfo(completion: @escaping ([String: Any]) -> Void) {
-    engine.renderer.getTechnicalInfo(completion: completion)
-  }
-
-  // MARK: - Réglages
-
-  func tune(reserveSeconds: Double?, seekBackoffSeconds: Double?) {
-    engine.renderer.tune(reserveSeconds: reserveSeconds, seekBackoffSeconds: seekBackoffSeconds)
-  }
-
-  /// Ce que mpv a en réserve ; la complétion arrive sur la file mpv.
-  func checkStream(completion: @escaping ([String: Any]) -> Void) {
-    engine.renderer.checkStream(completion: completion)
-  }
-
-  func setSubtitleScale(_ scale: Double) {
-    engine.renderer.setSubtitleScale(scale)
-  }
-
-  func setSubtitlePosition(_ position: Int) {
-    engine.renderer.setSubtitlePosition(position)
-  }
-
-  func setSubtitleDelay(_ seconds: Double) {
-    engine.renderer.setSubtitleDelay(seconds)
-  }
-
-  func setAudioDelay(_ seconds: Double) {
-    engine.renderer.setAudioDelay(seconds)
-  }
-
-  func setNowPlaying(_ metadata: [String: Any]?) {
-    engine.setNowPlayingMetadata(metadata)
-  }
-
-  func setPipAutoStart(_ enabled: Bool) {
-    engine.pipAutoStart = enabled
-  }
-
-  // MARK: - Image dans l'image
-
-  func startPictureInPicture() {
-    engine.startPictureInPicture()
-  }
-
-  func stopPictureInPicture() {
-    engine.stopPictureInPicture()
-  }
-
-  func isPictureInPictureSupported() -> Bool {
-    engine.isPictureInPictureSupported
-  }
-
-  func isPictureInPictureActive() -> Bool {
-    engine.isPictureInPictureActive
   }
 }

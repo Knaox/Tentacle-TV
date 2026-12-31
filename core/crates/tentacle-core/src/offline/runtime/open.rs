@@ -15,7 +15,7 @@ use std::rc::Rc;
 use super::local::with_base;
 use super::provider::declared;
 use super::step::{CLOSED, deliver, step};
-use super::{device, owner};
+use super::{device, follow, owner};
 use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::jellyfin::JellyfinError;
@@ -189,6 +189,7 @@ pub async fn refresh(context: &CoreContext) -> Result<(), Refusal> {
         }
     });
     step(context, |_, _| Ok(((), Vec::new())))?;
+    follow::owner_changed(context);
     device::first_seen(context).await;
     let waiting = context
         .read_state(|state: &OfflineState| state.opened.as_ref().is_some_and(|opened| !declared(context, opened)));

@@ -20,8 +20,14 @@
     "tentacle-gpui-offline offline::shelf::outlook::cut": { "intent": "offline.deviceView" },
     "tentacle-gpui-offline offline::shelf::outlook::flying": { "intent": "offline.deviceView" },
     "tentacle-gpui-offline offline::shelf::outlook::of": { "intent": "offline.deviceView" },
-    "tentacle-gpui-offline offline::shelf::outlook::preparing": { "intent": "offline.deviceView" },
     "tentacle-gpui-offline offline::shelf::outlook::to_come": { "desktop": "« Il manque 3 Go » et la part à venir dans la barre de place, que seul le bureau écrit ; `offline.deviceView` dit que la place manque (`noRoom`), sans le chiffre." },
+    "tentacle-gpui-offline offline::shelf::queue::plain_state": { "intent": "offline.deviceView" },
+    "tentacle-gpui-offline offline::shelf::words::self": {
+      "members": {
+        "failure": { "intent": "offline.deviceView" },
+        "state": { "intent": "offline.deviceView" }
+      }
+    },
     "tentacle-gpui-player discovery::preview::letterbox::letterbox_crop_scale": { "intent": "discovery.previewLetterbox" },
     "tentacle-gpui-player playback::engines::disk_reserve::ahead_seconds": { "desktop": "La réserve de mpv sur le DISQUE de l'ordinateur (jusqu'à 16 Gio) : libmpv du bureau seulement." },
     "tentacle-gpui-player playback::engines::disk_reserve::self": {
@@ -71,6 +77,7 @@
     "tentacle-gpui-shell offline::engine::schema::SCHEMA_VERSION": { "desktop": "La sauvegarde du profil PARTAGÉ d'un poste de développement avant une montée de schéma : le moteur migre sa base lui-même." }
   },
   "facade": {
+    "accounts::account_actions::PASSWORD_MIN": { "intent": "accounts.passwordRule" },
     "accounts::pair_entry::pair_entry_with": { "intent": "accounts.pairEntry" },
     "accounts::pair_entry::quick_connect_outcome_key": { "intent": "accounts.quickConnectOutcome" },
     "accounts::settings_catalog::data_saver::DATA_SAVER_STORAGE_KEY": { "intent": "accounts.dataSaver" },
@@ -233,6 +240,7 @@
     "family::startup::startup_ahead": { "intent": "family.startupTurn" },
     "library::cards::held_row::held_row_view": { "intent": "library.heldRow" },
     "library::cards::markers::CARD_STATUS_ORDER": { "intent": "library.cardStatusOrder" },
+    "library::detail::bill::bill": { "intent": "library.ficheView" },
     "library::home::billboard::BILLBOARD_CROSSFADE_MS": { "intent": "library.billboardTimings" },
     "library::home::billboard::BILLBOARD_ENTRY_FADE_MS": { "intent": "library.billboardTimings" },
     "library::home::billboard::BILLBOARD_IDLE_MS": { "intent": "library.billboardTimings" },
@@ -272,7 +280,7 @@
         "row": { "intent": "library.wallList" },
         "series_now": { "intent": "library.wallSeriesNow" },
         "sort": { "intent": ["library.wallArrival", "library.wallKeepSort"] },
-        "tile": { "intent": ["library.wall", "library.wallFacts"] }
+        "tile": { "intent": ["library.wallView", "library.wallFacts"] }
       }
     },
     "octave::continuation::enrich::SUGGESTION_FIELD": { "intent": "octave.placeSuggestions" },

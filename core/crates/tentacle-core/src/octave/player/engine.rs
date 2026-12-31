@@ -1,37 +1,19 @@
 //! Ce que le MOTEUR dit au lecteur — `OctavePlayer.onEngine` : son état,
 //! l'enchaînement sans blanc, une source à rafraîchir, les contrôles du système.
 
-use super::model::{EngineCommand, EngineEvent, EngineState, engine_phase};
-use super::start::{fail_current, moved_queue, schedule_next, start_item};
-use super::transport::remote;
+use super::broken::{heard, next_does_not_open, recovers, stops_reading};
+use super::model::{EngineEvent, EngineState, engine_phase};
+use super::phone_limits::configure;
+use super::start::{moved_queue, schedule_next, start_item};
+use super::transport::{remote, seek};
 use super::{Cause, Effect};
 use crate::octave::listening::MusicScope;
 use crate::octave::queue::current_item;
 use crate::octave::state::OctaveState;
 
-fn current_engine_key(octave: &OctaveState) -> Option<&String> {
+/// La clé que le moteur audio connaît pour le titre en cours.
+pub(super) fn current_engine_key(octave: &OctaveState) -> Option<&String> {
     current_item(&octave.queue).and_then(|item| octave.player.engine_keys.get(&item.uid))
-}
-
-/// Une écoute lancée passe au titre suivant ; en pause, rien ne repart seul.
-fn going_on(octave: &OctaveState) -> Cause {
-    if octave.player.snapshot.wants_play {
-        Cause::Chained
-    } else {
-        Cause::Chosen
-    }
-}
-
-/// Le même titre, à la même seconde, par le serveur ; en pause s'il l'était.
-fn again_from_server(octave: &mut OctaveState, fx: &mut Vec<Effect>, now_ms: f64) {
-    let (at_ms, wanted) = (octave.player.position.position_ms, octave.player.snapshot.wants_play);
-    let cause = going_on(octave);
-    start_item(octave, fx, None, at_ms, cause, "play", now_ms);
-    if !wanted {
-        octave.player.snapshot.wants_play = false;
-        octave.player.touch();
-        fx.push(Effect::Engine(EngineCommand::Pause));
-    }
 }
 
 fn on_state(octave: &mut OctaveState, fx: &mut Vec<Effect>, state: &EngineState, now_ms: f64) {
@@ -54,17 +36,8 @@ fn on_state(octave: &mut OctaveState, fx: &mut Vec<Effect>, state: &EngineState,
     if state.track_key.is_none() || state.track_key.as_ref() != current_engine_key(octave) {
         return;
     }
-    // La copie gardée ne s'ouvre pas (fichier abîmé, parti sans que la base le sache) : le serveur, à la même place,
-    // plutôt qu'une écoute interrompue. Le serveur non plus : on le dit, et le suivant prend la suite.
     if state.status == "error" && octave.listening.scope == MusicScope::App {
-        if octave.player.snapshot.from_device {
-            octave.player.sources.kept_broken(current.key());
-            return again_from_server(octave, fx, now_ms);
-        }
-        if octave.player.sources.is_broken(current.key()) {
-            let token = octave.player.play_token;
-            return fail_current(octave, fx, token, going_on(octave), now_ms);
-        }
+        return stops_reading(octave, fx, state, now_ms);
     }
     let playing = state.status == "playing";
     let player = &mut octave.player;
@@ -101,6 +74,7 @@ fn on_state(octave: &mut OctaveState, fx: &mut Vec<Effect>, state: &EngineState,
     }
     if playing {
         player.failures = 0;
+        player.recovery.played(current.key(), state.position_ms);
         if player.next_after_start {
             player.next_after_start = false;
             schedule_next(octave, fx, now_ms);
@@ -109,13 +83,13 @@ fn on_state(octave: &mut OctaveState, fx: &mut Vec<Effect>, state: &EngineState,
         reporter.started(&current, state.position_ms, now_ms, fx);
         reporter.progress(state.position_ms, now_ms, fx);
     }
-    if state.status == "ended" {
+    if state.status == "ended" && !recovers(octave, fx, state.position_ms, None, now_ms) {
         on_ended(octave, fx, now_ms);
     }
 }
 
 /// Fin sans enchaînement préparé (source du suivant pas encore là) : on démarre le suivant — enchaîné.
-fn on_ended(octave: &mut OctaveState, fx: &mut Vec<Effect>, now_ms: f64) {
+pub(super) fn on_ended(octave: &mut OctaveState, fx: &mut Vec<Effect>, now_ms: f64) {
     if let Some(moved) = moved_queue(&octave.queue, true, octave) {
         return start_item(octave, fx, Some(moved), 0.0, Cause::Chained, "play", now_ms);
     }
@@ -175,7 +149,15 @@ fn on_advanced(octave: &mut OctaveState, fx: &mut Vec<Effect>, to_key: Option<&S
 pub fn on_engine(octave: &mut OctaveState, fx: &mut Vec<Effect>, event: &EngineEvent, now_ms: f64) {
     match event {
         EngineEvent::State { state } => on_state(octave, fx, state, now_ms),
+        // L'enchaînement a suivi une fin PRÉMATURÉE : le titre interrompu se reprend, la file ne bouge pas.
+        EngineEvent::Advanced {
+            from_ms: Some(position_ms),
+            from_duration_ms,
+            ..
+        } if recovers(octave, fx, *position_ms, *from_duration_ms, now_ms) => {}
         EngineEvent::Advanced { to_key, .. } => on_advanced(octave, fx, to_key.as_ref(), now_ms),
+        EngineEvent::Sound { heard: fact } => heard(octave, fx, *fact, now_ms),
+        EngineEvent::SeekTo { position_ms } => seek(octave, fx, *position_ms),
         EngineEvent::NeedSource { track_key } => {
             // L'entrée que le moteur tient sous cette clé : sa source est redemandée de zéro.
             let held = octave
@@ -184,8 +166,9 @@ pub fn on_engine(octave: &mut OctaveState, fx: &mut Vec<Effect>, event: &EngineE
                 .iter()
                 .find(|item| octave.player.engine_keys.get(&item.uid) == Some(track_key))
                 .cloned();
-            if let Some(item) = held {
-                octave.player.sources.invalidate(item.track.key());
+            if let Some(item) = held
+                && next_does_not_open(octave, &item.uid, item.track.key())
+            {
                 fx.push(Effect::RefreshSource {
                     engine_key: track_key.clone(),
                     uid: item.uid,
@@ -199,7 +182,15 @@ pub fn on_engine(octave: &mut OctaveState, fx: &mut Vec<Effect>, event: &EngineE
             octave.player.touch();
         }
         // `scope` : la coquille (`door/player.rs`) le remet à l'écoute, qui pose aussi son guet.
-        EngineEvent::Attach { absolute_sources, .. } => octave.player.absolute_sources = *absolute_sources,
+        EngineEvent::Attach {
+            absolute_sources,
+            scope,
+        } => {
+            octave.player.absolute_sources = *absolute_sources;
+            if *scope == MusicScope::App {
+                fx.push(super::Effect::Engine(configure()));
+            }
+        }
         EngineEvent::AppClosed => crate::octave::listening::account::app_closed(octave, fx),
     }
 }

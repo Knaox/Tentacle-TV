@@ -1,35 +1,21 @@
 /**
- * Octave mobile — la musique EN DIRECT, UNE souscription par coquille :
- * les évènements `music:*` du canal des comptes (`/api/ws`, jeton de la session : en profil de la Famille, le
- * socket est celui du profil). Chacun relit ce qu'il rend faux et rien d'autre (`applyOctaveEvent` : listes,
- * cœurs, playlists, tri d'une liste). La file, le titre en cours et la tenue à jour du hors ligne sont au moteur, qui entend
- * les mêmes évènements lui-même. Une playlist ou un like changé au bureau se voit ici, et inversement, jamais un relevé. Au
- * retour du socket après une coupure, toute la musique se relit une fois. Ne rend rien.
+ * Octave mobile — la musique EN DIRECT, une fois par coquille. Le moteur tient le canal du serveur, dit ce qui a changé, et chaque
+ * page se relit d'elle-même (`useCoreQuery`). Ici, une seule chose : un cœur changé ailleurs (`octave.favoritesChanged`) se pose
+ * partout où il se voit, sans rien relire. Ne rend rien.
  */
-
-import { useCallback, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { applyOctaveEvent, setClientFetchAnnounced, useMusicCapability, useMusicEvents, useServerCapability, useTentacleConfig } from "@tentacle-tv/api-client";
-import type { MusicEvent } from "@tentacle-tv/shared/music";
+import { useCoreEvent } from "@tentacle-tv/api-client";
+import { clearHeart } from "../gestures/hearts";
+import { withHearts } from "./shownHearts";
+
+const ofOctave = ({ queryKey }: { queryKey: readonly unknown[] }): boolean => queryKey[0] === "core" && (queryKey[1] as { domain?: string } | null)?.domain === "octave";
 
 export function OctaveEventsHost() {
-  const qc = useQueryClient();
-  const capable = useMusicCapability();
-  const { storage } = useTentacleConfig();
-  const token = storage.getItem("tentacle_token");
-  const onEvent = useCallback(
-    (event: MusicEvent) => {
-      applyOctaveEvent(qc, null, event);
-    },
-    [qc],
-  );
-  useMusicEvents({ enabled: capable && !!token, token, onEvent });
-  // Les requêtes que l'extension confie à CE téléphone, c'est le moteur qui les exécute ; les recherches et les vues d'ici
-  // se disent encore capables d'en recevoir la réponse.
-  const delegates = useServerCapability("plugins.clientFetch") && capable && !!token;
-  useEffect(() => {
-    setClientFetchAnnounced(delegates);
-    return () => setClientFetchAnnounced(false);
-  }, [delegates]);
+  const client = useQueryClient();
+  useCoreEvent("octave", "favoritesChanged", ({ changes }) => {
+    const hearts = new Map(changes.map(({ jellyfinId, favorite }) => [jellyfinId, favorite]));
+    client.setQueriesData({ predicate: ofOctave }, (shown: unknown) => withHearts(shown, hearts));
+    for (const { jellyfinId } of changes) clearHeart(`jf:${jellyfinId}`);
+  });
   return null;
 }

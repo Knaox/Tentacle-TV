@@ -41,6 +41,12 @@ async fn write(context: &CoreContext, writes: Vec<KeyWrite>) -> Result<(), HostE
     Ok(())
 }
 
+/// La session ouverte est-elle celle d'un profil ? Illisible : non.
+pub(crate) async fn in_profile(context: &CoreContext) -> bool {
+    let keys = keys_of(context).await;
+    keys.is_ok_and(|keys| profile_marker_in(&keys).profile.is_some())
+}
+
 /// `session/openProfile` — la réponse du serveur au choix d'un profil devient la session. Faux :
 /// c'est son propre profil, déjà ouvert, rien ne bascule.
 pub async fn open_profile(context: &CoreContext, picked: &Value) -> Result<bool, Refusal> {

@@ -18,4 +18,8 @@ offered: string | null,
 /**
  * La version qu'on ENTEND : un doublage par IA que le serveur a écarté ne se dit pas VF.
  */
-version: string | null, } | { "step": "next" } | { "step": "outside", url: string, } | { "step": "close" };
+version: string | null, 
+/**
+ * Pas d'image au bout de ce temps : la lecture a échoué. Un lecteur peut attendre sans fin un flux qui se tait.
+ */
+patienceMs: number, } | { "step": "next" } | { "step": "outside", url: string, } | { "step": "close" };

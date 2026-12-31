@@ -56,6 +56,20 @@ describe("demander", () => {
 });
 
 describe("ce que le moteur périme", () => {
+  it("un droit changé : l'écran garde ses données et se relit, ce qui n'est plus montré s'oublie", async () => {
+    let title = "Alien";
+    core.on("library.ficheView", () => ({ title }));
+    const show = await core.mount(rig("gone", fiche("1")));
+    await show(rig("here", fiche("2")));
+    title = "Aliens";
+    await core.settle(() => core.say({ domain: "freshness", type: "rights" }));
+    expect(seen.here!.data).toEqual({ title: "Aliens" });
+    const before = core.count("library.ficheView");
+    // Un retour en arrière ne remontre pas la fiche d'avant, même fraîche : elle se redemande.
+    await show(rig("gone", fiche("1")));
+    expect(core.count("library.ficheView")).toBe(before + 1);
+  });
+
   const cards = (id: string) => [{ item: { id } }];
 
   it("une lecture finie relit la reprise et la fiche, une fois, et pas les derniers ajouts", async () => {
@@ -70,8 +84,8 @@ describe("ce que le moteur périme", () => {
     core.asked = [];
     // Un geste s'annonce en deux fois : le titre, puis ses rangées.
     await core.settle(() => {
-      core.say({ domain: "freshness", type: "stale", about: [], titles: ["m"] });
-      core.say({ domain: "freshness", type: "stale", about: ["resume", "nextUp", "watched"], titles: [] });
+      core.say({ domain: "freshness", type: "stale", about: [], titles: ["m"], names: null, here: false });
+      core.say({ domain: "freshness", type: "stale", about: ["resume", "nextUp", "watched"], titles: [], names: null, here: false });
     });
     expect(asked).toEqual(["resume"]);
     expect(core.count("library.ficheView")).toBe(1);
@@ -80,10 +94,46 @@ describe("ce que le moteur périme", () => {
   it("une rangée se relit si elle montre le titre touché", async () => {
     core.on("library.homeRowCards", () => cards("m"));
     await core.mount(rig("latest", homeRow("latest")));
-    await core.emit({ domain: "freshness", type: "stale", about: [], titles: ["ailleurs"] });
+    await core.emit({ domain: "freshness", type: "stale", about: [], titles: ["ailleurs"], names: null, here: false });
     expect(core.count("library.homeRowCards")).toBe(1);
-    await core.emit({ domain: "freshness", type: "stale", about: [], titles: ["m"] });
+    await core.emit({ domain: "freshness", type: "stale", about: [], titles: ["m"], names: null, here: false });
     expect(core.count("library.homeRowCards")).toBe(2);
+  });
+
+  it("une playlist changée ailleurs ne relit qu'elle, et la liste des playlists", async () => {
+    const asked: unknown[] = [];
+    core.on("octave.music", (intent) => {
+      asked.push(intent.id ?? intent.call);
+      return [];
+    });
+    const playlist = (id: string) => ({ domain: "octave", type: "music", call: "playlist", id }) as const;
+    await core.mount([rig("a", playlist("a")), rig("b", playlist("b")), rig("all", { domain: "octave", type: "music", call: "playlists" })]);
+    asked.length = 0;
+    await core.emit({ domain: "freshness", type: "stale", about: ["musicPlaylists"], titles: null, names: ["b"], here: false });
+    expect(asked.sort()).toEqual(["b", "playlists"]);
+    asked.length = 0;
+    await core.emit({ domain: "freshness", type: "stale", about: ["musicPlaylists"], titles: null, names: null, here: false });
+    expect(asked.sort()).toEqual(["a", "b", "playlists"]);
+  });
+
+  it("la page d'une liste se nomme par sa clé, ou par l'identifiant seul de sa playlist", async () => {
+    const asked: unknown[] = [];
+    core.on("octave.listPage", (intent) => {
+      asked.push(intent.key);
+      return {};
+    });
+    const list = (key: string) => ({ domain: "octave", type: "listPage", key }) as const;
+    await core.mount([rig("a", list("playlist:a")), rig("b", list("playlist:b")), rig("liked", list("liked"))]);
+    const news = (about: "musicPlaylists" | "musicOrders", name: string) => core.emit({ domain: "freshness", type: "stale", about: [about], titles: null, names: [name], here: false });
+    asked.length = 0;
+    await news("musicPlaylists", "b");
+    expect(asked).toEqual(["playlist:b"]);
+    asked.length = 0;
+    await news("musicOrders", "playlist:a");
+    expect(asked).toEqual(["playlist:a"]);
+    asked.length = 0;
+    await news("musicOrders", "liked");
+    expect(asked).toEqual(["liked"]);
   });
 
   it("des nouvelles qui s'enchaînent se regroupent, et la dernière est toujours lue", async () => {
@@ -93,10 +143,10 @@ describe("ce que le moteur périme", () => {
     core.asked = [];
     await core.settle(async () => {
       for (version = 1; version < 20; version += 1) {
-        core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null });
+        core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null, names: null, here: false });
         await new Promise((resolve) => setTimeout(resolve, 60));
       }
-      core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null });
+      core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null, names: null, here: false });
       await new Promise((resolve) => setTimeout(resolve, 700));
     });
     expect(core.count("library.homeRowCards")).toBeLessThan(10);
@@ -111,7 +161,7 @@ describe("ce que le moteur périme", () => {
     await show(screen(true));
     expect(core.count("library.ficheView")).toBe(1);
     await show(screen(false));
-    await core.emit({ domain: "freshness", type: "stale", about: [], titles: [] });
+    await core.emit({ domain: "freshness", type: "stale", about: [], titles: [], names: null, here: false });
     expect(core.count("library.ficheView")).toBe(1);
     expect(seen.fiche!.status).toBe("ready");
     await show(screen(true));
@@ -157,11 +207,11 @@ describe("à l'ouverture", () => {
     // Dans l'ordre où le moteur les dit : la séance, ce qui dépend du serveur, puis ce que le serveur sait faire.
     await core.settle(() => {
       core.say({ domain: "freshness", type: "everything", forget: true });
-      core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null });
+      core.say({ domain: "freshness", type: "stale", about: ["resume"], titles: null, names: null, here: false });
       core.say({ domain: "capabilities", type: "changed", settled: true, features: [] });
     });
     // Une nouvelle d'autre chose, dans la même poignée, n'y change rien.
-    await core.emit({ domain: "freshness", type: "stale", about: ["kept"], titles: null });
+    await core.emit({ domain: "freshness", type: "stale", about: ["kept"], titles: null, names: null, here: false });
     expect(seen.resume).toMatchObject({ status: "ready", data: ["gardé"], refreshing: true });
     await core.settle(() => answer(["frais"]));
     expect(seen.resume).toMatchObject({ data: ["frais"], refreshing: false });

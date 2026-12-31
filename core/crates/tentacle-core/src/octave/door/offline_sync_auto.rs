@@ -101,6 +101,16 @@ pub fn signal_playlist(context: &CoreContext, playlist_id: &str) {
     later(context, SyncPass::playlist(playlist_id));
 }
 
+/// L'avis d'un retrait est passé (`offline_removal`) : la playlist se relit maintenant. `false` : la tenue à jour est coupée,
+/// ou il n'y a plus de réseau pour relire.
+pub(super) fn reread_now(context: &CoreContext, playlist_id: &str) -> bool {
+    let ready = active(context);
+    if ready {
+        now(context, SyncPass::playlist(playlist_id));
+    }
+    ready
+}
+
 fn subscribe(context: &CoreContext) {
     let listener = context.clone();
     server_channel::subscribe(context, move |message: &Value| {

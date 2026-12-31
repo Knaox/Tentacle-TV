@@ -1,7 +1,7 @@
 /**
  * La Live Activity d'iOS tient à trois copies qui doivent rester d'accord :
  * l'état décrit dans l'extension de widget, celui du module natif, et ce que
- * le JavaScript envoie. Le projet iOS est COMMITÉ (la CI ne fait pas de
+ * le moteur envoie (`OfflineFollowCard`). Le projet iOS est COMMITÉ (la CI ne fait pas de
  * prebuild) : il doit porter l'extension telle que le plugin la pose.
  */
 
@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import type { OfflineFollowCard } from "@tentacle-tv/core/generated/OfflineFollowCard";
 
 const mobile = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const read = (path: string) => readFileSync(join(mobile, path), "utf8");
@@ -19,8 +20,9 @@ const { SOURCES, SHARED, ENTITLEMENTS, TARGET } = (await import(join(mobile, "pl
   TARGET: string;
 };
 
-/** Les clés que `liveSurface.ts` envoie (`LiveActivityState`). */
-const SENT_KEYS = ["headline", "status", "readyInLabel", "phase", "fraction", "endsAtMs", "barStartMs", "deepLink"];
+/** Ce que chaque plateforme lit de la carte du moteur. */
+const IOS_KEYS = ["headline", "status", "readyInLabel", "phase", "percent", "deepLink", "endsAtMs", "barStartMs"] as const satisfies readonly (keyof OfflineFollowCard)[];
+const ANDROID_KEYS = ["headline", "status", "percentText", "percent", "endsAtMs", "deepLink", "channel", "pauseLabel"] as const satisfies readonly (keyof OfflineFollowCard)[];
 
 describe("Live Activity des transferts", () => {
   it("l'état est le MÊME dans le module natif et dans l'extension", () => {
@@ -29,11 +31,11 @@ describe("Live Activity des transferts", () => {
     );
   });
 
-  it("le module natif lit chaque clé que le JavaScript envoie", () => {
+  it("chaque plateforme lit la carte du moteur par ses vrais champs", () => {
     const bridge = read("modules/offline-storage/ios/LiveActivityBridge.swift");
-    for (const key of SENT_KEYS) expect(bridge).toContain(`raw["${key}"]`);
-    const index = read("modules/offline-storage/index.ts");
-    for (const key of SENT_KEYS) expect(index).toMatch(new RegExp(`\\n  ${key}: `));
+    for (const key of IOS_KEYS) expect(bridge).toMatch(new RegExp(`(card\\[|date\\()"${key}"`));
+    const notice = read("modules/offline-storage/android/src/main/java/expo/modules/offlinestorage/TransferNotice.kt");
+    for (const key of ANDROID_KEYS) expect(notice).toContain(`("${key}"`);
   });
 
   it("le projet iOS commité porte les sources à jour de l'extension", () => {

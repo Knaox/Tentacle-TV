@@ -6,9 +6,9 @@ import { installBenchProbe } from "./benchProbe";
 export function useBenchProbe(itemId: string, session: PlayerSession): void {
   useEffect(() => installBenchProbe({
     sample: () => {
-      const { paused, ready, rate, load } = session.read();
-      const sample = session.teller.current().sample;
-      const pos = sample ? sample.positionSeconds + (load?.offsetSeconds ?? 0) : null;
+      const { paused, ready, rate } = session.read();
+      const sample = ready ? session.clock.sample() : null;
+      const pos = sample?.seconds ?? null;
       const running = session.clock.read().running;
       return {
         pos: pos !== null && sample && running ? pos + ((Date.now() - sample.atMs) / 1000) * rate : pos,

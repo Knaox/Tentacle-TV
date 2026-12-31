@@ -4,9 +4,11 @@ use serde_json::Value;
 
 use super::sheet::{OfflineKeepVersion, SheetAsk};
 use super::{source, streams, whole};
+use crate::offline::engine::rows::OfflineVariant;
 use crate::offline::rules::variants::{
     LIGHT_PRESETS, OfflineVariantKind, OfflineVariantPlan, estimate_light_size_bytes,
 };
+use crate::offline::shelf::words::version;
 
 /// La définition de l'image, comme sur une boîte.
 fn picture(item: &Value) -> Option<String> {
@@ -34,6 +36,7 @@ pub(super) fn versions(ask: &SheetAsk<'_>, plans: &[OfflineVariantPlan]) -> Vec<
     if every(OfflineVariantKind::Original) {
         out.push(OfflineKeepVersion {
             id: "original".to_owned(),
+            name: version(Some(OfflineVariant::Original), None),
             picture: ask.titles.first().and_then(picture),
             sizes: ask
                 .titles
@@ -52,12 +55,13 @@ pub(super) fn versions(ask: &SheetAsk<'_>, plans: &[OfflineVariantPlan]) -> Vec<
         let presets = LIGHT_PRESETS.iter().filter(|preset| served(preset.id));
         let light: Vec<(f64, OfflineKeepVersion)> = presets
             .map(|preset| {
-                let version = OfflineKeepVersion {
+                let one = OfflineKeepVersion {
                     id: preset.id.to_owned(),
+                    name: version(Some(OfflineVariant::Light), Some(preset.id)),
                     picture: Some(format!("{}p", preset.max_height)),
                     sizes: ask.titles.iter().map(|item| light_size(item, preset.id)).collect(),
                 };
-                (preset.max_height, version)
+                (preset.max_height, one)
             })
             .collect();
         out.extend(worth_it(ask, light, out.first()));

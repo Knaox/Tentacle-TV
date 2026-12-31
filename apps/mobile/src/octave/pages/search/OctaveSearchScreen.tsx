@@ -1,20 +1,16 @@
 /**
  * Octave mobile — la RECHERCHE : pendant la frappe, ce qu'elle propose ; validée, tout (le meilleur en tête) ou une seule sorte ; vide,
- * ce qu'on a cherché, vu, écouté, et les ambiances. La bibliothèque et l'extension se répondent dans la même page. Un lien partagé
- * se lit : on cherche son titre, jamais le lien. Sans réseau, on cherche dans la musique gardée.
+ * ce qu'on a cherché, vu, écouté, et les ambiances. La bibliothèque et l'extension se répondent dans la même page, tenue par le
+ * moteur (`searchPage.ts`). Un lien partagé se lit : on cherche son titre, jamais le lien. Sans réseau, on cherche dans la musique gardée.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useKindResults, useOctaveSearchHistory, useOctaveSuggestions, useOwnedLists, useRevealedResults, useSharedLinkSearch } from "@tentacle-tv/api-client";
-import { isEmptyLayout, layoutSearch, recentQueriesOf } from "@tentacle-tv/shared/octave";
 import { SearchField, Txt, useKitSize } from "@/kit";
 import { setShell, shellState, useShell } from "@/kit/shell/shellStore";
 import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useOctavePageScroll } from "../../layout/useOctavePageScroll";
 import { AlbumWarmupProvider, useAlbumWarmupPage } from "../env/albumWarmupScope";
-import { useMobileArtworkPreloader } from "../env/artworkPreload";
-import { useDeviceStore, useOctavePagesProvider } from "../env/pagesEnv";
 import { MusicHead } from "../ui/MusicHead";
 import { MusicPage, MusicScroll, usePageRoom } from "../ui/MusicPage";
 import { EmptyState, TrackRowsSkeleton } from "../ui/ViewStates";
@@ -22,46 +18,46 @@ import { FilterChips } from "./FilterChips";
 import { MoodResults } from "./MoodResults";
 import { OfflineSearchResults } from "./OfflineSearchResults";
 import { SearchAllView } from "./SearchAllView";
+import "./searchArtwork";
 import { SearchHome } from "./SearchHome";
+import { useSearchHistory } from "./searchHistory";
 import { SearchKindList } from "./SearchKindList";
+import { useSearchPage } from "./searchPage";
 import { SuggestionList } from "./SuggestionList";
 import { useSearchRoute } from "./useSearchRoute";
+import { useSuggestions } from "./useSuggestions";
 
 const setDraft = (text: string) => setShell({ musicQuery: text });
 
 export function OctaveSearchScreen() {
-  const { t, i18n } = useTranslation("music");
-  const provider = useOctavePagesProvider();
-  const store = useDeviceStore();
-  const preloadArtwork = useMobileArtworkPreloader();
+  const { t } = useTranslation("music");
   const offline = useOfflineMode();
   const { query, filter, submit: route, clear: clearRoute, setFilter } = useSearchRoute();
   const warm = useAlbumWarmupPage();
-  const page = useOctavePageScroll(warm.motion);
+  const scroll = useOctavePageScroll(warm.motion);
   // Au téléphone, le champ est dans la barre ; sur tablette, en tête de la page. Un seul texte pour les deux.
   const { pad } = useKitSize();
   const draft = useShell((s) => s.musicQuery);
   const [typing, setTyping] = useState(false);
   // Une recherche validée ailleurs (retour arrière, lien) reprend le champ.
   useEffect(() => setDraft(query), [query]);
-  // L'historique : celui du compte quand le serveur le garde (le même que le bureau), sinon celui de l'appareil.
-  const history = useOctaveSearchHistory(store);
-  const recents = useMemo(() => recentQueriesOf(history.history), [history.history]);
-  const { rememberQuery: remember, forgetQuery: forget } = history;
-  const { suggestions } = useOctaveSuggestions(provider, typing ? draft : "", recents);
+  // Une recherche oubliée quitte aussi ce que la frappe propose.
+  const [turn, setTurn] = useState(0);
+  const history = useSearchHistory(useCallback(() => setTurn((was) => was + 1), []));
+  const { remember, forgetQuery: forget } = history;
+  const { suggestions, link: pasted } = useSuggestions(typing ? draft : "", turn);
   const go = useCallback((text: string) => {
     setTyping(false);
     setDraft(text);
     route(text);
   }, [route]);
-  const shared = useSharedLinkSearch({ query, draft, go, remember });
-  const results = useRevealedResults(provider, shared.isLink ? "" : query, { language: i18n.language, externalDefault: t("search.externalDefault"), preloadArtwork });
-  const owned = useOwnedLists(results.external);
-  const data = results.library?.data ?? null;
-  const shown = results.library?.query ?? "";
-  const layout = useMemo(() => layoutSearch(data, owned.lists), [data, owned.lists]);
-  const kind = useKindResults(provider, shown, filter, results.external, preloadArtwork);
-  const ownedKind = useOwnedLists(kind.lists);
+  // Sans réseau, seul un lien partagé se lit encore (son texte dit le titre).
+  const { shown: page, asked, preparing: waiting } = useSearchPage(offline && !query.includes("://") ? "" : query.trim(), filter);
+  const link = asked?.link ?? null;
+  const named = asked?.named ?? null;
+  // Un lien de titre collé se valide de lui-même ; le titre qu'il nomme prend sa place dans l'adresse.
+  useEffect(() => { if (pasted && draft !== query) go(draft.trim()); }, [draft, go, pasted, query]);
+  useEffect(() => { if (named) go(named); }, [go, named]);
 
   const submit = useCallback((text: string) => {
     Keyboard.dismiss();
@@ -80,37 +76,34 @@ export function OctaveSearchScreen() {
 
   const wanted = draft.trim();
   const suggesting = typing && wanted !== "" && draft !== query;
-  const nothing = !!results.library && isEmptyLayout(layout) && !results.externalPending && (results.external?.complete ?? true);
-  const preparing = (!offline && results.preparing) || shared.pending;
+  const preparing = !offline && waiting && link !== "failed";
   // Sur tablette, il flotte au-dessus de ce qui défile, à sa place quoi que montre la page : il garde le clavier d'une vue à l'autre.
   const room = usePageRoom(true);
+  const results = !suggesting && link === null && !offline && page;
   const head = (
     <View style={[st.head, pad && st.under]}>
-      {!suggesting && !shared.isLink && !offline && !nothing && results.library ? <FilterChips value={filter} onChange={setFilter} /> : null}
+      {results && !results.empty ? <FilterChips value={filter} onChange={setFilter} /> : null}
     </View>
   );
-  const list = !suggesting && !shared.isLink && !offline && query.trim() !== "" && filter !== "all" && results.library;
   let body: ReactNode;
   if (suggesting) body = <SuggestionList suggestions={suggestions} onPick={submit} onFill={change} onForget={forget} />;
-  else if (shared.isLink) body = <Txt tone="ink2" accessibilityLiveRegion="polite">{t(shared.failed ? "search.sharedLinkFailed" : "search.sharedLinkReading")}</Txt>;
-  else if (!query.trim()) body = <SearchHome recents={recents} history={history} onSearch={submit} />;
+  else if (link !== null) body = <Txt tone="ink2" accessibilityLiveRegion="polite">{t(link === "failed" ? "search.sharedLinkFailed" : "search.sharedLinkReading")}</Txt>;
+  else if (!query.trim()) body = <SearchHome history={history} onSearch={submit} />;
   else if (offline) body = <OfflineSearchResults query={query} />;
   else {
     body = (
       <>
-        {!results.library ? <TrackRowsSkeleton /> : nothing ? <EmptyState icon="magnifying_glass_minus-regular" title={t("search.nothingFound", { query: shown })} hint={t("search.nothingFoundHint")} />
-          : <SearchAllView query={shown} layout={layout} albumOwnership={owned.albumOwnership} externalPending={results.externalPending} onFilter={setFilter} />}
-        <MoodResults query={query} />
+        {!page ? <TrackRowsSkeleton /> : page.empty ? <EmptyState icon="magnifying_glass_minus-regular" title={t("search.nothingFound", { query: page.q })} hint={t("search.nothingFoundHint")} />
+          : <SearchAllView page={page} onFilter={setFilter} />}
+        <MoodResults moods={asked?.moods ?? []} />
       </>
     );
   }
   return (
     <AlbumWarmupProvider scope={warm.scope}>
       <MusicPage>
-        {list ? (
-          <SearchKindList page={page} query={shown} filter={filter} library={data} external={ownedKind.lists} albumOwnership={ownedKind.albumOwnership} pending={kind.pending || results.externalPending} header={head} />
-        ) : <MusicScroll page={page} root>{head}{body}</MusicScroll>}
-        <MusicHead page={page} title="" />
+        {results && results.filter !== "all" ? <SearchKindList scroll={scroll} page={results} header={head} /> : <MusicScroll page={scroll} root>{head}{body}</MusicScroll>}
+        <MusicHead page={scroll} title="" />
         {pad ? (
           <View pointerEvents="box-none" style={[st.field, { top: room.paddingTop, left: room.paddingLeft, right: room.paddingRight }]}>
             <SearchField

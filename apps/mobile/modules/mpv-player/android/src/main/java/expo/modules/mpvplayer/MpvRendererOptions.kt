@@ -28,54 +28,6 @@ internal fun isEmulator(): Boolean {
     return fingerprint.startsWith("generic") || fingerprint.contains("emulator", ignoreCase = true)
 }
 
-/** Les options communes au bureau et à iOS (`mpvRuntime.ts`, `MpvRenderer+Options.swift`). */
-private val BASE_OPTIONS: List<Pair<String, String>> = listOf(
-    "keep-open" to "yes",
-    "idle" to "yes",
-    "deinterlace" to "auto",
-    "hwdec-software-fallback" to "yes",
-    // Cache : 30 s de pré-tampon, plafonné pour un téléphone.
-    "cache" to "yes",
-    "demuxer-readahead-secs" to "30",
-    "demuxer-max-bytes" to "256MiB",
-    "demuxer-max-back-bytes" to "50MiB",
-    "cache-pause-initial" to "yes",
-    "cache-pause-wait" to "10",
-    "network-timeout" to "30",
-    // La dernière valeur contient une virgule, le séparateur de la liste : la
-    // forme `%n%` de mpv (longueur, puis la chaîne) la protège. `-append`,
-    // lui, est refusé par mpv_set_option_string (mesuré : -5).
-    "stream-lavf-o" to "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=5,reconnect_max_retries=8,reconnect_on_http_error=%7%4xx,5xx",
-    "demuxer-lavf-o" to "probesize=10000000,analyzeduration=10000000",
-    "tls-verify" to "yes",
-    // Sous-titres : on ajoute les externes nous-mêmes ; styles ASS respectés
-    // (jamais `sub-ass-override=force`). Polices système par fontconfig.
-    "sub-auto" to "no",
-    "sub-scale-with-window" to "no",
-    "sub-use-margins" to "no",
-    "subs-fallback" to "yes",
-    "sub-vsfilter-bidi-compat" to "yes",
-    "sub-font" to "sans-serif",
-    // Aucun script, rien de ce que mpv ferait de lui-même à l'écran.
-    "load-scripts" to "no",
-    "scripts" to "",
-    "load-auto-profiles" to "no",
-    "load-console" to "no",
-    "load-stats-overlay" to "no",
-    "load-select" to "no",
-    "load-positioning" to "no",
-    "load-commands" to "no",
-    "ytdl" to "no",
-    "osc" to "no",
-    "osd-level" to "0",
-    "osd-bar" to "no",
-    "input-default-bindings" to "no",
-    "input-vo-keyboard" to "no",
-    "user-agent" to "Tentacle TV Mobile",
-    "audio-client-name" to "Tentacle TV",
-    "force-media-title" to "Tentacle TV",
-)
-
 /**
  * Options posées AVANT `init()`. Le rendu passe par gpu-next sur le contexte
  * Android (OpenGL ES) ; le HDR y est tone-mappé (libplacebo sans Vulkan) — ce
@@ -84,7 +36,7 @@ private val BASE_OPTIONS: List<Pair<String, String>> = listOf(
  * denses, GPU modestes) : divergence assumée avec iOS, où le VO ne met rien à
  * l'échelle.
  */
-internal fun MpvRenderer.applyInitOptions(handle: MPVLib) {
+internal fun MpvRenderer.applyInitOptions(handle: MPVLib, common: List<Pair<String, String>>) {
     // Dossier de configuration et fontconfig (nouveau dans libmpv 1.0) dans le
     // stockage interne : l'index des polices persiste entre les lancements au
     // lieu de reparcourir /system/fonts à chaque sous-titre (1 à 2 s, 10 à
@@ -116,7 +68,9 @@ internal fun MpvRenderer.applyInitOptions(handle: MPVLib) {
     // magasin système — sans fichier de certificats, tout https échoue.
     installCaBundle(mpvDir)?.let { handle.setOptionString("tls-ca-file", it.path) }
 
-    for ((name, value) in BASE_OPTIONS) {
+    // Les réserves, les délais, les reprises : la liste du moteur Tentacle (`core/…/engines/handheld_core.rs`), la même sur
+    // iPhone. La police de repli, elle, tient au système (fontconfig).
+    for ((name, value) in common + ("sub-font" to "sans-serif")) {
         val status = handle.setOptionString(name, value)
         if (status < 0) Log.w(MpvRenderer.TAG, "option refusée ($status) : $name=$value")
     }
@@ -156,14 +110,4 @@ internal fun MpvRenderer.observeProperties(handle: MPVLib) {
     handle.observeProperty("demuxer-cache-duration", MPVLib.MPV_FORMAT_DOUBLE)
     handle.observeProperty("eof-reached", MPVLib.MPV_FORMAT_FLAG)
     handle.observeProperty("video-params/gamma", MPVLib.MPV_FORMAT_STRING)
-}
-
-/**
- * `http-header-fields` est une LISTE mpv : par l'interface des propriétés,
- * seule la forme « a: b,c: d » passe ; vider la liste, c'est écrire "".
- */
-internal fun MpvRenderer.updateHttpHeaders(handle: MPVLib, headers: Map<String, String>?) {
-    handle.setPropertyString("http-header-fields", "")
-    if (headers.isNullOrEmpty()) return
-    handle.setPropertyString("http-header-fields", headers.entries.joinToString(",") { "${it.key}: ${it.value}" })
 }

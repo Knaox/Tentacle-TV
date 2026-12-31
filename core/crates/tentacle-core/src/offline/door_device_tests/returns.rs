@@ -39,10 +39,10 @@ fn judging(hidden: &str) -> Bench {
 #[test]
 fn a_kept_title_is_judged_as_soon_as_it_has_arrived() {
     let bench = judging(PULP);
+    let before = bench.host.http.count(HttpMethod::Post, VISIBILITY);
     kept(&bench, TOY, b"toy-story");
     bench.host.settle();
-    let asked = bench.host.http.last().expect("une demande");
-    assert!(asked.url.ends_with(VISIBILITY), "{}", asked.url);
+    assert_eq!(bench.host.http.count(HttpMethod::Post, VISIBILITY), before + 1);
     let file = bench.keep(super::super::door_engine_tests::kit::original(PULP, 4));
     let (_, request) = super::super::door_engine_tests::kit::transfer(&bench.events());
     let before = bench.host.http.count(HttpMethod::Post, VISIBILITY);
@@ -106,6 +106,82 @@ fn a_resume_token_of_before_moves_next_to_its_part() {
     );
     assert_eq!(bench.ask("settingGet", json!({ "key": key })), json!(null));
     assert!(!bench.files.exists("/racine/media/film/original-ms1.mkv.part"));
+}
+
+/// Chaque sonde réveille le modem : pendant un film gardé, aucune ne part toute seule ; à la fin, une part aussitôt.
+#[test]
+fn a_kept_film_silences_the_periodic_probe_of_a_phone_only() {
+    let watched = |bench: &Bench| {
+        let probes = || bench.host.http.count(HttpMethod::Get, "/api/health");
+        bench
+            .host
+            .ask(json!({ "domain": "connectivity", "type": "start", "onlineIntervalMs": 90_000, "onlineFull": true }));
+        bench.host.advance(2_000);
+        kept(bench, TOY, b"toy-story");
+        // Les relectures de l'ouverture, sans réponse ici, s'épuisent d'abord : une requête en échec sonde toujours.
+        bench.host.advance(120_000);
+        bench.ask("setNowPlaying", json!({ "itemId": TOY }));
+        let before = probes();
+        bench.host.advance(900_000);
+        let during = probes() - before;
+        bench.ask("clearNowPlaying", json!({ "itemId": TOY }));
+        bench.host.settle();
+        (during, probes() - before - during)
+    };
+    assert_eq!(watched(&phone("ios", "wifi", json!({}))), (0, 1));
+    // Un ordinateur sonde comme avant, film ou pas.
+    let desktop = Bench::server();
+    desktop
+        .host
+        .http
+        .json(HttpMethod::Get, "/api/health", 200, r#"{"status":"ok"}"#);
+    desktop.host.http.json(
+        HttpMethod::Get,
+        "/api/jellyfin/System/Info/Public",
+        200,
+        r#"{"Id":"jf"}"#,
+    );
+    desktop.open(json!({}));
+    let (during, after) = watched(&desktop);
+    assert!(during >= 9, "{during}");
+    assert_eq!(after, 0);
+}
+
+/// Un film Allégé d'avant, sans image sur l'iPhone : quatre octets se récrivent à l'ouverture, une fois pour toutes.
+#[test]
+fn a_light_film_of_before_gets_its_picture_back_on_an_iphone() {
+    const FILM: &str = "/racine/media/film/light-ms1-p720.mp4";
+    let reopened = |system: &str| {
+        let bench = phone(system, "wifi", json!({}));
+        // Une installation neuve n'a rien à réparer : la passe est faite. Celle d'avant ne l'avait pas.
+        bench.host.advance(1_000);
+        bench.ask("settingRemove", json!({ "key": "hevc_tag_repair" }));
+        let (_, request) = {
+            bench.keep(super::super::door_engine_tests::kit::light("film"));
+            bench.host.settle();
+            let events = bench.events();
+            if system == "android" {
+                bench.host.puller.finish(0, crate::host::PullEnd::Canceled);
+                return bench;
+            }
+            super::super::door_engine_tests::kit::transfer(&events)
+        };
+        let old = crate::offline::engine::light_index::tests::whole(true);
+        bench.deliver(1, &request, &old);
+        bench.files.write_bytes(FILM, &old).expect("tel qu'il était arrivé");
+        bench.open(json!({}));
+        bench.host.advance(1_000);
+        bench
+    };
+    let bench = reopened("ios");
+    assert_eq!(bench.state("film")["status"], "complete");
+    assert!(bench.files.text(FILM).is_some_and(|film| film.contains("hvc1")));
+    assert_eq!(bench.ask("settingGet", json!({ "key": "hevc_tag_repair" })), "1");
+    // Android lit les deux formes : rien à y faire.
+    assert_eq!(
+        reopened("android").ask("settingGet", json!({ "key": "hevc_tag_repair" })),
+        json!(null)
+    );
 }
 
 #[test]

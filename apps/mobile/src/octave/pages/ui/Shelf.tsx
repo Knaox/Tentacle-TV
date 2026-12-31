@@ -6,7 +6,7 @@ import { memo, useCallback, type ReactElement } from "react";
 import { FlatList, StyleSheet, View, type ListRenderItemInfo } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
-import { Bone, Section, WaitingRail, useGutters } from "@/kit";
+import { Bone, DarkSkin, Section, WaitingRail, useGutters } from "@/kit";
 import { listOrderIdentity } from "../../layout/listOrder";
 import { useShelfWarmup } from "../env/albumWarmupScope";
 import { usePageMetrics } from "./pageStyle";
@@ -23,11 +23,13 @@ interface ShelfProps<T> {
   width?: number;
   /** L'album d'une carte, pour le préparer quand elle s'arrête à l'écran (`albumWarmupScope.tsx`). */
   albumOf?: (item: T) => MusicAlbum | null;
+  /** Des noms posés sur une couleur sombre : ils se lisent en blanc, en thème clair aussi. Le titre de l'étagère, lui, suit la page. */
+  dark?: boolean;
 }
 
 const GAP = 12;
 
-function ShelfInner<T>({ title, hint, items, keyOf, render, onSeeAll, actionLabel, width, albumOf }: ShelfProps<T>) {
+function ShelfInner<T>({ title, hint, items, keyOf, render, onSeeAll, actionLabel, width, albumOf, dark }: ShelfProps<T>) {
   const { t } = useTranslation("music");
   const { card } = usePageMetrics();
   const { left, right } = useGutters();
@@ -35,15 +37,18 @@ function ShelfInner<T>({ title, hint, items, keyOf, render, onSeeAll, actionLabe
   const { ref, ...warmup } = useShelfWarmup(albumOf);
   const renderItem = useCallback(({ item }: ListRenderItemInfo<T>) => render(item, wide), [render, wide]);
   if (items.length === 0) return null;
+  const rail = (
+    <FlatList
+      key={listOrderIdentity(items.map(keyOf))} {...warmup} horizontal data={items as T[]} keyExtractor={keyOf} renderItem={renderItem}
+      getItemLayout={(_, index) => ({ length: wide, offset: left + index * (wide + GAP), index })} ItemSeparatorComponent={Gap}
+      showsHorizontalScrollIndicator={false} initialNumToRender={4} maxToRenderPerBatch={4} windowSize={3}
+      style={[st.rail, { marginLeft: -left, marginRight: -right }]} contentContainerStyle={{ paddingLeft: left, paddingRight: right, paddingVertical: 5 }}
+    />
+  );
   return (
     <View ref={ref} collapsable={false}>
       <Section title={title} note={hint} more={onSeeAll ? (actionLabel ?? t("common.seeAll")) : undefined} onMore={onSeeAll}>
-        <FlatList
-          key={listOrderIdentity(items.map(keyOf))} {...warmup} horizontal data={items as T[]} keyExtractor={keyOf} renderItem={renderItem}
-          getItemLayout={(_, index) => ({ length: wide, offset: left + index * (wide + GAP), index })} ItemSeparatorComponent={Gap}
-          showsHorizontalScrollIndicator={false} initialNumToRender={4} maxToRenderPerBatch={4} windowSize={3}
-          style={[st.rail, { marginLeft: -left, marginRight: -right }]} contentContainerStyle={{ paddingLeft: left, paddingRight: right, paddingVertical: 5 }}
-        />
+        {dark ? <DarkSkin>{rail}</DarkSkin> : rail}
       </Section>
     </View>
   );

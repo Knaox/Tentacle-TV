@@ -70,6 +70,7 @@ pub use roster::{
     AccountEffect, AccountsChange, SignedIn, forget_account, leave_account, refresh_account, remember_account,
     sign_out_account,
 };
+pub(crate) use scrypt_pin::base64_encode;
 pub use scrypt_pin::{ScryptPinHasher, seal_with_salt, verify_pin_hash};
 pub use servers::{DirectServer, ServerSeen, direct_servers, forget_server, note_server};
 pub use session_link::{AccountSecret, REFUSAL_DIRECT_ONLY, adopt, drop_secret, keep_secret, read_secret};

@@ -7,8 +7,8 @@ const ids = (pages: readonly { id: string }[]) => pages.map(({ id }) => id).join
 
 describe("les pages de la scène de l'accueil", () => {
   it("toute fiche de la rangée a sa page, bandeau de reprise ou non", () => {
-    expect(ids(scenePages({ titles: list("a", "b"), resume: list("a", "b", "c") }))).toBe("abc");
-    expect(ids(scenePages({ titles: list("x", "y"), resume: list("a", "x") }))).toBe("xya");
+    expect(ids(scenePages({ titles: list("a", "b"), resume: list("a", "b", "c"), pages: ["a", "b", "c"] }))).toBe("abc");
+    expect(ids(scenePages({ titles: list("y"), resume: list("a"), pages: ["x", "y", "a"] }))).toBe("ya");
   });
   it("un autre réglage du bandeau remontre la scène depuis le début, une relecture non", () => {
     const resume = { follows: true, titles: list("a", "b") };

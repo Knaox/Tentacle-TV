@@ -4,6 +4,7 @@
 
 use super::start::{moved_queue, start_item, stop};
 use super::{Cause, Effect, EngineCommand};
+use crate::octave::listening::MusicScope;
 use crate::octave::queue::{PreviousOutcome, QueueState, current_item, previous};
 use crate::octave::state::OctaveState;
 
@@ -15,7 +16,14 @@ pub fn toggle_play(octave: &mut OctaveState, fx: &mut Vec<Effect>, now_ms: f64) 
     }
 }
 
+/// Une pause voulue : la fin d'un appel ne relancera rien.
 pub fn pause(octave: &mut OctaveState, fx: &mut Vec<Effect>) {
+    octave.player.sound.forget();
+    quiet(octave, fx);
+}
+
+/// La lecture se met en pause, sans dire qui l'a demandé.
+pub(super) fn quiet(octave: &mut OctaveState, fx: &mut Vec<Effect>) {
     let player = &mut octave.player;
     player.snapshot.wants_play = false;
     // Une pause pendant un départ : le titre reste « en route », en pause dès qu'il arrive.
@@ -39,7 +47,8 @@ fn engine_lost_current(octave: &OctaveState) -> bool {
     key.is_some_and(|key| octave.player.engine_track_key.as_ref() != Some(key))
 }
 
-/// « Réessayer » : le titre courant, redemandé de zéro — un geste, jamais sauté.
+/// « Réessayer » : le titre courant, sa source redemandée — un geste, jamais sauté. Sur le téléphone, il repart de là où il
+/// s'est tu.
 pub fn retry(octave: &mut OctaveState, fx: &mut Vec<Effect>, now_ms: f64) {
     let Some(key) = octave
         .player
@@ -51,13 +60,18 @@ pub fn retry(octave: &mut OctaveState, fx: &mut Vec<Effect>, now_ms: f64) {
         return;
     };
     octave.player.sources.invalidate(&key);
-    start_item(octave, fx, None, 0.0, Cause::Chosen, "retry", now_ms);
+    let at_ms = match octave.listening.scope {
+        MusicScope::App => octave.player.position.position_ms,
+        MusicScope::Mode => 0.0,
+    };
+    start_item(octave, fx, None, at_ms, Cause::Chosen, "retry", now_ms);
 }
 
 pub fn resume(octave: &mut OctaveState, fx: &mut Vec<Effect>, now_ms: f64) {
     if octave.player.snapshot.current.is_none() {
         return;
     }
+    octave.player.sound.forget();
     if octave.player.snapshot.phase == "error" {
         return retry(octave, fx, now_ms);
     }
@@ -96,11 +110,20 @@ pub fn seek(octave: &mut OctaveState, fx: &mut Vec<Effect>, position_ms: f64) {
         position_ms.max(0.0)
     };
     octave.player.position.position_ms = clamped;
+    octave.player.recovery.reset();
+    // Sur le téléphone, le widget promet ses boutons jusqu'à la fin du titre : elle vient de bouger.
+    if octave.listening.scope == MusicScope::App {
+        octave.listening.widget.moved();
+        octave.player.touch();
+    }
     // Une session reprise, pas encore lancée : la position de reprise bouge, le moteur n'a rien.
     if octave.restored_at_ms.is_some() {
         octave.restored_at_ms = Some(crate::octave::js::number(clamped));
     } else {
-        fx.push(Effect::Engine(EngineCommand::Seek { position_ms: clamped }));
+        fx.push(Effect::Engine(EngineCommand::Seek {
+            position_ms: clamped,
+            track_key: None,
+        }));
     }
 }
 
@@ -115,7 +138,7 @@ pub fn set_volume(octave: &mut OctaveState, fx: &mut Vec<Effect>, volume: f64) {
         snapshot.muted = false;
     }
     octave.player.touch();
-    fx.push(Effect::Engine(EngineCommand::SetVolume { volume }));
+    fx.push(Effect::Engine(EngineCommand::SetVolume { volume, gain: None }));
 }
 
 pub fn toggle_mute(octave: &mut OctaveState, fx: &mut Vec<Effect>) {

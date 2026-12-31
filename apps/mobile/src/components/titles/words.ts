@@ -7,26 +7,12 @@ import type { CardModel } from "@tentacle-tv/core/generated/CardModel";
 import type { DiscoveryReasonText } from "@tentacle-tv/core/generated/DiscoveryReasonText";
 import type { RecoPhrase } from "@tentacle-tv/core/generated/RecoPhrase";
 import type { SceneEpisode } from "@tentacle-tv/core/generated/SceneEpisode";
-import type { SceneTimeLeft } from "@tentacle-tv/core/generated/SceneTimeLeft";
 
 /** « 7,6 » en français, « 7.6 » en anglais. */
 export function noteText(note: number | null | undefined, language: string): string | undefined {
   if (!note || note <= 0) return undefined;
   const text = note.toFixed(1);
   return language.startsWith("fr") ? text.replace(".", ",") : text;
-}
-
-const two = (value: number) => String(value).padStart(2, "0");
-
-/** « 1 h 40 », « 45 min ». */
-export function durationText(t: TFunction, minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  return hours === 0 ? t("mueDiscover:minutes", { count: minutes }) : t("mueDiscover:hours", { hours, minutes: two(minutes % 60) });
-}
-
-/** « Reste 5 min ». */
-export function leftText(t: TFunction, left: SceneTimeLeft | null): string | undefined {
-  return left ? t("homeMobile:left", { time: durationText(t, left.hours * 60 + left.minutes) }) : undefined;
 }
 
 /** « Saison 1, épisode 3 · Llamigos ». */

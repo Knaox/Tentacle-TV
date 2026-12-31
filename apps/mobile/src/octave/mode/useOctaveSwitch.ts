@@ -8,7 +8,7 @@
 import { useCallback } from "react";
 import { useRouter, type Href } from "expo-router";
 import { haptic } from "@/utils/haptics";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { octavePaths } from "../route/octavePaths";
 import { setOctaveMode } from "./octaveModeStore";
 
 export function useEnterOctave(): () => void {

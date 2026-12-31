@@ -33,6 +33,22 @@ export function launchRedirectPending(redirect: LaunchRedirect): boolean {
   return redirect.path !== null && !redirect.settled;
 }
 
+interface RouteTree {
+  index?: number;
+  routes?: readonly { name: string; state?: RouteTree }[];
+}
+
+/**
+ * L'app est-elle sur son entrée par défaut (`/`) ? Un lien d'Octave qui LANCE l'app (partage de Shazam) est déjà dans la pile, mais
+ * la porte d'Octave ne monte ses pages qu'une fois le stockage relu : d'ici là, l'adresse dit encore « / ». C'est donc la pile
+ * qui tranche, sinon la redirection emportait le titre partagé.
+ */
+export function atAppEntry(pathname: string, root: RouteTree | undefined): boolean {
+  // `__root` (la mise en page racine d'expo-router), puis SA pile : celle de `app/_layout.tsx`.
+  const stack = root?.routes?.[0]?.state;
+  return pathname === "/" && stack?.routes?.[stack.index ?? stack.routes.length - 1]?.name !== "octave";
+}
+
 /**
  * Où aller, UNE fois. `atEntry` : l'app est sur son entrée par défaut (`/`) —
  * un lien profond (notification) garde sa page, la redirection est tranchée sans partir.

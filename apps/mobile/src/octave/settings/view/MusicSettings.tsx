@@ -6,7 +6,6 @@ import { memo } from "react";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useCoreFeature, useCoreQuery } from "@tentacle-tv/api-client";
-import { octavePaths } from "@tentacle-tv/shared/octave/mode";
 import { Caption, Panel, Row, SegmentRow, SwitchRow } from "@/kit";
 import { ChoiceRow } from "@/me/parts/ChoiceSheet";
 import { SliderRow } from "@/me/parts/SliderRow";
@@ -15,8 +14,9 @@ import { useOfflineMode } from "@/offline/useOfflineMode";
 import { useThemeMode } from "@/theme";
 import { offlineEntryHint } from "../../account/offlineEntryHint";
 import { useOfflineSurface } from "../../offline/musicOfflineContext";
-import { useKeptTransferSummary } from "../../offline/useKeptTransfers";
+import { useKeptTransfers } from "../../offline/useKeptTransfers";
 import { setCrossfadeMs, useCrossfadeMs } from "../../player/musicSettings";
+import { octavePaths } from "../../route/octavePaths";
 import { octaveAutoSync, octaveContinuous, octaveLiquidGlass, octaveSkipLaunchPin, octaveStartup, octaveTheme } from "../octaveSettings";
 import { RetestConnectionRow } from "./RetestConnectionRow";
 
@@ -95,7 +95,7 @@ export const OfflineSettings = memo(function OfflineSettings() {
 function KeptRow() {
   const { t } = useTranslation(["octaveShell", "musicOffline"]);
   const router = useRouter();
-  const hint = offlineEntryHint(useKeptTransferSummary());
+  const hint = offlineEntryHint(useKeptTransfers());
   const note = hint.kind === "running" ? t("octaveShell:account.offlineRunning", { left: hint.left, percent: hint.percent })
     : hint.kind === "paused" ? t("octaveShell:account.offlinePaused", { count: hint.count })
       : hint.kind === "failed" ? t("octaveShell:account.offlineFailed", { count: hint.count }) : t("octaveShell:account.offlineHint");

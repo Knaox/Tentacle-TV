@@ -1,5 +1,5 @@
 /**
- * Octave (mobile) — une page du serveur HORS LIGNE et sans donnée (`offlinePageRule.ts`) :
+ * Octave (mobile) — une page du serveur HORS LIGNE et sans donnée (`useOfflinePage.ts`) :
  * la collection gardée sur cet appareil quand elle existe (la vue « Sur cet
  * appareil » ouverte sur elle, à la place), sinon « Pas disponible hors ligne »
  * et le chemin vers ce qui l'est. Jamais une page vide, jamais « Réessayer ».

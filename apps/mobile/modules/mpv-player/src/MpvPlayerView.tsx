@@ -8,8 +8,8 @@ import { forwardRef, useImperativeHandle, useRef, type ComponentType, type Ref }
 import type { MpvPlayerNativeProps, MpvPlayerViewHandle } from "./MpvPlayer.types";
 import { isMpvAvailable } from "./MpvPlayerModule";
 
-/** Ce que la vue native expose sur sa ref (mêmes noms que les AsyncFunction Swift). */
-type NativeViewRef = MpvPlayerViewHandle;
+/** iOS et Android exposent les mêmes noms ; Android n'a pas `startPictureInPicture`. */
+type NativeViewRef = Partial<MpvPlayerViewHandle>;
 
 type NativeViewComponent = ComponentType<MpvPlayerNativeProps & { ref?: Ref<NativeViewRef> }>;
 
@@ -18,10 +18,7 @@ const NativeView: NativeViewComponent | null = isMpvAvailable()
   ? (requireNativeView("MpvPlayer") as NativeViewComponent)
   : null;
 
-/**
- * La vue vidéo du lecteur avancé. Les réglages sont des props (déclaratives,
- * appliquées au changement) ; les actions passent par la ref.
- */
+/** La vue vidéo du lecteur avancé : la surface d'un film que le moteur Tentacle mène. */
 export const MpvPlayerView = forwardRef<MpvPlayerViewHandle, MpvPlayerNativeProps>(
   function MpvPlayerView(props, ref) {
     const nativeRef = useRef<NativeViewRef | null>(null);
@@ -29,40 +26,13 @@ export const MpvPlayerView = forwardRef<MpvPlayerViewHandle, MpvPlayerNativeProp
     useImperativeHandle(
       ref,
       () => ({
-        seekTo: async (seconds) => {
-          await nativeRef.current?.seekTo(seconds);
-        },
-        getPosition: async () => (await nativeRef.current?.getPosition()) ?? 0,
-        setAudioTrack: async (id) => {
-          await nativeRef.current?.setAudioTrack(id);
-        },
-        setSubtitleTrack: async (id) => {
-          await nativeRef.current?.setSubtitleTrack(id);
-        },
-        addSubtitle: async (url, select) => {
-          await nativeRef.current?.addSubtitle(url, select);
-        },
-        tune: async (reserveSeconds, seekBackoffSeconds) => {
-          await nativeRef.current?.tune(reserveSeconds, seekBackoffSeconds);
-        },
-        checkStream: async () => (await nativeRef.current?.checkStream()) ?? {},
-        getTracks: async () => (await nativeRef.current?.getTracks()) ?? [],
-        getTechnicalInfo: async () => (await nativeRef.current?.getTechnicalInfo()) ?? {},
         startPictureInPicture: async () => {
-          await nativeRef.current?.startPictureInPicture();
-        },
-        stopPictureInPicture: async () => {
-          await nativeRef.current?.stopPictureInPicture();
-        },
-        isPictureInPictureSupported: async () =>
-          (await nativeRef.current?.isPictureInPictureSupported()) ?? false,
-        isPictureInPictureActive: async () => (await nativeRef.current?.isPictureInPictureActive()) ?? false,
-        stop: async () => {
-          await nativeRef.current?.stop();
+          await nativeRef.current?.startPictureInPicture?.();
         },
         release: async () => {
-          await nativeRef.current?.release();
+          await nativeRef.current?.release?.();
         },
+        debugSystem: async (step) => (await nativeRef.current?.debugSystem?.(step)) ?? "",
       }),
       [],
     );

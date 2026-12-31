@@ -84,6 +84,8 @@ pub fn start(config_json: &str) -> Result<(), StartFailure> {
     let config = config_json.to_owned();
     std::thread::Builder::new()
         .name("tentacle-core".to_owned())
+        // Les vues composées portent de grands états : les 2 Mo d'office se remplissaient. De l'adressage, pas de la mémoire.
+        .stack_size(8 * 1024 * 1024)
         .spawn(move || run(&config, inbox, &ready))
         .map_err(|_| StartFailure::Thread)?;
     started.recv().map_err(|_| StartFailure::Thread)??;

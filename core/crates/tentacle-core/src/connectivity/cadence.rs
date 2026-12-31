@@ -4,6 +4,7 @@
 use super::monitor::{Monitor, probe_now, spawn_probe};
 use super::quiet::{ProbeQuiet, periodic_probe_due};
 use crate::context::CoreContext;
+use crate::library::live::channel_use;
 use crate::session::route::app_is_behind;
 
 const OFFLINE_PROBE_INTERVAL_MS: u64 = 15_000;
@@ -71,7 +72,14 @@ pub fn set_quiet(context: &CoreContext, playing: ProbeQuiet) {
 
 /// La musique avance, ou non : dit par Octave quand le moteur tient sa lecture (`octave/listening`).
 pub(crate) fn set_music(context: &CoreContext, music: bool) {
-    context.with_state(|monitor: &mut Monitor| monitor.music = music);
+    let before = context.with_state(|monitor: &mut Monitor| std::mem::replace(&mut monitor.music, music));
+    if music && !before {
+        channel_use::music_started(context);
+    }
+}
+
+pub(crate) fn music_plays(context: &CoreContext) -> bool {
+    context.read_state(|monitor: &Monitor| monitor.music)
 }
 
 /// L'app revient devant : ce que la sonde n'a pas vu derrière se regarde maintenant.

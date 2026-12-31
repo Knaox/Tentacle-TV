@@ -3,7 +3,7 @@
 //! sont menées : les évènements partent vers l'hôte, le réseau part en tâche
 //! de fond, le réveil est réarmé.
 
-use super::{device, net, pilot, provider, subtitles, wake};
+use super::{device, follow, net, pilot, provider, subtitles, wake};
 use crate::context::CoreContext;
 use crate::door::{Event, Refusal};
 use crate::offline::engine::engine_types::EngineOutput;
@@ -81,10 +81,21 @@ pub(super) fn deliver(context: &CoreContext, outputs: Vec<EngineOutput>) {
                         }
                     }
                     EngineOutput::Signal { file_id, flags } if pilot::signal(context, *file_id, *flags) => continue,
+                    // Le moteur qui tire reste éveillé : il s'arrête dès que le Wi-Fi s'en va (`transfer_gate`).
+                    EngineOutput::Cellular { .. } if pilot::puller(context).is_some() => continue,
                     EngineOutput::Progress {
-                        file_id, bytes_done, ..
-                    } => watch::note(context, *file_id, *bytes_done),
-                    EngineOutput::Changed => device::kept_changed(context),
+                        file_id,
+                        bytes_done,
+                        expected_size,
+                    } => {
+                        watch::note(context, *file_id, *bytes_done);
+                        follow::progressed(context, *file_id, *bytes_done, *expected_size);
+                    }
+                    EngineOutput::Changed => {
+                        device::kept_changed(context);
+                        follow::moved(context);
+                    }
+                    EngineOutput::Held(state) => follow::held(context, state.keeps_app()),
                     _ => {}
                 }
                 if let Some(event) = OfflineEvent::from_output(said) {
@@ -98,5 +109,6 @@ pub(super) fn deliver(context: &CoreContext, outputs: Vec<EngineOutput>) {
 /// `downloads://changed`, pour ce qui change les listes sans passer par le
 /// moteur (suppression automatique réglée, espace recalé).
 pub fn announce_changed(context: &CoreContext) {
+    follow::moved(context);
     context.events.emit(&Event::Offline(OfflineEvent::Changed));
 }

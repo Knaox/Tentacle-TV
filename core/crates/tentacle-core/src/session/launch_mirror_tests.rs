@@ -89,3 +89,20 @@ fn a_session_keeps_at_most_its_quota_and_sign_out_forgets_it() {
         "l'autre séance garde la sienne"
     );
 }
+
+#[test]
+fn an_app_just_updated_never_draws_what_the_one_before_had_kept() {
+    let storage = storage();
+    let question = r#"{"domain":"library","type":"homeScene"}"#;
+    // Ce que la 1.50 a laissé : sa question toute nue, sans le numéro de la forme.
+    storage
+        .run(|db| {
+            let sql = "INSERT INTO launch_mirror (owner, slot, body, saved_at) VALUES (?1, ?2, '{}', 0)";
+            db.execute(sql, params![ME, format!("door:{question}")])
+        })
+        .unwrap();
+    assert!(door_slots(&storage, ME, 1).unwrap().is_empty());
+    assert!(write(&storage, ME, &door_slot(question), r#"{"pages":[]}"#, 1).unwrap());
+    let kept = door_slots(&storage, ME, 1).unwrap();
+    assert_eq!(kept, [(question.to_owned(), r#"{"pages":[]}"#.to_owned(), 1)]);
+}

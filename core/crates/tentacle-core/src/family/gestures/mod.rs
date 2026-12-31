@@ -6,6 +6,7 @@
 //! `send` : les envois, serveur ou direct ; `handle` : une intention, un geste.
 
 mod handle;
+mod refusal_text;
 mod send;
 
 use serde::{Deserialize, Serialize};
@@ -14,7 +15,9 @@ use ts_rs::TS;
 use super::parental::GuestParentalControls;
 use super::parental_age::ParentalRating;
 use super::parental_libraries::ParentalLibraryOption;
+use super::pin_setup::{PinSetupKey, PinSetupMove, PinSetupView};
 use crate::accounts::direct::AccountRef;
+use crate::text::said::Said;
 
 pub use handle::handle_gesture;
 pub(super) use send::{libraries_of, note_refusal, parental_options};
@@ -146,8 +149,24 @@ pub enum FamilyGestureIntent {
     },
     /// Les précisions du dernier refus : sa phrase, les essais restants, l'heure du prochain essai.
     FamilyRefusal,
-    /// Le serveur dit que la famille a changé ailleurs (`family:update`) : ce qu'on en montre se relit.
-    FamilyChanged,
+    /// Le refus `code`, en phrases à dire à la suite.
+    FamilyRefusalText {
+        code: String,
+        lang: String,
+        #[serde(default)]
+        tz_offset_minutes: i32,
+    },
+    /// Le pavé où se pose un code (`pin_setup`) ; `guest` : celui d'un invité.
+    FamilyPinOpen {
+        has_pin: bool,
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        guest: Option<String>,
+    },
+    FamilyPinPress {
+        key: PinSetupKey,
+    },
+    FamilyPinClose,
 }
 
 /// Un compte qu'on peut inviter, ou pourquoi non.
@@ -221,5 +240,8 @@ pub enum FamilyGestureAnswer {
     /// La nouvelle étiquette de la photo, si Jellyfin la dit déjà.
     FamilyGuestPhoto(Option<String>),
     FamilyRefusal(FamilyRefusalWords),
-    FamilyChanged(()),
+    FamilyRefusalText(Vec<Said>),
+    FamilyPinOpen(PinSetupView),
+    FamilyPinPress(PinSetupMove),
+    FamilyPinClose(()),
 }

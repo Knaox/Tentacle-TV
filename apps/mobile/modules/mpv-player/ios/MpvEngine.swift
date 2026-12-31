@@ -16,7 +16,13 @@ protocol MpvEngineDelegate: AnyObject {
   func engine(_ engine: MpvEngine, didUpdateProgress progress: MpvProgress)
   /// L'image est là : la première d'un fichier, ou celle d'un saut.
   func engine(_ engine: MpvEngine, didRestartAt position: Double)
-  func engine(_ engine: MpvEngine, didChangePause isPaused: Bool)
+  /// mpv s'est arrêté ou a repris de lui-même : ce n'est l'écho d'aucun ordre.
+  func engine(_ engine: MpvEngine, didPauseByItself isPaused: Bool)
+  /// Un geste de l'écran verrouillé, du casque, de l'image dans l'image : le moteur Tentacle en décide.
+  func engine(_ engine: MpvEngine, didReceive command: [String: Any])
+  /// Un appel, une autre app, un casque retiré : le film s'est tu, le moteur Tentacle décide s'il reprendra.
+  func engine(_ engine: MpvEngine, didHearSound fact: [String: Any])
+  func engine(_ engine: MpvEngine, didShow shown: Bool)
   func engine(_ engine: MpvEngine, didChangeBuffering isBuffering: Bool)
   func engine(_ engine: MpvEngine, didChangePictureInPicture isActive: Bool)
   func engine(_ engine: MpvEngine, didChangeAirPlayRoute active: Bool)
@@ -35,25 +41,21 @@ final class MpvEngine: NSObject {
   let pipController: PiPController
   let nowPlaying = MpvNowPlayingManager.shared
 
-  var currentConfig: MpvLoadConfig?
-  /// L'ouverture dont parlent les évènements remontés à JS.
-  var currentLoad: Int { currentConfig?.load ?? 0 }
+  private(set) var stream: MpvStream?
+  /// L'ouverture dont parle tout ce que dit ce lecteur.
+  var currentLoad: Int { stream?.load ?? 0 }
   var cachedPosition: Double = 0
   var cachedDuration: Double = 0
-  private(set) var intendedPlayState = false
+  var intendedPlayState = false
   var isShutDown = false
   var airPlayActive = false
-  /// Mis en pause par une interruption système (appel) : on reprend si le
-  /// système le suggère, puisque la lecture était voulue.
-  var pausedByInterruption = false
+  /// Ce que l'écran du téléphone faisait avant que le film ne le tienne allumé.
+  private var idleTimerBefore: Bool?
+  private var subtitleScale = 1.0
+  private var subtitlePosition = 100
   /// Image dans l'image en cours d'ouverture ou active : la vidéo reste
   /// décodée quand l'app passe à l'arrière-plan.
   var pipEngaged = false
-
-  /// Ouverture automatique de l'image dans l'image en quittant l'app.
-  var pipAutoStart = true {
-    didSet { if !isShutDown { pipController.setAutoStartEnabled(pipAutoStart) } }
-  }
 
   /// Les moteurs qui tiennent la session audio (thread principal) — voir
   /// `releaseAudioSession`.
@@ -75,45 +77,40 @@ final class MpvEngine: NSObject {
     observeSystemNotifications()
   }
 
-  func start() throws {
-    try renderer.start()
-  }
-
-  /// Charge une source ; la même URL sous le même jeton n'est pas rechargée
-  /// (les écrans re-rendent souvent avec une prop identique).
-  func load(_ config: MpvLoadConfig) {
+  /// Ouvre un flux ; il remplace celui d'avant. mpv naît avec le premier : ses options viennent du moteur Tentacle.
+  func open(_ next: MpvStream) {
     guard !isShutDown else { return }
-    if let current = currentConfig, current.isSameMedia(as: config) { return }
-    currentConfig = config
-    cachedPosition = config.startPosition ?? 0
+    stream = next
+    cachedPosition = next.start
     cachedDuration = 0
-    pipController.setAutoStartEnabled(pipAutoStart)
-    renderer.load(config)
+    if !renderer.isRunning {
+      do {
+        try renderer.start(options: next.options)
+      } catch {
+        MpvLogger.shared.log("démarrage du rendu impossible : \(error)", type: "Error")
+        delegate?.engine(self, didFailWithError: "démarrage du rendu impossible", code: 0)
+        return
+      }
+    }
+    pipController.setAutoStartEnabled(true)
+    nowPlaying.setMetadata(for: self, title: next.title, artist: next.subtitleLine, artworkUrl: next.posterUrl)
+    setSubtitles()
+    renderer.load(next)
+    setPaused(next.paused)
   }
 
   // MARK: - Transport
 
   func setPaused(_ paused: Bool) {
-    if paused { pause() } else { play() }
-  }
-
-  func play() {
-    // Démonté : une prop `paused` qui arrive après `release` ne doit rien
-    // rallumer — ni session audio, ni commandes de l'écran verrouillé.
+    // Démonté : un ordre qui arrive après ne doit rien rallumer — ni session audio, ni commandes de l'écran verrouillé.
     guard !isShutDown else { return }
-    intendedPlayState = true
-    pausedByInterruption = false
-    configureAudioSession()
-    setupRemoteCommands()
-    renderer.play()
-    pipController.setPlaybackRate(1.0)
-    pipController.updatePlaybackState()
-  }
-
-  func pause() {
-    intendedPlayState = false
-    renderer.pause()
-    pipController.setPlaybackRate(0.0)
+    intendedPlayState = !paused
+    if !paused {
+      configureAudioSession()
+      setupRemoteCommands()
+    }
+    renderer.setPaused(paused)
+    pipController.setPlaybackRate(paused ? 0.0 : 1.0)
     pipController.updatePlaybackState()
   }
 
@@ -123,35 +120,34 @@ final class MpvEngine: NSObject {
     renderer.seek(to: cachedPosition)
   }
 
-  func seek(by offset: Double) {
-    let ceiling = cachedDuration > 0 ? cachedDuration : Double.greatestFiniteMagnitude
-    seek(to: min(cachedPosition + offset, ceiling))
-  }
-
   func setSpeed(_ speed: Double) {
     renderer.setSpeed(speed)
   }
 
-  /// Arrête et détruit l'instance mpv (décodeur, cache) puis en recrée une
-  /// vide : une vue réutilisée par le routeur d'écrans doit pouvoir recharger.
-  func stop() {
-    pipController.setAutoStartEnabled(false)
-    renderer.stop()
-    currentConfig = nil
-    intendedPlayState = false
-    cachedPosition = 0
-    cachedDuration = 0
-    do {
-      try renderer.start()
-    } catch {
-      delegate?.engine(self, didFailWithError: "relance du rendu impossible : \(error.localizedDescription)", code: 0)
+  /// La taille et la place des sous-titres. mpv peut ne pas être né : elles sont reposées à son premier flux.
+  func setSubtitles(scale: Double? = nil, position: Int? = nil) {
+    if let scale { subtitleScale = scale }
+    if let position { subtitlePosition = position }
+    renderer.setSubtitleScale(subtitleScale)
+    renderer.setSubtitlePosition(subtitlePosition)
+  }
+
+  /// L'écran du téléphone reste allumé, ou retrouve ce qu'il faisait avant le film.
+  func setAwake(_ on: Bool) {
+    let app = UIApplication.shared
+    if on {
+      if idleTimerBefore == nil { idleTimerBefore = app.isIdleTimerDisabled }
+      app.isIdleTimerDisabled = true
+    } else if let before = idleTimerBefore {
+      app.isIdleTimerDisabled = before
+      idleTimerBefore = nil
     }
   }
 
   /// Démontage complet, idempotent : image dans l'image (désarmée PUIS
   /// fermée) → couche → écran verrouillé → rendu → session audio.
   ///
-  /// Appelé par JS au moment de quitter le lecteur (`release`), et en filet
+  /// Appelé par l'app au moment de quitter le lecteur (`release`), et en filet
   /// quand la vue quitte l'arbre ou meurt. Tant qu'il n'avait lieu qu'au
   /// `deinit`, un moteur qui survivait à son écran gardait tout : le PiP
   /// automatique armé (il s'ouvrait en passant sur une notification), les
@@ -164,6 +160,7 @@ final class MpvEngine: NSObject {
     isShutDown = true
     intendedPlayState = false
     MpvLogger.shared.log("moteur démonté", type: "Info")
+    if Thread.isMainThread { setAwake(false) }
     pipController.setAutoStartEnabled(false)
     pipController.stopPictureInPicture()
     displayLayer.removeFromSuperlayer()
@@ -183,7 +180,7 @@ final class MpvEngine: NSObject {
   /// vue sortie de la fenêtre (écran quitté, en cours de démontage) la désarme.
   func setOnScreen(_ onScreen: Bool) {
     guard !isShutDown, !pipEngaged else { return }
-    pipController.setAutoStartEnabled(onScreen && pipAutoStart && currentConfig != nil)
+    pipController.setAutoStartEnabled(onScreen && stream != nil)
   }
 
   // MARK: - Now Playing
@@ -191,17 +188,6 @@ final class MpvEngine: NSObject {
   func syncNowPlaying(isPlaying: Bool) {
     guard !isShutDown else { return }
     nowPlaying.updatePlayback(for: self, position: cachedPosition, duration: cachedDuration, isPlaying: isPlaying)
-  }
-
-  func setNowPlayingMetadata(_ metadata: [String: Any]?) {
-    guard let metadata, !isShutDown else { return }
-    nowPlaying.setMetadata(
-      for: self,
-      title: metadata["title"] as? String,
-      artist: metadata["artist"] as? String,
-      artworkUrl: metadata["artworkUrl"] as? String,
-      artworkHeaders: metadata["artworkHeaders"] as? [String: String]
-    )
   }
 
   func syncSubtitleLayerFrame() {

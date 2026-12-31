@@ -1,20 +1,18 @@
 /**
- * Octave mobile — LANCER une liste depuis un titre, la règle du hors ligne
- * comprise (`offlinePlayableQueue`) : en ligne, la liste telle quelle ;
- * hors ligne, ses seuls titres gardés sur l'appareil, en partant du titre
- * touché s'il l'est. Rien de lisible : rien ne part.
+ * Octave mobile — LANCER une liste depuis un titre. Hors ligne, le moteur n'en
+ * retient que les titres gardés sur l'appareil, en partant du titre touché
+ * s'il l'est ; rien de lisible, rien ne part (`core/…/octave/door/kept.rs`).
  */
 
 import type { MusicTrack } from "@tentacle-tv/shared/music";
-import { announceUnavailableTrack, isTrackUnavailable, playTrackGesture, rowClickAction } from "@tentacle-tv/shared/octave";
-import { offlinePlayableQueue } from "../../offline/useOfflineMusic";
+import { playTrackGesture, rowClickAction } from "@tentacle-tv/shared/octave";
+import { announceUnavailableTrack } from "../../gestures/unavailable";
 import { musicView } from "../../player";
 import type { PagesPlayer } from "./pagesPlayer";
+import { isRowGreyed } from "./rowPlayability";
 
 export function playFrom(player: PagesPlayer | null, tracks: readonly MusicTrack[], index: number, contextId: string | null): void {
-  if (!player) return;
-  const queue = offlinePlayableQueue(tracks, index);
-  if (queue) player.playList(queue.tracks, queue.index, contextId);
+  if (tracks.length > 0) player?.playList(tracks, index, contextId);
 }
 
 /**
@@ -23,7 +21,7 @@ export function playFrom(player: PagesPlayer | null, tracks: readonly MusicTrack
  * `playFrom` (le premier lisible).
  */
 export function playTrack(player: PagesPlayer | null, tracks: readonly MusicTrack[], index: number, contextId: string | null): void {
-  playTrackGesture(tracks, index, isTrackUnavailable, (list, i) => playFrom(player, list, i, contextId), announceUnavailableTrack);
+  playTrackGesture(tracks, index, isRowGreyed, (list, i) => playFrom(player, list, i, contextId), announceUnavailableTrack);
 }
 
 /**
@@ -35,7 +33,7 @@ export function playRow(player: PagesPlayer | null, tracks: readonly MusicTrack[
   if (!player) return;
   const { snapshot, contextId: playing } = musicView.get();
   const track = tracks[index];
-  const action = rowClickAction(track?.key, snapshot.current?.key ?? null, playing, contextId, !!track && isTrackUnavailable(track));
+  const action = rowClickAction(track?.key, snapshot.current?.key ?? null, playing, contextId, !!track && isRowGreyed(track));
   if (action === "unavailable") announceUnavailableTrack(track ?? null);
   else if (action === "toggle") player.toggle();
   else playFrom(player, tracks, index, contextId);

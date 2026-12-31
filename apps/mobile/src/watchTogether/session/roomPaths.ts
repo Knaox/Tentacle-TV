@@ -1,11 +1,10 @@
 /** Où mène la soirée : sa salle, l'affinité, le lecteur. L'adresse de l'instant est posée par le fournisseur. */
 import { router } from "expo-router";
-import { isPlayerPath } from "@tentacle-tv/shared";
 import { aimPlayer, openPlayer, type PlayTarget } from "@/player/openPlayer";
 import { playerHref } from "@/player/session/playerAddress";
-import { AFFINITY, HALL } from "./roomAddresses";
+import { AFFINITY, HALL, isHomePath, isPlayerPath } from "./roomAddresses";
 
-export { AFFINITY, HALL };
+export { AFFINITY, HALL, isHomePath };
 
 let here = "/";
 export const setPath = (path: string): void => { here = path; };

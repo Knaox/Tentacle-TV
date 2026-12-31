@@ -85,6 +85,9 @@ pub async fn time_budget(context: &CoreContext, ask: Ask) -> Result<Vec<Pick>, R
         long,
         image_sizes,
     } = ask;
+    // Le même titre dans deux rangées de la page : une seule place.
+    let mut known = std::collections::HashSet::new();
+    suggested.retain(|id| known.insert(id.clone()));
     suggested.truncate(SUGGESTED_MOST);
     let watchlist = CardsIntentRemote::UserListCards {
         list: UserList::Watchlist,

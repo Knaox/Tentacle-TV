@@ -2,11 +2,10 @@ import { memo, useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { LibraryFicheView } from "@tentacle-tv/core/generated/LibraryFicheView";
-import type { TitlePlay } from "@tentacle-tv/core/generated/TitlePlay";
 import { Button, ButtonRow, RoundButton, ToggleButton, Txt } from "@/kit";
+import { useWords } from "@/components/collection/useWords";
 import { TitleGesturesRow } from "@/components/cards/sheet/TitleGesturesRow";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
-import { lengthText, playLabel } from "@/title/titleWords";
 import type { KeepOffline } from "@/title/useKeepOffline";
 import type { TitleGestures } from "@/title/useTitleGestures";
 import { useWatchTogetherTitle } from "@/watchTogether/entry/useWatchTogetherTitle";
@@ -21,25 +20,19 @@ export interface FicheActionsProps {
   version: string | null;
 }
 
-/** Ce que « Lire » lance : la vue des gestes, ou en l'attendant ce que la fiche d'un film dit déjà d'elle-même. */
-function playOf({ view, gestures }: Pick<FicheActionsProps, "view" | "gestures">): TitlePlay | null | undefined {
-  if (gestures.view) return gestures.view.play;
-  if (view.kind === "Series") return undefined;
-  if (view.kind === "BoxSet" || view.kind === "Season") return null;
-  const { resume, userData } = view;
-  return { itemId: view.id, verb: resume ? "resume" : "play", at: resume ? userData.resumeAt : null, resume, seasonNumber: null, episodeNumber: null };
-}
-
 const useFichePlay = (props: FicheActionsProps) => {
   const { t } = useTranslation("titleMobile");
-  const play = playOf(props);
+  const words = useWords();
+  const { view, gestures } = props;
+  // La vue des gestes ; en l'attendant, ce que la fiche dit déjà d'elle-même. Une série attend : son épisode vient avec eux.
+  const play = gestures.view ? gestures.view.play : view.playLater ? undefined : view.play;
   const itemId = play?.itemId;
-  const version = itemId === props.view.id ? props.version : null;
+  const version = itemId === view.id ? props.version : null;
   return {
     /** `undefined` : on ne sait pas encore ; `null` : rien ne se lance. */
     play,
-    label: play ? playLabel(play, props.view.seasonCount, t) : t("play"),
-    left: play?.resume?.remainingMinutes ? t("remaining", { time: lengthText(play.resume.remainingMinutes, t) }) : null,
+    label: play ? words(play.label) : t("play"),
+    left: play?.left ? t("remaining", { time: play.left }) : null,
     aim: useCallback(() => { if (itemId) aimPlayer({ itemId, version }); }, [itemId, version]),
     open: useCallback(() => { if (itemId) openPlayer({ itemId, version }); }, [itemId, version]),
   };

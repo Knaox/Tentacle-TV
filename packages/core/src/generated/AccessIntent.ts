@@ -3,4 +3,4 @@ import type { AccountAccessPolicy } from "./AccountAccessPolicy";
 import type { AccountAccessState } from "./AccountAccessState";
 import type { ZoneSpec } from "./ZoneSpec";
 
-export type AccessIntent = { "type": "accessOf", policy: AccountAccessPolicy, zone: ZoneSpec, } | { "type": "accessView", blocked: AccountAccessState, zone: ZoneSpec, } | { "type": "accessRefusal", body: unknown, };
+export type AccessIntent = { "type": "accessOf", policy: AccountAccessPolicy, zone: ZoneSpec, } | { "type": "accessView", blocked: AccountAccessState, zone: ZoneSpec, } | { "type": "accessRefusal", body: unknown, } | { "type": "accessPage", lang: string, zone: ZoneSpec, };

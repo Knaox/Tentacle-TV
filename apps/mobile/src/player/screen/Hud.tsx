@@ -43,6 +43,7 @@ export const Hud = memo(function Hud(p: Props) {
   const { t } = useTranslation(["player", "watchTogether"]);
   const { layout, session, view, cast, pip, airPlay, group, turn } = p;
   const { item, state, paused } = view;
+  const panels = state?.screen?.panels ?? [];
   const clock = useInlineClock();
   const send = cast.available ? cast.pick : airPlay.pick;
   const sending = cast.active || airPlay.active;
@@ -51,15 +52,12 @@ export const Hud = memo(function Hud(p: Props) {
   if (group) {
     tools.push({ key: "group", icon: "users_three-regular", name: `${t("player:mobile.group")} ${group.members}`, label: t("watchTogether:chatOpenAria"), dot: group.unread > 0, onPress: group.toggle });
   }
-  if (item?.seriesId) tools.push({ key: "episodes", icon: "stack-regular", name: t("player:panels.episodesTitle"), onPress: () => p.onPanel("episodes") });
-  // Aucune piste connue : pas de panneau vide.
-  const voices = state?.kept?.audio ?? item?.audioTracks ?? [];
-  const texts = state?.kept?.subtitles ?? item?.subtitleTracks ?? [];
-  if (voices.length + texts.length > 0) tools.push({
+  if (panels.includes("episodes")) tools.push({ key: "episodes", icon: "stack-regular", name: t("player:panels.episodesTitle"), onPress: () => p.onPanel("episodes") });
+  if (panels.includes("tracks")) tools.push({
     key: "tracks", icon: "subtitles-regular", name: t(layout.land || layout.pad ? "player:panels.tracksTitle" : "player:mobile.languages"),
     label: t("player:panels.tracksTitle"), onPress: () => p.onPanel("tracks"),
   });
-  if ((state?.quality.ladder.length ?? 0) > 0 && !state?.kept) {
+  if (panels.includes("quality")) {
     tools.push({ key: "quality", icon: "gear-regular", name: t("player:panels.quality"), onPress: () => p.onPanel("quality") });
   }
   // Couché, rien à tourner — sauf si c'est ce bouton qui a couché l'image : il la redresse.

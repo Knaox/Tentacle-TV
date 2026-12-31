@@ -3,4 +3,4 @@ import type { AppUpdatePlan } from "./appUpdate/AppUpdatePlan";
 import type { AppUpdateView } from "./appUpdate/AppUpdateView";
 import type { ServerNotice } from "./appUpdate/ServerNotice";
 
-export type AppUpdateAnswer = { "type": "start", "data": AppUpdatePlan } | { "type": "feed", "data": AppUpdatePlan } | { "type": "progress", "data": AppUpdatePlan } | { "type": "rolledBack" } | { "type": "setPlaying" } | { "type": "view", "data": AppUpdateView } | { "type": "act", "data": AppUpdateView } | { "type": "serverNotice", "data": ServerNotice | null };
+export type AppUpdateAnswer = { "type": "start", "data": AppUpdatePlan } | { "type": "feed", "data": AppUpdatePlan } | { "type": "progress", "data": AppUpdatePlan } | { "type": "rolledBack" } | { "type": "setPlaying" } | { "type": "view", "data": AppUpdateView } | { "type": "act", "data": AppUpdateView } | { "type": "serverNotice", "data": ServerNotice | null } | { "type": "noticesFollow", "data": null } | { "type": "noticeAct", "data": null };

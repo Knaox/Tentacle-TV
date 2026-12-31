@@ -60,6 +60,7 @@ pub mod pin_entry;
 #[cfg(test)]
 mod pin_entry_tests;
 pub mod pin_reminder;
+pub mod pin_setup;
 pub mod pin_startup;
 #[cfg(test)]
 mod pin_startup_tests;

@@ -1,5 +1,5 @@
 //! CE QUI VIENT DE SE PÉRIMER — tiré de deux choses : ce que le cœur annonce déjà (`homeUpdate`, `userData`,
-//! `offline/changed`, la session, les capacités), et les gestes aboutis (`writes`).
+//! `offline/changed`, la session, les capacités, la musique : `music`), et les gestes aboutis (`writes`).
 //!
 //! L'ÉCHO : un geste de cet appareil annonce ses rangées tout de suite, puis le serveur Tentacle (ou la
 //! socket de Jellyfin) dit que « l'état du compte a changé » un peu plus tard, pour TOUTES ses rangées à la
@@ -7,16 +7,19 @@
 
 use super::key::IntentKey;
 use super::writes::WRITES;
-use super::{FreshnessEvent, Subject, reads::READS};
+use super::{FreshnessEvent, Subject, music, reads::READS};
 use crate::capabilities::{CapabilitiesEvent, FeaturesView};
 use crate::context::CoreContext;
 use crate::door::{Event, Intent};
 use crate::library::LibraryEvent;
+use crate::octave::door::OctaveEvent;
 use crate::offline::OfflineEvent;
 use crate::session::SessionEvent;
 
 /// Le serveur retient son `home:update` jusqu'à cinq secondes après une progression.
 pub const ECHO_MS: i64 = 7_000;
+/// Le temps qu'un appareil neuf vienne se dire au serveur.
+const REGISTERED_AFTER_MS: u64 = 4_500;
 
 /// Ce qu'un écho redit : l'état des titres et les rangées qui en dépendent. Une notification ou un
 /// ticket qui arrive juste après un geste est, elle, du nouveau.
@@ -58,11 +61,22 @@ pub fn of_carousel(carousel: &str) -> (&'static [Subject], bool) {
     }
 }
 
-fn say(context: &CoreContext, about: Vec<Subject>, titles: Option<Vec<String>>) {
+fn say(context: &CoreContext, about: Vec<Subject>, titles: Option<Vec<String>>, names: Option<Vec<String>>) {
     if !about.is_empty() || titles.is_some() {
-        let event = FreshnessEvent::Stale { about, titles };
+        let here = context.read_state(|state: &StaleState| state.own);
+        let event = FreshnessEvent::Stale {
+            about,
+            titles,
+            names,
+            here,
+        };
         context.events.emit(&Event::Freshness(event));
     }
+}
+
+/// Une annonce qui nomme ce dont elle parle (une playlist, une liste) ; `None` : tout ce qui en parle.
+pub(crate) fn announce_named(context: &CoreContext, about: Vec<Subject>, names: Option<Vec<String>>) {
+    say(context, about, None, names);
 }
 
 /// Une annonce, sans ce qu'un geste d'ici a déjà dit.
@@ -81,7 +95,39 @@ fn announce(context: &CoreContext, about: Vec<Subject>, titles: Option<Vec<Strin
         }
         (about.into_iter().filter(|subject| !echoed(subject)).collect(), None)
     });
-    say(context, about, titles);
+    say(context, about, titles, None);
+}
+
+/// Le serveur annonce que ceci a changé ailleurs.
+pub(crate) fn say_changed(context: &CoreContext, about: &[Subject]) {
+    announce(context, about.to_vec(), None);
+}
+
+/// Un appareil vient d'être validé, ou une TV jumelée : le serveur ne l'inscrit qu'au prochain relevé de CET appareil (deux
+/// secondes pour un ordinateur, trois pour une TV). La liste relue tout de suite ne l'a pas encore : elle se relit une fois qu'il y est.
+pub(crate) fn newcomer(context: &CoreContext) {
+    let task = context.clone();
+    context.tasks.spawn(async move {
+        task.timers.wait(REGISTERED_AFTER_MS).await;
+        say_changed(&task, &[Subject::Devices]);
+    });
+}
+
+/// Un titre qu'on vient de faire réanalyser : l'annonce de Jellyfin suffit d'ordinaire, mais un canal fermé ne doit pas laisser
+/// sa fiche figée. Elle se relit à 20 secondes, une minute, trois minutes.
+pub(crate) fn follow_title(context: &CoreContext, item_id: &str) {
+    let (task, item_id) = (context.clone(), item_id.to_owned());
+    context.tasks.spawn(async move {
+        for wait in [20_000, 40_000, 120_000] {
+            task.timers.wait(wait).await;
+            say(&task, Vec::new(), Some(vec![item_id.clone()]), None);
+        }
+    });
+}
+
+/// Un droit du compte a changé : aucune réponse gardée ne vaut plus.
+pub(crate) fn say_rights(context: &CoreContext) {
+    context.events.emit(&Event::Freshness(FreshnessEvent::Rights));
 }
 
 /// Ce que `work` annonce vient d'un geste de cet appareil : son écho ne périmera rien.
@@ -116,10 +162,13 @@ fn on_session(context: &CoreContext, session: Option<&crate::session::SessionVie
         state.features = None;
         forget
     });
+    if forget {
+        music::forget(context);
+    }
     say_everything(context, forget);
 }
 
-fn say_everything(context: &CoreContext, forget: bool) {
+pub(crate) fn say_everything(context: &CoreContext, forget: bool) {
     let event = FreshnessEvent::Everything { forget };
     context.events.emit(&Event::Freshness(event));
 }
@@ -160,6 +209,11 @@ fn on_event(context: &CoreContext, event: &Event) {
             announce(context, vec![Subject::Libraries], Some(removed.clone()));
         }
         Event::Offline(OfflineEvent::Changed) => announce(context, vec![Subject::Kept], None),
+        Event::Octave(OctaveEvent::OrderSent { target }) => {
+            if let Some(news) = music::of_order(target) {
+                music::tell(context, news);
+            }
+        }
         Event::Capabilities(CapabilitiesEvent::Changed(view)) => on_features(context, view),
         Event::Session(SessionEvent::Changed { session }) => on_session(context, session.as_ref()),
         Event::Connectivity(crate::connectivity::ConnectivityEvent::Changed { .. }) => on_connectivity(context),
@@ -172,15 +226,17 @@ fn on_event(context: &CoreContext, event: &Event) {
 pub fn boot(context: &CoreContext) {
     let listener = context.clone();
     context.events.watch(move |event| on_event(&listener, event));
+    music::boot(context);
 }
 
 /// Ce qu'un geste change s'il aboutit ; `None` : une lecture, une règle, un geste qui s'annonce lui-même.
 pub(crate) fn changed_by(key: &IntentKey) -> Option<&'static [Subject]> {
     // Une intention que son champ range parmi les lectures n'est pas un geste.
-    let reading = key
-        .narrowed
-        .as_ref()
-        .is_some_and(|name| READS.iter().any(|read| read.key == name));
+    let reading = !key.written
+        && key
+            .narrowed
+            .as_ref()
+            .is_some_and(|name| READS.iter().any(|read| read.key == name));
     if reading {
         return None;
     }

@@ -2,4 +2,4 @@
 import type { OfflinePendingReport } from "./OfflinePendingReport";
 import type { OfflineSyncResult } from "./OfflineSyncResult";
 
-export type OfflineSyncAnswer = { "type": "pendingReports", "data": Array<OfflinePendingReport> } | { "type": "syncPlaybackState", "data": OfflineSyncResult } | { "type": "completeItemIds", "data": Array<string> } | { "type": "prepareOffline", "data": null };
+export type OfflineSyncAnswer = { "type": "pendingReports", "data": Array<OfflinePendingReport> } | { "type": "syncPlaybackState", "data": OfflineSyncResult } | { "type": "completeItemIds", "data": Array<string> } | { "type": "prepareOffline", "data": null } | { "type": "accountPhoto", "data": null };

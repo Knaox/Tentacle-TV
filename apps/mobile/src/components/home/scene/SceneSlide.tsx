@@ -6,8 +6,7 @@ import type { SceneTitle } from "@tentacle-tv/core/generated/SceneTitle";
 import { Button, FilmTitle, Meta, RoundButton, Scene, Star, ToggleButton, Txt, useKitSize } from "@/kit";
 import { useOpenFrom } from "@/kit/navigation";
 import { usePlay } from "@/player/openPlayer";
-import { lengthText } from "@/title/titleWords";
-import { episodeText, leftText, matchText, noteText } from "@/components/titles/words";
+import { episodeText, matchText, noteText } from "@/components/titles/words";
 
 export interface SceneSlideProps {
   title: SceneTitle;
@@ -31,17 +30,15 @@ export const SceneSlide = memo(function SceneSlide({
   title, why, artStyle, height, bottom, watched, listed, liked, onMark, onDismiss, foot,
 }: SceneSlideProps) {
   const { t, i18n } = useTranslation();
-  const { t: tl } = useTranslation("titleMobile");
   const { pad } = useKitSize();
   const open = useOpenFrom();
   const play = usePlay(title.id);
   const { reco, name, started } = title;
-  const left = leftText(t, title.left);
-  const minutes = Math.round((title.card.item.RunTimeTicks ?? 0) / TICKS_PER_MINUTE);
+  const left = title.left ? t("homeMobile:left", { time: title.left }) : undefined;
   const note = noteText(title.communityRating, i18n.language);
   const facts = title.episode
     ? [episodeText(t, title.episode)]
-    : [left || !title.year ? null : String(title.year), title.genres.slice(0, pad ? 3 : 2).join(", "), left || !minutes ? null : lengthText(minutes, tl)];
+    : [left || !title.year ? null : String(title.year), title.genres.slice(0, pad ? 3 : 2).join(", "), left ? null : title.length];
   const detail = () => open(`media:${title.detailId}`, `/media/${title.detailId}`);
   const mark = (kind: CardStatusKind) => (on: boolean) => onMark(title, kind, on);
   const story = title.card.item.Overview?.replace(/\s+/g, " ").trim();
@@ -74,7 +71,6 @@ export const SceneSlide = memo(function SceneSlide({
   );
 });
 
-const TICKS_PER_MINUTE = 600_000_000;
 /** La hauteur du grand bouton, à côté de lui. */
 const ROUND = 56;
 /** Sur téléphone, le titre est au milieu de l'écran : l'image monte pour lui laisser les visages. */

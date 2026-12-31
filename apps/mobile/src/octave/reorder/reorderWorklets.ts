@@ -1,17 +1,15 @@
 /**
- * Octave mobile — la géométrie du glisser, en WORKLETS (fil d'interface) : le MIROIR des règles pures de
- * `@tentacle-tv/shared/octave` (`dragGeometry.ts`), qu'un worklet ne peut pas appeler (fonctions du fil JS).
- * `reorderWorklets.test.ts` tient les deux égales, point par point : une règle se change dans shared, puis ici.
+ * Octave mobile — la géométrie du glisser, en WORKLETS (fil d'interface) : elle suit le doigt, image par image, et ne peut donc
+ * venir ni du moteur ni du fil JavaScript. La même que celle du web (`dragGeometry.ts`, shared) : `reorderWorklets.test.ts` tient
+ * les deux égales, point par point.
  */
 
-import { EDGE_ACCEL, EDGE_ACCEL_MS, EDGE_MAX_SPEED, EDGE_MIN_SPEED, EDGE_PX } from "@tentacle-tv/shared/octave";
-
-/** Recopiées en nombres : un worklet ne lit que ce qu'il capture. */
-const EDGE = EDGE_PX;
-const MAX = EDGE_MAX_SPEED;
-const MIN = EDGE_MIN_SPEED;
-const ACCEL = EDGE_ACCEL;
-const ACCEL_MS = EDGE_ACCEL_MS;
+/** Où la liste commence à défiler sous le doigt, à quelle allure, et de combien elle s'emballe s'il y reste. */
+const EDGE = 88;
+const MAX = 2400;
+const MIN = 90;
+const ACCEL = 1.8;
+const ACCEL_MS = 1200;
 
 export function targetOf(from: number, deltaPx: number, count: number, rowHeight: number): number {
   "worklet";

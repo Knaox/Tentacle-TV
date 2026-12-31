@@ -188,6 +188,18 @@ pub enum PlaybackEvent {
         session: u32,
         news: Box<session::PlayerSessionNews>,
     },
+    /// Un ordre au lecteur que l'app tient en natif : son code l'entend sans elle. ⚠️ Une ouverture porte le jeton.
+    #[serde(rename = "player")]
+    Player {
+        session: u32,
+        order: session::PlayerNativeOrder,
+    },
+    /// Ce que l'écran montre de ce lecteur.
+    #[serde(rename = "motion")]
+    Motion {
+        session: u32,
+        motion: session::PlayerMotion,
+    },
 }
 
 pub async fn handle(context: &CoreContext, intent: PlaybackIntent) -> Result<PlaybackAnswer, Refusal> {
@@ -223,8 +235,7 @@ pub async fn handle(context: &CoreContext, intent: PlaybackIntent) -> Result<Pla
             PlaybackAnswer::Watch(Box::new(intents::watch::handle(context, *intent).await?))
         }
         PlaybackIntent::Problems(intent) => {
-            let direct = context.session.mode() == Some(crate::session::SessionMode::Direct);
-            PlaybackAnswer::Problems(Box::new(intents::problems::handle(*intent, direct)))
+            PlaybackAnswer::Problems(Box::new(intents::problems::handle(context, *intent).await))
         }
         PlaybackIntent::Screen(intent) => PlaybackAnswer::Screen(Box::new(intents::screen::handle(*intent))),
         PlaybackIntent::Session(intent) => {

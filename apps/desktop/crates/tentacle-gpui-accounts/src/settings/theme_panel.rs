@@ -13,24 +13,6 @@ use tentacle_gpui_kit::{Icon, bench, i18n, t};
 
 use super::group::framed;
 
-/// Une couleur vive presque grise n'a pas de teinte à montrer : lui en choisir une la réveille.
-const WAKES_UNDER: f32 = 0.05;
-const AWAKE: f32 = 0.15;
-
-/// Le thème qu'une teinte vive choisie à la main donne. PUR.
-fn with_key_hue(skin: Skin, hue: f32) -> Skin {
-    let key_chroma = if skin.key_chroma < WAKES_UNDER {
-        AWAKE
-    } else {
-        skin.key_chroma
-    };
-    Skin {
-        key_hue: hue,
-        key_chroma,
-        ..skin
-    }
-}
-
 /// Les couleurs d'un thème prêt, dans ce schéma : elles ne changent jamais, une fois suffit (un curseur
 /// qu'on tire redessine les huit miniatures à chaque image).
 fn colors_of(rank: usize, mode: ThemeMode) -> &'static Palette {
@@ -163,7 +145,7 @@ fn sliders(skin: Skin, columns: u16) -> gpui::Div {
             t!("mueSettings:theme.key"),
             Range::new("settings.theme.keyHue", skin.key_hue, 0.0..=359.0).hues(),
             skin,
-            with_key_hue,
+            Skin::with_key_hue,
         ))
         .child(slider(
             "strength",
@@ -284,17 +266,4 @@ pub fn theme_panel(narrow: bool, window: &Window) -> AnyElement {
         .child(sliders(skin, if narrow { 2 } else { 4 }))
         .child(foot(skin))
         .into_any_element()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_grey_key_wakes_up_when_it_is_given_a_hue() {
-        let silver = themes::READY[7].skin;
-        assert_eq!(with_key_hue(silver, 20.0).key_chroma, AWAKE);
-        let ink = with_key_hue(Skin::BRAND, 20.0);
-        assert_eq!((ink.key_hue, ink.key_chroma), (20.0, Skin::BRAND.key_chroma));
-    }
 }

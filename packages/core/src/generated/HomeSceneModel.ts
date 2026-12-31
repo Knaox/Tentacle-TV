@@ -14,4 +14,16 @@ resume: Array<SceneTitle>,
 /**
  * La scène passe par les reprises elles-mêmes : la rangée suit le doigt.
  */
-follows: boolean, };
+follows: boolean, 
+/**
+ * Ses pages : les titres du bandeau, puis les reprises qu'il ne montre pas. Toute fiche de la rangée a donc la sienne.
+ */
+pages: Array<string>, 
+/**
+ * Sans aucune image, la scène ne se montre pas : « Reprendre » redevient une rangée de l'accueil.
+ */
+holdsResume: boolean, 
+/**
+ * Des bibliothèques vides : la page du site qui dit comment les remplir ; `null` ailleurs.
+ */
+guideUrl: string | null, };

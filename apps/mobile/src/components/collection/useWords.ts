@@ -5,7 +5,7 @@ import type { SearchText } from "@tentacle-tv/core/generated/SearchText";
 import { useCounts } from "@/hooks/useCounts";
 
 export function useWords(): (text: SearchText | null | undefined) => string {
-  const { t } = useTranslation(["watchlist", "search", "common", "mue", "library"]);
+  const { t } = useTranslation(["watchlist", "search", "common", "mue", "library", "titleMobile", "homeMobile", "media", "reco"]);
   const { written } = useCounts();
   return useCallback((text) => {
     if (!text) return "";

@@ -1,19 +1,14 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useCoreEvent } from "@tentacle-tv/api-client";
+import type { WtCandidates } from "@tentacle-tv/core/generated/WtCandidates";
 import type { WtInvitableUser } from "@tentacle-tv/core/generated/WtInvitableUser";
 import type { WtInviteCandidate } from "@tentacle-tv/core/generated/WtInviteCandidate";
 import { Bone, Button, EmptyLine, Face, Gutter, Icon, Lines, Press, SearchField, Title, Txt } from "@/kit";
 import { Sheet, SheetScroll, toast } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
 import { askRoom, doInRoom } from "../session/roomDoor";
-
-/** Au-delà, on cherche un nom ; en deçà, tout se voit. */
-const SEARCH_FROM = 8;
-/** La recherche attend que le doigt se taise. */
-const TYPING_MS = 250;
-/** Qui est en ligne change pendant qu'on regarde. */
-const AGAIN_MS = 30_000;
 
 /** INVITER : ceux qu'on peut inviter, en ligne d'abord ; on en coche un ou plusieurs, l'invitation leur arrive tout de suite. */
 export const InviteSheet = memo(function InviteSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -29,27 +24,14 @@ export const InviteSheet = memo(function InviteSheet({ visible, onClose }: { vis
 function Invite({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation("watchTogether");
   const [query, setQuery] = useState("");
-  const [people, setPeople] = useState<readonly WtInviteCandidate[] | null>(null);
-  const [many, setMany] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [{ people, searchable, failed }, setList] = useState<WtCandidates>({ people: null, searchable: false, failed: false });
   const [chosen, setChosen] = useState<ReadonlyMap<string, WtInvitableUser>>(new Map());
   const [sending, setSending] = useState(false);
 
-  const load = useCallback(async (words: string, alive: () => boolean) => {
-    const reply = await askRoom({ type: "inviteCandidates", query: words });
-    if (!alive()) return;
-    setFailed(!reply.ok);
-    if (!reply.ok) return;
-    setPeople(reply.data);
-    if (!words) setMany(reply.data.length > SEARCH_FROM);
-  }, []);
-  useEffect(() => {
-    let here = true;
-    const alive = () => here;
-    const first = setTimeout(() => void load(query, alive), query ? TYPING_MS : 0);
-    const again = setInterval(() => void load(query, alive), AGAIN_MS);
-    return () => { here = false; clearTimeout(first); clearInterval(again); };
-  }, [query, load]);
+  // Le moteur attend que le doigt se taise, et relit : qui est en ligne change pendant qu'on regarde.
+  useCoreEvent("watchTogether", "candidates", (event) => setList(event.list));
+  useEffect(() => { void askRoom({ type: "candidatesFollow", query }); }, [query]);
+  useEffect(() => () => void askRoom({ type: "candidatesLeave" }), []);
 
   const toggle = useCallback((user: WtInvitableUser) => {
     haptic("select");
@@ -72,7 +54,7 @@ function Invite({ onClose }: { onClose: () => void }) {
     <>
       <SheetScroll>
         <Title size="card">{t("inviteTitle")}</Title>
-        {many || query ? <View style={st.search}><SearchField value={query} onChange={setQuery} placeholder={t("searchUsers")} clearLabel={t("common:clearSearch")} /></View> : <View style={st.gap} />}
+        {searchable || query ? <View style={st.search}><SearchField value={query} onChange={setQuery} placeholder={t("searchUsers")} clearLabel={t("common:clearSearch")} /></View> : <View style={st.gap} />}
         {failed ? <EmptyLine title={t("errorGeneric")} /> : people === null ? [0, 1, 2].map((rank) => <Bone key={rank} height={48} radius={14} rank={rank} style={st.bone} />)
           : people.length === 0 ? <EmptyLine title={t("noUsersFound")} />
           : <Lines>{people.map((person) => <Person key={person.user.id} person={person} on={chosen.has(person.user.id)} onToggle={toggle} />)}</Lines>}

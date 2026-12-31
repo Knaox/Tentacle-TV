@@ -1,25 +1,26 @@
 /**
  * Octave mobile — lire une ambiance D'UN GESTE (bouton Lecture de sa carte) :
- * sa playlist demandée sous la clé de sa vue (l'ouvrir ensuite est immédiat),
- * lue depuis le début. Les crochets sont ceux du bureau (api-client).
+ * sa page demandée au moteur, la même question qu'elle (l'ouvrir ensuite est
+ * immédiat), lue depuis le début.
  */
 
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { moodContextId, useMusicMoodTracks } from "@tentacle-tv/api-client";
-import { useOctavePagesProvider } from "./pagesEnv";
+import { useCorePrefetch } from "@tentacle-tv/api-client";
+import type { MusicTrack } from "@tentacle-tv/shared/music";
+import { entityIntent } from "../entity/entityPage";
 import { usePagesPlayer } from "./pagesPlayer";
 import { playFrom } from "./playFrom";
 
 export function useMoodPlay(): (moodId: string) => Promise<void> {
   const { i18n } = useTranslation();
   const player = usePagesPlayer();
-  const mixOf = useMusicMoodTracks(useOctavePagesProvider(), i18n.language);
+  const ahead = useCorePrefetch();
   return useCallback(
     async (moodId: string) => {
-      const mix = await mixOf(moodId).catch(() => null);
-      if (player && mix && mix.tracks.length > 0) playFrom(player, mix.tracks, 0, moodContextId(moodId));
+      const page = await ahead(entityIntent("mood", moodId, i18n.language));
+      if (page && page.tracks.length > 0) playFrom(player, page.tracks as unknown as MusicTrack[], 0, page.contextId);
     },
-    [mixOf, player],
+    [ahead, i18n.language, player],
   );
 }

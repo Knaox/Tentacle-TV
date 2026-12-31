@@ -8,7 +8,7 @@
 //! Les à-côtés (photo de fiche, sous-titres) ne sont pas encore portés : le
 //! média part D'ABORD, comme dans le TypeScript, et ils viendront derrière.
 
-use super::end::{EndContext, apply_end, begin_finalize, media_awaiting_finalize};
+use super::end::{EndContext, apply_end, media_awaiting_finalize};
 use super::engine::OfflineEngine;
 use super::engine_types::{EngineOutput, Provider};
 use super::error::EngineResult;
@@ -19,8 +19,8 @@ use super::queue::{get_file, set_bytes_done, set_phase};
 use super::retry::requeue_due_retries;
 use super::rows::{OfflineFile, OfflineVariant};
 use super::transfer::{
-    DriverFailure, DriverOutcome, FailureCode, TransferEnd, TransferFlags, TransferJob, TransferRun, TransferStart,
-    start_transfer,
+    DriverFailure, DriverOutcome, DriverRequest, FailureCode, TransferEnd, TransferFlags, TransferJob, TransferRun,
+    TransferStart, start_transfer,
 };
 use crate::offline::direct::light::LightSession;
 use crate::offline::direct::provider::original_job;
@@ -43,7 +43,7 @@ pub(super) enum Stage {
         check_seam: bool,
         run: Box<TransferRun>,
     },
-    /// Le remux natif est en cours.
+    /// La plateforme refait l'index du fichier Allégé.
     Finalizing { target: String, final_size: i64 },
 }
 
@@ -188,13 +188,19 @@ impl OfflineEngine {
                 if let Some(active) = self.active.get_mut(&file.id) {
                     active.stage = Stage::Single(run);
                 }
-                self.out.push(EngineOutput::Transfer {
-                    file_id: file.id,
-                    request,
-                });
+                self.ask_pilot(file.id, request);
                 Ok(())
             }
         }
+    }
+
+    /// Une demande au pilote, avec la règle du moment pour les données mobiles.
+    pub(super) fn ask_pilot(&mut self, file_id: i64, request: DriverRequest) {
+        let request = DriverRequest {
+            cellular: self.limits.cellular,
+            ..request
+        };
+        self.out.push(EngineOutput::Transfer { file_id, request });
     }
 
     pub(super) fn progress(&mut self, file_id: i64, bytes: i64, now_ms: i64) -> EngineResult<()> {
@@ -206,35 +212,6 @@ impl OfflineEngine {
             expected_size,
         });
         Ok(())
-    }
-
-    /// Demande le remux natif du fichier Allégé.
-    pub(super) fn finalize(&mut self, file: &OfflineFile, final_size: i64, now_ms: i64) -> EngineResult<()> {
-        let target = begin_finalize(&self.db, &self.volume, file.id, &file.rel_path, final_size, now_ms)?;
-        if let Some(active) = self.active.get_mut(&file.id) {
-            active.stage = Stage::Finalizing {
-                target: target.clone(),
-                final_size,
-            };
-        }
-        self.out.push(EngineOutput::Finalize {
-            file_id: file.id,
-            path: target,
-            variant: file.variant,
-            rel_path: file.rel_path.clone(),
-        });
-        Ok(())
-    }
-
-    /// Le média est arrivé (ou non) : un Allégé complet passe par le remux.
-    pub(super) fn after_media(&mut self, file: &OfflineFile, end: TransferEnd, now_ms: i64) -> EngineResult<()> {
-        if let TransferEnd::Complete { final_size } = end
-            && file.variant == OfflineVariant::Light
-            && self.limits.finalizes_light
-        {
-            return self.finalize(file, final_size, now_ms);
-        }
-        self.settle_and_finish(file.id, end, now_ms)
     }
 
     /// La phase « Préparation… » reste si le serveur a dit qu'il préparait,

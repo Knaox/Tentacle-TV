@@ -14,7 +14,6 @@ import { toast } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
 import { MyFace, ProfileFace } from "@/family/face/ProfileFace";
 import { useFamilyWords } from "@/family/page/familyWords";
-import { getAppSession } from "@/session/appSession";
 import { AVATAR_IMAGES } from "../avatarAssets.generated";
 import { characterPhoto, pickLibraryPhoto } from "../photoSources";
 import type { PhotoTarget } from "../photoTarget";
@@ -58,7 +57,7 @@ export function AvatarGallery({ target, onDone }: AvatarGalleryProps) {
 
   const take = useCallback((id: string) => {
     haptic("commit");
-    void send(() => characterPhoto(id, getAppSession().serverUrl ?? "")).then(settle);
+    void send(() => characterPhoto(id)).then(settle);
   }, [send, settle]);
   const touch = useCallback((id: string) => {
     if (id === seen) return take(id);

@@ -49,6 +49,8 @@ pub struct EngineLimits {
     pub margin_bytes: i64,
     /// Le moteur tire-t-il lui-même les médias, par l'hôte (`runtime/pilot.rs`) ?
     pub pulls: bool,
+    /// Ce qui part peut-il passer par les données mobiles ? Chaque demande le porte.
+    pub cellular: bool,
 }
 
 impl Default for EngineLimits {
@@ -62,6 +64,7 @@ impl Default for EngineLimits {
             finalizes_light: false,
             margin_bytes: CAPACITY_MARGIN_BYTES,
             pulls: false,
+            cellular: true,
         }
     }
 }
@@ -73,6 +76,8 @@ pub enum EngineOutput {
     Transfer { file_id: i64, request: DriverRequest },
     /// Les bascules d'un transfert en vol ont changé : le pilote doit s'arrêter.
     Signal { file_id: i64, flags: TransferFlags },
+    /// La règle des données mobiles d'un transfert en vol a changé : le pilote le remet au système avec la nouvelle.
+    Cellular { file_id: i64, allowed: bool },
     /// Un appel au mieux, sans réponse attendue (`DELETE`).
     Call(HostCall),
     /// Demander la liste des segments d'un allégé pris en direct.
@@ -81,10 +86,12 @@ pub enum EngineOutput {
         url: String,
         headers: Vec<(String, String)>,
     },
-    /// Finaliser le fichier Allégé (remux natif), puis le dire (`on_finalized`).
+    /// Refaire l'index du fichier Allégé fragmenté, sans réencoder : `path` vers `remuxed`, puis le dire
+    /// (`on_finalized`). L'original reste, c'est le moteur qui remplace.
     Finalize {
         file_id: i64,
         path: String,
+        remuxed: String,
         variant: OfflineVariant,
         rel_path: String,
     },

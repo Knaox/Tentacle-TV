@@ -59,6 +59,8 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::freshness::pages;
+use crate::octave::door::offline_removal;
 use crate::session::SessionMode;
 
 /// Un appel de musique.
@@ -255,6 +257,16 @@ pub enum MusicCall {
         #[ts(optional)]
         suggestion_id: Option<String>,
     },
+    /// Des titres de la bibliothèque par MBID d'enregistrement (`MusicByMbidResponse`) — serveur seulement.
+    ByMbid {
+        recordings: Vec<String>,
+    },
+    /// Ce que la bibliothèque a parmi des titres et albums d'ailleurs (`music.libraryMatch`, `MusicMatchRequest` →
+    /// `MusicMatchResponse`) — serveur seulement. Les listes de l'extension l'appliquent d'elles-mêmes (`octave/rows`).
+    Match {
+        #[ts(type = "unknown")]
+        request: Value,
+    },
     /// L'historique de recherche du COMPTE (`music.searchHistory`, `MusicSearchHistory`) — serveur seulement.
     SearchHistory,
     /// Des entrées à y ajouter (le corps de `POST /search-history` : `{ queries?, tracks? }`) ; rend l'historique.
@@ -307,12 +319,26 @@ thread_local! {
     static REREADING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// Le plus long qu'une demande attend que la séance soit relue.
+const SESSION_WAIT_MS: u64 = 3_000;
+
+/// Un lien qui ouvre l'app fermée (un titre partagé depuis Shazam) demande sa page avant que la séance ait été relue : la
+/// demande l'attend, au lieu de rendre « pas de séance ». Personne n'est connecté : elle le dit au bout de ce temps.
+async fn session_ready(context: &CoreContext) {
+    let mut waited = 0;
+    while context.session.mode().is_none() && waited < SESSION_WAIT_MS {
+        context.timers.wait(CAPABILITIES_POLL_MS).await;
+        waited += CAPABILITIES_POLL_MS;
+    }
+}
+
 /// Avec un serveur, la musique se décide sur SES capacités (`music.library`). Tant que sa configuration
 /// n'a pas répondu — le lancement —, une demande l'ATTEND (10 s au plus) au lieu de rendre « pas de
 /// musique » : l'accueil d'Octave ouvert au lancement disait « impossible de charger » (D-48, vague 4E).
 /// Une configuration qui a ÉCHOUÉ (réseau, 429) est relue, une fois pour toutes les demandes du moment :
 /// sans cela Octave restait sans musique jusqu'au prochain changement de séance.
 pub(crate) async fn capabilities_ready(context: &CoreContext) {
+    session_ready(context).await;
     if context.session.mode() != Some(SessionMode::Server) {
         return;
     }
@@ -332,10 +358,15 @@ pub(crate) async fn capabilities_ready(context: &CoreContext) {
 
 /// Un appel de musique, rendu par qui de droit.
 pub async fn run(context: &CoreContext, call: MusicCall) -> Result<Value, Refusal> {
-    // Hors ligne : la musique GARDÉE répond, rien ne part (`offline_music.rs`, vague 4J).
+    // Hors ligne : la musique GARDÉE répond, rien ne part (`offline_music.rs`, vague 4J). Le tri d'une liste, lui, se
+    // retrouve parmi les pages gardées d'un téléphone : une vue composée ici le demande par ce chemin.
     if crate::connectivity::offline_now(context) {
+        if let Some(prefs) = pages::of_call(context, "music", &call) {
+            return Ok(prefs);
+        }
         return offline_music::run(context, call).await;
     }
+    let prefs = matches!(call, MusicCall::ListPrefs { .. }).then(|| call.clone());
     capabilities_ready(context).await;
     let provider = match (music_provider(context), &call) {
         (Ok(provider), _) => provider,
@@ -351,7 +382,23 @@ pub async fn run(context: &CoreContext, call: MusicCall) -> Result<Value, Refusa
     if let MusicCall::DuplicatePlaylist { id, name } = call {
         return duplicate::duplicate_playlist(context, provider, &id, &name).await;
     }
-    let mut answer = dispatch(context, provider, call).await?;
+    // Un titre qui part d'une playlist : sa copie gardée attend que l'avis « Annuler » soit passé.
+    let leaves = match &call {
+        MusicCall::RemoveEntry { id, .. } => Some(id.clone()),
+        _ => None,
+    };
+    if let Some(playlist) = &leaves {
+        offline_removal::hold(context, playlist);
+    }
+    let answer = dispatch(context, provider, call).await;
+    if let Some(playlist) = &leaves {
+        offline_removal::settle(context, playlist);
+    }
+    let mut answer = answer?;
+    // Seulement pour qui a déjà des pages gardées : le bureau n'en a pas ici.
+    if let Some(call) = prefs.filter(|_| pages::any(context)) {
+        pages::keep_call(context, "music", &call, &answer);
+    }
     // L'état dit AUSSI qui rend la musique : la porte d'Octave dans les deux modes.
     if is_status && let Some(fields) = answer.as_object_mut() {
         fields.insert("provider".to_owned(), json!(provider));

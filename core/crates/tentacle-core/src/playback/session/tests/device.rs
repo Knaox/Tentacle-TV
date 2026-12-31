@@ -264,3 +264,29 @@ fn an_end_told_far_from_the_end_is_a_lost_connection_that_reopens() {
     assert_eq!((&load["load"], &load["startSeconds"]), (&json!(2), &json!(130.0)));
     assert!(app.told("leave").is_empty(), "le film n'est pas fini");
 }
+
+#[test]
+fn arming_the_trial_forgets_what_was_just_watched() {
+    let mut app = App::direct(film(0.0), as_a_file());
+    app.host.platform.set_item(
+        "tentacle_still_watching",
+        r#"{"supported":true,"settings":{"enabled":true,"afterMs":5400000,"countdownMs":10000}}"#,
+    );
+    let asked = |app: &App| {
+        app.told("presence")
+            .iter()
+            .any(|news| news["presence"]["kind"] == "asking")
+    };
+    app.open(json!({ "itemId": "film1" }), iphone()).expect("un flux");
+    app.starts(1, 0.0);
+    app.host.advance(19_000);
+    app.close();
+    // « Essayer », puis un film dans la minute : vingt secondes entières, pas une de moins.
+    app.ask(json!({ "type": "armStillWatchingTrial" }));
+    app.open(json!({ "itemId": "film1" }), iphone()).expect("un flux");
+    app.starts(1, 0.0);
+    app.host.advance(15_000);
+    assert!(!asked(&app), "le film d'avant ne compte pas");
+    app.host.advance(8_000);
+    assert!(asked(&app));
+}

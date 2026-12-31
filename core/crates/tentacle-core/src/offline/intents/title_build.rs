@@ -179,18 +179,3 @@ pub fn batch_size_bytes(items: &[Value], options: &KeepOptions) -> Option<i64> {
         .collect();
     (!sizes.is_empty()).then(|| sizes.iter().sum())
 }
-
-/// La taille d'un lot telle qu'on la lit (« 1,4 Go », « 820 Mo » ; « 1.4 GB » en anglais).
-pub fn size_text(bytes: i64, lang: &str) -> String {
-    const MB: f64 = 1024.0 * 1024.0;
-    const GB: f64 = MB * 1024.0;
-    let english = lang.starts_with("en");
-    let value = bytes.max(0) as f64;
-    if value < GB {
-        let mb = (value / MB).round().max(1.0);
-        return format!("{mb} {}", if english { "MB" } else { "Mo" });
-    }
-    let gb = format!("{:.1}", value / GB);
-    let gb = if english { gb } else { gb.replace('.', ",") };
-    format!("{gb} {}", if english { "GB" } else { "Go" })
-}

@@ -37,15 +37,8 @@ final class MpvNowPlayingManager {
 
   // MARK: - Commandes
 
-  func setupRemoteCommands(
-    for engine: AnyObject,
-    playHandler: @escaping () -> Void,
-    pauseHandler: @escaping () -> Void,
-    toggleHandler: @escaping () -> Void,
-    seekHandler: @escaping (TimeInterval) -> Void,
-    skipForward: @escaping (TimeInterval) -> Void,
-    skipBackward: @escaping (TimeInterval) -> Void
-  ) {
+  /// `back`, `forward` : le pas des sauts, écrit sur leurs boutons. `send` reçoit le geste (`PlayerRemote` du moteur).
+  func setupRemoteCommands(for engine: AnyObject, back: Double, forward: Double, send: @escaping ([String: Any]) -> Void) {
     if isCommandsSetup && owns(engine) { return }
     // Un autre lecteur les tenait : ses cibles partent, les nôtres les remplacent.
     if isCommandsSetup { removeTargets() }
@@ -54,34 +47,27 @@ final class MpvNowPlayingManager {
     DispatchQueue.main.async { UIApplication.shared.beginReceivingRemoteControlEvents() }
 
     let center = MPRemoteCommandCenter.shared()
-    center.playCommand.isEnabled = true
-    center.playCommand.addTarget { _ in playHandler(); return .success }
-    center.pauseCommand.isEnabled = true
-    center.pauseCommand.addTarget { _ in pauseHandler(); return .success }
-    center.togglePlayPauseCommand.isEnabled = true
-    center.togglePlayPauseCommand.addTarget { _ in toggleHandler(); return .success }
-    center.skipForwardCommand.isEnabled = true
-    center.skipForwardCommand.preferredIntervals = [15]
-    center.skipForwardCommand.addTarget { event in
-      if let skip = event as? MPSkipIntervalCommandEvent { skipForward(skip.interval) }
-      return .success
+    let on = { (command: MPRemoteCommand, kind: String) in
+      command.isEnabled = true
+      command.addTarget { _ in send(["kind": kind]); return .success }
     }
-    center.skipBackwardCommand.isEnabled = true
-    center.skipBackwardCommand.preferredIntervals = [15]
-    center.skipBackwardCommand.addTarget { event in
-      if let skip = event as? MPSkipIntervalCommandEvent { skipBackward(skip.interval) }
-      return .success
-    }
+    on(center.playCommand, "play")
+    on(center.pauseCommand, "pause")
+    on(center.togglePlayPauseCommand, "toggle")
+    center.skipForwardCommand.preferredIntervals = [NSNumber(value: forward)]
+    on(center.skipForwardCommand, "forward")
+    center.skipBackwardCommand.preferredIntervals = [NSNumber(value: back)]
+    on(center.skipBackwardCommand, "back")
     center.changePlaybackPositionCommand.isEnabled = true
     center.changePlaybackPositionCommand.addTarget { event in
-      if let change = event as? MPChangePlaybackPositionCommandEvent { seekHandler(change.positionTime) }
+      if let change = event as? MPChangePlaybackPositionCommandEvent { send(["kind": "to", "seconds": change.positionTime]) }
       return .success
     }
   }
 
   /// Le lecteur s'en va : ses cibles partent, et les commandes s'ÉTEIGNENT.
   /// Une commande laissée active sans cible gardait le lecteur de l'écran
-  /// verrouillé (±15 s, lecture) après la fermeture — iOS croyait l'app encore
+  /// verrouillé (sauts, lecture) après la fermeture — iOS croyait l'app encore
   /// en lecture en arrière-plan.
   func cleanupRemoteCommands(for engine: AnyObject) {
     guard isCommandsSetup, owns(engine) else { return }
@@ -111,16 +97,14 @@ final class MpvNowPlayingManager {
 
   /// Publier des métadonnées, c'est prendre l'écran verrouillé : le lecteur
   /// qui arrive les pose avant même sa première image.
-  func setMetadata(for engine: AnyObject, title: String?, artist: String?, artworkUrl: String?, artworkHeaders: [String: String]?) {
+  func setMetadata(for engine: AnyObject, title: String?, artist: String?, artworkUrl: String?) {
     owner = ObjectIdentifier(engine)
     self.title = title
     self.artist = artist
     artworkTask?.cancel()
     cachedArtwork = nil
     if let artworkUrl, let url = URL(string: artworkUrl) {
-      var request = URLRequest(url: url)
-      artworkHeaders?.forEach { key, value in request.setValue(value, forHTTPHeaderField: key) }
-      artworkTask = URLSession.shared.dataTask(with: request) { [weak self] data, _, _ in
+      artworkTask = URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
         guard let data, let image = UIImage(data: data) else { return }
         self?.cachedArtwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
         DispatchQueue.main.async { self?.refresh() }

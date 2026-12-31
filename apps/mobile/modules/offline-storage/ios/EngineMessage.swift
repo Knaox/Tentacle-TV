@@ -16,15 +16,12 @@ struct EngineMessage {
   }
 
   func int(_ key: String) -> Int64? { (fields[key] as? NSNumber)?.int64Value }
+  func flag(_ key: String) -> Bool { fields[key] as? Bool ?? false }
   func text(_ key: String) -> String? { fields[key] as? String }
   func object(_ key: String) -> [String: Any]? { fields[key] as? [String: Any] }
 
-  /// L'app vient d'être réveillée derrière : ce qui attendait repart. Moteur pas encore ouvert (app tuée par le
-  /// système) : son ouverture remet la file en route d'elle-même.
-  static func wake() {
-    send(["type": "resumeSystemPauses"])
-    send(["type": "sweepRetries"])
-  }
+  /// L'app vient d'être réveillée derrière : le moteur sait ce qui attendait.
+  static func wake() { send(["type": "woken"]) }
 
   /// Une intention du hors ligne. Un refus n'a personne à qui se dire : le moteur sait où il en est.
   static func send(_ intent: [String: Any]) {

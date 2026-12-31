@@ -2,11 +2,15 @@
 //!
 //! Les durées sont celles du bureau d'aujourd'hui quand il fait la même lecture (`views.rs`), celles des
 //! crochets TypeScript sinon. Une ligne : `read("domaine.type", secondes, &[sujets])`, puis au besoin
-//! `.titles(…)` (l'état d'un titre la change) et `.at_launch()` (gardée pour l'ouverture).
+//! `.titles(…)` (l'état d'un titre la change), `.named("champ")` (elle ne parle que d'UNE playlist, d'UNE liste) et
+//! `.at_launch()` (gardée pour l'ouverture), et pour une page d'Octave `.kept()`, `.kept_always()` ou `.kept_shortly()`.
 
 use super::Subject::*;
+use super::pages::{Keeping, PAGE_DAYS, SEARCH_DAYS};
+use super::reads_octave::OCTAVE;
 use super::{Subject, Titles};
 
+#[derive(Clone, Copy)]
 pub struct Read {
     pub key: &'static str,
     /// `None` : la réponse ne dépend que de la question.
@@ -14,20 +18,26 @@ pub struct Read {
     pub about: &'static [Subject],
     pub titles: Titles,
     pub launch: bool,
+    /// Combien de temps sa dernière réponse se garde sur l'appareil, montrée à l'ouverture et servie hors ligne.
+    pub keeps: Option<Keeping>,
+    /// Le champ de la question qui nomme la playlist ou la liste dont elle parle.
+    pub named: Option<&'static str>,
 }
 
-const fn read(key: &'static str, fresh_s: u32, about: &'static [Subject]) -> Read {
+pub(super) const fn read(key: &'static str, fresh_s: u32, about: &'static [Subject]) -> Read {
     Read {
         key,
         fresh_s: Some(fresh_s),
         about,
         titles: Titles::No,
         launch: false,
+        keeps: None,
+        named: None,
     }
 }
 
 /// Une règle pure : la même question a toujours la même réponse.
-const fn rule(key: &'static str) -> Read {
+pub(super) const fn rule(key: &'static str) -> Read {
     Read {
         fresh_s: None,
         ..read(key, 0, &[])
@@ -50,15 +60,55 @@ impl Read {
         self
     }
 
-    const fn at_launch(mut self) -> Self {
+    pub(super) const fn named(mut self, field: &'static str) -> Self {
+        self.named = Some(field);
+        self
+    }
+
+    pub(super) const fn at_launch(mut self) -> Self {
         self.launch = true;
+        self
+    }
+
+    /// Une page d'Octave : gardée quatorze jours (`pages.rs`), elle s'ouvre hors ligne dans son dernier état connu.
+    pub(super) const fn kept(mut self) -> Self {
+        self.keeps = Some(Keeping::Days(PAGE_DAYS));
+        self
+    }
+
+    /// Une recherche finie : trois jours.
+    pub(super) const fn kept_shortly(mut self) -> Self {
+        self.keeps = Some(Keeping::Days(SEARCH_DAYS));
+        self
+    }
+
+    /// Une playlist, les likés, les rubriques, leur ordre : sans limite d'âge.
+    pub(super) const fn kept_always(mut self) -> Self {
+        self.keeps = Some(Keeping::Always);
         self
     }
 }
 
 const HOUR: u32 = 3_600;
 
-pub const READS: &[Read] = &[
+/// Toutes : celles d'Octave ont leur fichier.
+pub const READS: &[Read] = &joined::<{ MAIN.len() + OCTAVE.len() }>(MAIN, OCTAVE);
+
+const fn joined<const N: usize>(first: &[Read], second: &[Read]) -> [Read; N] {
+    let mut all = [first[0]; N];
+    let mut at = 0;
+    while at < N {
+        all[at] = if at < first.len() {
+            first[at]
+        } else {
+            second[at - first.len()]
+        };
+        at += 1;
+    }
+    all
+}
+
+const MAIN: &[Read] = &[
     rule("text"),
     // ── l'accueil
     read("library.homePage", 30, &[Home, Featured, Libraries, Server]).at_launch(),
@@ -97,9 +147,8 @@ pub const READS: &[Read] = &[
     // ── le mur : une bibliothèque et ses listes, en tuiles
     read("library.wallArrival", 0, &[]),
     // Des milliers de titres : un geste ne les relit pas tous, l'écran corrige sa tuile (`wallTiles`).
-    read("library.wall", 300, &[]),
-    // Ce que l'appareil a gardé d'elle ne sert qu'à l'ouvrir : lu une fois. L'ordre, lui, suit les couleurs apprises.
-    rule("library.wallKept"),
+    read("library.wallView", 300, &[]),
+    // L'ordre qu'un ordinateur a gardé ne sert qu'à l'ouvrir : lu une fois. Celui du mur suit les couleurs apprises.
     rule("library.wallKeptOrder"),
     read("library.wallOrder", 0, &[]),
     read("library.wallFacts", 60, &[Libraries]).titles(Titles::Any),
@@ -129,6 +178,7 @@ pub const READS: &[Read] = &[
     read("library.titleSheet", 30, &[Ratings, Rights]).titles(Titles::Any),
     read("library.titleReel", 300, &[]),
     title("library.ficheRow"),
+    title("library.ficheSeason"),
     cards("library.ficheRow:similar", 300, &[]),
     cards("library.ficheRow:collection", 30, &[]),
     cards("library.ficheRow:filmography", 300, &[]),
@@ -179,6 +229,11 @@ pub const READS: &[Read] = &[
     // ── les comptes et leurs réglages
     read("accounts.avatars", HOUR, &[Avatars]),
     read("accounts.userRights", 60, &[Rights]),
+    // Relue à chaque évènement `accounts/access` : jamais une réponse gardée.
+    read("accounts.accessPage", 0, &[Rights]),
+    rule("accounts.passwordRule"),
+    rule("connect.failureWords"),
+    read("session.serverVersion", HOUR, &[Server]),
     read("accounts.settingsHere", 30, &[Server, Rights, Family, Devices]),
     read("accounts.playbackPrefs", 30, &[Preferences]),
     // « Moi » et ses pages, sur un téléphone ou une tablette
@@ -229,6 +284,11 @@ pub const READS: &[Read] = &[
     read("extensions.viewNav", 30, &[Extensions, Navigation]).at_launch(),
     read("extensions.viewSlots", 30, &[Extensions]),
     read("extensions.viewBadges", 30, &[Extensions, Requests]),
+    read("extensions.extensionList", 30, &[Extensions, Server]),
+    read("extensions.extensionListKept", 30, &[Extensions]),
+    read("extensions.extensionCounts", 30, &[Extensions, Requests, ExtensionActs]),
+    read("extensions.viewLanding", 30, &[Extensions, Requests, ExtensionActs]),
+    rule("extensions.viewForm"),
     read("extensions.titlesGate", 60, &[Extensions, Rights]),
     read("extensions.titleStates", 30, &[Requests]),
     read("extensions.titleSeasons", 30, &[Requests]),
@@ -246,6 +306,7 @@ pub const READS: &[Read] = &[
     read("community.shareMine", 30, &[Sharing]),
     read("community.statsShareMine", 30, &[Sharing]),
     read("community.stats", 30, &[]),
+    read("community.statsSheet", 30, &[]),
     // ── sur l'appareil
     read("offline.list", 5, &[Kept]),
     read("offline.stateForItem", 5, &[Kept]),
@@ -257,25 +318,9 @@ pub const READS: &[Read] = &[
     read("offline.deviceView", 5, &[Kept]),
     read("offline.offlineHome", 5, &[Kept]),
     read("offline.transferSettings", 30, &[Kept]),
+    // Une échéance qui se compte en minutes.
+    read("offline.deletionText", 30, &[]),
     read("offline.keepCapabilities", 60, &[Rights, Server]),
-    // ── Octave
-    read("octave.playlistSharing", 60, &[Server, Rights]),
-    read("octave.music:status", 60, &[MusicLibrary]),
-    read("octave.music:home", 60, &[MusicLibrary]).at_launch(),
-    read("octave.music:albums", 60, &[MusicLibrary]),
-    read("octave.music:album", 60, &[MusicLibrary]),
-    read("octave.music:artists", 60, &[MusicLibrary]),
-    read("octave.music:artist", 60, &[MusicLibrary]),
-    read("octave.music:search", 60, &[MusicLibrary]),
-    read("octave.music:source", 60, &[]),
-    read("octave.music:liked", 30, &[MusicLikes]),
-    read("octave.music:playlists", 60, &[MusicPlaylists]),
-    read("octave.music:playlist", 30, &[MusicPlaylists]),
-    read("octave.music:listPrefs", 30, &[MusicPlaylists]),
-    read("octave.music:playlistMembers", 15, &[MusicPlaylists]),
-    read("octave.music:playlistMemberCandidates", 60, &[]),
-    read("octave.music:shelves", 60, &[MusicShelves]),
-    read("octave.music:searchHistory", 30, &[MusicSearches]),
     // ── l'administration
     read("admin.overview", 10, &[Administration]),
     read("admin.activity", 10, &[Administration]),

@@ -9,6 +9,7 @@ import type { AdminGroupCard } from "@tentacle-tv/core/generated/AdminGroupCard"
 import type { AdminIdleSession } from "@tentacle-tv/core/generated/AdminIdleSession";
 import type { AdminSessionCard } from "@tentacle-tv/core/generated/AdminSessionCard";
 import type { AdminSessionsPage } from "@tentacle-tv/core/generated/AdminSessionsPage";
+import type { Said } from "@tentacle-tv/core/generated/Said";
 import { Bone, Button, Caption, Face, Message, Panel, RoundButton, Row, Title, Txt, useContentWidth } from "@/kit";
 import { faceSource } from "@/family/face/faceSource";
 import { MePage } from "../parts/Page";
@@ -20,14 +21,14 @@ import { StopSheet, type StopTarget } from "./StopSheet";
 import { useLive, type Recipient } from "./useLive";
 import { WatchingCard } from "./WatchingCard";
 
+const NO_REASONS: readonly Said[] = [];
 /** Deux colonnes au-delà. */
 const TWO_FROM = 700;
 
 export function SessionsScreen() {
   const { t } = useTranslation(["sessions", "settingsMobile"]);
   const live = useLive();
-  const { page, entries, play, stopRoom, write } = live;
-  const { data } = page;
+  const { page: data, refused, targets, limits, play, stopRoom, write } = live;
   const [details, setDetails] = useState<AdminSessionCard | null>(null);
   const [writing, setWriting] = useState<Recipient | null>(null);
   const [stopping, setStopping] = useState<StopTarget | null>(null);
@@ -37,7 +38,7 @@ export function SessionsScreen() {
   const writeTo = useCallback((card: { id: string; userName: string }) => setWriting({ kind: "session", id: card.id, name: card.userName }), []);
   const toChat = data?.groupChat ?? false;
   const writeRoom = useCallback((room: AdminGroupCard) => setWriting({ kind: "group", id: room.groupId, toChat }), [toChat]);
-  const stop = useCallback((target: StopTarget) => void (target.kind === "session" ? play(target.card.id, "Stop") : stopRoom(target.room)), [play, stopRoom]);
+  const stop = useCallback((target: StopTarget) => (target.kind === "session" ? play(target.card.id, "Stop") : stopRoom(target.room.groupId)), [play, stopRoom]);
 
   return (
     <MePage wide title={t("sessions:live")} lead={useLead(data)}>
@@ -47,27 +48,27 @@ export function SessionsScreen() {
           {data.playing.length === 0 && data.groups.length === 0 ? <View style={st.nobody}><Title size="card">{t("sessions:empty")}</Title><Txt tone="ink2">{t("sessions:emptyHint")}</Txt></View> : null}
           <Columns>
             {data.playing.map((card) => (
-              <WatchingCard key={card.id} card={card} offset={data.clockOffsetMs} feedback={entries.get(card.id)} onPlay={play} onStop={askStop} onWrite={writeTo} onDetails={setDetails} />
+              <WatchingCard key={card.id} card={card} live={targets.get(card.id)} onPlay={play} onStop={askStop} onWrite={writeTo} onDetails={setDetails} />
             ))}
           </Columns>
           {data.groups.length > 0 ? (
             <>
               <Caption>{t("sessions:sectionGroups")}</Caption>
-              <Columns>{data.groups.map((room) => <RoomCard key={room.groupId} room={room} offset={data.clockOffsetMs} feedback={entries.get(room.groupId)} onWrite={writeRoom} onStop={askStopRoom} />)}</Columns>
+              <Columns>{data.groups.map((room) => <RoomCard key={room.groupId} room={room} live={targets.get(room.groupId)} onWrite={writeRoom} onStop={askStopRoom} />)}</Columns>
             </>
           ) : null}
           {data.idle.length > 0 ? (
             <>
               <Caption>{t("sessions:sectionIdle")}</Caption>
-              <Panel>{data.idle.map((one) => <Idle key={one.id} one={one} busy={entries.get(one.id)?.phase === "sending"} onWrite={writeTo} />)}</Panel>
+              <Panel>{data.idle.map((one) => <Idle key={one.id} one={one} busy={targets.get(one.id)?.busy === "message"} onWrite={writeTo} />)}</Panel>
             </>
           ) : null}
         </>
-      ) : page.status === "refused" ? (
-        <Message title={t("sessions:loadError")} style={st.trouble}><Button icon="arrow_clockwise-bold" onPress={() => void page.reload()}>{t("sessions:retry")}</Button></Message>
+      ) : refused ? (
+        <Message title={t("sessions:loadError")} style={st.trouble}><Button icon="arrow_clockwise-bold" onPress={() => void live.again()}>{t("sessions:retry")}</Button></Message>
       ) : <Columns>{[0, 1].map((i) => <Bone key={i} height={210} radius={20} rank={i} style={st.bone} />)}</Columns>}
-      <HowItPlays card={details} onClose={() => setDetails(null)} />
-      <MessageSheet to={writing} onClose={() => setWriting(null)} onSend={write} />
+      <HowItPlays card={details} reasons={(details && targets.get(details.id)?.reasons) ?? NO_REASONS} onClose={() => setDetails(null)} />
+      <MessageSheet to={writing} limits={limits} onClose={() => setWriting(null)} onSend={write} />
       <StopSheet target={stopping} onClose={() => setStopping(null)} onStop={stop} />
     </MePage>
   );

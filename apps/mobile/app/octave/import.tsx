@@ -1,61 +1,54 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { arrivingShareLink, useMusicShareLinkImport } from "@tentacle-tv/api-client";
-import { recognizeReleaseUrl, recognizeTentacleShare } from "@tentacle-tv/shared/music";
-import { octavePaths, readSharedText, sharedAudioFiles, sharedImportLink } from "@tentacle-tv/shared/octave/mode";
-import { setOctaveMode } from "@/octave/mode/octaveModeStore";
+import { sharedAudioFiles } from "@tentacle-tv/shared/octave/mode";
+import { setOctaveMode, useOctaveStorageRead } from "@/octave/mode/octaveModeStore";
 import { openPlaylistSheet } from "@/octave/playlists";
 import { openReleaseSheet } from "@/octave/releases";
 import { adoptSharedFiles } from "@/octave/releases/phoneReleaseFiles";
+import { octavePaths } from "@/octave/route/octavePaths";
+import { arrivalOf } from "@/octave/share/arrival";
+import { unseal } from "@/octave/share/sealedShare";
 
 /**
- * Octave — `tentacle://octave/import`, cinq arrivées :
- * - `?share=<lien>` : « Ouvrir dans l'app Tentacle » de la page d'un lien de playlist partagée (la même
- *   adresse que celle du web). La feuille d'import s'ouvre avec lui déjà collé ; rien ne part sans le geste
- *   « Importer ».
- * - `?shared=<texte>` : le PARTAGE SYSTÈME vers Tentacle TV (feuille de partage d'iOS, intent `SEND`
- *   d'Android, qui rendent le texte reçu tel quel). Le lien de playlist qu'il contient (`sharedImportLink`)
- *   part aussitôt : le partage est le geste.
- * - `?shared=<texte>` avec le lien d'une page BANDCAMP (album, titre ; lot « sf ») : la feuille « Importer une
- *   sortie » s'ouvre et l'importe aussitôt.
- * - `?file=…` (répété) : des FICHIERS AUDIO partagés (`sharedReleaseFiles.ts`) : copiés dans le cache de l'app, ils
- *   arrivent dans la feuille « Importer une sortie », qui attend « Importer ».
- * - `?shared=<texte>` avec un lien SHAZAM, ou la page d'ouverture d'un serveur (`/octave/open/…`, une playlist
- *   partagée entre comptes) : le registre des lecteurs (`readSharedText`) mène à la recherche du titre
- *   (`?q=`, que la recherche remplace par le titre nommé) ou à la page elle-même.
- * Dans tous les cas, l'app passe en mode Octave et s'ouvre sur la Bibliothèque. Un lien d'un autre Tentacle sans
- * le droit du partage (règle 15) : rien ne s'ouvre. Sans le point `releases` de l'extension, la feuille des sorties
- * ne se montre pas.
+ * Octave — `tentacle://octave/import`, ce que le système remet à l'app :
+ * - `?share=<lien>` : « Ouvrir dans l'app Tentacle » de la page d'un lien de playlist partagée ;
+ * - `?shared=<texte>` : le PARTAGE SYSTÈME vers Tentacle TV (feuille de partage d'iOS, intent `SEND` d'Android), le texte tel
+ *   quel : une playlist, une sortie Bandcamp, un titre Shazam, la page d'ouverture d'un serveur ;
+ * - `?file=…` (répété) : des FICHIERS AUDIO partagés, copiés dans le cache de l'app, puis la feuille « Importer une sortie ».
+ *
+ * Ce qu'un lien ou un texte veut dire, le MOTEUR le dit (`octave.arrival`), droit d'importer le lien d'un autre Tentacle
+ * compris : app fermée, la réponse vient dès qu'il est lancé. L'app passe en mode Octave SANS l'attendre : c'est ce mode qui
+ * décide où elle s'ouvre.
  */
 export default function OctaveImportRoute() {
-  const params = useLocalSearchParams<{ share?: string; shared?: string; file?: string | string[]; fileName?: string | string[]; fileType?: string | string[] }>();
-  const { share, shared } = params;
-  const allowed = useMusicShareLinkImport();
-  const fromPage = arrivingShareLink(typeof share === "string" ? share : null, allowed);
-  const sharedText = typeof shared === "string" ? shared : null;
-  const fromSystem = sharedImportLink(sharedText);
-  const systemLink = fromSystem && (allowed || !recognizeTentacleShare(fromSystem)) ? fromSystem : null;
-  const link = fromPage ?? systemLink;
-  const autoStart = !fromPage && !!systemLink;
-  // Une page Bandcamp n'est jamais une playlist : elle va à l'import des sorties.
-  const releaseUrl = !link && sharedText ? (recognizeReleaseUrl(sharedText)?.url ?? null) : null;
-  const fileParams = JSON.stringify([params.file ?? null, params.fileName ?? null, params.fileType ?? null]);
-  // Registre des lecteurs : un titre à chercher, une page à ouvrir — l'adresse d'arrivée change, rien d'autre.
-  const read = sharedText && !link && !releaseUrl ? readSharedText(sharedText) : null;
-  const direct = read?.kind === "searchTrack" ? `${octavePaths.search}?q=${encodeURIComponent(sharedText as string)}` : read?.kind === "open" ? read.path : null;
+  // App fermée, un lien monte cette page avant que le stockage soit relu : elle attend, sinon le mode allumé ici se perdait.
+  return useOctaveStorageRead() ? <Arrival /> : null;
+}
+
+type Params = { share?: string; shared?: string; file?: string | string[]; fileName?: string | string[]; fileType?: string | string[] };
+
+const text = (value: unknown): string | undefined => (typeof value === "string" && value !== "" ? value : undefined);
+
+function Arrival() {
+  const params = useLocalSearchParams<Params>();
+  const [share, shared] = [text(unseal(params.share)), text(unseal(params.shared))];
+  const fileParams = JSON.stringify([params.file, params.fileName, params.fileType].map((one) => unseal(one) ?? null));
+  const said = share !== undefined || shared !== undefined;
+  // Où aller ensuite ; `null` : le moteur ne l'a pas encore dit.
+  const [next, setNext] = useState<string | null>(said ? null : octavePaths.library);
   useEffect(() => {
-    if (direct) setOctaveMode(true);
-  }, [direct]);
-  useEffect(() => {
-    if (!link) return;
+    if (!said) return;
+    setNext(null);
     setOctaveMode(true);
-    openPlaylistSheet({ kind: "import", prefill: link, autoStart });
-  }, [autoStart, link]);
-  useEffect(() => {
-    if (!releaseUrl) return;
-    setOctaveMode(true);
-    openReleaseSheet({ kind: "link", url: releaseUrl, autoStart: true });
-  }, [releaseUrl]);
+    let here = true;
+    void arrivalOf({ share, shared }).then((arrival) => {
+      if (!here) return;
+      if (arrival.kind === "importPlaylist") openPlaylistSheet({ kind: "import", prefill: arrival.link, autoStart: arrival.autoStart });
+      if (arrival.kind === "importRelease") openReleaseSheet({ kind: "link", url: arrival.url, autoStart: true });
+      setNext(arrival.kind === "open" ? arrival.path : octavePaths.library);
+    });
+    return () => { here = false; };
+  }, [said, share, shared]);
   useEffect(() => {
     const [file, fileName, fileType] = JSON.parse(fileParams) as (string | string[] | undefined)[];
     const files = sharedAudioFiles({ file: file ?? undefined, fileName: fileName ?? undefined, fileType: fileType ?? undefined });
@@ -65,5 +58,5 @@ export default function OctaveImportRoute() {
       if (adopted.length > 0) openReleaseSheet({ kind: "files", files: adopted });
     });
   }, [fileParams]);
-  return <Redirect href={(direct ?? octavePaths.library) as never} />;
+  return next === null ? null : <Redirect href={next as never} />;
 }

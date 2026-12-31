@@ -4,6 +4,7 @@ import type { PlayerEngine } from "./PlayerEngine";
 import type { PlayerKept } from "./PlayerKept";
 import type { PlayerOpening } from "./PlayerOpening";
 import type { PlayerQuality } from "./PlayerQuality";
+import type { PlayerScreen } from "./PlayerScreen";
 import type { PlayerWaiting } from "./PlayerWaiting";
 import type { ProblemModel } from "./ProblemModel";
 
@@ -70,4 +71,8 @@ seekTarget: number | null,
 /**
  * Ce titre est celui de la salle « Regarder ensemble » : « Lecture » se demande (`PlayerGesture::Play`).
  */
-inRoom: boolean, };
+inRoom: boolean, 
+/**
+ * Ce qu'un téléphone montre autour du film ; `null` au bureau, qui a son habillage.
+ */
+screen: PlayerScreen | null, };

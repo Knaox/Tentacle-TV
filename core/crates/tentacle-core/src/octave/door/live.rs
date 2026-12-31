@@ -14,7 +14,7 @@ use super::queue::{QueueLearned, QueueView, queue_view};
 use crate::context::CoreContext;
 use crate::door::Event;
 use crate::octave::door::OctaveEvent;
-use crate::octave::playability::PlayabilityPatch;
+use crate::octave::playability::learned_states;
 use crate::octave::player::aside::set_aside;
 use crate::octave::player::shell::act;
 use crate::octave::queue::{QueueGesture, QueueOutcome, QueueState, apply_gesture, current_item};
@@ -173,19 +173,20 @@ pub struct LivePlayabilityTold {
 }
 
 pub fn live_playability(context: &CoreContext, ask: LivePlayabilityAsk) -> LivePlayabilityTold {
-    let changed: Vec<(String, PlayabilityPatch)> = context.with_state(|octave: &mut OctaveState| {
+    let (keys, states) = context.with_state(|octave: &mut OctaveState| {
         if let Some(kept) = ask.kept {
             octave.book.set_kept(kept);
         }
-        octave
-            .book
-            .announce(ask.learned.into_iter().map(|entry| (entry.key, entry.patch)))
+        let learned = ask.learned.into_iter().map(|entry| (entry.key, entry.patch));
+        let keys: Vec<String> = octave.book.announce(learned).into_iter().map(|(key, _)| key).collect();
+        let states = learned_states(&keys, &octave.book);
+        (keys, states)
     });
-    let keys: Vec<String> = changed.iter().map(|(key, _)| key.clone()).collect();
     if !keys.is_empty() {
-        context
-            .events
-            .emit(&Event::Octave(OctaveEvent::PlayabilityLearned { keys: keys.clone() }));
+        context.events.emit(&Event::Octave(OctaveEvent::PlayabilityLearned {
+            keys: keys.clone(),
+            states,
+        }));
     }
     LivePlayabilityTold { changed: keys }
 }

@@ -165,3 +165,35 @@ fn an_app_left_open_on_the_web_or_the_desktop_checks_every_twelve_hours() {
     mobile.advance(24 * 60 * 60 * 1_000);
     assert_eq!(mobile.http.count(HttpMethod::Post, "/api/auth/refresh"), 0);
 }
+
+#[test]
+fn the_app_that_returns_has_its_session_checked_once_a_minute() {
+    let host = TestHost::with_server_session();
+    host.http.json(
+        HttpMethod::Post,
+        "/api/auth/refresh",
+        200,
+        r#"{"AccessToken":"jeton-factice-de-test"}"#,
+    );
+    let asked = || {
+        let requests = host.http.requests();
+        requests
+            .iter()
+            .filter(|request| request.url.ends_with("/api/auth/refresh"))
+            .count()
+    };
+    let active = |on: bool| {
+        host.ask(json!({ "domain": "session", "type": "appActive", "active": on }));
+        host.settle();
+    };
+    active(false);
+    assert_eq!(asked(), 0, "derrière, rien ne part");
+    active(true);
+    active(false);
+    active(true);
+    assert_eq!(asked(), 1);
+    host.advance(60_000);
+    active(false);
+    active(true);
+    assert_eq!(asked(), 2);
+}

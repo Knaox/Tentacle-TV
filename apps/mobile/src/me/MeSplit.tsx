@@ -6,6 +6,7 @@ import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { MyFace } from "@/family/face/ProfileFace";
 import { openProfileSwitcher } from "@/family/profiles/profileSwitcherStore";
+import { isEvening } from "@/family/who/evening";
 import { Gutter, GutterProvider, Panel, Press, Row, Title, Txt, useContentWidth, useGutters, useKitSize, useSkin } from "@/kit";
 import { ScreenScroll } from "@/kit/navigation";
 import { useShellInsets } from "@/kit/shell";
@@ -14,7 +15,7 @@ import { SectionList } from "./head/SectionList";
 import { Tiles } from "./head/Tiles";
 import { YearCard } from "./head/YearCard";
 import { PageHead, READING } from "./parts/Page";
-import { ME_SECTIONS, sectionsHere } from "./plan";
+import { findSection, isHere } from "./plan";
 import { chooseSection, useChosenSection } from "./selection";
 import { SectionBody } from "./settings/SectionBody";
 import { useHere, type Here } from "./useHere";
@@ -35,8 +36,8 @@ export function MeSplit() {
   const wanted = useChosenSection();
   // Une page que le hors ligne ou un autre serveur vient de vider : retour à « Moi ».
   const section = useMemo(() => {
-    const found = ME_SECTIONS.find((one) => one.id === wanted);
-    return found && (!me.here || sectionsHere(me.here.entries).includes(found)) ? found : null;
+    const found = findSection(wanted);
+    return found && (!me.here || isHere(me.here.groups, found.id)) ? found : null;
   }, [wanted, me.here]);
   const home = useCallback(() => chooseSection(null), []);
   const pane = room - list - GAP[size];
@@ -76,10 +77,9 @@ export function MeSplit() {
 function Greeting({ here, has }: Here) {
   const { t } = useTranslation(["settingsMobile", "mue"]);
   const router = useRouter();
-  const evening = new Date().getHours() >= 18 || new Date().getHours() < 5;
   return (
     <>
-      <PageHead title={t(evening ? "me.evening" : "me.morning", { name: here?.name ?? "" })} lead={t("me.lead")} />
+      <PageHead title={t(isEvening() ? "me.evening" : "me.morning", { name: here?.name ?? "" })} lead={t("me.lead")} />
       <Tiles />
       <YearCard />
       <Panel style={{ marginTop: 14 }}>

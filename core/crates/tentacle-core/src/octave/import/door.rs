@@ -7,15 +7,15 @@ use serde_json::{Value, json};
 use ts_rs::TS;
 
 use super::entry::{ImportUserInput, PastedImport, classify_pasted, core_reads_import};
-use super::flow::{ImportOutside, ImportView, report_of, start_refusal, view_of};
+use super::flow::{ImportView, start_refusal, view_of};
 use super::links::recognize_import_url;
-use super::outside::{self, Confided, OutsideRun, READ_FIRST_FALLBACK};
+use super::outside::{self, READ_FIRST_FALLBACK};
+use super::outside_step::outside_step;
 use super::relay;
 use crate::context::CoreContext;
 use crate::host::HttpMethod;
 use crate::octave::extension::{MusicProvider, music_extension};
 use crate::octave::mode::paths::encode_uri_component;
-use crate::octave::state::OctaveState;
 use crate::session::TentacleError;
 
 /// Le sondage d'un import en cours, en ms (`CORE_POLL_MS`).
@@ -39,6 +39,16 @@ pub enum ImportAsk {
     },
     /// Où en est cet import.
     Job { job_id: String },
+    /// Le lancer et le laisser au moteur : chaque étape se dit par `octave.importChanged` (`follow.rs`).
+    Follow {
+        input: ImportUserInput,
+        #[serde(default)]
+        name: Option<String>,
+    },
+    /// Où en est l'import confié au moteur ; `view` nulle : aucun.
+    State,
+    /// Son bilan est lu : la feuille repart de rien.
+    Forget,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, TS)]
@@ -52,6 +62,9 @@ pub struct ImportTold {
     pub view: Option<ImportView>,
     /// L'écran resonde dans `poll_ms` (rien : fini).
     pub poll_ms: Option<u32>,
+    /// `state` : l'extension du compte prendra les titres que la bibliothèque n'a pas.
+    #[serde(default)]
+    pub takes_absent: bool,
 }
 
 /// Le serveur lit-il les liens de partage d'un autre Tentacle (`music.playlistShare`) ?
@@ -114,7 +127,7 @@ async fn url_request(
     Ok(json!({ "playlist": playlist }))
 }
 
-async fn start(context: &CoreContext, input: &ImportUserInput, name: Option<&str>) -> ImportTold {
+pub(super) async fn start(context: &CoreContext, input: &ImportUserInput, name: Option<&str>) -> ImportTold {
     if context.tentacle().is_err() {
         return failed("unsupported");
     }
@@ -202,73 +215,6 @@ async fn job(context: &CoreContext, asked: &str) -> ImportTold {
     }
 }
 
-/// Un travail du cœur FINI, des absents, une extension qui les prend (`confideAbsent`) : on les lui confie (en fond),
-/// puis l'écran suit son opération par ses sondages ; à la fin, le bilan dit ce qu'elle a pris. `None` : rien à
-/// confier, le bilan du cœur vaut.
-async fn outside_step(context: &CoreContext, job_id: &str, body: &Value, view: &mut ImportView) -> Option<ImportTold> {
-    let result = body.get("result")?;
-    let absent = result["absent"].as_array().filter(|absent| !absent.is_empty())?.clone();
-    let provider = music_extension(context).await.filter(outside::can_confide)?;
-    let run = context.read_state(|octave: &OctaveState| octave.import_outside.get(job_id).cloned());
-    match run {
-        Some(OutsideRun {
-            done: Some(confided), ..
-        }) => {
-            context.with_state(|octave: &mut OctaveState| octave.import_outside.remove(job_id));
-            view.report = report_of(result, Some(&confided));
-            None
-        }
-        Some(run) => Some(outside_told(job_id, view, &run)),
-        None => {
-            let run = OutsideRun {
-                total: absent.len() as i64,
-                ..OutsideRun::default()
-            };
-            context.with_state(|octave: &mut OctaveState| octave.import_outside.insert(job_id.to_owned(), run.clone()));
-            // La source dite à l'extension (`extensionImportSource`) : un lien Tentacle se dit « texte ».
-            let source = match result["source"].as_str() {
-                Some("tentacle") => json!("text"),
-                _ => result["source"].clone(),
-            };
-            let ctx = json!({ "playlistId": result["playlistId"], "source": source, "name": result["name"],
-                "artworkUrl": result.get("artworkUrl").cloned().unwrap_or(Value::Null) });
-            let (background, job) = (context.clone(), job_id.to_owned());
-            context.tasks.spawn(async move {
-                let confided: Confided = outside::confide(&background, &provider, &ctx, &absent, &job).await;
-                background.with_state(|octave: &mut OctaveState| {
-                    octave.import_outside.entry(job.clone()).or_default().done = Some(confided);
-                });
-            });
-            Some(outside_told(job_id, view, &run))
-        }
-    }
-}
-
-/// L'import en est à l'extension (`phase: "outside"`) : où elle en est ; l'écran resonde.
-fn outside_told(job_id: &str, view: &ImportView, run: &OutsideRun) -> ImportTold {
-    let share = if run.total > 0 {
-        run.processed as f64 / run.total as f64
-    } else {
-        0.0
-    };
-    ImportTold {
-        job_id: Some(job_id.to_owned()),
-        poll_ms: Some(POLL_MS),
-        view: Some(ImportView {
-            phase: "outside".to_owned(),
-            report: None,
-            fraction: 0.8 + share.min(1.0) * 0.2,
-            outside: Some(ImportOutside {
-                total: run.total,
-                processed: run.processed,
-                added: run.added,
-            }),
-            ..view.clone()
-        }),
-        ..ImportTold::default()
-    }
-}
-
 pub async fn import(context: &CoreContext, ask: ImportAsk) -> ImportTold {
     match ask {
         ImportAsk::Pasted { raw, extension_sources } => {
@@ -287,6 +233,16 @@ pub async fn import(context: &CoreContext, ask: ImportAsk) -> ImportTold {
             }
         }
         ImportAsk::Start { input, name } => start(context, &input, name.as_deref()).await,
-        ImportAsk::Job { job_id } => job(context, &job_id).await,
+        ImportAsk::Follow { input, name } => super::follow::follow(context, input, name),
+        ImportAsk::State => super::follow::state(context).await,
+        ImportAsk::Forget => super::follow::forget(context),
+        ImportAsk::Job { job_id } => {
+            let told = job(context, &job_id).await;
+            // Fini : la playlist est là, ses absents attendent.
+            if told.poll_ms.is_none() {
+                crate::freshness::music::import_ended(context);
+            }
+            told
+        }
     }
 }

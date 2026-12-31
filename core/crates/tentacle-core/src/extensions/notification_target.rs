@@ -18,7 +18,7 @@ use crate::extensions::text::js_truthy;
 use crate::text::encode_uri_component;
 
 /// La fiche d'un titre — même chemin sur le web, le bureau et le mobile.
-fn item_route(item_id: &str) -> String {
+pub(super) fn item_route(item_id: &str) -> String {
     format!("/media/{}", encode_uri_component(item_id))
 }
 
@@ -33,7 +33,7 @@ fn published_here(page: &ViewPage) -> bool {
 }
 
 /// `?a=b&c=d` des paramètres de la cible, dans leur ordre ; rien sans paramètre.
-fn query_of(params: Option<&Value>) -> String {
+pub(super) fn query_of(params: Option<&Value>) -> String {
     let Some(Value::Object(params)) = params else {
         return String::new();
     };
@@ -52,7 +52,7 @@ fn query_of(params: Option<&Value>) -> String {
 }
 
 /// `URLSearchParams` : l'espace devient `+` ; `!'()~`, que `encodeURIComponent` laisse, sont codés.
-fn form_encode(text: &str) -> String {
+pub(super) fn form_encode(text: &str) -> String {
     encode_uri_component(text)
         .replace("%20", "+")
         .replace('!', "%21")

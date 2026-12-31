@@ -25,6 +25,7 @@ pub use tentacle_core::library::search::search_labels;
 pub use tentacle_core::library::search::text as search_text;
 pub use tentacle_core::library::{LibraryAnswer, LibraryEvent, LibraryIntent};
 // ── fiche (session `fiche`) : le modèle de la fiche, ses rangées, la note personnelle, la recherche.
+pub use tentacle_core::library::detail::bill::{BillMention, BillName, BillShape, bill};
 pub use tentacle_core::library::detail::cast_credits::{CastCredit, CastCredits};
 pub use tentacle_core::library::detail::door::SeriesWatchState;
 pub use tentacle_core::library::detail::extra_labels::{ExtraKind, ExtraTitle, FicheExtra};

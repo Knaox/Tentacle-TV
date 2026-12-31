@@ -4,13 +4,12 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Field } from "@/kit";
 import { askSession } from "@/session/engineSession";
-import { registerFailureText } from "../entry/entryWords";
+import { usePasswordMin } from "@/me/account/usePasswordMin";
+import { failureText } from "../entry/entryWords";
 import { Gate } from "../gate/Gate";
 import { GateButton } from "../gate/GateButton";
 import { GateLink, GateNotice } from "../gate/GateLinks";
-
-/** Le plancher du serveur (`routes/authAccount.ts`) : dit avant l'envoi, jamais après. */
-const PASSWORD_MIN = 6;
+import { EngineRefusal } from "../signInFailure";
 
 /** « Rejoindre la bande » : créer son compte avec la clé reçue de l'administrateur, puis se connecter. */
 export function RegisterScreen() {
@@ -28,7 +27,9 @@ export function RegisterScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const ready = !!inviteKey.trim() && !!username.trim() && password.length >= PASSWORD_MIN && password === again;
+  // Le plancher du serveur : dit avant l'envoi, jamais après.
+  const shortest = usePasswordMin();
+  const ready = !!inviteKey.trim() && !!username.trim() && password.length >= (shortest ?? 1) && password === again;
   // L'écart ne se dit qu'une fois la confirmation quittée, ou aussi longue que le mot de passe : pas de rouge à chaque frappe.
   const differs = again.length > 0 && again !== password && (againLeft || again.length >= password.length);
   const toLogin = () => router.replace("/(auth)/login");
@@ -42,7 +43,7 @@ export function RegisterScreen() {
       domain: "accounts", type: "register", serverUrl: null, inviteKey: inviteKey.trim(), username: username.trim(), password,
     });
     if (answer.ok) return toLogin();
-    setError(registerFailureText(answer.code, t));
+    setError(await failureText(new EngineRefusal(answer.code), "register", t));
     setBusy(false);
   };
 
@@ -59,7 +60,7 @@ export function RegisterScreen() {
         submitBehavior="submit" editable={!busy} onSubmitEditing={() => secretField.current?.focus()}
       />
       <Field
-        ref={secretField} label={t("password")} value={password} onChange={setPassword} placeholder={t("passwordAtLeast", { count: PASSWORD_MIN })}
+        ref={secretField} label={t("password")} value={password} onChange={setPassword} placeholder={shortest === undefined ? "" : t("passwordAtLeast", { count: shortest })}
         secret={eye} autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" returnKeyType="next" submitBehavior="submit"
         editable={!busy} onFocus={() => setSecret(true)} onBlur={() => setSecret(false)} onSubmitEditing={() => againField.current?.focus()}
       />

@@ -56,4 +56,14 @@ pub enum WatchTogetherEvent {
     /// La pile de l'affinité vient de s'ouvrir chez moi (lancée par un autre) : ce qui la
     /// couvrirait (la salle) se ferme.
     AffinityDeckOpened,
+    /// Autour du film (`around`) : le message reçu, la ligne de l'accueil, ce que fait le groupe. `toasts` : à dire dans l'app,
+    /// quand le lecteur n'est pas devant.
+    Around {
+        view: Box<super::around::Around>,
+        toasts: Vec<super::around::RoomNotice>,
+    },
+    /// Les groupes de Jellyfin, relus tant qu'on les regarde.
+    Lobby { list: super::around::lists::LobbyList },
+    /// Les gens à inviter, relus tant que la feuille est ouverte.
+    Candidates { list: super::around::lists::Candidates },
 }

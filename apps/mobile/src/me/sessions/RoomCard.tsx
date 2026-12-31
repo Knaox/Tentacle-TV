@@ -1,9 +1,9 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { buttonStatus, type Feedback } from "@tentacle-tv/shared";
 import type { AdminGroupCard } from "@tentacle-tv/core/generated/AdminGroupCard";
 import type { AdminGroupMember } from "@tentacle-tv/core/generated/AdminGroupMember";
+import type { LiveTarget } from "@tentacle-tv/core/generated/LiveTarget";
 import { Button, Face, Panel, Row, Tag, Txt } from "@/kit";
 import { faceSource } from "@/family/face/faceSource";
 import { CommandLine } from "./CommandLine";
@@ -12,28 +12,27 @@ import { Stage } from "./Stage";
 
 interface RoomCardProps {
   room: AdminGroupCard;
-  offset: number;
-  feedback: Feedback | undefined;
+  live: LiveTarget | undefined;
   onWrite: (room: AdminGroupCard) => void;
   onStop: (room: AdminGroupCard) => void;
 }
 
 /** Une salle : ce qu'on y regarde, qui y est et s'il suit, puis un mot à tous ou l'arrêt pour tous. */
-export const RoomCard = memo(function RoomCard({ room, offset, feedback, onWrite, onStop }: RoomCardProps) {
+export const RoomCard = memo(function RoomCard({ room, live, onWrite, onStop }: RoomCardProps) {
   const { t } = useTranslation("sessions");
-  const place = { positionTicks: room.positionTicks, positionAt: room.positionAt, runTimeTicks: room.runTimeTicks, isPaused: room.isPaused, offset };
+  const place = live?.place;
   return (
     <View style={st.card}>
-      {room.title ? <Stage scene={room.scene} poster={room.artwork} name={room.title.title} paused={t("paused")} {...place} /> : null}
+      {room.title && place ? <Stage scene={room.scene} poster={room.artwork} name={room.title.title} paused={t("paused")} place={place} /> : null}
       <View style={st.head}>
         <Txt kind="row">{room.title?.full ?? t("groupOf", { count: room.members.length })}</Txt>
         {room.title ? <Txt kind="note" tone="ink3">{t("groupOf", { count: room.members.length })}</Txt> : null}
       </View>
       <Panel>{room.members.map((one) => <Member key={one.userId} member={one} />)}</Panel>
-      <CommandLine feedback={feedback} />
+      <CommandLine line={live?.line} />
       <View style={st.actions}>
-        <Button size="small" icon="chat_text-regular" busy={buttonStatus(feedback, ["message"]) === "busy"} onPress={() => onWrite(room)} style={st.action}>{t("messageGroup")}</Button>
-        <Button size="small" icon="stop-regular" busy={buttonStatus(feedback, ["Stop"]) === "busy"} onPress={() => onStop(room)} style={st.action}>{t("stopAll")}</Button>
+        <Button size="small" icon="chat_text-regular" busy={live?.busy === "message"} onPress={() => onWrite(room)} style={st.action}>{t("messageGroup")}</Button>
+        <Button size="small" icon="stop-regular" busy={live?.busy === "stop"} onPress={() => onStop(room)} style={st.action}>{t("stopAll")}</Button>
       </View>
     </View>
   );

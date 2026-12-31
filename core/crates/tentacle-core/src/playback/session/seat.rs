@@ -11,6 +11,7 @@ use crate::context::CoreContext;
 use crate::door::Event;
 use crate::playback::PlaybackEvent;
 use crate::session::SessionMode;
+use crate::session::route::app_is_behind;
 
 #[derive(Clone)]
 pub(super) struct Seat {
@@ -75,6 +76,12 @@ impl Seat {
                 session.room.sent_to = Some(*seconds + session.offset());
             });
         }
+        if matches!(order, PlayerOrder::Play | PlayerOrder::Pause | PlayerOrder::Load { .. }) {
+            self.forget_the_cut();
+        }
+        if self.with(|session| session.native_player().is_some()) == Some(true) {
+            return self.order_natively(order);
+        }
         self.say(PlayerSessionNews::Order { order });
     }
 
@@ -101,9 +108,9 @@ impl Seat {
 
     /// Dit l'état de la séance, s'il a changé.
     pub fn tell(&self) {
-        let direct = self.direct();
+        let (direct, behind) = (self.direct(), app_is_behind(&self.context));
         let changed = self.with(|session| {
-            let view = session.view(direct);
+            let view = session.view(direct, behind);
             (view != session.said).then(|| {
                 session.said = view.clone();
                 view

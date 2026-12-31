@@ -5,15 +5,16 @@
 import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { openPlaylistChooser, useLiked } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
 import { OptionRow, Picture, Title, Txt } from "@/kit";
 import { SheetScroll } from "@/kit/shell";
+import { openPlaylistChooser } from "../../gestures/chooserStore";
+import { useHeart } from "../../gestures/hearts";
+import { useTrackGestures } from "../../gestures/useTrackGestures";
 import { MusicOfflineContext } from "../../offline/musicOfflineContext";
 import { useMusicOfflineProvider } from "../../offline/useMusicOfflineProvider";
 import { useMusicOfflineSurface } from "../../offline/useMusicOfflineSurface";
 import { useTrackKeep } from "../../pages/actions/useTrackKeep";
-import { useMobileTrackActions } from "../../pages/env/useMobileActionsUi";
 import { goToMusicPage } from "../goToMusicPage";
 import { stopMusic } from "../stopMusic";
 import { useCover } from "../useCover";
@@ -28,7 +29,7 @@ interface TrackMenuProps {
 /** La porte du hors ligne vit dans Octave : hors de lui (films, « À l'écoute »), le menu la tient le temps qu'il est ouvert. */
 export const TrackMenu = memo(function TrackMenu(props: TrackMenuProps) {
   const provider = useMusicOfflineProvider();
-  const surface = useMusicOfflineSurface(provider);
+  const surface = useMusicOfflineSurface();
   const value = useMemo(() => ({ provider, surface }), [provider, surface]);
   return <MusicOfflineContext.Provider value={value}><Rows {...props} /></MusicOfflineContext.Provider>;
 });
@@ -40,8 +41,8 @@ function Rows({ track, onDone }: TrackMenuProps) {
   const artist = useMusic((view) => view.artist);
   const albumPath = useMusic((view) => view.albumPath);
   const artistPath = useMusic((view) => view.artistPath);
-  const actions = useMobileTrackActions();
-  const liked = useLiked(track.key, track.favorite);
+  const actions = useTrackGestures();
+  const liked = useHeart(track.key, track.favorite);
   const keep = useTrackKeep(track);
   const then = (act: () => void) => () => {
     onDone();

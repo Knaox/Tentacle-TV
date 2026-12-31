@@ -3,6 +3,7 @@
 // publié sous Mozilla Public License 2.0. Ce fichier reste couvert par la
 // MPL-2.0 (https://mozilla.org/MPL/2.0/) ; adaptation Tentacle TV.
 import AVFoundation
+import MediaPlayer
 import UIKit
 
 /// Session audio, interruptions, route de sortie (AirPlay), arrière-plan et
@@ -70,35 +71,29 @@ extension MpvEngine {
   }
 
   @objc func handleAudioSessionInterruption(_ notification: Notification) {
-    guard let info = notification.userInfo,
-          let typeValue = info[AVAudioSessionInterruptionTypeKey] as? UInt,
-          let type = AVAudioSession.InterruptionType(rawValue: typeValue) else { return }
-    switch type {
-    case .began:
-      guard intendedPlayState else { return }
-      pause()
-      pausedByInterruption = true
-    case .ended:
-      let rawOptions = info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
-      let options = AVAudioSession.InterruptionOptions(rawValue: rawOptions)
-      if pausedByInterruption && options.contains(.shouldResume) {
-        play()
-      }
-      pausedByInterruption = false
-    @unknown default:
-      break
-    }
+    DispatchQueue.main.async { [weak self] in self?.hear(notification) }
   }
 
-  /// Un changement de route vers ou depuis AirPlay remonte à JS, qui bascule
-  /// sur le lecteur système (mpv ne diffuse pas en AirPlay).
+  /// Le système coupe le film, ou lui rend le son (`SystemSound`) : il se tait tout de suite, et le moteur Tentacle décide.
+  private func hear(_ notification: Notification) {
+    guard !isShutDown, let fact = SystemSound.fact(of: notification) else { return }
+    // Une coupure annoncée au réveil n'interrompt pas un film qu'on vient de relancer.
+    if fact["late"] as? Bool == true && intendedPlayState { return }
+    if fact["fact"] as? String != "back" { setPaused(true) }
+    delegate?.engine(self, didHearSound: fact)
+  }
+
+  /// Un changement de route vers ou depuis AirPlay remonte à l'app, qui bascule
+  /// sur le lecteur système (mpv ne diffuse pas en AirPlay). Un casque retiré
+  /// coupe le film.
   @objc func handleRouteChange(_ notification: Notification) {
     renderer.logAudioRoute("changement de route")
     let active = Self.isAirPlayRouteActive()
-    guard active != airPlayActive else { return }
-    airPlayActive = active
     DispatchQueue.main.async { [weak self] in
       guard let self else { return }
+      self.hear(notification)
+      guard active != self.airPlayActive else { return }
+      self.airPlayActive = active
       self.delegate?.engine(self, didChangeAirPlayRoute: active)
     }
   }
@@ -106,26 +101,56 @@ extension MpvEngine {
   /// Le GPU est interdit à l'arrière-plan : la vidéo se coupe, l'audio
   /// continue — sauf en image dans l'image, qui reste à l'écran.
   @objc func handleDidEnterBackground() {
+    delegate?.engine(self, didShow: false)
     guard !pipEngaged, !pipController.isPictureInPictureActive else { return }
     renderer.setVideoEnabled(false)
   }
 
   @objc func handleWillEnterForeground() {
+    delegate?.engine(self, didShow: true)
     renderer.setVideoEnabled(true)
   }
 
+  /// L'écran verrouillé, le Centre de contrôle, le casque : leurs gestes vont au moteur Tentacle, qui répond par un ordre
+  /// (dans une salle « Regarder ensemble », « Lecture » se demande). Le pas des sauts est celui des boutons de l'app.
   func setupRemoteCommands() {
     nowPlaying.setupRemoteCommands(
-      for: self,
-      playHandler: { [weak self] in self?.play() },
-      pauseHandler: { [weak self] in self?.pause() },
-      toggleHandler: { [weak self] in
-        guard let self else { return }
-        if self.intendedPlayState { self.pause() } else { self.play() }
-      },
-      seekHandler: { [weak self] time in self?.seek(to: time) },
-      skipForward: { [weak self] interval in self?.seek(by: interval) },
-      skipBackward: { [weak self] interval in self?.seek(by: -interval) }
-    )
+      for: self, back: stream?.stepBack ?? 10, forward: stream?.stepForward ?? 30
+    ) { [weak self] command in self?.remote(command) }
   }
+
+  func remote(_ command: [String: Any]) {
+    delegate?.engine(self, didReceive: command)
+  }
+
+  #if DEBUG
+  /// Bancs : ce que le système fait au film, rejoué par ses notifications ; `lock` rend ce que montre l'écran verrouillé.
+  /// `5:forward` : dans cinq secondes, pendant que JavaScript dort.
+  func debugSystem(_ step: String) -> String {
+    let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
+    if parts.count == 2, let wait = Double(parts[0]) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in _ = self?.debugSystem(parts[1]) }
+      return ""
+    }
+    let center = NotificationCenter.default
+    var info: [AnyHashable: Any] = [:]
+    switch step {
+    case "unplug":
+      info[AVAudioSessionRouteChangeReasonKey] = AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+      center.post(name: AVAudioSession.routeChangeNotification, object: nil, userInfo: info)
+    case "began", "ended", "resume":
+      info[AVAudioSessionInterruptionTypeKey] = (step == "began" ? AVAudioSession.InterruptionType.began : .ended).rawValue
+      if step == "resume" { info[AVAudioSessionInterruptionOptionKey] = AVAudioSession.InterruptionOptions.shouldResume.rawValue }
+      center.post(name: AVAudioSession.interruptionNotification, object: nil, userInfo: info)
+    case "lock":
+      let shown = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+      let steps = MPRemoteCommandCenter.shared()
+      return "\(shown[MPMediaItemPropertyTitle] ?? "rien") \(shown[MPNowPlayingInfoPropertyElapsedPlaybackTime] ?? 0) \(shown[MPNowPlayingInfoPropertyPlaybackRate] ?? 0)"
+        + " pas \(steps.skipBackwardCommand.preferredIntervals) \(steps.skipForwardCommand.preferredIntervals) actif \(steps.playCommand.isEnabled)"
+        + " éveillé \(UIApplication.shared.isIdleTimerDisabled)"
+    default: remote(["kind": step])
+    }
+    return ""
+  }
+  #endif
 }

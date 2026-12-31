@@ -11,12 +11,14 @@ use super::choice::EngineSeat;
 use super::order::{PlayerEngine, PlayerLoad};
 use super::outage::Outage;
 use super::overlay::Passages;
+use super::port::Port;
 use super::presence::{Presence, Remembered};
 use super::problem::Trouble;
 use super::quality::{AutoCap, DropHint, Tier};
 use super::report::{PlayerFacts, PlayerPhase, PlayerTracks};
 use super::reports::Mailbox;
 use super::room::RoomPort;
+use super::screen::{ScreenMemory, file_gone};
 use super::setup::{PlayerDevice, PlayerNeighbours, PlayerSetup, PlayerTarget};
 use super::view::{PlayerKept, PlayerOpening, PlayerQuality, PlayerSessionState};
 use super::wait::Waits;
@@ -24,6 +26,7 @@ use crate::offline::engine::local_playback::OfflineLocalSource;
 use crate::playback::open::{PlaybackOpenFailure, PlaybackOpening};
 use crate::playback::quality::{QualityDrop, QualityPreset, SourceQuality};
 use crate::playback::watch::WatchItem;
+use crate::sound::SoundWatch;
 
 /// Les séances ouvertes, et ce qui leur survit.
 #[derive(Default)]
@@ -104,7 +107,14 @@ pub(super) struct Session {
     pub presence: Presence,
     pub passages: Passages,
     pub waits: Waits,
+    /// Ce que l'écran d'un téléphone retient de ce titre.
+    pub screen: ScreenMemory,
     pub away: Away,
+    /// Le système a coupé le son : une reprise est-elle due ? Et depuis quand le lecteur s'est tu (horloge qui avance).
+    pub sound: SoundWatch,
+    pub quiet_since: Option<u64>,
+    /// Le lecteur tenu en natif, s'il l'est.
+    pub port: Port,
     /// Ce lecteur dans une salle « Regarder ensemble ».
     pub room: RoomPort,
     /// Les rappels du compte sur « Qualité réduite ».
@@ -157,7 +167,11 @@ impl Session {
             presence: Presence::default(),
             passages: Passages::default(),
             waits: Waits::default(),
+            screen: ScreenMemory::default(),
             away: Away::default(),
+            sound: SoundWatch::default(),
+            quiet_since: None,
+            port: Port::default(),
             drop_hint: DropHint::default(),
             closed: false,
             said: PlayerSessionState::default(),
@@ -208,8 +222,16 @@ impl Session {
     }
 
     /// Ce que l'écran montre à cet instant.
-    pub fn view(&self, direct: bool) -> PlayerSessionState {
+    pub fn view(&self, direct: bool, behind: bool) -> PlayerSessionState {
+        // Au bureau, un fichier gardé qui a disparu a sa page ; sur un téléphone, c'est un échec comme un autre.
+        let gone = self.trouble.missing_file && self.on_a_phone();
+        let problem = if gone {
+            Some(file_gone())
+        } else {
+            self.problem_model(direct)
+        };
         PlayerSessionState {
+            screen: self.phone_screen(problem.is_some(), behind),
             opening: self.opening,
             engine: self.player(),
             audio: self.audio,
@@ -230,7 +252,7 @@ impl Session {
             holds_errors: self.outage.silenced || self.outage.holds,
             outage: self.outage.notice.clone(),
             diagnosing: self.trouble.diagnosing,
-            problem: self.problem_model(direct),
+            problem,
             missing_file: self.trouble.missing_file,
             waiting: self.waiting(),
             seek_target: self.waits.target().or_else(|| self.lost_on_the_way()),

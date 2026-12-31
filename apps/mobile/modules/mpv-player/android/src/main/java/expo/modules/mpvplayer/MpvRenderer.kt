@@ -15,27 +15,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Ce que le rendu remonte à la vue. Tous les appels arrivent sur le thread
- * principal. Les noms ne sont PAS ceux des événements JS (`onLoad`…) : dans la
- * vue, ces noms sont des propriétés `EventDispatcher` à `invoke`, et Kotlin
- * préfère une fonction membre homonyme à l'`invoke` d'une propriété — la vue
- * s'appelait elle-même, sans fin.
- */
-interface MpvRendererDelegate {
-    fun rendererDidLoad(info: Map<String, Any>)
-    fun rendererDidUpdateTracks(tracks: List<Map<String, Any>>)
-    fun rendererDidUpdateVideoParams(params: Map<String, Any>)
-    /** `inputBps` : ce que le flux reçoit, en bits par seconde ; 0 quand la réserve est pleine. */
-    fun rendererDidProgress(position: Double, duration: Double, cacheSeconds: Double, inputBps: Double)
-    /** L'image est là : la première d'un fichier, ou celle d'un saut. */
-    fun rendererDidRestart(position: Double)
-    fun rendererDidChangePause(isPaused: Boolean)
-    fun rendererDidChangeBuffering(isBuffering: Boolean)
-    fun rendererDidFail(message: String)
-    fun rendererDidEnd()
-}
-
-/**
  * libmpv sur une `Surface` Android (`vo=gpu-next`, `gpu-context=android`).
  * Le handle mpv est par instance. Les extensions (`MpvRendererOptions`,
  * `MpvRendererTracks`, `MpvRendererEvents`) partagent les membres `internal` ;
@@ -59,36 +38,47 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
     /** Baissé quand un mpv arrêté a lâché la surface (`releaseVideoOutput` l'attend). */
     @Volatile private var farewell: CountDownLatch? = null
 
-    /** La demande de chargement en cours, lue par FILE_LOADED. */
-    @Volatile internal var pendingConfig: MpvLoadConfig? = null
+    /** Le flux en cours, lu par FILE_LOADED. */
+    @Volatile internal var pendingStream: MpvStream? = null
+    /** La pause qu'on a demandée à mpv : une autre est de lui. */
+    @Volatile internal var wantsPause = false
+    /** La dernière erreur que mpv a écrite depuis l'ouverture : libmpv-android ne donne pas la raison d'une fin de fichier. */
+    @Volatile internal var lastError: String? = null
+    private val errors = object : MPVLib.LogObserver {
+        override fun logMessage(prefix: String, level: Int, text: String) {
+            if (level <= MpvLogger.LEVEL_ERROR && prefix == "cplayer") lastError = MpvLogRedaction.redact(text.trim())
+        }
+    }
     /** L'ouverture que mpv joue : un évènement déjà parti quand elle change est celui du fichier d'avant. */
     @Volatile internal var loadNumber = 0
     /** START_FILE reçu pour la demande en cours : un END_FILE d'avant est celui de l'ancien fichier. */
     @Volatile internal var startedCurrentLoad = false
     @Volatile internal var fileLoaded = false
-    @Volatile internal var suspendedVideoTrack: String? = null
     @Volatile internal var lastBufferingReported = false
 
     @Volatile internal var cachedPosition = 0.0
     @Volatile internal var cachedDuration = 0.0
     @Volatile internal var cachedCacheSeconds = 0.0
-    @Volatile internal var isPaused = true
     @Volatile internal var isLoading = false
     @Volatile internal var pausedForCache = false
     @Volatile internal var isSeeking = false
     @Volatile internal var lastProgressUpdateTime = 0L
-    /** Pause imposée par la vue (surface perdue) : la prochaine `pause=true` observée ne remonte pas à JS. */
-    @Volatile internal var silentPause = false
+    /** Sans surface (l'app en fond) : mpv attend, quoi qu'on lui demande. */
+    @Volatile private var suspended = false
 
-    /** Crée le handle, pose les options, initialise. Idempotent ; vrai si un handle vit. */
-    fun start(): Boolean {
+    /**
+     * Crée le handle, pose les options, initialise. Idempotent ; vrai si un handle vit. [options] : celles du moteur
+     * Tentacle, communes aux téléphones ; la plateforme pose d'abord les siennes.
+     */
+    fun start(options: List<Pair<String, String>>): Boolean {
         if (isRunning) return true
         try {
             val handle = MPVLib.create(context)
             mpv = handle
             handle.addObserver(this)
             handle.addLogObserver(MpvLogger)
-            applyInitOptions(handle)
+            handle.addLogObserver(errors)
+            applyInitOptions(handle, options)
             handle.initialize()
             observeProperties(handle)
             isRunning = true
@@ -97,11 +87,11 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
         } catch (e: Throwable) {
             // `Throwable`, pas `Exception` : une bibliothèque native qui ne se
             // charge pas est une `Error` (`UnsatisfiedLinkError`) — elle
-            // planterait le constructeur de la vue au lieu de laisser JS se
+            // planterait la vue au lieu de laisser le moteur Tentacle se
             // replier sur le lecteur système.
             Log.e(TAG, "démarrage du rendu impossible : ${e.message}")
             mpv = null
-            notify { it.rendererDidFail("démarrage du rendu impossible : ${e.message}") }
+            notify { it.rendererDidFail(born = false, message = null) }
             return false
         }
     }
@@ -119,7 +109,7 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
         isRunning = false
         fileLoaded = false
         startedCurrentLoad = false
-        pendingConfig = null
+        pendingStream = null
         val letGo = CountDownLatch(1)
         farewell = letGo
         Thread {
@@ -132,6 +122,7 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
             try { handle.setOptionString("force-window", "no") } catch (e: Exception) { Log.w(TAG, "force-window : ${e.message}") }
             try { handle.command(arrayOf("stop")) } catch (e: Exception) { Log.w(TAG, "stop : ${e.message}") }
             try { handle.removeObserver(this) } catch (e: Exception) { Log.w(TAG, "observer : ${e.message}") }
+            try { handle.removeLogObserver(errors) } catch (e: Exception) { Log.w(TAG, "error observer : ${e.message}") }
             try { handle.removeLogObserver(MpvLogger) } catch (e: Exception) { Log.w(TAG, "log observer : ${e.message}") }
             try { handle.detachSurface() } catch (e: Exception) { Log.w(TAG, "detachSurface : ${e.message}") }
             // Sans `destroy`, le thread d'événements de libmpv-android resterait
@@ -183,15 +174,12 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
     }
 
     /**
-     * Pause imposée par la vue (surface perdue : l'app est en fond), sans
-     * l'annoncer à JS — sa prop `paused` reste la vérité, et la reprise suit la
-     * surface. Parité avec le lecteur système Android.
+     * L'app passe en fond, sa surface meurt : mpv attend, sans l'annoncer — ce qu'on voulait ne change pas, et la lecture
+     * reprend avec la surface ([wantsPause]). Parité avec le lecteur système Android.
      */
-    fun suspendPlayback() {
-        val handle = mpv ?: return
-        if (!isRunning || isPaused) return
-        silentPause = true
-        handle.setPropertyBoolean("pause", true)
+    fun suspendPlayback(on: Boolean) {
+        suspended = on
+        applyPause()
     }
 
     fun updateSurfaceSize(width: Int, height: Int) {
@@ -201,24 +189,27 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
 
     // MARK: - Transport
 
-    fun load(config: MpvLoadConfig) {
+    fun load(stream: MpvStream) {
         val handle = mpv ?: return
-        loadNumber = config.load
-        pendingConfig = config
+        loadNumber = stream.load
+        pendingStream = stream
+        lastError = null
+        wantsPause = stream.paused
         startedCurrentLoad = false
         fileLoaded = false
-        suspendedVideoTrack = null
         isSeeking = false
         updateLoading(true)
         handle.command(arrayOf("stop"))
-        updateHttpHeaders(handle, config.headers)
-        val start = config.startPosition
-        handle.setPropertyString("start", if (start != null && start > 0) String.format(java.util.Locale.US, "%.3f", start) else "0")
-        tune(config.reserveSeconds, config.seekBackoffSeconds)
+        // Une ouverture en pause ne montre pas un instant de film. L'inverse attend le fichier (FILE_LOADED) : dit trop tôt,
+        // « joue » trouvait mpv encore au bout de l'ancien, et il se remettait en pause.
+        if (stream.paused) handle.setPropertyBoolean("pause", true)
+        handle.setPropertyDouble("speed", stream.rate)
+        handle.setPropertyString("start", if (stream.start > 0) String.format(java.util.Locale.US, "%.3f", stream.start) else "0")
+        tune(stream.reserve, stream.seekBackoff)
         // Aucun sous-titre avant la sélection explicite de FILE_LOADED.
         handle.setPropertyString("sid", "no")
         handle.setPropertyString("aid", "auto")
-        handle.command(arrayOf("loadfile", loadTarget(config.url), "replace"))
+        handle.command(arrayOf("loadfile", loadTarget(stream.url), "replace"))
     }
 
     /** Un fichier de l'appareil se donne par son chemin décodé : mpv ne dé-percent-encode pas un `file://`. */
@@ -227,8 +218,25 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
         return Uri.parse(url).path ?: url
     }
 
-    fun play() { mpv?.setPropertyBoolean("pause", false) }
-    fun pause() { mpv?.setPropertyBoolean("pause", true) }
+    fun setPaused(paused: Boolean) {
+        wantsPause = paused
+        applyPause()
+    }
+
+    /** La pause que mpv doit tenir maintenant. « Joue » attend que le fichier soit ouvert ([load]). */
+    internal fun applyPause() {
+        val paused = wantsPause || suspended
+        if (paused || fileLoaded) mpv?.setPropertyBoolean("pause", paused)
+    }
+
+    /** Une pause observée : de lui-même, ou l'écho d'un ordre ? L'état se relit, un rappel arrive parfois après le suivant. */
+    internal fun observedPause() {
+        if (!fileLoaded || suspended) return
+        val paused = mpv?.getPropertyBoolean("pause") ?: return
+        if (paused == wantsPause) return
+        wantsPause = paused
+        notify(always = true) { it.rendererDidPauseByItself(paused) }
+    }
 
     fun seekTo(seconds: Double) {
         val clamped = maxOf(0.0, seconds)
@@ -243,25 +251,8 @@ class MpvRenderer(internal val context: Context) : MPVLib.EventObserver {
     }
 
     fun setSpeed(speed: Double) { mpv?.setPropertyDouble("speed", speed) }
-    fun setAudioDelay(seconds: Double) { mpv?.setPropertyDouble("audio-delay", seconds) }
-    fun setSubtitleDelay(seconds: Double) { mpv?.setPropertyDouble("sub-delay", seconds) }
     fun setSubtitleScale(scale: Double) { mpv?.setPropertyDouble("sub-scale", scale) }
     fun setSubtitlePosition(position: Int) { mpv?.setPropertyInt("sub-pos", position) }
-
-    /** Arrière-plan : la vidéo se coupe, l'audio continue ; au retour, la piste est rétablie. */
-    fun setVideoEnabled(enabled: Boolean) {
-        val handle = mpv ?: return
-        if (enabled) {
-            val suspended = suspendedVideoTrack ?: return
-            suspendedVideoTrack = null
-            handle.setPropertyString("vid", suspended)
-        } else {
-            val current = handle.getPropertyString("vid") ?: return
-            if (current == "no" || current == "auto") return
-            suspendedVideoTrack = current
-            handle.setPropertyString("vid", "no")
-        }
-    }
 
     /** Nommé ainsi et non `setLoading` : le setter de `isLoading` porte déjà cette signature JVM. */
     internal fun updateLoading(loading: Boolean) {

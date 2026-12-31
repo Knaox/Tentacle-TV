@@ -1,6 +1,6 @@
 //! LE CANAL DU SERVEUR TENTACLE (`/api/ws`), tenu par le cœur en mode serveur.
-//! C'est par lui que le serveur dit les rangées à rafraîchir (`home:update`)
-//! et la santé de Jellyfin (`server:jellyfin`) : le cœur en tire les MÊMES
+//! C'est par lui que le serveur dit les rangées à rafraîchir (`home:update`),
+//! ce qu'il annonce au compte (`announcements`) et la santé de Jellyfin (`server:jellyfin`) : le cœur en tire les MÊMES
 //! évènements qu'en direct (`library/homeUpdate`, `library/jellyfinHealth`),
 //! les clients n'écoutent qu'une chose dans les deux modes.
 //!
@@ -12,25 +12,19 @@
 //!
 //! La socket est PARTAGÉE : un autre domaine (Watch Together, le suivi de
 //! lecture) s'y abonne (`subscribe`) et y écrit (`send`) sans en ouvrir une.
-//! Ce qui vit encore hors du moteur la lit aussi, par la porte
-//! (`channel_door.rs`) : UN appareil, UN canal, une séance au tableau de bord.
+//! UN appareil, UN canal, une séance au tableau de bord ; qui le tient ouvert : `channel_use.rs`.
 
 use std::rc::Rc;
 
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use ts_rs::TS;
 
-use super::channel_door;
-use super::relay::carousel_query_keys;
-use super::runtime::receive_server_health;
+use super::announcements;
+use super::health_watch::receive_server_health;
+use crate::accounts::access::held;
 use crate::context::CoreContext;
-use crate::door::Event;
 use crate::host::sync::{Either, race};
 use crate::host::{Socket, SocketEvent, SocketMessage, SocketRequest, socket_url};
-use crate::library::LibraryEvent;
 use crate::library::health::outage::JellyfinHealthState;
-use crate::library::remote::cards::forget_lists;
 
 const INITIAL_BACKOFF_MS: u64 = 1_000;
 const MAX_BACKOFF_MS: u64 = 30_000;
@@ -39,14 +33,9 @@ const PING_INTERVAL_MS: u64 = 30_000;
 const SESSION_CHANNEL_VERSION: u32 = 1;
 /// Un canal ouvert parle au moins à chaque battement. Plus muet que ça : l'app a dormi, et le serveur, sans réponse, a fermé.
 const ASLEEP_MS: i64 = PING_INTERVAL_MS as i64 + 10_000;
-/// Ce qu'une notification fraîche périme : la cloche, les tickets, la fiche d'un ticket
-/// (`NOTIFICATION_LIVE_KEYS`, `packages/api-client/src/hooks/useNotificationsLive.ts`).
-const NOTIFICATION_LIVE_KEYS: [&str; 3] = ["notifications", "tickets", "ticket"];
 
 /// Où en est le canal.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export, rename = "ServerChannelStatus")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ChannelStatus {
     #[default]
     Idle,
@@ -68,6 +57,8 @@ pub struct ServerChannelState {
     socket: Option<Rc<dyn Socket>>,
     /// Le dernier signe du serveur.
     heard_at: i64,
+    /// Pour qui le canal s'est ouvert la dernière fois, et à quel départ.
+    opened: Option<(String, u64)>,
     listeners: Vec<Listener>,
 }
 
@@ -76,11 +67,7 @@ fn is_current(context: &CoreContext, generation: u64) -> bool {
 }
 
 fn set_status(context: &CoreContext, status: ChannelStatus) {
-    let moved =
-        context.with_state(|channel: &mut ServerChannelState| std::mem::replace(&mut channel.status, status) != status);
-    if moved {
-        channel_door::tell_status(context, status);
-    }
+    context.with_state(|channel: &mut ServerChannelState| channel.status = status);
 }
 
 pub fn is_running(context: &CoreContext) -> bool {
@@ -234,43 +221,17 @@ fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, message: &Value) -
         Some("auth_ok") => {
             set_status(context, ChannelStatus::Open);
             let _ = socket.send(SocketMessage::Text(session_hello(context).to_string()));
+            if let Some(alone) = reopened(context) {
+                announcements::catch_up(context, alone);
+            }
         }
         Some("auth_error") => {
             // Le serveur n'a pas pu vérifier (Jellyfin muet) : on réessaiera.
             if !matches!(text("reason"), Some("server_unreachable" | "timeout")) {
                 // La raison du refus (compte désactivé, hors plage, appareil retiré) : l'app en fait sa page.
-                channel_door::tell_message(context, message);
+                held::told(context, message);
                 return true;
             }
-        }
-        Some("home:update") => {
-            if let Some(carousel) = text("carousel") {
-                // Les listes de séries gardées pour les cartes ne valent plus.
-                if matches!(carousel, "watchlist" | "favorites") {
-                    forget_lists(context);
-                }
-                // Un ajout : la liste des bibliothèques et leurs comptes se reliront (`useHomeWebSocket`).
-                if carousel == "recently_added" {
-                    crate::library::remote::libraries_memo::forget(context);
-                }
-                context.events.emit(&Event::Library(LibraryEvent::HomeUpdate {
-                    user_id: context.session.user_id(),
-                    query_keys: carousel_query_keys(carousel),
-                    carousels: vec![carousel.to_owned()],
-                }));
-            }
-        }
-        // Une notification vient d'être écrite pour ce compte (un ticket a bougé, une invitation…) :
-        // la cloche et les tickets relisent (`NOTIFICATION_LIVE_KEYS` de `useNotificationsLive`).
-        Some("notifications:update") => {
-            context.events.emit(&Event::Library(LibraryEvent::HomeUpdate {
-                user_id: context.session.user_id(),
-                query_keys: NOTIFICATION_LIVE_KEYS
-                    .iter()
-                    .map(|key| vec![(*key).to_owned()])
-                    .collect(),
-                carousels: vec!["notifications".to_owned()],
-            }));
         }
         // Un tableau de bord commande cet appareil, ou lui écrit (`session/remote.rs`).
         Some("session:command" | "session:general" | "session:message") => {
@@ -285,14 +246,25 @@ fn on_message(context: &CoreContext, socket: &Rc<dyn Socket>, message: &Value) -
                 receive_server_health(context, state, since);
             }
         }
-        _ => {}
+        Some(kind) => announcements::on_message(context, kind, message),
+        None => {}
     }
     let listeners: Vec<Listener> = context.read_state(|channel: &ServerChannelState| channel.listeners.clone());
     for listener in listeners {
         listener(message);
     }
-    channel_door::tell_message(context, message);
     false
+}
+
+/// Ce compte avait-il déjà le canal ? `Some(vrai)` : il était tombé de lui-même, sans que personne ne l'ait fermé.
+fn reopened(context: &CoreContext) -> Option<bool> {
+    let session = context.session.current()?.view();
+    let owner = format!("{}|{}", session.server_url, session.user_id);
+    context.with_state(|channel: &mut ServerChannelState| {
+        let generation = channel.generation;
+        let before = channel.opened.replace((owner.clone(), generation))?;
+        (before.0 == owner).then_some(before.1 == generation)
+    })
 }
 
 /// L'annonce du canal de session : la version, et qui parle (comme l'en-tête

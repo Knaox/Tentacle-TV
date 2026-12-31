@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::host::HttpMethod;
 use crate::host::testing::{TEST_USER_ID, TestHost, json_response, path_and_query};
+use crate::offline::rules::connectivity::facts_named;
 use crate::offline::runtime::testing::use_memory_files;
 
 fn ask(host: &TestHost, domain: &str, mut intent: Value) -> Value {
@@ -29,7 +30,8 @@ fn updated(settings: &[(&str, Value)]) -> (TestHost, Rc<RefCell<Vec<String>>>) {
                 log.borrow_mut().push(format!("{:?} {path} {body}", request.method));
                 json!({ "ok": true })
             }
-            _ => return None,
+            // Il répond : sans réponse, le moteur se croirait hors ligne et garderait tout pour lui.
+            _ => return Some(Ok(json_response(404, "{}"))),
         };
         Some(Ok(json_response(200, &body.to_string())))
     });
@@ -115,4 +117,30 @@ fn a_kept_title_speaks_its_language_at_the_first_opening_even_without_a_network(
     );
     assert_eq!(page["preferences"][0]["subtitleLang"], "fre", "{page}");
     assert!(sent.borrow().is_empty());
+}
+
+/// Le téléphone mis à jour revient devant : le moteur mène ce tour seul, sans qu'aucune page ne demande les langues.
+#[test]
+fn it_reaches_the_server_even_if_no_page_asks_for_the_languages() {
+    let (host, sent) = updated(&[(
+        "tentacle_pending_prefs_",
+        json!([{ "libraryId": "animes", "audioLang": "jpn", "subtitleLang": "fre", "subtitleMode": "signs" }]),
+    )]);
+    for behind in [true, false] {
+        ask(
+            &host,
+            "offline",
+            json!({ "type": "deviceFacts", "facts": { "system": "ios", "network": facts_named("wifi"), "behind": behind } }),
+        );
+        host.settle();
+    }
+    // Le compte et les droits passent d'abord.
+    host.advance(30_000);
+    let first = sent.borrow().join(" | ");
+    assert!(
+        first.contains(r#""libraryId":"animes""#),
+        "{first} ; demandé : {:?}",
+        host.http.urls()
+    );
+    assert_eq!(setting(&host, "tentacle_pending_prefs_"), json!("[]"));
 }

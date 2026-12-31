@@ -1,39 +1,36 @@
 /**
  * Octave mobile — l'HÔTE de la feuille « Importer une sortie », monté une fois au-dessus de la coquille (registre :
- * `overlays`). Sans le point `releases` de l'extension (et une source déclarée), rien n'est rendu. L'état de
- * l'import vit dans api-client (`useReleaseImport`) : refermer la feuille laisse le transfert continuer, et un avis
- * dit sa fin (« Ouvrir l'album »). Un LIEN partagé part sans attendre (le partage EST le geste) ; des FICHIERS
- * partagés attendent « Importer » dans la feuille.
- * Le mobile envoie par morceaux de 2 Mo (lus et encodés sur le fil JavaScript : rien de visible n'y attend).
+ * `overlays`). Sans extension qui en importe, rien n'est rendu. L'import vit dans le moteur (`useReleases.ts`) : refermer la feuille
+ * le laisse travailler, et un avis dit sa fin (« Ouvrir l'album »). Un LIEN partagé part sans attendre (le partage EST le
+ * geste) ; des FICHIERS partagés attendent « Importer » dans la feuille.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { useReleaseImport, releaseArrival, type ReleaseFlowState } from "@tentacle-tv/api-client";
-import { rememberAlbumPreview } from "@tentacle-tv/shared/octave";
-import { entityTarget, octavePaths } from "@tentacle-tv/shared/octave/mode";
+import type { OctaveReleaseLot } from "@tentacle-tv/core/generated/octave/OctaveReleaseLot";
 import type { MusicAlbum } from "@tentacle-tv/shared/music";
 import { Sheet, SheetScroll } from "@/kit/shell";
 import { haptic } from "@/utils/haptics";
 import { showNotice } from "../pages/env/notices";
-import { useOctavePagesProvider } from "../pages/env/pagesEnv";
 import { SheetHead } from "../pages/ui/SheetHead";
+import { rememberAlbumPreview } from "../pages/env/albumPreviews";
+import { entityTarget, octavePaths } from "../route/octavePaths";
 import { ReleaseFormView } from "./ReleaseFormView";
 import { ReleaseProgressView } from "./ReleaseProgressView";
 import { closeReleaseSheet, openReleaseSheet, takeReleasePrefill, useReleaseSheet } from "./releaseSheetStore";
-import { keepAudio, pickPhoneAudio, toReleaseFiles, type PhonePick } from "./phoneReleaseFiles";
-
-const MOBILE_CHUNK_BYTES = 2 * 1024 * 1024;
+import { pickPhoneAudio } from "./phoneReleaseFiles";
+import { actOnReleases, followReleases, sortFiles, useReleaseSources, useReleasesNow } from "./useReleases";
 
 export function ReleaseSheetHost() {
   const { t } = useTranslation("musicReleases");
   const router = useRouter();
   const { open, version } = useReleaseSheet();
-  const handle = useReleaseImport(useOctavePagesProvider(), MOBILE_CHUNK_BYTES);
+  const sources = useReleaseSources();
+  const { release: state, into } = useReleasesNow();
   const [link, setLink] = useState("");
-  const [picked, setPicked] = useState<PhonePick | null>(null);
+  const [picked, setPicked] = useState<OctaveReleaseLot | null>(null);
   const openRef = useRef(open);
   openRef.current = open;
 
@@ -46,72 +43,65 @@ export function ReleaseSheetHost() {
     },
     [router],
   );
-  const { reset, startLink, startFiles } = handle;
-  const finish = useCallback(
-    (final: ReleaseFlowState | null) => {
-      if (!final) return;
-      if (final.phase === "done") haptic("success");
-      if (openRef.current) return;
-      // Feuille refermée pendant le travail : l'avis dit la fin, et mène à l'album.
-      const album = releaseArrival(final.job);
-      if (final.phase === "done" && album) {
-        showNotice("success", album.artists.map((a) => a.name).join(", "), { title: t("toastDone", { name: album.title }), action: { label: t("openAlbum"), onPress: () => goTo(album) } });
-        reset();
-      } else if (final.phase === "failed") {
-        showNotice("error", t(`refusal.${final.refusal ?? "failed"}`), { title: t("phase.failed") });
-        reset();
-      } else if (final.phase === "paused") {
-        showNotice("error", t("pausedHint"), { title: t("phase.paused"), action: { label: t("resume"), onPress: () => openReleaseSheet() } });
-      }
-    },
-    [goTo, reset, t],
-  );
-  const runFiles = useCallback((pick: PhonePick) => void startFiles(toReleaseFiles(pick.files)).then(finish), [finish, startFiles]);
+  // La fin d'un pas : un retour sous le doigt, et, feuille refermée pendant le travail, un avis qui mène à l'album. Une sortie
+  // versée dans une playlist a sa feuille à elle (`playlists/sheets/importInto`).
+  useEffect(() => followReleases((before, { release, into: filling }) => {
+    if (!release || filling || release.phase === before.release?.phase) return;
+    if (release.phase === "done") haptic("success");
+    if (openRef.current) return;
+    const album = release.album as unknown as MusicAlbum | null;
+    if (release.phase === "done" && album) {
+      showNotice("success", album.artists.map((a) => a.name).join(", "), { title: t("toastDone", { name: album.title }), action: { label: t("openAlbum"), onPress: () => goTo(album) } });
+      void actOnReleases({ op: "clear" });
+    } else if (release.phase === "failed") {
+      showNotice("error", t(`refusal.${release.refusal ?? "failed"}`), { title: t("phase.failed") });
+      void actOnReleases({ op: "clear" });
+    } else if (release.phase === "paused") {
+      showNotice("error", t("pausedHint"), { title: t("phase.paused"), action: { label: t("resume"), onPress: () => openReleaseSheet() } });
+    }
+  }), [goTo, t]);
 
   // Ce que la feuille reçoit (partage système), une fois par demande — seulement quand l'import est offert : une
   // demande arrivée avant la liste des extensions attend. Des fichiers s'ajoutent à ceux déjà choisis.
-  const { available } = handle;
+  const available = sources.length > 0;
+  const files = useRef<OctaveReleaseLot["files"]>([]);
+  files.current = picked?.files ?? [];
   useEffect(() => {
-    if (!open || !available || handle.state) return;
+    if (!open || !available || state) return;
     const prefill = takeReleasePrefill();
     if (!prefill || prefill.kind === "empty") return;
     if (prefill.kind === "link") {
       setLink(prefill.url);
-      if (prefill.autoStart) void startLink(prefill.url).then(finish);
+      if (prefill.autoStart) void actOnReleases({ op: "link", url: prefill.url });
     } else {
-      setPicked((before) => keepAudio([...(before?.files ?? []), ...prefill.files]));
+      void sortFiles([...files.current, ...prefill.files]).then((lot) => lot && setPicked(lot));
     }
-  }, [available, finish, handle.state, open, startLink, version]);
+  }, [available, open, state, version]);
 
   // Le système a suspendu l'app pendant un transfert (arrière-plan) : il repart seul au retour, de ce que le serveur
   // tient déjà — jamais du début.
-  const { resume } = handle;
-  const paused = handle.state?.phase === "paused";
+  const paused = state?.phase === "paused" && !into;
   useEffect(() => {
     if (!paused) return;
     const sub = AppState.addEventListener("change", (next) => {
-      if (next === "active") void resume().then(finish);
+      if (next === "active") void actOnReleases({ op: "resume" });
     });
     return () => sub.remove();
-  }, [finish, paused, resume]);
+  }, [paused]);
 
-  if (!handle.available) return null;
-  const state = handle.state;
-  const finished = state !== null && (state.phase === "done" || state.phase === "failed");
-  const clearForm = () => {
+  if (!available) return null;
+  const clear = () => {
+    void actOnReleases({ op: "clear" });
     setLink("");
     setPicked(null);
   };
   const close = () => {
-    if (finished) {
-      reset();
-      clearForm();
-    }
+    if (state?.phase === "done" || state?.phase === "failed") clear();
     closeReleaseSheet();
   };
   const choose = () => {
     void pickPhoneAudio()
-      .then((pick) => pick && setPicked(pick))
+      .then((lot) => lot && setPicked(lot))
       .catch(() => showNotice("error", t("refusal.failed"), { title: t("title") }));
   };
 
@@ -121,31 +111,27 @@ export function ReleaseSheetHost() {
         <SheetHead title={t(state?.phase === "done" ? "phase.done" : "title")} />
         {state === null ? (
           <ReleaseFormView
-            sources={handle.sources}
+            sources={sources}
             link={link}
             onLink={setLink}
             picked={picked}
             onPick={choose}
             onClear={() => setPicked(null)}
-            onImportLink={(url) => void startLink(url).then(finish)}
-            onImportFiles={() => picked && runFiles(picked)}
+            onImportLink={(url) => void actOnReleases({ op: "link", url })}
+            onImportFiles={() => picked && void actOnReleases({ op: "files", files: picked.files })}
           />
         ) : (
           <ReleaseProgressView
             state={state}
             onHide={closeReleaseSheet}
-            onCancel={handle.cancel}
-            onResume={() => void handle.resume().then(finish)}
+            onCancel={() => void actOnReleases({ op: "cancel" })}
+            onResume={() => void actOnReleases({ op: "resume" })}
             onOpen={(album) => {
-              reset();
-              clearForm();
+              clear();
               closeReleaseSheet();
               goTo(album);
             }}
-            onAnother={() => {
-              reset();
-              clearForm();
-            }}
+            onAnother={clear}
           />
         )}
       </SheetScroll>

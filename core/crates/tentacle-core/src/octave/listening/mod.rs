@@ -12,11 +12,16 @@
 pub mod account;
 pub(crate) mod follow;
 mod kept;
+pub mod last;
+mod names;
 pub(crate) mod settings;
 mod source;
 #[cfg(test)]
 mod tests;
 mod view;
+pub mod widget;
+#[cfg(test)]
+mod widget_tests;
 
 pub use source::PlayingFrom;
 pub use view::{ListeningView, QueueRow, QueueRows, listening_view, queue_rows};
@@ -94,6 +99,11 @@ pub struct Listening {
     left: Vec<account::LeftListening>,
     /// Les copies gardées que le lecteur a reçues (`kept.rs`).
     kept: kept::KeptWatch,
+    /// Ce que les widgets montrent (`widget.rs`), et la dernière écoute gardée pour eux (`last.rs`).
+    pub(crate) widget: widget::WidgetState,
+    pub(super) last: last::Writing,
+    /// Le nom des playlists du compte (`names.rs`).
+    pub(super) names: names::PlaylistNames,
 }
 
 /// L'hôte s'attache et dit à quoi tient la musique.

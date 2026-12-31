@@ -1,19 +1,15 @@
 //! LE GÉNÉRIQUE, composé comme sur une affiche (`.bill`) : « un film de … avec … musique … ». Chaque nom
 //! mène à la personne. La distribution entière — rôles, métiers, photos — se déplie dessous.
 use gpui::{AnyElement, Context, Div, SharedString, Window, div, prelude::*, px};
-use tentacle_client::{CastCredit, FicheView};
+use tentacle_client::{BillMention, BillName, BillShape, FicheView, bill};
 use tentacle_gpui_kit::components::{Button, ButtonSize, ButtonVariant};
 use tentacle_gpui_kit::theme::{self, WEIGHT_BOLD, WEIGHT_LIGHT};
 use tentacle_gpui_kit::{Icon, bench, comeback, i18n, route};
 
-use super::cast::{self, person_path};
+use super::cast::{self, person_address};
 use super::facts::query_escape;
 use super::section::framed;
 use super::{MediaPage, state};
-
-/// Autant de noms au plus derrière chaque mention.
-const MAKERS: usize = 3;
-const ACTORS: usize = 8;
 
 /// Une mention : ce qu'elle dit, et qui.
 #[derive(Clone, Debug, PartialEq)]
@@ -22,52 +18,34 @@ struct Credit {
     names: Vec<(String, String)>,
 }
 
-fn role<'a>(crew: &'a [CastCredit], wanted: &str) -> Vec<&'a CastCredit> {
-    (crew.iter())
-        .filter(|credit| credit.crew_roles.iter().any(|role| role == wanted))
-        .collect()
+fn words(mention: BillMention) -> &'static str {
+    match mention {
+        BillMention::Film => "mueDetail:billFilm",
+        BillMention::Series => "mueDetail:billSeries",
+        BillMention::Episode => "mueDetail:billEpisode",
+        BillMention::Cast => "mueDetail:billCast",
+        BillMention::Music => "mueDetail:billMusic",
+        BillMention::Writing => "mueDetail:billWriting",
+        BillMention::Producer => "mueDetail:billProducer",
+    }
 }
 
-/// Ce que l'affiche mentionne, dans son ordre. PUR.
+/// Ce que l'affiche mentionne, dans son ordre : le moteur le compose (`library::detail::bill`), chaque nom reçoit ici son lien.
 fn credits(view: &FicheView) -> Vec<Credit> {
-    let (crew, actors) = (&view.cast.crew, &view.cast.actors);
-    let series = view.kind == "Series";
-    let mut credits = Vec::new();
-    let mut push = |key, people: Vec<&CastCredit>, most: usize| {
-        let names: Vec<_> = (people.into_iter().take(most))
-            .map(|credit| (credit.name.clone(), person_path(credit)))
-            .collect();
-        if !names.is_empty() {
-            credits.push(Credit { key, names });
-        }
+    let named = |one: BillName| {
+        let path = match &one.id {
+            Some(id) => person_address(id, &one.link_role),
+            None => format!("/search?studio={}", query_escape(&one.name)),
+        };
+        (one.name, path)
     };
-    let directors = role(crew, "Director");
-    let creators = role(crew, "Creator");
-    let by = if series && !creators.is_empty() {
-        creators
-    } else {
-        directors
-    };
-    let unsigned = by.is_empty();
-    let mention = match view.kind.as_str() {
-        "Series" => "mueDetail:billSeries",
-        "Episode" => "mueDetail:billEpisode",
-        _ => "mueDetail:billFilm",
-    };
-    push(mention, by, MAKERS);
-    if unsigned {
-        push("mueDetail:billWriting", role(crew, "Writer"), MAKERS);
-    }
-    push("mueDetail:billCast", actors.iter().collect(), ACTORS);
-    push("mueDetail:billMusic", role(crew, "Composer"), 2);
-    // Une série dit qui la produit : son studio.
-    if let Some(studio) = view.studios.first().filter(|_| series) {
-        credits.push(Credit {
-            key: "mueDetail:billProducer",
-            names: vec![(studio.clone(), format!("/search?studio={}", query_escape(studio)))],
-        });
-    }
-    credits
+    bill(&view.kind, &view.cast, &view.studios, BillShape::Wide)
+        .into_iter()
+        .map(|line| Credit {
+            key: words(line.mention),
+            names: line.names.into_iter().map(named).collect(),
+        })
+        .collect()
 }
 
 /// Les mots de l'affiche, centrés, coupés entre deux noms.
@@ -208,7 +186,7 @@ mod tests {
             found.iter().map(|credit| credit.key).collect::<Vec<_>>(),
             ["mueDetail:billFilm", "mueDetail:billCast", "mueDetail:billMusic"]
         );
-        assert_eq!(found[1].names.len(), ACTORS);
+        assert_eq!(found[1].names.len(), 8);
         assert_eq!(
             found[0].names[0],
             ("R".to_owned(), "/person/R?role=Director".to_owned())

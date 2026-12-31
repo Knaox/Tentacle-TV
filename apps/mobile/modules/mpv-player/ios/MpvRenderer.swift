@@ -33,7 +33,10 @@ protocol MpvRendererDelegate: AnyObject {
   func renderer(_ renderer: MpvRenderer, didUpdateProgress progress: MpvProgress)
   /// L'image est là : la première d'un fichier, ou celle d'un saut.
   func renderer(_ renderer: MpvRenderer, didRestartAt position: Double)
+  /// Le film avance, ou non : pour ce que le système en montre.
   func renderer(_ renderer: MpvRenderer, didChangePause isPaused: Bool)
+  /// mpv s'est arrêté ou a repris sans qu'on le lui demande.
+  func renderer(_ renderer: MpvRenderer, didPauseByItself isPaused: Bool)
   func renderer(_ renderer: MpvRenderer, didChangeBuffering isBuffering: Bool)
   func renderer(_ renderer: MpvRenderer, didSelectAudioOutput name: String)
   /// `code` : `mpv_error`, 0 quand l'échec ne vient pas de mpv.
@@ -67,8 +70,10 @@ final class MpvRenderer {
   var mpv: OpaquePointer?
   weak var delegate: MpvRendererDelegate?
 
-  /// La demande de chargement en cours, lue par le gestionnaire FILE_LOADED (sur `queue`).
-  var pendingConfig: MpvLoadConfig?
+  /// Le flux en cours, lu par le gestionnaire FILE_LOADED (sur `queue`).
+  var pendingStream: MpvStream?
+  /// La pause qu'on a demandée à mpv (sur `queue`) : une autre est de lui (le bout du film).
+  var wantsPause = false
   /// L'ouverture que mpv joue (sur `queue`), et celle que la vue attend (sur le principal) : entre les deux, un
   /// évènement déjà parti est celui du fichier d'avant.
   var loadNumber = 0
@@ -96,7 +101,6 @@ final class MpvRenderer {
   private var _cachedPosition: Double = 0
   private var _cachedCacheSeconds: Double = 0
   private var _isPaused = true
-  private var _playbackSpeed: Double = 1.0
   private var _isLoading = false
   private var _pausedForCache = false
   private var _isSeeking = false
@@ -148,11 +152,6 @@ final class MpvRenderer {
   var isPaused: Bool {
     get { stateQueue.sync { _isPaused } }
     set { stateQueue.async(flags: .barrier) { [weak self] in self?._isPaused = newValue } }
-  }
-
-  var playbackSpeed: Double {
-    get { stateQueue.sync { _playbackSpeed } }
-    set { stateQueue.async(flags: .barrier) { [weak self] in self?._playbackSpeed = newValue } }
   }
 
   var isLoading: Bool {
@@ -214,7 +213,8 @@ final class MpvRenderer {
     }
   }
 
-  func start() throws {
+  /// `options` : celles du moteur, communes aux téléphones ; la plateforme pose d'abord les siennes.
+  func start(options: [(String, String)]) throws {
     guard !isRunning else { return }
     guard let handle = mpv_create() else { throw RendererError.creationFailed }
     mpv = handle
@@ -228,7 +228,7 @@ final class MpvRenderer {
     #endif
 
     logAudioRoute("démarrage du lecteur")
-    applyInitOptions(handle)
+    applyInitOptions(handle, common: options)
 
     let status = mpv_initialize(handle)
     guard status >= 0 else {

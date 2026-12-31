@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { OfflineHomeCard } from "@tentacle-tv/core/generated/OfflineHomeCard";
 import { Rail, ResumeCard, Section, useKitSize } from "@/kit";
 import { aimPlayer, openPlayer } from "@/player/openPlayer";
-import { stillOf } from "../parts/localArt";
-import { EPISODE, nameText, timeText, type Say } from "../parts/words";
+import { artUri } from "../engine/deviceFiles";
+import { EPISODE, nameText, phraseText, type Say } from "../parts/words";
 import { openKeptSheet } from "./keptSheet";
 
 interface Props {
@@ -31,12 +31,12 @@ function Cards({ title, cards }: { title: string; cards: readonly OfflineHomeCar
   const { pad } = useKitSize();
   const render = useCallback((card: OfflineHomeCard) => {
     const episode = card.name.key !== null;
-    const left = card.minutesLeft === null ? null : t("offline:minutesToGo", { time: timeText(card.minutesLeft, say) });
+    const left = card.left === null ? null : phraseText(card.left, say);
     const line = episode ? nameText({ ...card.name, key: EPISODE }, say) : null;
     return (
       <ResumeCard
         title={episode ? card.name.series : card.name.title} note={left ?? line ?? undefined} spoken={nameText(card.name, say)}
-        picture={stillOf(card.itemId, episode)} progress={(card.percent ?? 0) / 100}
+        picture={artUri(card.art.still)} progress={(card.percent ?? 0) / 100}
         onPressIn={() => aimPlayer(card.playItemId)} onPress={() => openPlayer(card.playItemId)}
         onLongPress={() => openKeptSheet(card, say)} holdLabel={t("offline:manage")}
       />

@@ -7,7 +7,7 @@
 
 import { useMemo } from "react";
 import { useRouter } from "expo-router";
-import { entityTarget, octavePaths } from "@tentacle-tv/shared/octave/mode";
+import { entityTarget, octavePaths } from "../../route/octavePaths";
 import type { MusicAlbum, MusicArtist } from "@tentacle-tv/shared/music";
 
 export interface OctaveNav {

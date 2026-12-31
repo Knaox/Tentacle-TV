@@ -2,14 +2,14 @@
 import { memo } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { OctaveSuggestion } from "@tentacle-tv/shared/octave";
 import type { IconName } from "@/kit";
 import { SearchLine } from "./SearchLine";
+import type { SearchSuggestion } from "./useSuggestions";
 
-const ICONS: Record<OctaveSuggestion["kind"], IconName> = { recent: "clock_counter_clockwise-regular", artist: "user-regular", track: "music_note-regular", album: "vinyl_record-regular" };
+const ICONS: Record<SearchSuggestion["kind"], IconName> = { recent: "clock_counter_clockwise-regular", artist: "user-regular", track: "music_note-regular", album: "vinyl_record-regular" };
 
 interface SuggestionListProps {
-  suggestions: readonly OctaveSuggestion[];
+  suggestions: readonly SearchSuggestion[];
   onPick: (text: string) => void;
   onFill: (text: string) => void;
   onForget: (text: string) => void;

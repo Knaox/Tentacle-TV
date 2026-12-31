@@ -236,6 +236,8 @@ pub async fn fiche_saga(
         collection_id,
         current_id,
         lang: Some(tentacle_gpui_kit::i18n::current_lang().code().to_owned()),
+        // Le kit dessine ses propres cartes.
+        image_sizes: None,
     };
     let Some(saga) = (match client.ask(LibraryIntent::Fiche(intent)).await? {
         LibraryAnswer::Fiche(FicheAnswer::FicheSaga(saga)) => saga,

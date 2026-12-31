@@ -10,8 +10,9 @@ use serde_json::{Value, json};
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
-use crate::octave::door::signal_playlist;
+use crate::octave::door::offline_removal;
 use crate::octave::extension::{gestures, music_extension};
+use crate::octave::lists::page::facts;
 use crate::octave::lists::pending_playlist::merge_playlist;
 use crate::octave::net::{self, MusicCall};
 use crate::octave::selection::{RemovalPending, RemovalPlan, RemovalRow, removal_plan, restore_order};
@@ -22,6 +23,22 @@ const END: i64 = 9_007_199_254_740_991;
 /// Retire de la playlist les rangées `keys` (leur `rowKey` : une occurrence ; ou, `by_track`, la clé d'un titre : toutes ses
 /// occurrences). Rend ce qui est VRAIMENT parti : c'est ce que `restore` remettra.
 pub async fn remove(
+    context: &CoreContext,
+    playlist: &str,
+    keys: &[String],
+    by_track: bool,
+) -> Result<RemovalPlan, Refusal> {
+    // La page ouverte ne les montre plus dès maintenant ; ce qui n'aura pas pu partir y revient à la relecture.
+    let list = format!("playlist:{playlist}");
+    let before = facts::hold(context, &list);
+    facts::show(context, &list, |held| held.without(keys, by_track));
+    let told = take_out(context, playlist, keys, by_track).await;
+    let nothing = !matches!(&told, Ok(gone) if !(gone.entries.is_empty() && gone.waits.is_empty()));
+    facts::release(context, &list, before.filter(|_| nothing));
+    told
+}
+
+async fn take_out(
     context: &CoreContext,
     playlist: &str,
     keys: &[String],
@@ -56,6 +73,8 @@ pub async fn remove(
         .collect();
     let plan = removal_plan(&rows, keys, &pending);
 
+    // Dès le premier titre parti, la copie gardée attend la fin de l'avis « Annuler » (`offline_removal`).
+    offline_removal::hold(context, playlist);
     let mut gone = RemovalPlan::default();
     for wait in plan.waits {
         let cancelled = match &provider {
@@ -76,14 +95,36 @@ pub async fn remove(
         }
         gone.entries.push(entry);
     }
-    // La copie gardée hors ligne suit.
-    signal_playlist(context, playlist);
+    offline_removal::note_gone(context, playlist, left_the_list(&rows, &gone));
+    offline_removal::settle(context, playlist);
     Ok(gone)
+}
+
+/// Les titres partis dont plus aucune occurrence n'est dans la playlist. PUR.
+fn left_the_list(rows: &[RemovalRow], gone: &RemovalPlan) -> Vec<String> {
+    let of = |track: &Value| track["key"].as_str().map(str::to_owned);
+    let left: Vec<String> = tracks_of(gone).filter_map(of).collect();
+    let listed = |key: &String| rows.iter().filter(|row| row.track["key"] == json!(key)).count();
+    let departed = |key: &String| left.iter().filter(|one| *one == key).count();
+    let mut out: Vec<String> = Vec::new();
+    for key in &left {
+        if departed(key) >= listed(key) && !out.contains(key) {
+            out.push(key.clone());
+        }
+    }
+    out
+}
+
+fn tracks_of(gone: &RemovalPlan) -> impl Iterator<Item = &Value> {
+    let entries = gone.entries.iter().map(|entry| &entry.track);
+    entries.chain(gone.waits.iter().map(|wait| &wait.track))
 }
 
 /// « Annuler » : chaque titre revient à sa place. `false` : tout n'est pas revenu.
 pub async fn restore(context: &CoreContext, playlist: &str, gone: &RemovalPlan) -> bool {
     let mut whole = true;
+    // Rien ne se relit pendant que les titres reviennent un à un.
+    offline_removal::hold(context, playlist);
     for entry in restore_order(&gone.entries) {
         let call = MusicCall::InsertEntries {
             id: playlist.to_owned(),
@@ -116,6 +157,12 @@ pub async fn restore(context: &CoreContext, playlist: &str, gone: &RemovalPlan) 
             None => false,
         };
     }
-    signal_playlist(context, playlist);
+    if whole {
+        let back: Vec<String> = tracks_of(gone)
+            .filter_map(|track| track["key"].as_str().map(str::to_owned))
+            .collect();
+        offline_removal::note_back(context, playlist, &back);
+    }
+    offline_removal::settle(context, playlist);
     whole
 }

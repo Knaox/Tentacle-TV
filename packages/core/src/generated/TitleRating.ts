@@ -8,4 +8,8 @@ export type TitleRating = { identity: PersonalRatingIdentity,
 /**
  * 1 à 10 ; `null` : pas encore noté.
  */
-score: number | null, };
+score: number | null, 
+/**
+ * La même en étoiles entières, 0 à 5.
+ */
+stars: number, };

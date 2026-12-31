@@ -1,28 +1,21 @@
-import { memo, useEffect, useRef } from "react";
+import { memo } from "react";
 import { StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useCoreGesture, useServerCapability } from "@tentacle-tv/api-client";
+import { useCoreFeature, useCoreGesture } from "@tentacle-tv/api-client";
 import type { LibraryFicheView } from "@tentacle-tv/core/generated/LibraryFicheView";
 import { Button, Panel, Txt } from "@/kit";
 import { toast } from "@/kit/shell";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 
-/** L'annonce de Jellyfin suffit d'ordinaire ; un canal fermé ne doit pas laisser la fiche figée. */
-const FOLLOW_UP_MS = [20_000, 60_000, 180_000];
-
 /** Un titre que Jellyfin n'a pas trouvé : le dire, sans rien bloquer. Un administrateur peut relancer l'analyse d'ici. */
-export const MissingHint = memo(function MissingHint({ view, reload }: { view: LibraryFicheView; reload: () => void }) {
+export const MissingHint = memo(function MissingHint({ view }: { view: LibraryFicheView }) {
   const { t } = useTranslation(["metadataHint", "titleMobile"]);
   const admin = useIsAdmin();
-  const known = useServerCapability("admin.libraryRescan");
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const known = useCoreFeature("library.rescan");
   const rescan = useCoreGesture({
     ask: () => ({ domain: "library", type: "titleRescan", itemId: view.id, seriesId: view.seriesId }) as const,
-    done: () => {
-      toast({ text: t("rescanStarted"), icon: "check-bold", duration: 4000 });
-      timers.current = FOLLOW_UP_MS.map((delay) => setTimeout(reload, delay));
-    },
+    // La fiche se relit d'elle-même ensuite : le moteur suit ce titre.
+    done: () => toast({ text: t("rescanStarted"), icon: "check-bold", duration: 4000 }),
     refused: () => toast({ text: t("rescanError_failed"), icon: "warning_circle-bold" }),
   });
   if (!view.lacksMetadata) return null;

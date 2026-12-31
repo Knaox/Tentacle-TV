@@ -10,6 +10,7 @@ use ts_rs::TS;
 
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::library::search::search_labels::SearchText;
 use crate::session::Provider;
 
 use super::reco_view_card::card;
@@ -91,6 +92,10 @@ pub struct RecoCard {
     /// La correspondance (`recoMatchOf`, entier 0..100) ; `null` : le moteur ne s'engage pas.
     #[serde(default)]
     pub match_percent: Option<f64>,
+    /// Sous l'affiche d'un titre de la bibliothèque : sa correspondance, « Découverte », sinon son année ; `null` : c'est un
+    /// titre absent, l'extension qui le sert dit où il en est.
+    #[serde(default)]
+    pub line: Option<SearchText>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]

@@ -5,10 +5,12 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::native::PlayerMotion;
 use super::order::{PlayerEngine, PlayerOrder};
+use super::screen::PlayerScreen;
 use super::wait::PlayerWaiting;
 use crate::playback::overlay::PlaybackOverlayView;
-use crate::playback::problems::ProblemModel;
+use crate::playback::problems::{ProblemActionKey, ProblemModel};
 use crate::playback::quality::{QualityDrop, QualityDropNoticeView, QualityPreset, SourceQuality};
 use crate::playback::recovery::OutageNoticeModel;
 use crate::playback::watch::{WatchItem, WatchTrack};
@@ -112,6 +114,8 @@ pub struct PlayerSessionState {
     pub seek_target: Option<f64>,
     /// Ce titre est celui de la salle « Regarder ensemble » : « Lecture » se demande (`PlayerGesture::Play`).
     pub in_room: bool,
+    /// Ce qu'un téléphone montre autour du film ; `null` au bureau, qui a son habillage.
+    pub screen: Option<PlayerScreen>,
 }
 
 /// « Vous regardez encore ? »
@@ -140,6 +144,8 @@ pub enum PlayerExit {
     Next,
     /// La lecture est finie, rien ne suit.
     End,
+    /// Un geste d'un échec que la séance ne sait pas faire : se connecter, voir ce qui est gardé, revenir… (téléphone).
+    App { key: ProblemActionKey },
 }
 
 /// Une nouvelle de la séance.
@@ -189,4 +195,6 @@ pub struct PlayerSessionReading {
     pub load: Option<Box<super::order::PlayerLoad>>,
     pub overlay: Option<PlaybackOverlayView>,
     pub presence: PlayerPresence,
+    /// Un lecteur tenu en natif : où il en est.
+    pub motion: Option<PlayerMotion>,
 }

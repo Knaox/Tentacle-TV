@@ -1,38 +1,32 @@
-import { useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { useEffect, useRef } from "react";
 import * as Notifications from "expo-notifications";
 import { useTranslation } from "react-i18next";
+import type { PlayerReminder } from "@tentacle-tv/core/generated/PlayerReminder";
 import { hasNotificationPermission } from "@/services/pushNotifications";
-import { STILL_WATCHING_NOTICE_TYPE, stillWatchingNotice, type StillWatchingNotice } from "./backgroundNotice";
+import { STILL_WATCHING_NOTICE_TYPE } from "./backgroundNotice";
 
 /**
- * La notification de « Vous regardez encore ? » quand l'app n'est pas vue
- * (`backgroundNotice.ts`) : « Vous regardez encore ? » à la question, « Lecture
- * en pause » à la pause, retirée dès que l'app revient ou qu'on répond. Jamais
- * une demande de permission en pleine lecture : sans permission, rien.
+ * « Vous regardez encore ? » quand personne ne voit l'écran (app derrière, image dans l'image d'iOS, téléphone posé) : le
+ * moteur dit quoi rappeler (`screen.reminder`), une notification locale le porte. Elle part dès que l'app revient ou qu'on
+ * répond. Jamais une demande de permission en pleine lecture : sans permission, rien.
  */
-export function useStillWatchingBackgroundNotice(phase: "none" | "asking" | "paused", countdownMs: number): void {
+export function useStillWatchingBackgroundNotice(reminder: PlayerReminder | null): void {
   const { t } = useTranslation("player");
-  const [appState, setAppState] = useState<string>(AppState.currentState);
   const posted = useRef<string | null>(null);
+  const kind = reminder?.kind ?? null;
+  const seconds = reminder?.kind === "ask" ? reminder.seconds : 0;
 
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", setAppState);
-    return () => subscription.remove();
-  }, []);
-
-  const notice: StillWatchingNotice = stillWatchingNotice(phase, appState);
   useEffect(() => {
     let cancelled = false;
     const previous = posted.current;
     posted.current = null;
     if (previous) void Notifications.dismissNotificationAsync(previous).catch(() => {});
-    if (!notice) return;
+    if (!kind) return;
     void (async () => {
       if (!(await hasNotificationPermission().catch(() => false)) || cancelled) return;
       const id = await Notifications.scheduleNotificationAsync({
-        content: notice === "ask"
-          ? { title: t("stillWatching.title"), body: t("stillWatching.countdown", { count: Math.round(countdownMs / 1000) }), data: { type: STILL_WATCHING_NOTICE_TYPE } }
+        content: kind === "ask"
+          ? { title: t("stillWatching.title"), body: t("stillWatching.countdown", { count: seconds }), data: { type: STILL_WATCHING_NOTICE_TYPE } }
           : { title: t("stillWatching.pausedTitle"), body: t("stillWatching.pausedBody"), data: { type: STILL_WATCHING_NOTICE_TYPE } },
         trigger: null,
       }).catch(() => null);
@@ -42,7 +36,7 @@ export function useStillWatchingBackgroundNotice(phase: "none" | "asking" | "pau
     return () => {
       cancelled = true;
     };
-  }, [notice, t, countdownMs]);
+  }, [kind, seconds, t]);
 
   // Le lecteur se ferme : la notification part avec lui.
   useEffect(() => () => {

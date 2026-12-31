@@ -1,13 +1,14 @@
 /** Octave mobile — verser un album ou des fichiers dans une playlist : l'envoi, l'ajout, la fin, ou ce qui l'arrête. */
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { ImportIntoState, ReleaseFlowState } from "@tentacle-tv/api-client";
+import type { OctaveIntoView } from "@tentacle-tv/core/generated/octave/OctaveIntoView";
+import type { OctaveReleaseView } from "@tentacle-tv/core/generated/octave/OctaveReleaseView";
 import { Button, Spinner, Title, Txt } from "@/kit";
 import { ReleaseProgressView } from "../../../releases/ReleaseProgressView";
 
 interface Props {
-  state: ImportIntoState;
-  release: ReleaseFlowState | null;
+  state: OctaveIntoView;
+  release: OctaveReleaseView | null;
   onHide: () => void;
   onCancel: () => void;
   onResume: () => void;

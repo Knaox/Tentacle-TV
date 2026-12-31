@@ -8,7 +8,6 @@ import { useCoreGesture } from "@tentacle-tv/api-client";
 import type { RapidApproval } from "@tentacle-tv/core/generated/RapidApproval";
 import type { RapidRequest } from "@tentacle-tv/core/generated/RapidRequest";
 import { askSession } from "@/session/engineSession";
-import { noteConnected } from "./justConnected";
 import { approvalText, refusalText } from "./refusalWords";
 
 export type ApprovalStep =
@@ -34,7 +33,6 @@ export function useAnswer(): (requestId: string, gesture: "approve" | "deny") =>
   });
   return useCallback(async (requestId, gesture) => {
     const answer = await run({ requestId, gesture });
-    if (gesture === "approve" && answer.ok && answer.data.outcome === "done") noteConnected();
     return answer.ok ? answer.data : { outcome: "failed", code: answer.code };
   }, [run]);
 }

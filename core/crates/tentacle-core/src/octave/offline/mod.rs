@@ -5,12 +5,14 @@
 //!
 //! Des règles PURES : les transferts restent aux contrats natifs existants.
 
+pub mod book;
 pub mod device_model;
 pub mod keep_items;
 pub mod kept;
 pub mod kept_renames;
 pub mod kept_track;
 mod ordered;
+pub mod removal_plan;
 pub mod rules;
 pub mod sync_pass;
 pub mod sync_plan;

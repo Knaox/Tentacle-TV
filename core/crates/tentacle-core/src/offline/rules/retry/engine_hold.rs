@@ -32,6 +32,15 @@ pub struct OfflineHoldState {
     pub awaiting_server: bool,
 }
 
+impl OfflineHoldState {
+    /// L'app doit-elle rester en vie, écran éteint ? Des transferts en vol, OU une relance programmée : « suivre les
+    /// seuls transferts en vol » éteignait le service d'Android pendant qu'une extension préparait ses titres, et la
+    /// relance ne partait jamais.
+    pub fn keeps_app(self) -> bool {
+        self.transferring || self.awaiting_retry
+    }
+}
+
 pub const IDLE_HOLD: OfflineHoldState = OfflineHoldState {
     transferring: false,
     awaiting_retry: false,

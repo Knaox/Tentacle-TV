@@ -50,9 +50,22 @@ impl TestHost {
         host
     }
 
+    /// Par le serveur Tentacle, au nom d'un administrateur.
+    pub fn with_admin_session() -> Self {
+        let host = Self::new();
+        host.sign_in_as(true);
+        host.platform.set_item("tentacle_server_url", TEST_SERVER_URL);
+        host.resume();
+        host
+    }
+
     fn sign_in(&self) {
+        self.sign_in_as(false);
+    }
+
+    fn sign_in_as(&self, admin: bool) {
         let user = json!({ "Id": TEST_USER_ID, "Name": TEST_USER_NAME, "ServerId": TEST_SERVER_ID,
-            "Policy": { "IsAdministrator": false } });
+            "Policy": { "IsAdministrator": admin } });
         self.platform.set_item("tentacle_device_id", "graine-de-test");
         self.platform.set_item("tentacle_token", TEST_TOKEN);
         self.platform.set_item("tentacle_user", &user.to_string());

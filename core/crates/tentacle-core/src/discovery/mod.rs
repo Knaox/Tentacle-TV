@@ -18,6 +18,7 @@ pub mod door_reco;
 pub mod door_trailers;
 pub mod features;
 pub mod guide;
+pub mod online_extras;
 pub mod platform_families;
 pub mod preview;
 pub mod preview_panel;
@@ -97,6 +98,7 @@ mod trailer_rules_tests;
 pub mod trailer_show;
 #[cfg(test)]
 mod trailer_show_tests;
+pub mod trailer_step;
 pub mod trailer_stream;
 pub mod trailer_stream_direct;
 pub mod trailer_subtitles;

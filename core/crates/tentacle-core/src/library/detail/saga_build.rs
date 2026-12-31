@@ -219,5 +219,7 @@ pub(super) fn build_view(
         watched: entries.iter().filter(|entry| played(&entry.item)).count() as u32,
         entries,
         absent,
+        parts: Vec::new(),
+        count: Vec::new(),
     })
 }

@@ -16,11 +16,17 @@
 pub mod actions;
 pub mod artwork_sources;
 pub mod aside;
+pub mod broken;
 pub mod engine;
 pub mod fade;
 pub mod host_sources;
 pub mod model;
 mod pace;
+mod phone_limits;
+#[cfg(not(target_arch = "wasm32"))]
+mod phone_sources;
+pub mod recovery;
+mod refresh;
 pub mod reports;
 pub mod resolution;
 pub mod shell;
@@ -29,6 +35,8 @@ pub mod start;
 mod telling;
 pub mod transport;
 
+#[cfg(test)]
+mod broken_tests;
 #[cfg(test)]
 mod host_sources_tests;
 #[cfg(test)]
@@ -50,9 +58,11 @@ use std::collections::HashMap;
 
 pub use model::{EngineCommand, EngineEvent, PlayerSnapshot, PositionState};
 
+use self::recovery::Recovery;
 use self::reports::Reporter;
 use self::sources::SourceBook;
 use super::track::TrackRef;
+use crate::sound::SoundWatch;
 
 /// Au-delà, plus de passage automatique : c'est l'utilisateur qui décide (`MAX_SKIPS_IN_ROW`).
 pub const MAX_SKIPS_IN_ROW: u32 = 3;
@@ -100,6 +110,12 @@ pub struct PlayerState {
     pub crossfade_ms: f64,
     pub sources: SourceBook,
     pub reporter: Reporter,
+    /// Le suivant (son entrée) dont la source vient d'être redemandée : une fois suffit.
+    pub refreshed_next: Option<String>,
+    /// Un appel, une autre app : la reprise est-elle due (`broken.rs`) ?
+    pub sound: SoundWatch,
+    /// Les reprises d'un titre interrompu en plein milieu.
+    pub recovery: Recovery,
     /// Change à chaque changement de l'instantané.
     pub revision: u64,
 }
@@ -150,5 +166,5 @@ pub enum Effect {
     /// Un geste a visé un titre indisponible : chaque application le dit.
     Unavailable(Option<TrackRef>),
     /// La lisibilité de ce titre a été apprise.
-    Learned(String),
+    Learned(Vec<String>),
 }

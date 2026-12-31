@@ -33,6 +33,40 @@ pub enum OfflineNetworkType {
     Unknown,
 }
 
+/// Le réseau d'un appareil qu'on emporte, en FAITS : ce que son système en dit, sans rien en conclure.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct OfflineNetworkFacts {
+    /// Un réseau est en place ; `null` : le système n'a encore rien dit.
+    pub online: Option<bool>,
+    pub wifi: bool,
+    pub wired: bool,
+    pub cellular: bool,
+}
+
+/// Ce que ce réseau est pour nous. Les données mobiles en sont, qu'un forfait les compte ou non : c'est ce que dit le
+/// réglage (« Transférer sur données cellulaires »). Android en écartait celles qu'il croit non facturées, l'iPhone non.
+pub fn network_of(facts: &OfflineNetworkFacts) -> OfflineNetworkType {
+    match facts.online {
+        None => OfflineNetworkType::Unknown,
+        Some(false) => OfflineNetworkType::None,
+        Some(true) if facts.wifi || facts.wired => OfflineNetworkType::Wifi,
+        Some(true) if facts.cellular => OfflineNetworkType::Cellular,
+        Some(true) => OfflineNetworkType::Other,
+    }
+}
+
+/// Les faits d'un réseau de ce nom, pour les essais.
+#[cfg(test)]
+pub(crate) fn facts_named(name: &str) -> OfflineNetworkFacts {
+    OfflineNetworkFacts {
+        online: (name != "unknown").then_some(name != "none"),
+        wifi: name == "wifi",
+        wired: false,
+        cellular: name == "cellular",
+    }
+}
+
 /// Un réseau nommé qui n'a pas de données est, pour nous, « aucun ».
 fn dataless(state: &OfflineNetworkLinkState) -> bool {
     state.is_connected == Some(false) || state.is_internet_reachable == Some(false)

@@ -6,7 +6,9 @@
 //! nommée `watch_together::DetailAction { item_id }` — sans elle, le panneau Watch Together de la barre.
 use gpui::{Context, Subscription};
 use serde_json::json;
-use tentacle_client::{Client, Event, FicheView, Refused, WatchTogetherAnswer, WatchTogetherIntent, WtSessionView};
+use tentacle_client::{
+    Client, Event, FicheView, Refused, WatchTogetherAnswer, WatchTogetherIntent, WtSessionView, WtTitleAction,
+};
 use tentacle_gpui_kit::bar::{self, BarAction};
 use tentacle_gpui_kit::components::Button;
 use tentacle_gpui_kit::engine::{self, Resource};
@@ -58,15 +60,13 @@ impl MediaPage {
 /// Le bouton, s'il a un sens (`useWtDetailAction` rend `null` sinon).
 pub fn button(page: &MediaPage, view: &FicheView) -> Option<Button> {
     let session = page.together.view.get().cloned().flatten()?;
-    if view.kind == "BoxSet" || !session.may_create || (session.is_in_group && !session.is_host) {
-        return None;
-    }
-    let label = i18n::tr(if session.is_in_group {
-        "watchTogether:invite"
-    } else if session.elsewhere.is_some() {
-        "watchTogether:elsewhereJoinHere"
-    } else {
-        "watchTogether:watchTogetherAction"
+    // Le moteur dit le geste ; en direct, où un groupe n'a pas d'hôte, l'ordinateur n'invite pas depuis une fiche.
+    let action = session.title_action.filter(|_| view.together)?;
+    let label = i18n::tr(match action {
+        WtTitleAction::Invite if !session.is_host => return None,
+        WtTitleAction::Invite => "watchTogether:invite",
+        WtTitleAction::JoinHere => "watchTogether:elsewhereJoinHere",
+        WtTitleAction::Create => "watchTogether:watchTogetherAction",
     });
     let item_id = view.id.clone();
     Some(

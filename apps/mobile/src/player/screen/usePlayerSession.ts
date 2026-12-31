@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { askCore } from "@tentacle-tv/api-client";
 import type { PlayerExit } from "@tentacle-tv/core/generated/PlayerExit";
 import { engineTarget, registerOpenPlayer, type PlayTarget } from "../openPlayer";
-import { refreshAfterWatching } from "../session/oldCaches";
 import { playerDoor } from "../session/playerDoor";
 import { playerSetup } from "../session/playerSetup";
 import { PlayerSession } from "../session/playerSession";
@@ -27,27 +25,20 @@ export function usePlayerSession(leave: { current: (to: PlayerExit) => void }): 
     leave: (to) => leave.current(to),
   }));
   const view = useSyncExternalStore(session.subscribe, session.read);
-  const caches = useQueryClient();
-  /** Ferme la séance, une fois ; ce que l'app montre du titre se relit. */
-  const finish = useCallback((close: () => Promise<unknown>) => {
-    const { started, closing } = session.read();
-    const told = close();
-    if (started && !closing) refreshAfterWatching(caches, told);
-  }, [session, caches]);
-  const fold = useCallback(() => finish(() => session.fold()), [finish, session]);
+  const fold = useCallback(() => void session.fold(), [session]);
   // La page est partie. Avant ses enfants : le lecteur est encore là pour s'éteindre — moteur, petite fenêtre, écran verrouillé.
   useLayoutEffect(() => () => session.currentSurface()?.release(), [session]);
   useEffect(() => {
     // Demandé d'ailleurs (un autre lecteur, la musique) : tout s'éteint MAINTENANT.
     const unregister = registerOpenPlayer(() => {
       session.currentSurface()?.release();
-      finish(() => session.end());
+      void session.end();
     });
     return () => {
       unregister();
-      finish(() => session.end());
+      void session.end();
     };
-  }, [session, finish]);
+  }, [session]);
   return { session, view, fold };
 }
 

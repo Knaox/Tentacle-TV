@@ -2,12 +2,14 @@
 import type { WtAccess } from "./WtAccess";
 import type { WtAvatarFace } from "./WtAvatarFace";
 import type { WtElsewhere } from "./WtElsewhere";
+import type { WtHallWords } from "./WtHallWords";
 import type { WtInvite } from "./WtInvite";
 import type { WtLabel } from "./WtLabel";
 import type { WtMemberRow } from "./WtMemberRow";
 import type { WtPendingInvite } from "./WtPendingInvite";
 import type { WtPlace } from "./WtPlace";
 import type { WtRoomState } from "./WtRoomState";
+import type { WtTitleAction } from "./WtTitleAction";
 import type { WtTransport } from "./WtTransport";
 
 export type WtSessionView = { 
@@ -44,6 +46,10 @@ access: WtAccess | null, mayJoin: boolean, mayCreate: boolean,
  * créer un groupe (SyncPlay n'a pas d'hôte, et l'invitation se porte par un groupe).
  */
 mayInvite: boolean, 
+/**
+ * « Regarder ensemble » depuis un titre (`title_action`) ; `null` : aucun bouton.
+ */
+titleAction: WtTitleAction | null, 
 /**
  * Les membres dans l'ordre et avec les mots de l'écran (`ui_model`).
  */
@@ -83,4 +89,8 @@ shownItemId: string | null,
 /**
  * Quelqu'un le regarde déjà : on rejoint, on ne lance pas.
  */
-live: boolean, };
+live: boolean, 
+/**
+ * Ce que la salle dit (`hall`).
+ */
+hall: WtHallWords, };

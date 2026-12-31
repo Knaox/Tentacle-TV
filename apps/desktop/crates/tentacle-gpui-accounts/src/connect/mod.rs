@@ -126,7 +126,7 @@ async fn first_step(client: Client) -> (Option<Step>, bool) {
             let step = match entry.start {
                 EntryStart::Picker => None,
                 EntryStart::Server { server_url } => Some(Step::Server(Some(server_url))),
-                EntryStart::Direct { server_url } => Some(Step::Direct(server_url)),
+                EntryStart::Direct { server_url, .. } => Some(Step::Direct(server_url)),
                 EntryStart::Choose => Some(Step::Choose),
             };
             (step, entry.direct_offered)

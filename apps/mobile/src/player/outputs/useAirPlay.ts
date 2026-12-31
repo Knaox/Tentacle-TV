@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NativeModules, Platform } from "react-native";
 import { isAirPlayRouteActive } from "../../../modules/mpv-player";
 import type { PlayerSession } from "../session/playerSession";
+import { pickerOf, type AirPlayPicker } from "./airPlayPicker";
 
 const IOS = Platform.OS === "ios";
 /** La liste des récepteurs, celle du système : iOS n'en laisse pas dessiner une autre. */
-const AirPlayModule = NativeModules.AirPlayModule as { showPicker(): void } | undefined;
+const pick = IOS ? pickerOf(NativeModules.AirPlayModule as AirPlayPicker | undefined) : null;
 
 /**
  * AirPlay (iOS) : le son sort-il sur un récepteur ? L'app le dit au moteur, qui change de lecteur s'il le faut — celui du
@@ -26,5 +27,5 @@ export function useAirPlay(session: PlayerSession): { active: boolean; heard: (a
     const timer = setInterval(() => { if (!isAirPlayRouteActive()) heard(false); }, 1000);
     return () => clearInterval(timer);
   }, [active, heard]);
-  return { active, heard, pick: IOS && AirPlayModule ? AirPlayModule.showPicker : null };
+  return { active, heard, pick };
 }

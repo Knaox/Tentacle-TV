@@ -9,6 +9,7 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
     getItem: async (key: string) => disk.get(key) ?? null,
     setItem: async (key: string, value: string) => (drive.writes ? void disk.set(key, value) : new Promise(() => {})),
     removeItem: async (key: string) => (drive.writes ? void disk.delete(key) : new Promise(() => {})),
+    multiRemove: async (keys: string[]) => { if (drive.writes) for (const key of keys) disk.delete(key); },
     multiGet: async (keys: string[]) => keys.map((key) => [key, disk.get(key) ?? null]),
     clear: async () => disk.clear(),
   },
@@ -67,7 +68,9 @@ describe("la mise à jour depuis la 1.40.1", () => {
     expect(values.sans_rapport).toBeUndefined();
     expect(JSON.stringify(values)).not.toContain("jeton");
     expect(pending).toEqual({});
-    // AsyncStorage n'a pas bougé : l'ancienne app y retrouve tout.
+    // AsyncStorage n'a pas bougé : l'ancienne app y retrouve tout. Sauf le cache des écrans d'avant, que plus rien ne lit.
+    expect(disk.has("tentacle_query_cache_v1")).toBe(false);
+    before.delete("tentacle_query_cache_v1");
     expect(disk).toEqual(before);
   });
 
@@ -137,12 +140,12 @@ describe("un seul maître par clé", () => {
     version1401(native);
     const storage = new RNStorageAdapter(native);
     storage.setItem("tentacle_watchlist_view", "provisoire");
-    storage.setItem("tentacle_octave_startup", "on");
+    storage.setItem("tentacle_shell_last", "on");
     await storage.hydrate();
-    storage.setItem("tentacle_octave_theme", "oui");
+    storage.setItem("tentacle_up_next_card", "oui");
     await settle();
     expect(storage.getItem("tentacle_watchlist_view")).toBe("grid");
-    for (const [key, value] of [["tentacle_octave_startup", "on"], ["tentacle_octave_theme", "oui"], ["tentacle_watchlist_view", "grid"]] as const) {
+    for (const [key, value] of [["tentacle_shell_last", "on"], ["tentacle_up_next_card", "oui"], ["tentacle_watchlist_view", "grid"]] as const) {
       expect([key, disk.get(key), native.get(key)]).toEqual([key, value, value]);
     }
   });

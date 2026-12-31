@@ -16,4 +16,12 @@ ribbon: WallRibbon | null,
 /**
  * Les petites images à lire (`appearance.learn`), celles qu'on regarde d'abord. Vide : l'ordre est le bon.
  */
-wants: Array<string>, };
+wants: Array<string>, 
+/**
+ * De quels titres c'est l'ordre : deux ordres du même mur ont le même, et le plus récent (`at`) sait le plus de couleurs.
+ */
+of: number, 
+/**
+ * Quand il a été rangé (millisecondes).
+ */
+at: number, };

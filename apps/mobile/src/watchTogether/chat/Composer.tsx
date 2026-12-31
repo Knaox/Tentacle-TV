@@ -2,9 +2,9 @@ import { memo, useCallback, useEffect, useRef } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
-import { WT_CHAT_MAX_LENGTH } from "@tentacle-tv/shared";
 import { RoundButton, TYPE, useSettledColor, useSkin } from "@/kit";
 import { askRoom } from "../session/roomDoor";
+import { useRoomChat } from "../session/roomStore";
 import { useDraft, writeDraft } from "./draftStore";
 
 const AnimatedInput = Animated.createAnimatedComponent(TextInput);
@@ -19,6 +19,7 @@ export const Composer = memo(function Composer({ onSend, onFocus, ready }: { onS
   const grey = useSettledColor("ink3");
   const caret = useSettledColor("key");
   const draft = useDraft();
+  const longest = useRoomChat()?.messageMax || undefined;
   const field = useRef<TextInput>(null);
   useEffect(() => {
     if (!ready) return undefined;
@@ -34,7 +35,7 @@ export const Composer = memo(function Composer({ onSend, onFocus, ready }: { onS
       <Animated.View style={[st.box, styles.fill.fill2]}>
         <AnimatedInput
           ref={field} value={draft} onChangeText={write} onFocus={onFocus} onSubmitEditing={onSend} submitBehavior="submit" returnKeyType="send"
-          placeholder={t("chatPlaceholder")} placeholderTextColor={grey} selectionColor={caret} keyboardAppearance={mode} maxLength={WT_CHAT_MAX_LENGTH}
+          placeholder={t("chatPlaceholder")} placeholderTextColor={grey} selectionColor={caret} keyboardAppearance={mode} maxLength={longest}
           // Android, téléphone couché : sans cela, le clavier ouvre sa propre page et cache toute la conversation.
           disableFullscreenUI
           accessibilityLabel={t("chatPlaceholder")} maxFontSizeMultiplier={1.2} style={[TYPE.field, st.input, styles.text.ink]} testID="wt-chat-input"

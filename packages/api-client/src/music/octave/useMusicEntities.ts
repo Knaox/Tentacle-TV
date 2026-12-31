@@ -29,6 +29,12 @@ export interface MusicEntityState<T> {
 /** La clé de cache d'une page hors bibliothèque (vue ET demande d'avance). */
 export const externalEntityKey = (kind: "album" | "artist" | "playlist", idOrKey: string) => ["music", "external", kind, idOrKey] as const;
 
+/**
+ * Sans l'extension qui la sert (ou tant qu'on ne la connaît pas : un démarrage sans réseau), une page n'a rien, et ce rien se range À
+ * PART : il effacerait la page gardée de l'appareil, encore bonne à montrer dès que l'extension est connue.
+ */
+const askedKey = (usable: boolean, kind: "album" | "artist" | "playlist", idOrKey: string) => (usable ? externalEntityKey(kind, idOrKey) : (["music", "external-absent", kind, idOrKey] as const));
+
 export function externalEntityRef(idOrKey: string | null | undefined): { pluginId: string; id: string } | null {
   const parsed = idOrKey?.startsWith("ext:") ? parseTrackKey(idOrKey) : null;
   return parsed?.kind === "external" ? { pluginId: parsed.ref.pluginId, id: parsed.ref.id } : null;
@@ -47,7 +53,7 @@ function useExternal<T>(
   const ref = externalEntityRef(idOrKey);
   const usable = ref !== null && isFromMusicProvider(provider, ref.pluginId);
   const query = useQuery({
-    queryKey: externalEntityKey(kind, idOrKey),
+    queryKey: askedKey(usable, kind, idOrKey),
     queryFn: ({ signal }) => (usable && ref ? (fetcher(provider, ref.id, signal) as Promise<T | null>) : Promise.resolve(null)),
     enabled: ref !== null,
     staleTime: 60_000,
@@ -81,7 +87,7 @@ export function useMusicExternalPlaylist(provider: MusicProvider | null, key: st
   const ref = externalEntityRef(key);
   const usable = ref !== null && isFromMusicProvider(provider, ref.pluginId) && !!provider.music.playlist;
   return useQuery<ExternalMusicPlaylist | null>({
-    queryKey: externalEntityKey("playlist", key),
+    queryKey: askedKey(usable, "playlist", key),
     queryFn: ({ signal }) => (usable && ref && provider ? fetchExternalPlaylist(provider, ref.id, signal) : Promise.resolve(null)),
     enabled: ref !== null,
     staleTime: 60_000,

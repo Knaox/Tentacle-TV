@@ -227,6 +227,12 @@ pub enum FamilyRulesAnswer {
 
 /// Ce que ce domaine dit de lui-même, sans qu'on le lui demande.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[serde(tag = "type")]
+#[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export)]
-pub enum FamilyEvent {}
+pub enum FamilyEvent {
+    /// La Famille du compte a changé ailleurs (`family:update` du serveur) : une invitation, une réponse, un retrait. Ce qui s'en
+    /// montre se périme avec (`freshness`) ; une affiche déjà jugée se juge de nouveau.
+    Changed,
+    /// Le pavé où se pose un code : le code est parti (`pin_setup`).
+    PinSetup { view: super::pin_setup::PinSetupView },
+}

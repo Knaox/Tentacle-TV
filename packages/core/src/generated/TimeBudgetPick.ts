@@ -14,6 +14,10 @@ name: string,
  */
 episode: [number, number] | null, poster: string | null, minutes: number, 
 /**
+ * Le même, écrit : « 1 h 40 ».
+ */
+text: string, 
+/**
  * Ce temps est ce qui RESTE d'un titre commencé.
  */
 started: boolean, source: TimeBudgetSource, };

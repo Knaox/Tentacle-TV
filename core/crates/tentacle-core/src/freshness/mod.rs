@@ -6,14 +6,22 @@
 //! - `writes` : les GESTES — ce qu'ils changent, et la lecture que leur réponse remplace déjà ;
 //! - `views` : les demandes que le bureau COMPOSE de plusieurs intentions, sous leur nom à lui ;
 //! - `stale` : l'évènement qui dit ce qui vient de se périmer (`freshness/stale`, `freshness/everything`) ;
-//! - `launch` : la dernière réponse des lectures du premier écran, gardée pour l'ouverture suivante.
+//! - `music` : la musique qui change ailleurs (`music:*`), en rafale ou après une coupure du canal ;
+//! - `launch` : la dernière réponse des lectures du premier écran, gardée pour l'ouverture suivante ;
+//! - `pages` : celle des pages d'Octave, montrée à leur ouverture et servie hors ligne.
 //!
 //! Ajouter une lecture ou un geste : une ligne dans `reads` ou `writes`. Sans ligne, une réponse vaut
 //! `DEFAULT_FRESH_S` et aucun évènement ne la périme.
 
 pub mod key;
 pub mod launch;
+pub mod music;
+pub mod pages;
+mod pages_adopt;
+mod pages_lists;
+pub mod pages_shelf;
 pub mod reads;
+mod reads_octave;
 pub mod stale;
 pub mod views;
 pub mod writes;
@@ -75,11 +83,21 @@ pub enum Subject {
     Extensions,
     /// Les titres demandés à une extension.
     Requests,
+    /// Un geste vient d'aboutir chez une extension : ses compteurs ont pu bouger.
+    ExtensionActs,
     MusicLibrary,
     MusicPlaylists,
     MusicLikes,
     MusicShelves,
     MusicSearches,
+    /// Le tri et l'ordre gardés d'une liste de titres.
+    MusicOrders,
+    /// Les titres hors bibliothèque que le compte attend.
+    MusicPending,
+    /// L'état d'« Enrichir » d'une playlist.
+    MusicEnrich,
+    /// Les sorties que le compte importe (lien, fichiers).
+    MusicReleases,
     /// Ce qui est gardé sur l'appareil.
     Kept,
     Administration,
@@ -114,6 +132,9 @@ pub struct FreshnessRead {
     pub titles: Titles,
     /// Gardée pour l'ouverture suivante.
     pub launch: bool,
+    /// Le champ de la question qui NOMME ce dont elle parle (la playlist) : une annonce qui en nomme une autre ne la périme pas.
+    #[serde(default, deserialize_with = "crate::wire::fixed")]
+    pub named: Option<crate::wire::FixedStr>,
 }
 
 /// Un geste dont la réponse EST la réponse d'une lecture, déjà relue.
@@ -189,6 +210,11 @@ pub enum FreshnessIntent {
     Views,
     /// Ce que le compte a vu au dernier lancement, pour le montrer tout de suite.
     Launch,
+    /// Les pages d'Octave gardées sur l'appareil, pour les montrer tout de suite. `build` : celui de l'app (sa version et son
+    /// numéro) ; une vue composée par un autre build n'est jamais rendue.
+    Pages { build: String },
+    /// Des lignes de l'ancienne base de l'app mobile (jusqu'à la 1.50), reprises une fois.
+    AdoptPages { rows: Vec<String> },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -198,6 +224,8 @@ pub enum FreshnessAnswer {
     Table(FreshnessTable),
     Views(FreshnessViews),
     Launch(Vec<LaunchKept>),
+    Pages(Vec<LaunchKept>),
+    AdoptPages,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -209,7 +237,15 @@ pub enum FreshnessEvent {
         about: Vec<Subject>,
         /// L'état de titres a changé : lesquels ; `[]` : on ne sait pas lesquels ; `null` : aucun.
         titles: Option<Vec<String>>,
+        /// De quoi exactement : des playlists (leur identifiant), des listes (leur clé). `null` : tout ce dont parle `about`.
+        #[serde(default)]
+        names: Option<Vec<String>>,
+        /// Un geste de CET appareil l'a changé : qui l'a fait le montre déjà.
+        #[serde(default)]
+        here: bool,
     },
+    /// Les droits du compte ont changé : ce qui se montre se relit, tout le reste s'oublie.
+    Rights,
     /// Tout est à relire. `forget` : un autre compte, un autre serveur — rien de ce qui est gardé ne se montre.
     Everything { forget: bool },
 }
@@ -225,6 +261,7 @@ fn table() -> FreshnessTable {
         about: read.about.to_vec(),
         titles: read.titles,
         launch: read.launch,
+        named: read.named,
     };
     let split = |split: &Split| FreshnessSplit {
         key: split.key,
@@ -259,8 +296,18 @@ pub fn handle(context: &CoreContext, intent: FreshnessIntent) -> Result<Freshnes
         FreshnessIntent::Table => FreshnessAnswer::Table(table()),
         FreshnessIntent::Views => FreshnessAnswer::Views(views()),
         FreshnessIntent::Launch => FreshnessAnswer::Launch(launch::kept(context)?),
+        FreshnessIntent::Pages { build } => {
+            pages::opened_by(context, build);
+            FreshnessAnswer::Pages(pages::kept(context)?)
+        }
+        FreshnessIntent::AdoptPages { rows } => {
+            pages_adopt::adopt(context, &rows);
+            FreshnessAnswer::AdoptPages
+        }
     })
 }
 
+#[cfg(test)]
+mod music_tests;
 #[cfg(test)]
 mod tests;

@@ -33,12 +33,16 @@ fn a_change_ages_what_speaks_of_it_and_the_answer_still_shows() {
     apply(&FreshnessEvent::Stale {
         about: vec![Subject::Resume],
         titles: None,
+        names: None,
+        here: false,
     });
     assert_eq!(age_of(&resume), Duration::MAX, "montrée, puis relue");
     assert!(age_of(&latest) < ORDINARY && age_of(&fiche) < ORDINARY);
     apply(&FreshnessEvent::Stale {
         about: Vec::new(),
         titles: Some(Vec::new()),
+        names: None,
+        here: false,
     });
     assert_eq!(age_of(&fiche), Duration::MAX);
     // Relue, elle vaut de nouveau sa durée.
@@ -54,4 +58,13 @@ fn the_same_answer_may_be_read_under_two_views() {
     cache::keep(&row, 7u8);
     assert_eq!(cache::recall::<u8>(&elsewhere), Some(7));
     assert_eq!((row.view(), elsewhere.view()), ("home.row", "reco.time.row"));
+}
+
+#[test]
+fn a_right_that_changed_forgets_everything() {
+    installed(vec![view("tests.kept", &[], false)]);
+    let key = QueryKey::new("tests.kept", &());
+    cache::write(&key, 1_u8);
+    apply(&FreshnessEvent::Rights);
+    assert!(cache::read::<u8>(&key).is_none());
 }

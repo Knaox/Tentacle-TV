@@ -8,6 +8,7 @@ mod invite;
 mod posted;
 #[cfg(test)]
 mod posted_tests;
+mod served;
 #[cfg(test)]
 mod tests;
 mod upload;

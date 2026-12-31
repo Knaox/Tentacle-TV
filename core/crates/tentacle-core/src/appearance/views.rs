@@ -71,6 +71,9 @@ pub struct AppearanceThemes {
     pub max_key_chroma: f32,
     pub min_key_light: f32,
     pub max_key_light: f32,
+    /// Sous la première, une couleur vive est grise : lui choisir une teinte lui donne la seconde.
+    pub key_wakes_under: f32,
+    pub key_awake: f32,
     /// L'arc-en-ciel d'un curseur de teinte, de 0 à 360 degrés, à égale distance.
     pub hue_track: Vec<Srgb>,
 }

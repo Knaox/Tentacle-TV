@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::pick::{Pick, fitting};
+use super::pick::{Pick, fitting, minutes_text};
 use super::read::{Ask, time_budget};
 use super::scale::{MARKS, TOP, stop_of, stops};
 use super::{NEAR_THE_END, TIME_BUDGET_STORAGE_KEY, kept_minutes};
@@ -41,6 +41,8 @@ pub enum TimeBudgetIntent {
 pub struct TimeBudgetStop {
     #[ts(type = "number")]
     pub minutes: i64,
+    /// Le même, écrit : « 1 h 40 ».
+    pub text: String,
     /// Combien de titres tiennent : les premiers de la liste.
     pub fits: usize,
     /// Le bout : ce temps, ou n'importe lequel au-delà.
@@ -74,6 +76,7 @@ fn view(picks: Vec<Pick>, kept: i64) -> TimeBudgetView {
         .into_iter()
         .map(|minutes| TimeBudgetStop {
             minutes,
+            text: minutes_text(minutes),
             fits: if minutes >= TOP {
                 picks.len()
             } else {
@@ -132,6 +135,7 @@ mod tests {
             episode: None,
             poster: None,
             minutes,
+            text: String::new(),
             started: false,
             source: Source::Library,
         };

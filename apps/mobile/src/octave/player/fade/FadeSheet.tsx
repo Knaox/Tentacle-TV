@@ -5,8 +5,7 @@
 import { memo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useServerCapability } from "@tentacle-tv/api-client";
-import { CROSSFADE_DEFAULT_MS, CROSSFADE_MAX_S, CROSSFADE_MIN_S } from "@tentacle-tv/shared/octave";
+import { useCoreFeature, useCoreQuery } from "@tentacle-tv/api-client";
 import { Button, Divider, Slider, SwitchRow, Title, Txt } from "@/kit";
 import { SheetBody } from "@/kit/shell";
 import { setContinuous, setCrossfadeMs, useContinuous, useCrossfadeMs } from "../musicSettings";
@@ -22,25 +21,28 @@ export const FadeButton = memo(function FadeButton({ onPress }: { onPress: () =>
 export const FadeSheet = memo(function FadeSheet() {
   const { t } = useTranslation("octaveShell");
   const { t: tMusic } = useTranslation("music");
-  const suggests = useServerCapability("music.suggestions");
+  // Ses bornes et sa durée d'office sont au moteur.
+  const limits = useCoreQuery({ domain: "octave", type: "crossfadeLimits" }).data;
+  const suggests = useCoreFeature("octave.continuous");
   const continuous = useContinuous();
   const ms = useCrossfadeMs();
   const on = ms > 0;
   // Rallumé, il reprend la durée qu'il avait.
-  const last = useRef(on ? ms : CROSSFADE_DEFAULT_MS);
+  const last = useRef(ms);
   if (on) last.current = ms;
-  const seconds = Math.round(last.current / 1000);
+  const kept = last.current || (limits?.defaultMs ?? 0);
+  const seconds = Math.round(kept / 1000);
   const said = t("crossfade.seconds", { count: seconds });
   return (
     <SheetBody>
       <Title size="card">{tMusic("listening.fade")}</Title>
       <Txt kind="note" tone="ink2" style={st.note}>{tMusic("listening.fadeNote")}</Txt>
-      <SwitchRow title={t("crossfade.label")} on={on} onChange={(wanted) => setCrossfadeMs(wanted ? last.current : 0)} />
+      <SwitchRow title={t("crossfade.label")} on={on} disabled={!limits} onChange={(wanted) => setCrossfadeMs(wanted ? kept : 0)} />
       <View style={st.length}>
         <Txt kind="row" tone={on ? "ink" : "ink3"}>{t("crossfade.duration")}</Txt>
         <Txt kind="strong" tone={on ? "ink" : "ink3"} num>{said}</Txt>
       </View>
-      <Slider value={seconds} min={CROSSFADE_MIN_S} max={CROSSFADE_MAX_S} step={1} disabled={!on} label={t("crossfade.duration")} spoken={said} onDone={(value) => setCrossfadeMs(value * 1000)} />
+      <Slider value={seconds} min={limits?.minS ?? seconds} max={limits?.maxS ?? seconds} step={1} disabled={!on || !limits} label={t("crossfade.duration")} spoken={said} onDone={(value) => setCrossfadeMs(value * 1000)} />
       {suggests ? (
         <>
           <Divider style={st.divider} />

@@ -81,7 +81,11 @@ pub async fn absent_sheet(context: &CoreContext, key: &str, lang: &str) -> Resul
         overview,
         watchlist,
         favorite,
-        rating: rateable.then_some(TitleRating { identity, score }),
+        rating: rateable.then_some(TitleRating {
+            stars: crate::library::detail::personal::stars_of(score),
+            identity,
+            score,
+        }),
         share_url: format!(
             "https://www.themoviedb.org/{}/{}",
             if series { "tv" } else { "movie" },

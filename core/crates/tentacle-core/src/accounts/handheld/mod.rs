@@ -3,6 +3,7 @@
 //! (`library::home`) et de la lecture (`playback`), rassemblées pour des écrans qui n'en savent aucune.
 //!
 //! - `here` : qui est ouvert, et ce qui se règle ici ;
+//! - `plan` : quelle page porte chaque réglage ;
 //! - `device` : les réglages de cet appareil ;
 //! - `playback` : ceux de la lecture, gardés aussi pour le hors ligne ;
 //! - `home` et `reco` : l'accueil et ce qu'il recommande ;
@@ -11,6 +12,7 @@
 pub mod device;
 pub mod here;
 pub mod home;
+pub mod plan;
 pub mod playback;
 pub mod push;
 pub mod reco;

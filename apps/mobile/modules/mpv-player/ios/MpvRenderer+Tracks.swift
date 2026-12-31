@@ -2,13 +2,13 @@
 // (modules/mpv-player/ios/MPVLayerRenderer.swift, révision 4faddc5f du
 // 2026-09-12), publié sous Mozilla Public License 2.0. Ce fichier reste couvert
 // par la MPL-2.0 (https://mozilla.org/MPL/2.0/) ; adaptation Tentacle TV :
-// une seule énumération pour toutes les pistes, résolution par ff-index.
+// une seule énumération pour toutes les pistes.
 import Foundation
 import MPVKit
 
-/// Les pistes, avec l'identité qui compte pour Jellyfin : `ffIndex` pour une
-/// piste du fichier (`MediaStream.Index`), `externalFilename` pour un
-/// sous-titre ajouté par `sub-add`. La correspondance se fait côté JS.
+/// Les pistes telles que mpv les voit : son identifiant, par sorte, et
+/// `externalFilename` pour un sous-titre ajouté par `sub-add`. Le moteur
+/// Tentacle les relie à celles de Jellyfin.
 extension MpvRenderer {
   /// Toutes les pistes (vidéo, audio, sous-titres) telles que mpv les voit.
   func trackList(_ handle: OpaquePointer) -> [[String: Any]] {
@@ -19,7 +19,6 @@ extension MpvRenderer {
       guard let type = getStringProperty(handle, prefix + "type"),
             let id = getInt64(handle, prefix + "id") else { continue }
       var track: [String: Any] = ["id": Int(id), "type": type]
-      if let ffIndex = getInt64(handle, prefix + "ff-index") { track["ffIndex"] = Int(ffIndex) }
       let external = getFlag(handle, prefix + "external") ?? false
       track["external"] = external
       if external, let filename = getStringProperty(handle, prefix + "external-filename") {
@@ -28,9 +27,6 @@ extension MpvRenderer {
       if let title = getStringProperty(handle, prefix + "title") { track["title"] = title }
       if let lang = getStringProperty(handle, prefix + "lang") { track["lang"] = lang }
       if let codec = getStringProperty(handle, prefix + "codec") { track["codec"] = codec }
-      if type == "audio", let channels = getInt64(handle, prefix + "audio-channels"), channels > 0 {
-        track["channels"] = Int(channels)
-      }
       if type == "video" {
         if let width = getInt64(handle, prefix + "demux-w") { track["width"] = Int(width) }
         if let height = getInt64(handle, prefix + "demux-h") { track["height"] = Int(height) }
@@ -43,50 +39,25 @@ extension MpvRenderer {
     return tracks
   }
 
-  /// L'identifiant mpv de la piste intégrée dont le `ff-index` vaut `ffIndex`.
-  /// Les pistes externes sont ignorées : leur `ff-index` compte dans LEUR fichier.
-  func trackId(_ handle: OpaquePointer, forFfIndex ffIndex: Int, type: String) -> Int? {
-    let count = getInt64(handle, "track-list/count") ?? 0
-    for index in 0..<count {
-      let prefix = "track-list/\(index)/"
-      guard getStringProperty(handle, prefix + "type") == type,
-            getFlag(handle, prefix + "external") != true,
-            let candidate = getInt64(handle, prefix + "ff-index"), Int(candidate) == ffIndex,
-            let id = getInt64(handle, prefix + "id") else { continue }
-      return Int(id)
-    }
-    return nil
-  }
-
-  /// Énumération non bloquante ; la complétion arrive sur la file mpv.
-  func getTracks(completion: @escaping ([[String: Any]]) -> Void) {
-    onQueue { [weak self] in
-      guard let self, let handle = self.mpv else { return completion([]) }
-      completion(self.trackList(handle))
-    }
-  }
-
-  /// `id` mpv ; négatif = aucune piste audio.
   func setAudioTrack(_ id: Int) {
-    setProperty("aid", id < 0 ? "no" : String(id))
+    setProperty("aid", String(id))
   }
 
-  /// `id` mpv ; négatif = sous-titres coupés.
-  func setSubtitleTrack(_ id: Int) {
+  /// `nil` : sous-titres coupés.
+  func setSubtitleTrack(_ id: Int?) {
     onQueue { [weak self] in
       guard let self, let handle = self.mpv else { return }
-      self.setPropertyNow(handle, "sid", id < 0 ? "no" : String(id))
-      self.applyBidiModeNow(handle, forTrack: id)
+      self.setPropertyNow(handle, "sid", id.map(String.init) ?? "no")
+      self.applyBidiModeNow(handle, forTrack: id ?? -1)
     }
   }
 
-  /// Ajoute un sous-titre externe ; la liste des pistes se remonte d'elle-même
-  /// (`track-list/count` observé).
-  func addSubtitle(url: String, select: Bool) {
+  /// Ajoute un sous-titre à part et le montre ; la liste des pistes se remonte
+  /// d'elle-même (`track-list/count` observé).
+  func addSubtitle(url: String) {
     onQueue { [weak self] in
       guard let self, let handle = self.mpv else { return }
-      self.commandSync(handle, ["sub-add", url, select ? "select" : "auto"])
-      guard select else { return }
+      self.commandSync(handle, ["sub-add", url, "select"])
       self.applyBidiModeNow(handle, forTrack: Int(self.getInt64(handle, "sid") ?? -1))
     }
   }

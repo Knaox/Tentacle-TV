@@ -33,6 +33,10 @@ pub trait FileStore {
     /// Ajoute à la fin du fichier (créé au besoin) — l'assemblage des segments.
     fn append_bytes(&self, target: &str, bytes: &[u8]) -> FsResult<()>;
     fn read_bytes(&self, target: &str) -> FsResult<Vec<u8>>;
+    /// Un morceau du fichier, plus court si la fin arrive avant : l'index d'un film, jamais le film entier.
+    fn read_at(&self, target: &str, offset: u64, length: usize) -> FsResult<Vec<u8>>;
+    /// Récrit quelques octets en place, sans toucher au reste.
+    fn write_at(&self, target: &str, offset: u64, bytes: &[u8]) -> FsResult<()>;
     /// Supprime un fichier ; absent = pas une erreur.
     fn remove(&self, target: &str) -> FsResult<()>;
     /// Supprime un dossier et tout ce qu'il contient ; absent = pas une erreur.
@@ -170,6 +174,29 @@ impl FileStore for StdFiles {
 
     fn read_bytes(&self, target: &str) -> FsResult<Vec<u8>> {
         std::fs::read(real_path(target)).map_err(|error| classify(&error))
+    }
+
+    fn read_at(&self, target: &str, offset: u64, length: usize) -> FsResult<Vec<u8>> {
+        use std::io::{Read, Seek, SeekFrom};
+        let read = || {
+            let mut file = std::fs::File::open(real_path(target))?;
+            file.seek(SeekFrom::Start(offset))?;
+            let mut bytes = Vec::new();
+            file.take(length as u64).read_to_end(&mut bytes)?;
+            Ok(bytes)
+        };
+        read().map_err(|error| classify(&error))
+    }
+
+    fn write_at(&self, target: &str, offset: u64, bytes: &[u8]) -> FsResult<()> {
+        use std::io::{Seek, SeekFrom, Write};
+        let write = || {
+            let mut file = std::fs::OpenOptions::new().write(true).open(real_path(target))?;
+            file.seek(SeekFrom::Start(offset))?;
+            file.write_all(bytes)?;
+            file.sync_all()
+        };
+        write().map_err(|error| classify(&error))
     }
 
     fn remove(&self, target: &str) -> FsResult<()> {

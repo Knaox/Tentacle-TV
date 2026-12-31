@@ -109,11 +109,10 @@ mod tests {
     fn a_state_is_created_at_first_demand_and_kept_from_one_intent_to_the_next() {
         let host = TestHost::new();
         let context = host.context();
-        assert!(
-            context.states.is_empty(),
-            "rien n'est créé tant que personne ne demande"
-        );
+        // Ce que le cœur ouvre à sa naissance (l'écoute du canal du serveur) ; la case de la file n'y est pas encore.
+        let born = context.states.len();
         assert_eq!(context.read_state(|queue: &QueueState| queue.tracks.len()), 0);
+        assert_eq!(context.states.len(), born + 1, "créée à la première demande");
 
         context.with_state(|queue: &mut QueueState| queue.tracks.extend(["un", "deux", "trois"]));
         let next = context.with_state(|queue: &mut QueueState| {
@@ -121,13 +120,14 @@ mod tests {
             queue.tracks.get(queue.position).copied()
         });
         assert_eq!(next, Some("deux"));
-        assert_eq!(context.states.len(), 1);
+        assert_eq!(context.states.len(), born + 1, "gardée ensuite");
     }
 
     #[test]
     fn every_copy_of_the_context_sees_the_same_state_and_each_type_has_its_own() {
         let host = TestHost::new();
         let context = host.context();
+        let born = context.states.len();
         // Une tâche de fond emporte une copie du contexte : c'est le même état.
         let background = context.clone();
         host.spawn(async move {
@@ -141,7 +141,7 @@ mod tests {
 
         // Un autre type, une autre case ; un autre cœur, un autre état.
         assert_eq!(context.read_state(|queue: &QueueState| queue.position), 0);
-        assert_eq!(context.states.len(), 2);
+        assert_eq!(context.states.len(), born + 2);
         assert_eq!(TestHost::new().context().read_state(|other: &OtherState| other.0), 0);
     }
 

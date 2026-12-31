@@ -20,11 +20,11 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::accounts::{AccountsAnswer, AccountsEvent, AccountsIntent};
-use crate::admin::{AdminAnswer, AdminIntent};
+use crate::admin::{AdminAnswer, AdminEvent, AdminIntent};
 use crate::app_update::{AppUpdateAnswer, AppUpdateEvent, AppUpdateIntent};
 use crate::appearance::{AppearanceAnswer, AppearanceIntent};
 use crate::capabilities::{CapabilitiesAnswer, CapabilitiesEvent, CapabilitiesIntent};
-use crate::community::{CommunityAnswer, CommunityIntent};
+use crate::community::{CommunityAnswer, CommunityEvent, CommunityIntent};
 use crate::connectivity::{ConnectivityAnswer, ConnectivityEvent, ConnectivityIntent};
 use crate::discovery::{DiscoveryAnswer, DiscoveryEvent, DiscoveryIntent};
 use crate::extensions::{ExtensionsAnswer, ExtensionsEvent, ExtensionsIntent};
@@ -173,6 +173,8 @@ pub enum Event {
     AppUpdate(AppUpdateEvent),
     Rapid(RapidEvent),
     Freshness(FreshnessEvent),
+    Community(CommunityEvent),
+    Admin(AdminEvent),
 }
 
 impl Reply {

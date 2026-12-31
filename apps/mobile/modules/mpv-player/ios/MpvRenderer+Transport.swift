@@ -8,14 +8,15 @@ import MPVKit
 
 /// Chargement, lecture, sauts, vitesse, réglages de synchronisation.
 extension MpvRenderer {
-  func load(_ config: MpvLoadConfig) {
-    awaitedLoad = config.load
+  func load(_ stream: MpvStream) {
+    awaitedLoad = stream.load
     queue.async { [weak self] in
       guard let self else { return }
-      self.loadNumber = config.load
+      self.loadNumber = stream.load
       // Posé sur la file, pas sur le thread appelant : le gestionnaire
       // FILE_LOADED lit ces valeurs sur cette même file.
-      self.pendingConfig = config
+      self.pendingStream = stream
+      self.wantsPause = stream.paused
       self.fileLoaded = false
       self.suspendedVideoTrack = nil
       self.decoderResetCount = 0
@@ -24,29 +25,28 @@ extension MpvRenderer {
       guard let handle = self.mpv else { return }
 
       self.command(handle, ["stop"])
-      self.updateHTTPHeaders(handle, config.headers)
-      if let start = config.startPosition, start > 0 {
-        self.setPropertyNow(handle, "start", String(format: "%.3f", start))
-      } else {
-        self.setPropertyNow(handle, "start", "0")
-      }
-      if let reserve = config.reserveSeconds { self.setPropertyNow(handle, "cache-pause-wait", String(reserve)) }
-      if let backoff = config.seekBackoffSeconds { self.setPropertyNow(handle, "hr-seek-demuxer-offset", String(backoff)) }
+      // Une ouverture en pause ne montre pas un instant de film. L'inverse attend le fichier (FILE_LOADED) : dit trop tôt,
+      // « joue » trouvait mpv encore au bout de l'ancien, et il se remettait en pause.
+      if stream.paused { self.setPropertyNow(handle, "pause", "yes") }
+      self.setPropertyNow(handle, "speed", String(stream.rate))
+      self.setPropertyNow(handle, "start", stream.start > 0 ? String(format: "%.3f", stream.start) : "0")
+      if let reserve = stream.reserve { self.setPropertyNow(handle, "cache-pause-wait", String(reserve)) }
+      if let backoff = stream.seekBackoff { self.setPropertyNow(handle, "hr-seek-demuxer-offset", String(backoff)) }
       // Aucun sous-titre avant la sélection explicite de FILE_LOADED : sinon
       // mpv en choisit un lui-même et il clignote une seconde.
       self.setPropertyNow(handle, "sid", "no")
       self.setPropertyNow(handle, "aid", "auto")
-      let target = config.url.isFileURL ? config.url.path : config.url.absoluteString
-      self.command(handle, ["loadfile", target, "replace"])
+      self.command(handle, ["loadfile", stream.target, "replace"])
     }
   }
 
-  func play() {
-    setProperty("pause", "no")
-  }
-
-  func pause() {
-    setProperty("pause", "yes")
+  func setPaused(_ paused: Bool) {
+    onQueue { [weak self] in
+      guard let self else { return }
+      self.wantsPause = paused
+      guard let handle = self.mpv, paused || self.fileLoaded else { return }
+      self.setPropertyNow(handle, "pause", paused ? "yes" : "no")
+    }
   }
 
   /// Saut absolu, exact (`hr-seek` par défaut de mpv pour les sauts absolus).
@@ -67,16 +67,7 @@ extension MpvRenderer {
   }
 
   func setSpeed(_ speed: Double) {
-    playbackSpeed = speed
     setProperty("speed", String(speed))
-  }
-
-  func setAudioDelay(_ seconds: Double) {
-    setProperty("audio-delay", String(seconds))
-  }
-
-  func setSubtitleDelay(_ seconds: Double) {
-    setProperty("sub-delay", String(seconds))
   }
 
   func setSubtitleScale(_ scale: Double) {
@@ -103,15 +94,6 @@ extension MpvRenderer {
         self.suspendedVideoTrack = current
         self.setPropertyNow(handle, "vid", "no")
       }
-    }
-  }
-
-  /// Arrête la lecture courante sans détruire l'instance (réutilisée aussitôt).
-  func stopPlayback() {
-    onQueue { [weak self] in
-      guard let self, let handle = self.mpv else { return }
-      self.fileLoaded = false
-      self.commandSync(handle, ["stop"])
     }
   }
 

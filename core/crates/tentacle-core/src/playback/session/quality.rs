@@ -206,6 +206,7 @@ impl Seat {
             Some((notice, session.drop_hint.kept))
         });
         if let Some((notice, forgettable)) = notice {
+            self.with(|session| session.screen.quality = Some((notice.clone(), forgettable)));
             self.say(PlayerSessionNews::QualityNotice { notice, forgettable });
         }
     }

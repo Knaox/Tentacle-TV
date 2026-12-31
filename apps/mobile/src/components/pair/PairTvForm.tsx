@@ -5,7 +5,6 @@ import { useCoreGesture, useCoreQuery } from "@tentacle-tv/api-client";
 import { GateButtonPlace } from "@/auth/gate/useFormInReach";
 import { Bone, Button, Icon, Title, Txt } from "@/kit";
 import { useOpened } from "@/kit/navigation";
-import { noteConnected } from "@/quickConnect/justConnected";
 import { refusalText } from "@/quickConnect/refusalWords";
 import { CodeCells } from "./CodeCells";
 import { codeSigns, pairOutcomeText } from "./pairOutcome";
@@ -50,7 +49,6 @@ function Typing({ length }: { length: number }) {
     if (typed.length !== length) return;
     const answer = await run(typed);
     const error = answer.ok ? pairOutcomeText(answer.data, t) : t("pairing:relayError");
-    if (error === null) noteConnected();
     setState({ error, paired: error === null });
   }, [length, run, t]);
 

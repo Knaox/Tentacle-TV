@@ -11,6 +11,7 @@ use ts_rs::TS;
 use super::kept;
 use crate::context::CoreContext;
 use crate::door::Refusal;
+use crate::extensions::remote::active;
 use crate::extensions::views::read::{get, read_line, record};
 use crate::extensions::views::{ViewSource, ViewsMeta, read_plugin_views_meta};
 
@@ -66,7 +67,7 @@ fn remember(context: &CoreContext, plugins: Vec<PluginViews>) {
 }
 
 /// Le nom d'une page : celui que l'extension a réglé, sinon ceux du manifeste dans la langue, sinon le nom de l'extension.
-fn nav_label(item: &Value, lang: &str, fallback: &str) -> String {
+pub(in crate::extensions) fn nav_label(item: &Value, lang: &str, fallback: &str) -> String {
     if let Some(label) = read_line(get(item, "label"), 40) {
         return label;
     }
@@ -159,15 +160,10 @@ pub async fn refresh(context: &CoreContext, lang: &str) -> Result<Vec<PluginView
         kept::keep_pages(context, &Value::Array(Vec::new()), &[]);
         return Ok(Vec::new());
     }
-    let active: Value = context.tentacle()?.get("/api/plugins/active").await?;
-    let plugins: Vec<PluginViews> = active
-        .as_array()
-        .map(|list| list.iter().filter_map(|raw| read_plugin(raw, lang)).collect())
-        .unwrap_or_default();
+    let active = active::reread(context).await?;
+    let plugins: Vec<PluginViews> = active.iter().filter_map(|raw| read_plugin(raw, lang)).collect();
     remember(context, plugins.clone());
-    if active.is_array() {
-        kept::keep_pages(context, &active, &plugins);
-    }
+    kept::keep_pages(context, &Value::Array(active), &plugins);
     Ok(plugins)
 }
 

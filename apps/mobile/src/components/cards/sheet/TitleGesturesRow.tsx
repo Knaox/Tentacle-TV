@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ActionRow, NamedAction, RoundButton, ToggleButton, type ButtonKind } from "@/kit";
 import type { KeepOffline } from "@/title/useKeepOffline";
-import type { TitleStates } from "@/title/titleStates";
+import type { TitleStates } from "@tentacle-tv/core/generated/TitleStates";
 
 const SIZE = 54;
 /** Le quatrième rond était-il là, la dernière fois ? Tant qu'on ne sait pas, sa place l'attend : les trois autres ne se décalent pas. */

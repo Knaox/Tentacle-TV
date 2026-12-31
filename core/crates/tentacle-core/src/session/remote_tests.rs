@@ -85,13 +85,17 @@ fn l_evenement_se_lit_tel_quel_chez_les_clients() {
         serde_json::to_value(&gesture).unwrap(),
         json!({ "type": "remote", "gesture": { "kind": "seekBy", "seconds": -10.0 } })
     );
-    let message = SessionEvent::AdminMessage {
-        message: admin_message("Info", "Coupure à 23 h", Some(30_000.0)),
-    };
+    let message = admin_message("Info", "Coupure à 23 h", Some(30_000.0));
     assert_eq!(
         serde_json::to_value(&message).unwrap(),
-        json!({ "type": "adminMessage", "message": { "header": "Info", "text": "Coupure à 23 h", "durationMs": 30_000 } })
+        json!({ "header": "Info", "text": "Coupure à 23 h", "durationMs": 30_000 })
     );
+}
+
+/// Un message seul à l'écran, tel que la pile le dit.
+fn alone(text: &str, duration_ms: u32) -> Value {
+    let message = json!({ "id": 1, "header": "", "text": text, "durationMs": duration_ms, "remainingMs": duration_ms, "running": true });
+    json!({ "type": "adminMessages", "messages": [message] })
 }
 
 /// Les évènements `session` que le cœur dit, dans l'ordre.
@@ -100,7 +104,7 @@ fn listen(host: &TestHost) -> Rc<RefCell<Vec<Value>>> {
     let sink = heard.clone();
     host.core().subscribe(move |event| {
         let mut event: Value = serde_json::from_str(event).unwrap();
-        if event["domain"] == "session" && matches!(event["type"].as_str(), Some("remote" | "adminMessage")) {
+        if event["domain"] == "session" && matches!(event["type"].as_str(), Some("remote" | "adminMessages")) {
             event.as_object_mut().unwrap().remove("domain");
             sink.borrow_mut().push(event);
         }
@@ -139,7 +143,7 @@ fn le_canal_du_serveur_tentacle_atteint_l_appareil() {
             json!({ "type": "remote", "gesture": { "kind": "pause" } }),
             json!({ "type": "remote", "gesture": { "kind": "seekTo", "seconds": 60.0 } }),
             json!({ "type": "remote", "gesture": { "kind": "audioTrack", "index": 3 } }),
-            json!({ "type": "adminMessage", "message": { "header": "", "text": "On coupe dans 5 min", "durationMs": 10_000 } }),
+            alone("On coupe dans 5 min", 10_000),
         ]
     );
 }
@@ -189,7 +193,7 @@ fn en_direct_la_socket_de_jellyfin_atteint_l_appareil() {
         *heard.borrow(),
         [
             json!({ "type": "remote", "gesture": { "kind": "stop" } }),
-            json!({ "type": "adminMessage", "message": { "header": "", "text": "Bonsoir", "durationMs": 5_000 } }),
+            alone("Bonsoir", 5_000),
             json!({ "type": "remote", "gesture": { "kind": "subtitleTrack", "index": null } }),
         ]
     );

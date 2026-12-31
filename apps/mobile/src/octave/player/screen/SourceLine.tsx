@@ -1,27 +1,26 @@
 /**
- * « Lu depuis Route de nuit » : d'où joue la file. Un appui y retourne. Le moteur sait la page et souvent le nom ; une
- * playlist se nomme par la liste des playlists, déjà en mémoire. Rien où aller : la ligne le dit, sans bouton.
+ * « Lu depuis Route de nuit » : d'où joue la file. Un appui y retourne. Le moteur sait la page et son nom ; une playlist
+ * d'extension garde le sien dans sa page, déjà lue. Rien où aller : la ligne le dit, sans bouton.
  */
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { externalEntityKey, useMusicPlaylists } from "@tentacle-tv/api-client";
-import type { ExternalMusicPlaylist } from "@tentacle-tv/shared/music";
+import { coreKey } from "@tentacle-tv/api-client";
+import type { OctaveEntityView } from "@tentacle-tv/core/generated/octave/OctaveEntityView";
 import type { OctavePlayingFrom } from "@tentacle-tv/core/generated/octave/OctavePlayingFrom";
 import { Press, Txt } from "@/kit";
+import { entityIntent } from "../../pages/entity/entityPage";
 import { goToMusicPage } from "../goToMusicPage";
 import { useMusic } from "../useMusic";
 
 function useName(from: OctavePlayingFrom | null): string | null {
-  const { t } = useTranslation("music");
+  const { t, i18n } = useTranslation("music");
   const cached = useQueryClient();
-  const playlists = useMusicPlaylists({ enabled: from?.kind === "playlist" });
   if (!from) return null;
   if (from.name) return from.name;
   if (from.kind === "liked") return t("nowPlayingSource.likedName");
-  if (from.kind === "playlist") return playlists.data?.find((list) => list.jellyfinId === from.id)?.name ?? null;
-  if (from.kind === "externalPlaylist" && from.id) return cached.getQueryData<ExternalMusicPlaylist>(externalEntityKey("playlist", from.id))?.title ?? null;
+  if (from.kind === "externalPlaylist" && from.id) return cached.getQueryData<OctaveEntityView | null>(coreKey(entityIntent("playlist", from.id, i18n.language)))?.title || null;
   return null;
 }
 

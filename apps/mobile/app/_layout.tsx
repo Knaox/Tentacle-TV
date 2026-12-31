@@ -13,11 +13,12 @@ import { ErrorBoundary } from "@/providers/ErrorBoundary";
 import { withScreenBoundary } from "@/components/problems/ScreenErrorBoundary";
 import { AppProviders } from "@/providers/AppProviders";
 import { bootCore } from "@/core/coreBoot";
+import { EngineFailure } from "@/core/EngineFailure";
 import { whenStorageRead } from "@/core/storageStart";
 import { WatchTogetherProvider } from "@/watchTogether/WatchTogetherProvider";
 import { ServerUrlContext, useServerUrl } from "@/providers/ServerUrlContext";
 import { BrandSpinner } from "@/components/ui";
-import { RNStorageAdapter, RNUuidGenerator } from "@/storage/RNStorageAdapter";
+import { RNStorageAdapter } from "@/storage/RNStorageAdapter";
 import { AuthRedirect } from "@/auth/AuthRedirect";
 import { useAppSession } from "@/session/useAppSession";
 import { OfflineShell } from "@/offline/OfflineShell";
@@ -25,13 +26,11 @@ import { SessionMessageHost } from "@/session/SessionMessageHost";
 import { DatabaseMigrationHost } from "@/databaseMigration/DatabaseMigrationHost";
 import { NoticeHost } from "@/notices/NoticeHost";
 import { MusicHost } from "@/octave/player/MusicHost";
-import { MutationFailureBinding } from "@/notices/MutationFailureBinding";
 import { ProblemJournalBinding } from "@/problems/ProblemJournalBinding";
 import { FirstRunHost } from "@/family/firstRun/FirstRunHost";
 import { FamilyInvitationHost } from "@/family/invite/FamilyInvitationHost";
 import { PinStartupHost } from "@/family/pin/PinStartupHost";
 import { WhoGateHost } from "@/family/who/WhoGateHost";
-import { RightsLiveHost } from "@/rights/RightsLiveHost";
 import { AccountAccessHost } from "@/accountAccess/AccountAccessHost";
 import { AvatarInviteHost } from "@/avatars/invite/AvatarInviteHost";
 import { TitleSheetHost } from "@/title/TitleSheetHost";
@@ -64,7 +63,6 @@ SplashScreen.preventAutoHideAsync();
 
 // Module-level singletons
 const storage = new RNStorageAdapter();
-const uuid = new RNUuidGenerator();
 
 // Init i18n immediately so useTranslation works on first render.
 // Language will be corrected after storage hydration if needed.
@@ -145,7 +143,7 @@ export default function RootLayout() {
           <AuthRedirect ready={ready} />
           {/* Lancement en Octave : la page gardée, une fois (jamais un <Redirect> qui se relance). */}
           <OctaveLaunchRedirect storage={storage} ready={ready} />
-          <AppProviders storage={storage} uuid={uuid} storageReady={ready}>
+          <AppProviders storage={storage} storageReady={ready}>
             {/* Watch Together : TOUJOURS monté (porte fermée, la séance est inerte). */}
             <WatchTogetherProvider>
               <ThemedShell showLoading={!ready || (!fontsLoaded && !fontError)} />
@@ -198,7 +196,6 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         {!showLoading ? <AccountSettings /> : null}
         {!showLoading ? <ProfileTheme /> : null}
         <RestingSkin />
-        <MutationFailureBinding />
         {/* La musique est de toute l'app : son mini-lecteur, dans les deux modes. */}
         <MusicHost />
         {/* Le journal local des erreurs (écran, version du serveur, erreurs non attrapées). */}
@@ -212,8 +209,6 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
             y revient, en direct comme avec un serveur. */}
         {!showLoading ? <WhoGateHost /> : null}
         {!showLoading && allowed("firstRun") ? <FirstRunHost /> : null}
-        {/* Un droit changé au bureau s'applique ici sans redémarrage (`rights:changed`). */}
-        {serverUrl && !showLoading ? <RightsLiveHost /> : null}
         {/* L'invitation unique aux avatars : devant un accueil qu'on a eu le temps de voir. */}
         {!showLoading && introLanded && allowed("avatars") ? <AvatarInviteHost /> : null}
         {/* « Posez votre code PIN » : la dernière. L'ordre des trois est au moteur (`family/startup`). */}
@@ -224,6 +219,8 @@ function ThemedShell({ showLoading }: { showLoading: boolean }) {
         {serverUrl && !showLoading ? <AccountAccessHost /> : null}
         {/* La migration de la base du serveur : au-dessus de tout, jamais un « hors ligne ». */}
         {!showLoading ? <DatabaseMigrationHost /> : null}
+        {/* Le moteur n'a pas démarré : rien ne marche sans lui, et cette page n'a pas besoin de lui. */}
+        {!showLoading ? <EngineFailure /> : null}
         {showLoading && (
           <View style={[styles.loading, { backgroundColor: theme.colors.surface.s0 }]}>
             <BrandSpinner size="large" />

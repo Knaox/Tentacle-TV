@@ -9,8 +9,8 @@ import type { ViewAction, ViewValue } from "../types";
 interface ActionButtonProps {
   action: ViewAction;
   at: string;
-  /** Lues au moment du geste. */
-  values?: () => Record<string, ViewValue>;
+  /** Demandées au moment du geste. */
+  values?: () => Promise<Record<string, ViewValue>>;
   from?: ActOptions["from"];
   lead?: boolean;
   /** Sur une image. */
@@ -29,9 +29,10 @@ export const ActionButton = memo(function ActionButton({ action, at, values, fro
   const busy = useRunning(at, action.id);
   const kind: ButtonKind = lead && action.tone === "primary" ? "action" : glass ? "glass" : action.tone === "quiet" && !wide ? "quiet" : "plain";
   const unsure = useUnsure(action);
+  const go = () => { if (values) void values().then((filled) => act(action, { at, values: filled, from }), () => undefined); else act(action, { at, from }); };
   if (hushed && unsure) return <Bone width={wide ? "100%" : HUSHED} height={size === "big" ? 56 : 50} radius={28} />;
   return (
-    <Button kind={kind} size={size} wide={wide} icon={actionIcon(action)} busy={busy} disabled={action.disabled} onPress={() => act(action, { at, values: values?.(), from })}>
+    <Button kind={kind} size={size} wide={wide} icon={actionIcon(action)} busy={busy} disabled={action.disabled} onPress={go}>
       {action.label}
     </Button>
   );

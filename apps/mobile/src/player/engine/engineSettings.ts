@@ -1,25 +1,15 @@
 /**
- * Les réglages D'APPAREIL du lecteur : le moteur vidéo, l'Atmos du système,
- * les sous-titres stylés par le lecteur avancé, la taille et la position des
- * sous-titres, l'écran calé sur la cadence du film. Ils suivent l'appareil (un téléphone décode, l'autre pas), pas
- * le compte — d'où le stockage de l'application (clés `tentacle_*`, listées
- * dans `STORAGE_KEYS`), comme `deviceSettings.ts` du hors ligne.
- *
- * Lus ici à l'ouverture (`configureEngineSettings`, après l'hydratation) ; écrits par le MOTEUR.
+ * Les réglages D'APPAREIL du lecteur : le moteur vidéo, l'Atmos du système, les sous-titres stylés par le lecteur avancé, leur
+ * taille et leur place, l'écran calé sur la cadence du film. Ils suivent l'appareil (un téléphone décode, l'autre pas), pas le
+ * compte. Le MOTEUR les tient (`accounts.deviceSettings`) : leurs clés, leurs bornes, leurs défauts. Ici, ce que l'app en montre.
  */
-
 import { useSyncExternalStore } from "react";
-import type { StorageAdapter } from "@tentacle-tv/api-client";
+import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import type { DeviceSettingChange } from "@tentacle-tv/core/generated/DeviceSettingChange";
+import type { DeviceSettings } from "@tentacle-tv/core/generated/DeviceSettings";
+import { whenCoreLaunched } from "@/core/coreLaunch";
 import { sendDeviceSetting } from "@/core/deviceSettings";
 import type { VideoEngineSetting } from "./types";
-
-const ENGINE_KEY = "tentacle_video_engine";
-const SYSTEM_ATMOS_KEY = "tentacle_prefer_system_atmos";
-const STYLED_SUBTITLES_KEY = "tentacle_mpv_styled_subs";
-const SUBTITLE_SCALE_KEY = "tentacle_sub_scale";
-const SUBTITLE_POSITION_KEY = "tentacle_sub_pos";
-const MATCH_FRAME_RATE_KEY = "tentacle_match_frame_rate";
 
 export interface EngineSettings {
   engine: VideoEngineSetting;
@@ -31,59 +21,34 @@ export interface EngineSettings {
   subtitleScale: number;
   /** Position verticale en pourcentage (100 = bas de l'image). */
   subtitlePosition: number;
-  /**
-   * Android, lecteur avancé : l'écran passe à la cadence du film (24 → 120 Hz
-   * sur un écran 120 Hz). ALLUMÉ par défaut — un téléphone change de mode sans
-   * couper l'image, au contraire d'un téléviseur ; seul « 0 » est écrit.
-   */
+  /** Android : l'écran passe à la cadence du film (24 → 120 Hz sur un écran 120 Hz). */
   matchFrameRate: boolean;
 }
 
-/**
- * Les sous-titres d'un TÉLÉPHONE se lisent de plus loin que sa taille ne le
- * laisse croire : 160 % par défaut (décision du 2026-10-20), position au bas
- * de l'image. Défaut seulement : qui a déjà réglé garde sa valeur (la clé
- * existe dès le premier geste sur le curseur).
- */
-export const DEFAULT_SUBTITLE_SCALE = 1.6;
-export const DEFAULT_SUBTITLE_POSITION = 100;
-
-export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
-  engine: "auto",
-  preferSystemAtmos: false,
-  styledSubtitlesViaMpv: true,
-  subtitleScale: DEFAULT_SUBTITLE_SCALE,
-  subtitlePosition: DEFAULT_SUBTITLE_POSITION,
-  matchFrameRate: true,
+/** Ce que l'app montre le temps que le moteur réponde : ses défauts à lui. */
+let current: EngineSettings = {
+  engine: "auto", preferSystemAtmos: false, styledSubtitlesViaMpv: true, subtitleScale: 1.6, subtitlePosition: 100, matchFrameRate: true,
 };
-
-let current: EngineSettings = DEFAULT_ENGINE_SETTINGS;
+/** Un geste fait avant la réponse l'emporte sur elle. */
+let touched = false;
 const listeners = new Set<() => void>();
 
 const notify = (): void => {
   for (const listener of listeners) listener();
 };
 
-function readNumber(adapter: StorageAdapter, key: string, fallback: number, min: number, max: number): number {
-  const raw = adapter.getItem(key);
-  const value = raw === null ? Number.NaN : Number(raw);
-  return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
-}
+const shown = (settings: DeviceSettings): EngineSettings => ({
+  engine: settings.player, preferSystemAtmos: settings.preferSystemAtmos, styledSubtitlesViaMpv: settings.styledSubtitles,
+  subtitleScale: settings.subtitleScale, subtitlePosition: settings.subtitlePosition, matchFrameRate: settings.matchFrameRate,
+});
 
-function read(adapter: StorageAdapter): EngineSettings {
-  const engine = adapter.getItem(ENGINE_KEY);
-  return {
-    engine: engine === "native" || engine === "mpv" ? engine : "auto",
-    preferSystemAtmos: adapter.getItem(SYSTEM_ATMOS_KEY) === "1",
-    styledSubtitlesViaMpv: adapter.getItem(STYLED_SUBTITLES_KEY) !== "0",
-    subtitleScale: readNumber(adapter, SUBTITLE_SCALE_KEY, DEFAULT_SUBTITLE_SCALE, 0.5, 2),
-    subtitlePosition: readNumber(adapter, SUBTITLE_POSITION_KEY, DEFAULT_SUBTITLE_POSITION, 50, 100),
-    matchFrameRate: adapter.getItem(MATCH_FRAME_RATE_KEY) !== "0",
-  };
-}
-
-export function configureEngineSettings(adapter: StorageAdapter): void {
-  current = read(adapter);
+/** Au lancement : ce que le moteur garde de cet appareil. */
+export async function configureEngineSettings(): Promise<void> {
+  await whenCoreLaunched();
+  const door = await whenCoreDoorSettled();
+  const reply = door ? await askCore(door, { domain: "accounts", type: "deviceSettings" }) : null;
+  if (!reply?.ok || touched) return;
+  current = shown(reply.data);
   notify();
 }
 
@@ -92,6 +57,7 @@ export const getEngineSettings = (): EngineSettings => current;
 /** Montré tout de suite ; le moteur l'écrit. */
 export function setEngineSetting<K extends keyof EngineSettings>(key: K, value: EngineSettings[K]): void {
   if (current[key] === value) return;
+  touched = true;
   current = { ...current, [key]: value };
   sendDeviceSetting({ setting: SETTING[key], value } as DeviceSettingChange);
   notify();

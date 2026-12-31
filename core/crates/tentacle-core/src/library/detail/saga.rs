@@ -7,6 +7,8 @@
 mod build;
 #[path = "saga_external.rs"]
 mod external;
+#[path = "saga_parts.rs"]
+mod parts;
 #[cfg(test)]
 #[path = "saga_tests.rs"]
 mod tests;
@@ -19,8 +21,11 @@ use crate::context::CoreContext;
 use crate::door::Refusal;
 use crate::extensions::search_read::ExternalSearchItem;
 use crate::jellyfin::models::MediaItem;
+use crate::library::cards::image_url::CardImageSizes;
 use crate::library::remote::fetch::Remote;
+use crate::library::search::search_labels::SearchText;
 use build::build_view;
+pub use parts::SagaPart;
 
 /// Ce que la fiche demande des films de la saga (`ITEM_FIELDS`).
 const ITEM_FIELDS: &str = "Overview,PrimaryImageAspectRatio,ProviderIds,ParentId,MediaSources";
@@ -61,6 +66,12 @@ pub struct SagaView {
     /// la saga (`at`) ; vide sans extension qui les déclare (venu après).
     #[serde(default)]
     pub absent: Vec<SagaAbsentEntry>,
+    /// Les mêmes et ceux de la bibliothèque, chacun à sa place, prêts à dessiner ; vide sans taille d'image demandée.
+    #[serde(default)]
+    pub parts: Vec<SagaPart>,
+    /// « 8 films », « 2 vus » ; vide de même.
+    #[serde(default)]
+    pub count: Vec<SearchText>,
 }
 
 /// Un volet que la bibliothèque n'a pas, tel qu'une extension le rend (`SagaExternalEntry`).
@@ -164,6 +175,7 @@ pub async fn fiche_saga(
     collection_id: i64,
     current_id: &str,
     lang: Option<&str>,
+    sizes: Option<CardImageSizes>,
 ) -> Result<Option<SagaView>, Refusal> {
     // Sans serveur Tentacle (direct), pas de saga.
     let Ok(server) = context.tentacle() else {
@@ -199,5 +211,9 @@ pub async fn fiche_saga(
         )
         .await
         .map_err(|error| Refusal(error.code()))?;
-    Ok(build_view(&response, items, &absent, current_id))
+    let mut saga = build_view(&response, items, &absent, current_id);
+    if let (Some(saga), Some(sizes)) = (saga.as_mut(), sizes) {
+        parts::dress(context, &remote, saga, sizes).await;
+    }
+    Ok(saga)
 }

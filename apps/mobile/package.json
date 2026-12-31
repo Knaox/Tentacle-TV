@@ -1,6 +1,6 @@
 {
   "name": "@tentacle-tv/mobile",
-  "version": "1.50.0",
+  "version": "1.55.0",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "main": "./index.js",
@@ -30,7 +30,6 @@
     "@tentacle-tv/brand-intro-native": "workspace:*",
     "@tentacle-tv/core": "workspace:*",
     "@tentacle-tv/core-native": "workspace:*",
-    "@tentacle-tv/offline-core": "workspace:*",
     "@tentacle-tv/shared": "workspace:*",
     "@tentacle-tv/theme": "workspace:*",
     "@tentacle-tv/tv-core": "workspace:*",

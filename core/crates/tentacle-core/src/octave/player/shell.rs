@@ -6,9 +6,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use serde_json::json;
-
 use super::host_sources;
+use super::refresh::refresh_source;
 use super::resolution::swap_resolved;
 use super::sources::get_source;
 use super::start::{fail_current, hand_next, launch, skip_now};
@@ -18,7 +17,8 @@ use crate::context::CoreContext;
 use crate::door::Event;
 use crate::octave::door::OctaveEvent;
 use crate::octave::net;
-use crate::octave::queue::{QueueItem, current_item};
+use crate::octave::playability::learned_states;
+use crate::octave::queue::QueueItem;
 use crate::octave::state::OctaveState;
 use crate::octave::track::TrackRef;
 
@@ -73,7 +73,7 @@ pub fn act<R>(
     told
 }
 
-fn engine(context: &CoreContext, command: EngineCommand) {
+pub(super) fn engine(context: &CoreContext, command: EngineCommand) {
     let (absolute, scope) =
         context.read_state(|octave: &OctaveState| (octave.player.absolute_sources, octave.listening.scope));
     let for_host = |command| {
@@ -87,10 +87,11 @@ fn engine(context: &CoreContext, command: EngineCommand) {
     // repli : l'adresse de celui-ci doit déjà être absolue, et ses en-têtes ne valent que pour elle (`fallbackUrl`).
     #[cfg(not(target_arch = "wasm32"))]
     let command = {
+        use super::phone_sources::for_the_phone;
         use crate::octave::client_fetch::agent::adopt_direct;
         use crate::octave::listening::MusicScope;
         match scope {
-            MusicScope::App => adopt_direct(context, for_host(command)),
+            MusicScope::App => for_the_phone(context, adopt_direct(context, for_host(command))),
             MusicScope::Mode => for_host(adopt_direct(context, command)),
         }
     };
@@ -240,39 +241,17 @@ fn execute(context: &CoreContext, effect: Effect) {
             });
         }
         Effect::RefreshSource { engine_key, uid, track } => {
-            context.tasks.spawn(async move {
-                let Some(source) = get_source(&background, &track, "play").await else {
-                    return;
-                };
-                // La source garde la clé que le MOTEUR connaît pour ce titre.
-                let mut swapped = source.clone();
-                swapped["trackKey"] = json!(engine_key);
-                engine(
-                    &background,
-                    EngineCommand::SwapSource {
-                        track_key: engine_key,
-                        source: swapped,
-                    },
-                );
-                let from_device = source.get("kept").is_some_and(|kept| !kept.is_null());
-                act(&background, |octave, _, _, _| {
-                    if octave.player.next_uid.as_deref() == Some(uid.as_str()) {
-                        octave.player.next_from_device = from_device;
-                    }
-                    let is_current = current_item(&octave.queue).is_some_and(|item| item.uid == uid);
-                    if is_current && octave.player.snapshot.from_device != from_device {
-                        octave.player.snapshot.from_device = from_device;
-                        octave.player.touch();
-                    }
-                });
-            });
+            context.tasks.spawn(refresh_source(background, engine_key, uid, track));
         }
         Effect::Unavailable(track) => context
             .events
             .emit(&Event::Octave(OctaveEvent::TrackUnavailable { track })),
-        Effect::Learned(key) => context
-            .events
-            .emit(&Event::Octave(OctaveEvent::PlayabilityLearned { keys: vec![key] })),
+        Effect::Learned(keys) => {
+            let states = context.read_state(|octave: &OctaveState| learned_states(&keys, &octave.book));
+            context
+                .events
+                .emit(&Event::Octave(OctaveEvent::PlayabilityLearned { keys, states }));
+        }
         // Ce que le lecteur dit à l'extension de musique : jamais bloquant, jamais une erreur.
         Effect::Prefetch { .. } | Effect::ExternalPlayed(_) => {
             #[cfg(test)]

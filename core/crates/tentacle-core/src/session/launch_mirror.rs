@@ -19,6 +19,8 @@
 
 use rusqlite::{OptionalExtension, params};
 
+use crate::context::CoreContext;
+use crate::door::Refusal;
 use crate::storage::{DomainMigrations, Migration, Storage, StorageError};
 
 pub const MIGRATIONS: DomainMigrations = DomainMigrations {
@@ -50,8 +52,10 @@ const KEYED: [&str; 1] = ["home.row:"];
 /// La clé d'une demande à préfixe : courte, sans caractère de contrôle.
 const KEY_MAX: usize = 128;
 
-/// Une réponse de la porte (`freshness::launch`) : son nom est la question entière, en JSON.
-const DOOR: &str = "door:";
+/// Une réponse de la porte (`freshness::launch`) : son nom est la question entière, en JSON. Le numéro est celui de la FORME des
+/// réponses : une mise à jour de l'app qui en change une (`Read::at_launch`) le monte. Sans quoi l'app neuve dessine la réponse de
+/// l'ancienne, où manque un champ, et tombe dès l'ouverture (vu le 29/12, accueil de la 1.55 sur ce que la 1.50 avait gardé).
+const DOOR: &str = "door:2:";
 const DOOR_MAX: usize = 1024;
 
 /// Le nom d'une réponse de la porte, d'après la question.
@@ -105,11 +109,13 @@ pub fn door_slots(storage: &Storage, owner: &str, now: i64) -> Result<Vec<(Strin
     let rows: Vec<(String, String, i64)> = storage.run(|db| {
         let mut wanted = db.prepare(
             "SELECT substr(slot, ?2), body, saved_at FROM launch_mirror
-             WHERE owner = ?1 AND slot GLOB 'door:*' ORDER BY saved_at DESC, slot",
+             WHERE owner = ?1 AND substr(slot, 1, ?2 - 1) = ?3 ORDER BY saved_at DESC, slot",
         )?;
         let start = DOOR.len() as i64 + 1;
         wanted
-            .query_map(params![owner, start], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+            .query_map(params![owner, start, DOOR], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            })?
             .collect()
     })?;
     Ok(rows
@@ -144,6 +150,40 @@ pub fn forget(storage: &Storage, owner: &str) -> Result<(), StorageError> {
         db.execute("DELETE FROM launch_mirror WHERE owner = ?1", params![owner])
             .map(|_| ())
     })
+}
+
+/// Le dernier contenu connu de cette demande, pour la séance en cours (`session/mirrorRead`).
+pub fn read_here(context: &CoreContext, slot: &str) -> Result<Option<String>, Refusal> {
+    let Some(session) = context.session.current() else {
+        return Ok(None);
+    };
+    let view = session.view();
+    read(
+        &context.storage,
+        &owner(&view.server_url, &view.user_id),
+        slot,
+        context.now_ms(),
+    )
+    .map_err(|error| Refusal(error.code()))
+}
+
+/// La réponse fraîche, gardée pour la séance en cours (`session/mirrorWrite`). Hors ligne, une réponse est celle de l'appareil
+/// (la musique gardée, le Jellyfin local) : jamais le dernier contenu connu du SERVEUR (L-7).
+pub fn write_here(context: &CoreContext, slot: &str, body: &str) -> Result<bool, Refusal> {
+    let session = context
+        .session
+        .current()
+        .filter(|_| !crate::connectivity::offline_now(context));
+    let Some(session) = session else { return Ok(false) };
+    let view = session.view();
+    write(
+        &context.storage,
+        &owner(&view.server_url, &view.user_id),
+        slot,
+        body,
+        context.now_ms(),
+    )
+    .map_err(|error| Refusal(error.code()))
 }
 
 #[cfg(test)]

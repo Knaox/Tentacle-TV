@@ -2,9 +2,13 @@ import { Asset } from "expo-asset";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { AVATAR_IMAGES } from "./avatarAssets.generated";
-import { characterPhotoFrom, type PhotoPayload } from "./photoChain";
+import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 
-export type { PhotoPayload } from "./photoChain";
+/** Une image prête à partir : l'API attend le corps ENCODÉ base64, avec son type. */
+export interface PhotoPayload {
+  base64: string;
+  mime: string;
+}
 
 /**
  * La photothèque, recadrage carré : la photo choisie, `null` si l'on renonce,
@@ -27,14 +31,23 @@ export async function pickLibraryPhoto(quality = 0.85): Promise<PhotoPayload | n
 
 /**
  * L'image entière d'un personnage (512 px) : celle du paquet de l'app, sinon
- * celle du serveur Tentacle (`photoChain`). Elle part en WebP, que Jellyfin
- * accepte (tout `image/*`, extension tirée du type —
+ * celle que sert le serveur Tentacle, que le moteur va chercher
+ * (`accounts.avatarServed`). La lecture embarquée est le point fragile
+ * (Android en release). Elle part en WebP, que Jellyfin accepte (tout
+ * `image/*`, extension tirée du type —
  * `ImageController.TryGetImageExtensionFromContentType`, 10.11 ; vérifié : 204,
  * image relue intacte) et convertit à la demande pour les clients qui ne le
- * lisent pas. Le serveur Tentacle relaie tout `image/*` tel quel.
+ * lisent pas.
  */
-export function characterPhoto(id: string, serverUrl: string): Promise<PhotoPayload> {
-  return characterPhotoFrom(id, serverUrl, { bundled: bundledCharacterPhoto, fetcher: (url) => fetch(url) });
+export async function characterPhoto(id: string): Promise<PhotoPayload> {
+  try {
+    return await bundledCharacterPhoto(id);
+  } catch (error) {
+    const door = await whenCoreDoorSettled();
+    const served = door && await askCore(door, { domain: "accounts", type: "avatarServed", id });
+    if (!served || !served.ok) throw error;
+    return { base64: served.data.image, mime: served.data.contentType };
+  }
 }
 
 /**

@@ -10,6 +10,7 @@
 //! - `describe` : le message, sa gravité, sa forme, le code du support (`describeProblem.ts`,
 //!   `problemPresentation.ts`) ;
 //! - `details`, `redact` : les détails techniques, jetons masqués (`problemDetails.ts`) ;
+//! - `journal` : les derniers échecs montrés, gardés sur l'appareil avec leur contexte ;
 //! - `probes`, `diagnose` : la part pure des sondes et du diagnostic d'une lecture (`diagnose.ts`,
 //!   `diagnosePlaybackFailure`) — la requête elle-même est à la plateforme.
 //!
@@ -23,6 +24,10 @@ mod classify;
 mod describe;
 mod details;
 mod diagnose;
+mod extension;
+mod journal;
+#[cfg(test)]
+mod journal_tests;
 #[cfg(test)]
 mod parity_tests;
 mod probes;
@@ -46,6 +51,11 @@ pub use details::{
 pub use diagnose::{
     DiagnosedFailure, PlaybackDiagnosisEnv, PlaybackDiagnosisPlan, PlaybackFailureScene, finish_playback_diagnosis,
     plan_playback_diagnosis,
+};
+pub use extension::{ExtensionTrouble, extension_problem};
+pub use journal::{
+    PROBLEM_JOURNAL_KEY, PlaybackEvidence, ProblemAppliance, ProblemEntry, ProblemNote, entries as journal_entries,
+    note as note_problem,
 };
 pub use probes::{
     STREAM_PROBE_DEPTH, STREAM_PROBE_TIMEOUT_MS, first_playlist_entry, is_playlist, resolve_playlist_entry,

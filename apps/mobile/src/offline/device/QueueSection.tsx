@@ -5,7 +5,7 @@ import type { OfflineQueueHead } from "@tentacle-tv/core/generated/OfflineQueueH
 import { Button, Divider, GiantTitle, Progress, Txt, useContentWidth, useKitSize } from "@/kit";
 import { pauseAllTransfers, resumeAllTransfers, resumeTransfer } from "../engineApi";
 import { continueOnMobileData } from "../transferGate";
-import { moodText, type Say } from "../parts/words";
+import { phraseText, type Say } from "../parts/words";
 import { MoreButton } from "./MoreButton";
 import { QueueRow } from "./QueueRow";
 
@@ -32,7 +32,7 @@ export const QueueSection = memo(function QueueSection({ queue, focusItemId, onM
         <GiantTitle size="film" lines={1} width={width * 0.52}>{number}</GiantTitle>
         <View style={st.words} accessibilityLiveRegion="polite">
           <Txt kind="note" tone="ink2" num style={st.right}>{t("offline:queueCount", { count: queue.flying })}</Txt>
-          <Txt kind="note" tone="ink2" num style={st.right}>{moodText(queue, t as Say)}</Txt>
+          <Txt kind="note" tone="ink2" num style={st.right}>{phraseText(queue.moodText, t as Say)}</Txt>
         </View>
       </View>
       <Progress value={(queue.percent ?? 0) / 100} height={8} label={t("offline:overviewProgressLabel")} style={st.bar} />
@@ -52,13 +52,15 @@ export const QueueSection = memo(function QueueSection({ queue, focusItemId, onM
   );
 });
 
-/** Le geste de toute la file, celui qui vaut maintenant : attendre le Wi-Fi ou non, réessayer, reprendre, mettre en pause. */
+/** Le geste de toute la file ; lequel vaut maintenant, le moteur le dit. */
 function MainGesture({ queue, wide }: { queue: OfflineQueueHead; wide: boolean }) {
   const { t } = useTranslation("offline");
-  if (queue.waits === "wifi") return <Button wide={wide} icon="wifi_high-regular" onPress={continueOnMobileData}>{t("continueOnCellular")}</Button>;
-  if (queue.canPause) return <Button wide={wide} icon="pause-fill" onPress={pauseAllTransfers}>{t("pauseAll")}</Button>;
-  if (queue.failed > 0) return <Button wide={wide} icon="arrow_clockwise-bold" onPress={() => retryFailed(queue)}>{t("retryAll")}</Button>;
-  return <Button wide={wide} icon="play-fill" disabled={!queue.canResume} onPress={resumeAllTransfers}>{t("resumeAll")}</Button>;
+  switch (queue.gesture) {
+    case "acceptCellular": return <Button wide={wide} icon="wifi_high-regular" onPress={continueOnMobileData}>{t("continueOnCellular")}</Button>;
+    case "pauseAll": return <Button wide={wide} icon="pause-fill" onPress={pauseAllTransfers}>{t("pauseAll")}</Button>;
+    case "retryFailed": return <Button wide={wide} icon="arrow_clockwise-bold" onPress={() => retryFailed(queue)}>{t("retryAll")}</Button>;
+    case "resumeAll": return <Button wide={wide} icon="play-fill" disabled={!queue.canResume} onPress={resumeAllTransfers}>{t("resumeAll")}</Button>;
+  }
 }
 
 /** « Tout réessayer » : chaque titre en échec repart. */

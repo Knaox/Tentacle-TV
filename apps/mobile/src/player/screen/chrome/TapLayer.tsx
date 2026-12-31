@@ -5,6 +5,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSequence } fro
 import { useTranslation } from "react-i18next";
 import { Txt } from "@/kit";
 import { fadeTo } from "@/kit/motion";
+import { STEP } from "../steps";
 
 /** Deux appuis plus proches que ceci n'en font qu'un, double. */
 const DOUBLE_MS = 300;
@@ -13,8 +14,8 @@ const CHAIN_MS = 700;
 /** Les deux bords où l'appui double déplace ; au milieu, il ne fait rien de plus. */
 const LEFT_EDGE = 0.36;
 const RIGHT_EDGE = 0.64;
-const STEP = { left: -10, right: 30 } as const;
-type Side = keyof typeof STEP;
+const MOVE = { left: -STEP.back, right: STEP.forward } as const;
+type Side = keyof typeof MOVE;
 
 interface Props {
   width: number;
@@ -38,8 +39,8 @@ export const TapLayer = memo(function TapLayer({ width, onTap, onSeekBy }: Props
     const again = side !== null && side === before && now - at < (chained ? CHAIN_MS : DOUBLE_MS);
     last.current = { at: now, side, chained: again };
     if (!again) return onTap();
-    onSeekBy(STEP[side]);
-    setMoved((was) => ({ side, seconds: (chained && was?.side === side ? was.seconds : 0) + Math.abs(STEP[side]), beat: (was?.beat ?? 0) + 1 }));
+    onSeekBy(MOVE[side]);
+    setMoved((was) => ({ side, seconds: (chained && was?.side === side ? was.seconds : 0) + Math.abs(MOVE[side]), beat: (was?.beat ?? 0) + 1 }));
   }, [width, onTap, onSeekBy]);
   const tap = useMemo(() => Gesture.Tap().maxDuration(260).onEnd((event, success) => { if (success) runOnJS(tapped)(event.x); }), [tapped]);
 

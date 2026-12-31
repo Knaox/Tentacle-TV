@@ -1,23 +1,11 @@
-import { useEffect } from "react";
-import {
-  acquireSocket,
-  useSessionRemoteTarget,
-  useTentacleConfig,
-  type SessionRemoteTarget,
-} from "@tentacle-tv/api-client";
+import { useCoreEvent } from "@tentacle-tv/api-client";
+import { applyRemoteGesture, type RemoteTarget } from "./remoteGesture";
 
 /**
- * Le lecteur mobile sous la télécommande de Jellyfin — son tableau de bord, ou
- * celui de Tentacle : pause, reprise, arrêt, saut, épisode voisin, pistes. La
- * traduction commande → geste est celle du web (`useSessionRemoteTarget`).
- *
- * Le lecteur tient aussi le socket tant qu'il est ouvert : c'est par lui que
- * passent ses reports et que la télécommande l'atteint, même ouvert sans
- * l'accueil derrière (lien, notification, démarrage à froid).
+ * Le lecteur mobile sous la télécommande de Jellyfin — son tableau de bord, ou celui de Tentacle : pause, reprise, arrêt, saut,
+ * épisode voisin, pistes. Le moteur la reçoit par le canal du serveur, ou par la socket du compte en direct. La cible est relue à
+ * chaque geste : l'appelant peut la recréer à chaque rendu.
  */
-export function usePlayerRemote(target: SessionRemoteTarget): void {
-  const { storage } = useTentacleConfig();
-  const token = storage.getItem("tentacle_token");
-  useEffect(() => (token ? acquireSocket(token) : undefined), [token]);
-  useSessionRemoteTarget(target);
+export function usePlayerRemote(target: RemoteTarget): void {
+  useCoreEvent("session", "remote", ({ gesture }) => applyRemoteGesture(target, gesture));
 }

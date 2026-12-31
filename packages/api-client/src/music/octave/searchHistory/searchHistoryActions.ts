@@ -13,6 +13,7 @@ import {
 import { forgetSearchListensIn, readDeviceSearchHistory, writeDeviceSearchHistory, type OctaveDeviceStore } from "@tentacle-tv/shared/octave";
 import { tentacleApiFetch } from "../../../hooks/usePreferences";
 import { musicKeys } from "../../musicQueryKeys";
+import { undressed } from "../../rowsPort";
 
 export const searchHistoryApi = {
   read: (signal?: AbortSignal) => tentacleApiFetch<MusicSearchHistory>(MUSIC_SEARCH_HISTORY_ROUTES.history, { signal }),
@@ -63,7 +64,7 @@ export function searchHistoryActions(qc: QueryClient, scope: SearchHistoryScope,
       forgetSearchListensIn(store, text);
       forget({ kind: "query", text });
     },
-    rememberTrack: (track) => add({ tracks: [{ track, at: now() }] }),
+    rememberTrack: (track) => add({ tracks: [{ track: undressed(track), at: now() }] }),
     forgetTrack: (trackKey) => forget({ kind: "track", key: trackKey }),
     clearAll: () => {
       for (const q of current().queries) forgetSearchListensIn(store, q.text);

@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import type { OfflineHomeCard } from "@tentacle-tv/core/generated/OfflineHomeCard";
 import { openPlayer } from "@/player/openPlayer";
 import { openTitleSheet } from "@/title/titleSheetStore";
-import { posterOf } from "../parts/localArt";
+import { artUri } from "../engine/deviceFiles";
 import { markWatched } from "../parts/markWatched";
 import { nameText, type Say } from "../parts/words";
 
@@ -16,7 +16,7 @@ export function openKeptSheet(card: OfflineHomeCard, say: Say): void {
   openTitleSheet({
     id: card.itemId,
     title: nameText(card.name, say),
-    poster: posterOf(card.itemId),
+    poster: artUri(card.art.poster),
     kept: {
       resume: (card.percent ?? 0) > 0,
       watched: card.watched,

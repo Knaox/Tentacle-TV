@@ -49,6 +49,23 @@ fn dates_are_written_in_the_language_and_the_offset_of_the_device() {
 }
 
 #[test]
+fn durations_and_sizes_are_written_by_the_whole_screen() {
+    let items = json!([{ "ms": 3_900_000, "style": "length" }, { "ms": 20_000, "style": "wait" }, { "ms": -1, "style": "delay" }]);
+    assert_eq!(
+        data(json!({ "domain": "text", "type": "durationTexts", "lang": "fr", "items": items })),
+        json!(["1 h 05", "moins d'une minute", null])
+    );
+    assert_eq!(
+        data(json!({ "domain": "text", "type": "sizeTexts", "lang": "en", "bytes": [5_153_960_755_i64, null] })),
+        json!(["4.8 GB", "Unknown size"])
+    );
+    assert_eq!(
+        data(json!({ "domain": "text", "type": "rateTexts", "lang": "fr", "bytesPerSecond": [3_145_728, null] })),
+        json!(["3 Mo/s", null])
+    );
+}
+
+#[test]
 fn the_months_have_their_names_in_both_languages() {
     let names = data(json!({ "domain": "text", "type": "monthNames", "lang": "fr-FR" }));
     assert_eq!(

@@ -10,6 +10,7 @@
 //! À l'ouverture d'un titre en ligne, la préférence choisit les pistes (`opening`) ; un titre gardé
 //! prend la sienne dans la copie (`pick`). Une piste choisie à la main se retient pour son titre (`item_choice`).
 
+mod choices;
 mod item_choice;
 mod legacy;
 mod local;
@@ -78,6 +79,8 @@ pub struct TrackLibrary {
 #[ts(export)]
 pub enum LibraryPrefsIntent {
     LibraryPrefs,
+    /// Les langues et les modes qu'on propose.
+    LibraryPrefChoices,
     LibraryPrefSet {
         library_id: String,
         #[serde(default)]
@@ -128,6 +131,7 @@ pub struct LibraryPrefsView {
 #[ts(export)]
 pub enum LibraryPrefsAnswer {
     LibraryPrefs(LibraryPrefsView),
+    LibraryPrefChoices(choices::LibraryPrefChoices),
     /// Un geste rend la liste relue.
     LibraryPrefSet(LibraryPrefsView),
     LibraryPrefReset(LibraryPrefsView),
@@ -240,6 +244,7 @@ pub async fn handle_library_prefs(
     legacy::adopt(context).await;
     match intent {
         LibraryPrefsIntent::LibraryPrefs => read(context).await.map(LibraryPrefsAnswer::LibraryPrefs),
+        LibraryPrefsIntent::LibraryPrefChoices => Ok(LibraryPrefsAnswer::LibraryPrefChoices(choices::choices())),
         LibraryPrefsIntent::LibraryPrefSet {
             library_id,
             audio_lang,

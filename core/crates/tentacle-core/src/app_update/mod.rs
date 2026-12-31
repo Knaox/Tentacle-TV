@@ -7,7 +7,8 @@
 //! - `memory` : ce que l'appareil retient (normale vue, « Plus tard », versions revenues en
 //!   arrière, rejeu) et le réglage « Ne plus m'informer » ;
 //! - `session` : l'état d'un lancement, tenu par le moteur ;
-//! - `view` : ce que les écrans affichent.
+//! - `view` : ce que les écrans affichent ;
+//! - `notices` : les avis de l'administrateur d'un serveur, un seul à la fois (téléphone, tablette).
 //!
 //! Deux interlocuteurs : le PILOTE de la plateforme (`tentacle-gpui-shell` `update/` : réseau,
 //! signature ed25519, téléchargement vérifié, remplacement) dit ce qu'il constate et reçoit
@@ -19,6 +20,7 @@ mod gestures;
 pub mod kinds;
 pub mod manifest;
 pub mod memory;
+pub mod notices;
 pub mod release;
 pub mod rule;
 pub mod server_notice;
@@ -136,6 +138,16 @@ pub enum AppUpdateIntent {
     },
     /// L'avis « serveur Tentacle à mettre à jour » (administrateurs), relu maintenant.
     ServerNotice,
+    /// Les avis de l'administrateur (`notices`), relus pour la session en cours ; la suite par l'évènement `notices`.
+    /// `min_server` : ce que cette app exige ; `silent` : ceux qu'elle ne montre jamais.
+    NoticesFollow {
+        min_server: String,
+        #[serde(default)]
+        silent: Vec<notices::AdminNoticeId>,
+    },
+    NoticeAct {
+        gesture: notices::AdminNoticeGesture,
+    },
 }
 
 /// Ce que le pilote doit faire, à cet instant.
@@ -193,6 +205,8 @@ pub enum AppUpdateAnswer {
     View(Box<AppUpdateView>),
     Act(Box<AppUpdateView>),
     ServerNotice(Option<Box<server_notice::ServerNotice>>),
+    NoticesFollow(()),
+    NoticeAct(()),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -203,6 +217,8 @@ pub enum AppUpdateEvent {
     Changed { view: Box<AppUpdateView> },
     /// Un ordre pour le pilote de la plateforme.
     Command { command: AppUpdateCommand },
+    /// L'avis de l'administrateur à montrer a changé.
+    Notices { view: notices::AdminNotices },
 }
 
 pub async fn handle(context: &CoreContext, intent: AppUpdateIntent) -> Result<AppUpdateAnswer, Refusal> {
@@ -239,6 +255,14 @@ pub async fn handle(context: &CoreContext, intent: AppUpdateIntent) -> Result<Ap
         AppUpdateIntent::Act { action } => AppUpdateAnswer::Act(Box::new(gestures::act(context, action).await)),
         AppUpdateIntent::ServerNotice => {
             AppUpdateAnswer::ServerNotice(server_notice_read::read_server_notice(context).await.map(Box::new))
+        }
+        AppUpdateIntent::NoticesFollow { min_server, silent } => {
+            notices::follow(context, min_server, silent);
+            AppUpdateAnswer::NoticesFollow(())
+        }
+        AppUpdateIntent::NoticeAct { gesture } => {
+            notices::act(context, gesture).await;
+            AppUpdateAnswer::NoticeAct(())
         }
     })
 }

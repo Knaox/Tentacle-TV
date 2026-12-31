@@ -1,33 +1,25 @@
-import { memo, useCallback, useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { WtLobby } from "@tentacle-tv/core/generated/WtLobby";
+import { useCoreEvent } from "@tentacle-tv/api-client";
+import type { WtLobbyList } from "@tentacle-tv/core/generated/WtLobbyList";
 import { Button, Caption, EmptyLine, Panel, Row } from "@/kit";
 import { useAppInFront } from "@/core/appInFront";
 import { enterRoom } from "../session/enterRoom";
 import { askRoom } from "../session/roomDoor";
 
-/** Jellyfin n'annonce pas un groupe qui naît : la liste se relit, tant qu'on la regarde. */
-const AGAIN_MS = 10_000;
-
-/** EN DIRECT, les groupes du serveur Jellyfin : qui y est, où il en est, le rejoindre. */
+/** EN DIRECT, les groupes du serveur Jellyfin : qui y est, où il en est, le rejoindre. Jellyfin n'annonce pas un groupe qui naît : le moteur relit la liste tant qu'on la regarde. */
 export const SyncPlayGroups = memo(function SyncPlayGroups() {
   const { t } = useTranslation("watchTogether");
   const inFront = useAppInFront();
-  const [lobby, setLobby] = useState<WtLobby | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [{ lobby, failed }, setList] = useState<WtLobbyList>({ lobby: null, failed: false });
+  useCoreEvent("watchTogether", "lobby", (event) => setList(event.list));
   const [joining, setJoining] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    const reply = await askRoom({ type: "syncplayLobby" });
-    setFailed(!reply.ok);
-    if (reply.ok) setLobby(reply.data);
-  }, []);
   useEffect(() => {
-    if (!inFront) return;
-    void load();
-    const timer = setInterval(() => void load(), AGAIN_MS);
-    return () => clearInterval(timer);
-  }, [inFront, load]);
+    if (!inFront) return undefined;
+    void askRoom({ type: "lobbyFollow" });
+    return () => void askRoom({ type: "lobbyLeave" });
+  }, [inFront]);
   const join = async (groupId: string) => {
     setJoining(groupId);
     await enterRoom({ type: "syncplayJoin", groupId }, "direct.joinFailed");

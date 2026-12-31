@@ -69,6 +69,8 @@ impl PlayerStage {
             }
             PlayerExit::Episode { item_id } if in_pip => self.play_in_pip(WatchTarget::title(item_id), cx),
             PlayerExit::Episode { item_id } => route::replace(format!("/watch/{item_id}"), cx),
+            // Un geste d'échec que l'app fait elle-même : le bureau n'attend pas qu'on le lui rende.
+            PlayerExit::App { .. } => {}
             PlayerExit::Page { item_id } => {
                 self.close_because("nothing-to-play", cx);
                 let page = format!("/media/{item_id}");

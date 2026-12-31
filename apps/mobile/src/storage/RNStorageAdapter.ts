@@ -1,10 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { StorageAdapter, UuidGenerator } from "@tentacle-tv/api-client";
+import type { StorageAdapter } from "@tentacle-tv/api-client";
 import { nativeStore, type NativeStore } from "@tentacle-tv/core-native";
 import { ENGINE_KEYS, isEngineKey } from "../core/engineKeys";
 import { INSTALL_MARKER_KEY, shouldPurgeSecureKeys } from "./freshInstall";
 import { reconcile } from "./reconcile";
-import { SECRET_KEYS, STORAGE_KEYS, isCopiedKey } from "./storageKeys";
+import { FORMER_KEYS, SECRET_KEYS, STORAGE_KEYS, isCopiedKey } from "./storageKeys";
 
 /** Délai avant le second essai de lecture d'un secret. */
 const SECRET_RETRY_MS = 300;
@@ -60,6 +60,8 @@ export class RNStorageAdapter implements StorageAdapter {
       user: disk.get("tentacle_user") ?? null,
     })) await this.purgeSecrets();
     if (marker === null) AsyncStorage.setItem(INSTALL_MARKER_KEY, "1").catch(console.error);
+    const former = keys.filter((key) => FORMER_KEYS.has(key));
+    if (former.length > 0) AsyncStorage.multiRemove(former).catch(console.error);
 
     this.native?.setEngineKeys([...ENGINE_KEYS]);
     // D'un trait, sans rien attendre : une écriture du moteur ne peut pas passer entre la lecture de
@@ -208,18 +210,5 @@ export class RNStorageAdapter implements StorageAdapter {
     this.native?.clear();
     void this.purgeSecrets();
     AsyncStorage.clear().catch(console.error);
-  }
-}
-
-/**
- * UUID generator for React Native (Hermes has no crypto.randomUUID).
- */
-export class RNUuidGenerator implements UuidGenerator {
-  randomUUID(): string {
-    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-      const r = (Math.random() * 16) | 0;
-      const v = c === "x" ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
   }
 }

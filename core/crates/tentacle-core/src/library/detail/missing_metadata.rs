@@ -46,6 +46,7 @@ pub async fn rescan(context: &CoreContext, item_id: &str, series_id: Option<&str
     let body = json!({ "itemId": series_id.unwrap_or(item_id) });
     let request = server.request(HttpMethod::Post, RESCAN_PATH, &[]).json(&body);
     server.send(request, RESCAN_PATH).await?;
+    crate::freshness::stale::follow_title(context, item_id);
     Ok(true)
 }
 

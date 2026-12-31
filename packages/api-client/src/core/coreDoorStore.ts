@@ -60,7 +60,8 @@ export function provideCoreDoor(
     return settling;
   }
   publish({ status: "starting", door: null, failure: null });
-  settling = within(door.start(config), timeoutMs, TIMED_OUT).then(
+  const starting = door.start(config);
+  settling = within(starting, timeoutMs, TIMED_OUT).then(
     (result) => {
       if (result.started) {
         publish({ status: "ready", door, failure: null });
@@ -77,6 +78,12 @@ export function provideCoreDoor(
       return null;
     },
   );
+  // Plus lent que la patience, il finit quand même par démarrer : la porte s'ouvre alors.
+  void starting.then((result) => {
+    if (!result.started || state.status !== "failed") return;
+    settling = Promise.resolve(door);
+    publish({ status: "ready", door, failure: null });
+  }, () => undefined);
   return settling;
 }
 

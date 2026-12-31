@@ -45,6 +45,9 @@ impl StartError {
 fn boot(context: &CoreContext) {
     session::boot(context);
     freshness::stale::boot(context);
+    accounts::access::held::boot(context);
+    crate::community::push_sync::boot(context);
+    crate::watch_together::around::boot(context);
 }
 
 /// Le cœur démarré. Mono-fil : il vit sur le fil qui l'a créé.
@@ -84,10 +87,15 @@ impl Core {
         let Ok(intent) = serde_json::from_str::<Intent>(intent_json) else {
             return Reply::refused("invalid_intent").to_json();
         };
+        // Sans réseau, une page d'Octave déjà vue s'ouvre dans son dernier état connu.
+        if let Some(reply) = freshness::pages::offline(&self.context, intent_json) {
+            return reply;
+        }
         match self.ask(intent).await {
             Ok(answer) => {
                 let reply = Reply::Ok(Box::new(answer)).to_json();
                 freshness::launch::keep(&self.context, intent_json, &reply);
+                freshness::pages::keep(&self.context, intent_json, &reply);
                 reply
             }
             Err(Refusal(code)) => Reply::refused(code).to_json(),
@@ -121,30 +129,38 @@ impl Core {
     async fn route(&self, intent: Intent) -> Result<Answer, Refusal> {
         let context = &self.context;
         Ok(match intent {
-            Intent::Capabilities(intent) => Answer::Capabilities(capabilities::handle(context, intent).await?),
-            Intent::Session(intent) => Answer::Session(session::handle(context, intent).await?),
-            Intent::Library(intent) => Answer::Library(library::handle(context, intent).await?),
-            Intent::Playback(intent) => Answer::Playback(playback::handle(context, intent).await?),
-            Intent::Offline(intent) => Answer::Offline(offline::handle(context, intent).await?),
-            Intent::Accounts(intent) => Answer::Accounts(accounts::handle(context, intent).await?),
-            Intent::Family(intent) => Answer::Family(family::handle(context, intent).await?),
-            Intent::Discovery(intent) => Answer::Discovery(discovery::handle(context, intent).await?),
-            Intent::WatchTogether(intent) => Answer::WatchTogether(watch_together::handle(context, intent).await?),
-            Intent::Extensions(intent) => Answer::Extensions(extensions::handle(context, intent).await?),
-            Intent::Octave(intent) => Answer::Octave(octave::handle(context, intent).await?),
-            Intent::Probe(intent) => Answer::Probe(probe::handle(context, intent).await?),
-            Intent::Host(intent) => Answer::Host(bridge::handle(context, intent).await?),
-            Intent::Connect(intent) => Answer::Connect(session::discovery::handle(context, intent).await?),
-            Intent::TvServer(intent) => Answer::TvServer(session::tv::handle(context, intent).await?),
-            Intent::Connectivity(intent) => Answer::Connectivity(crate::connectivity::handle(context, intent).await?),
-            Intent::Community(intent) => Answer::Community(crate::community::handle(context, intent).await?),
-            Intent::Admin(intent) => Answer::Admin(admin::handle(context, intent).await?),
-            Intent::Setup(intent) => Answer::Setup(setup::handle(context, intent).await?),
-            Intent::AppUpdate(intent) => Answer::AppUpdate(crate::app_update::handle(context, intent).await?),
-            Intent::Rapid(intent) => Answer::Rapid(crate::session::rapid::handle(context, intent).await?),
+            Intent::Capabilities(intent) => {
+                Answer::Capabilities(Box::pin(capabilities::handle(context, intent)).await?)
+            }
+            Intent::Session(intent) => Answer::Session(Box::pin(session::handle(context, intent)).await?),
+            Intent::Library(intent) => Answer::Library(Box::pin(library::handle(context, intent)).await?),
+            Intent::Playback(intent) => Answer::Playback(Box::pin(playback::handle(context, intent)).await?),
+            Intent::Offline(intent) => Answer::Offline(Box::pin(offline::handle(context, intent)).await?),
+            Intent::Accounts(intent) => Answer::Accounts(Box::pin(accounts::handle(context, intent)).await?),
+            Intent::Family(intent) => Answer::Family(Box::pin(family::handle(context, intent)).await?),
+            Intent::Discovery(intent) => Answer::Discovery(Box::pin(discovery::handle(context, intent)).await?),
+            Intent::WatchTogether(intent) => {
+                Answer::WatchTogether(Box::pin(watch_together::handle(context, intent)).await?)
+            }
+            Intent::Extensions(intent) => Answer::Extensions(Box::pin(extensions::handle(context, intent)).await?),
+            Intent::Octave(intent) => Answer::Octave(Box::pin(octave::handle(context, intent)).await?),
+            Intent::Probe(intent) => Answer::Probe(Box::pin(probe::handle(context, intent)).await?),
+            Intent::Host(intent) => Answer::Host(Box::pin(bridge::handle(context, intent)).await?),
+            Intent::Connect(intent) => Answer::Connect(Box::pin(session::discovery::handle(context, intent)).await?),
+            Intent::TvServer(intent) => Answer::TvServer(Box::pin(session::tv::handle(context, intent)).await?),
+            Intent::Connectivity(intent) => {
+                Answer::Connectivity(Box::pin(crate::connectivity::handle(context, intent)).await?)
+            }
+            Intent::Community(intent) => Answer::Community(Box::pin(crate::community::handle(context, intent)).await?),
+            Intent::Admin(intent) => Answer::Admin(Box::pin(admin::handle(context, intent)).await?),
+            Intent::Setup(intent) => Answer::Setup(Box::pin(setup::handle(context, intent)).await?),
+            Intent::AppUpdate(intent) => Answer::AppUpdate(Box::pin(crate::app_update::handle(context, intent)).await?),
+            Intent::Rapid(intent) => Answer::Rapid(Box::pin(crate::session::rapid::handle(context, intent)).await?),
             Intent::Freshness(intent) => Answer::Freshness(freshness::handle(context, intent)?),
             Intent::Text(intent) => Answer::Text(crate::text::door::handle(intent)),
-            Intent::Appearance(intent) => Answer::Appearance(crate::appearance::handle(context, intent).await?),
+            Intent::Appearance(intent) => {
+                Answer::Appearance(Box::pin(crate::appearance::handle(context, intent)).await?)
+            }
         })
     }
 }

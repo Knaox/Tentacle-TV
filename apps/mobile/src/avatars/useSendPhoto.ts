@@ -4,11 +4,9 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { useCoreGesture } from "@tentacle-tv/api-client";
-import { useAppStorage } from "@/providers/AppStorageContext";
 import { refreshStoredUser } from "@/auth/refreshStoredUser";
-import { syncAvatarCache } from "@/offline/avatarCache";
-import { getAppSession } from "@/session/appSession";
-import type { PhotoPayload } from "./photoChain";
+import { tellOffline } from "@/offline/engine/askOffline";
+import type { PhotoPayload } from "./photoSources";
 import type { PhotoTarget } from "./photoTarget";
 
 /** Le code d'un refus ; `null` : la photo est en place. */
@@ -18,7 +16,6 @@ const UNREADABLE = "photo_unreadable";
 export const PHOTO_BUSY = "photo_busy";
 
 export function useSendPhoto(target: PhotoTarget) {
-  const storage = useAppStorage();
   const [sending, setSending] = useState(false);
   const flying = useRef(false);
   const account = useCoreGesture({ ask: ({ base64, mime }: PhotoPayload) => ({ domain: "accounts", type: "avatarUpload", image: base64, contentType: mime }) });
@@ -42,8 +39,8 @@ export function useSendPhoto(target: PhotoTarget) {
       if (!sent.ok) return sent.code;
       // Le compte gardé prend sa nouvelle étiquette : c'est elle qui change l'image partout.
       await refreshStoredUser();
-      const { userId, serverUrl, token } = getAppSession();
-      if (userId && serverUrl && token) syncAvatarCache(userId, serverUrl, token, storage);
+      // La copie gardée pour le hors ligne la suit.
+      tellOffline({ domain: "offline", type: "accountPhoto", gone: false });
       return null;
     } catch {
       return UNREADABLE;
@@ -51,6 +48,6 @@ export function useSendPhoto(target: PhotoTarget) {
       flying.current = false;
       setSending(false);
     }
-  }, [target, sendAccount, sendGuest, storage]);
+  }, [target, sendAccount, sendGuest]);
   return { send, sending };
 }

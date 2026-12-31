@@ -6,13 +6,14 @@
 import { AppState } from "react-native";
 import { askCore, whenCoreDoorSettled } from "@tentacle-tv/api-client";
 import type { MusicTrack } from "@tentacle-tv/shared/music";
+import { announceUnavailableTrack } from "../gestures/unavailable";
 import type { OctaveListeningView } from "@tentacle-tv/core/generated/octave/OctaveListeningView";
 import type { OctaveMusicMoment } from "@tentacle-tv/core/generated/octave/OctaveMusicMoment";
 import type { OctavePlayerAction } from "@tentacle-tv/core/generated/octave/OctavePlayerAction";
 import type { QueueGesture } from "@tentacle-tv/core/generated/octave/QueueGesture";
 import { whenOfflineReady } from "@/offline/engineRuntime";
+import { whenCoreLaunched } from "../../core/coreLaunch";
 import { attachOctaveAudio, isOctaveAudioAvailable, onOctavePosition } from "../../../modules/octave-audio";
-import { followLearned } from "./learned";
 
 /** La vue du moteur ; le titre en cours est celui des listes, tel quel. */
 export type MusicView = Omit<OctaveListeningView, "snapshot"> & {
@@ -64,25 +65,31 @@ let opened: Promise<boolean> | null = null;
 
 /**
  * Relie le son, le moteur et cet écran : au premier usage d'Octave, une fois par chargement du JavaScript. La musique qui
- * jouait déjà (JavaScript rechargé) se retrouve telle quelle.
+ * jouait déjà (JavaScript rechargé) se retrouve telle quelle. Une ouverture ratée ne se garde pas : le geste suivant la retente.
  */
 export function openMusic(): Promise<boolean> {
-  opened ??= open();
+  opened ??= open().catch(() => false).then((ok) => {
+    if (!ok) opened = null;
+    return ok;
+  });
   return opened;
 }
 
 async function open(): Promise<boolean> {
+  // Un titre partagé vers l'app FERMÉE monte Octave avant que le moteur soit lancé : la porte dirait « il n'y a pas de moteur ».
+  await whenCoreLaunched();
   const door = await whenCoreDoorSettled();
   // La base du hors ligne d'abord : le moteur y prend lui-même les titres gardés, dès qu'il sait que la musique est là.
   await whenOfflineReady();
   if (!door || !(await attachOctaveAudio())) return false;
   door.subscribe((event) => {
     if (event.domain === "octave" && (event.type === "playerChanged" || event.type === "queueChanged")) void refresh();
+    // Un geste a visé un titre indisponible : l'avis d'Octave le dit.
+    if (event.domain === "octave" && event.type === "trackUnavailable") announceUnavailableTrack(event.track as unknown as MusicTrack | null);
     // De retour sur un compte, sa musique est là avant la séance qui ouvre ses pochettes : la vue se relit avec elle.
     if (event.domain === "session" && event.type === "changed" && event.session) void refresh();
   });
   AppState.addEventListener("change", (state) => { if (state === "active" && late) void refresh(); });
-  followLearned(door);
   onOctavePosition((told) => {
     // Un titre qui s'ouvre : la position est encore celle du précédent, celle du moteur fait foi.
     if (view.get().snapshot.phase !== "starting") position.set({ ...told, at: Date.now() });
@@ -151,8 +158,15 @@ export const music = {
   remove: (uid: string): void => queue({ type: "remove", uid }),
   move: (uid: string, toIndex: number): void => queue({ type: "move", uid, toIndex }),
   clearQueue: (): void => queue({ type: "clearUserQueue" }),
-  markFavorite: (key: string, favorite: boolean): void => queue({ type: "patchTracks", key, patch: { favorite } }),
 };
+
+/** « Reprendre » d'un widget : l'écoute en pause repart, sinon la dernière de ce compte revient. Faux : plus rien à reprendre. */
+export async function resumeLast(): Promise<boolean> {
+  if (!(await openMusic())) return false;
+  const door = await whenCoreDoorSettled();
+  const answer = door && (await askCore(door, { domain: "octave", type: "resumeLast" }));
+  return !!answer && answer.ok && answer.data;
+}
 
 /** Quelque chose arrive dans l'app : la musique fait ce que dit la règle du moteur. Jamais ouverte : rien à dire. */
 export async function tellMusic(moment: OctaveMusicMoment): Promise<void> {

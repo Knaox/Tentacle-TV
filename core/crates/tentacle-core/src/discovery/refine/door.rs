@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
 
-use super::deck::{SwipeAction, SwipeDeck, SwipeVerdict, exclude_keys, reduce_deck};
+use super::deck::{SwipeAction, SwipeDeck, SwipeVerdict, exclude_keys, reduce_deck, wants_more};
 use crate::context::CoreContext;
 use crate::discovery::features::REFINE;
 use crate::door::Refusal;
@@ -93,6 +93,8 @@ pub struct SwipeStep {
     pub state: SwipeDeck,
     /// Les clés à exclure du lot suivant.
     pub exclude: Vec<String>,
+    /// La pile s'amenuise : le lot suivant se demande maintenant, elle ne s'arrête pas sous le doigt.
+    pub refill: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -161,6 +163,7 @@ pub async fn handle(context: &CoreContext, intent: RefineIntent) -> Result<Refin
                         state = reduce_deck(&state, action);
                         SwipeStep {
                             exclude: exclude_keys(&state),
+                            refill: wants_more(&state),
                             state: state.clone(),
                         }
                     })

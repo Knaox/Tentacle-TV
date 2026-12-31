@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { useTentacleConfig, useUserId, type StorageAdapter } from "@tentacle-tv/api-client";
+import type { StorageAdapter } from "@tentacle-tv/api-client";
+import { useAppStorage } from "@/providers/AppStorageContext";
+import { useAppSession } from "@/session/useAppSession";
 import { LAST_SHELL_KEY, lastOf, withLast, type ShellPiece } from "./lastShell";
 import { setShell, useShell } from "./shellStore";
 
@@ -8,8 +10,8 @@ const OPENING_MS = 10_000;
 
 /** Le serveur et le compte : le même compte n'a pas la même coquille en connexion directe. */
 function useOwner(): string | null {
-  const { storage } = useTentacleConfig();
-  const user = useUserId();
+  const storage = useAppStorage();
+  const user = useAppSession().userId;
   return user === null ? null : `${storage.getItem("tentacle_server_url") ?? ""}|${user}`;
 }
 
@@ -19,7 +21,7 @@ function useOwner(): string | null {
  * présente fait foi et une absence attend un peu.
  */
 export function useAsLastTime<T>(piece: ShellPiece, now: T, settled?: boolean): T {
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
   const owner = useOwner();
   const [waited, setWaited] = useState<string | null>(null);
   const untold = settled === undefined;
@@ -47,7 +49,7 @@ const DEVICE = "device";
 
 /** À poser avant le premier dessin de la coquille : la colonne reprend la largeur qu'elle avait, puis retient la sienne. */
 export function useKeptColumn(): void {
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
   useState(() => { if (lastOf(storage.getItem(LAST_SHELL_KEY), DEVICE, "thin") === true) setShell({ columnThin: true }); });
   const thin = useShell((s) => s.columnThin);
   useEffect(() => { keep(storage, DEVICE, "thin", thin); }, [storage, thin]);

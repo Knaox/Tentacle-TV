@@ -3,12 +3,11 @@ import { View, Text, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { backOrHome } from "@/utils/backOrHome";
-import { useServerCapability, useTentacleConfig } from "@tentacle-tv/api-client";
+import { useCoreFeature } from "@tentacle-tv/api-client";
+import { useAppStorage } from "@/providers/AppStorageContext";
 import { useTranslation } from "react-i18next";
-import { mobilePluginRoutes } from "@/hooks/extensionNavPages";
-import { useActivePlugins } from "../hooks/useActivePlugins";
+import { useExtensionList } from "@/extensionViews/pages/useExtensionList";
 import { ExtensionProblem } from "@/components/problems/ExtensionProblem";
-import { shortPluginName } from "../hooks/useExtensionSections";
 import { usePluginBundle, useSharedDeps } from "../plugins/usePluginBundle";
 import { buildPluginHtml } from "../plugins/pluginHtmlTemplate";
 import { createBridgeHandler } from "../plugins/pluginBridge";
@@ -36,12 +35,17 @@ export function PluginWebViewScreen() {
   const theme = useTheme();
   const { colors } = theme;
   const router = useRouter();
-  const { storage } = useTentacleConfig();
+  const storage = useAppStorage();
   const { i18n, t } = useTranslation("errors");
   const { t: tc } = useTranslation("common");
-  const { data: plugins, isLoading: pluginsLoading } = useActivePlugins();
+  const { list, established } = useExtensionList();
 
-  const plugin = plugins?.find((p) => p.pluginId === pluginId);
+  // La page demandée si l'extension la publie ici (masquée comprise : un lien l'ouvre), sinon sa première.
+  const page = useMemo(() => {
+    const mine = list.pages.filter((one) => one.pluginId === pluginId);
+    return mine.find((one) => one.path === path) ?? mine[0];
+  }, [list, pluginId, path]);
+  const pluginPath = page?.path ?? "/";
   const { data: bundleCode, isLoading: bundleLoading, error: bundleError, refetch: refetchBundle } = usePluginBundle(pluginId);
   const { data: sharedDepsCode, isLoading: depsLoading, error: depsError, refetch: refetchDeps } = useSharedDeps();
 
@@ -50,14 +54,8 @@ export function PluginWebViewScreen() {
   const userRaw = storage.getItem("tentacle_user") ?? "";
   const lang = i18n.language ?? "fr";
   // `openTrailerFor` ouvre l'écran des bandes-annonces de l'app : le serveur sert le catalogue.
-  const trailerCatalog = useServerCapability("trailers.catalog");
+  const trailerCatalog = useCoreFeature("discovery.trailerCatalog");
 
-  // Le chemin demandé s'il est une route mobile du plugin (masquée comprise : un lien l'ouvre), sinon la première.
-  const pluginPath = useMemo(() => {
-    const mobileItems = mobilePluginRoutes(plugin?.navItems);
-    const requested = typeof path === "string" ? mobileItems.find((n) => n.path === path) : undefined;
-    return requested?.path ?? mobileItems[0]?.path ?? "/";
-  }, [plugin, path]);
   const pluginQuery = typeof query === "string" && query.startsWith("?") ? query : undefined;
 
   // `theme` en dépendance : au switch clair/sombre la WebView remonte re-thémée.
@@ -87,7 +85,7 @@ export function PluginWebViewScreen() {
 
   // Extension absente de la liste active : le dire, plutôt qu'un chargement sans fin.
   const back = () => backOrHome(router);
-  if (!plugin && !pluginsLoading) return <ExtensionProblem kind="missing" canGoBack onAction={back} />;
+  if (!page && established) return <ExtensionProblem kind="missing" canGoBack onAction={back} />;
   if (crashed) return <ExtensionProblem kind="crashed" detail="render process gone" canGoBack onAction={back} onRetry={retry} />;
   if (bundleError || depsError) {
     return (
@@ -96,7 +94,7 @@ export function PluginWebViewScreen() {
     );
   }
 
-  if (!plugin || bundleLoading || depsLoading || !htmlContent) {
+  if (!page || bundleLoading || depsLoading || !htmlContent) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.surface.s0, justifyContent: "center", alignItems: "center" }}>
         <ActivityIndicator color={colors.brand.violet} />
@@ -129,7 +127,7 @@ export function PluginWebViewScreen() {
         <IconButton icon="←" onPress={() => backOrHome(router)} accessibilityLabel={tc("back")} />
         {/* Le nom court, comme l'onglet : pas la devise du manifeste. */}
         <Text style={{ ...typography.subtitle, color: colors.text.primary, flex: 1 }} numberOfLines={1} accessibilityRole="header">
-          {shortPluginName(plugin.name)}
+          {page.pluginName}
         </Text>
       </View>
       {lost ? <View style={{ flex: 1 }} /> : (

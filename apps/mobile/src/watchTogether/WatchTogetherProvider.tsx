@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "expo-router";
-import { askCore, useCoreFeature, whenCoreDoorSettled } from "@tentacle-tv/api-client";
-import { useConnectivity } from "@/offline/useConnectivity";
+import { useCoreFeature } from "@tentacle-tv/api-client";
 import { guardPlayer } from "@/player/openPlayer";
 import { RoomSheets } from "./RoomSheets";
 import { AwayRoom } from "./away/AwayRoom";
@@ -58,12 +57,6 @@ export function WatchTogetherProvider({ children }: { children: ReactNode }) {
   // Un message commencé pour une salle ne part jamais dans une autre.
   const roomId = session?.room?.groupId ?? null;
   useEffect(() => () => writeDraft(""), [roomId]);
-
-  // Le réseau revient : le canal n'attend pas son recul, qui a pu monter à trente secondes.
-  const online = useConnectivity().state === "online";
-  useEffect(() => {
-    if (online && opened.current) void whenCoreDoorSettled().then((door) => door && askCore(door, { domain: "library", type: "channelRetry" }));
-  }, [online]);
 
   return (
     <>

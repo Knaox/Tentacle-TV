@@ -11,12 +11,16 @@ import { pendingListPrefs, pendingShelfOrder, type OrderWrite } from "@tentacle-
 import { tentacleApiFetch } from "../../hooks/usePreferences";
 import { musicApi } from "../musicApi";
 import { musicKeys } from "../musicQueryKeys";
+import { musicRows } from "../rowsPort";
 import { pendingOrderWrites, type OrderOutboxApi } from "./orderOutbox";
 
 const at = (route: string, name: string, value: string) => route.replace(`:${name}`, encodeURIComponent(value));
 
+const fetchPrefs = (key: string, signal?: AbortSignal): Promise<MusicListPrefs> =>
+  musicRows({ call: "listPrefs", key }, () => tentacleApiFetch<MusicListPrefs>(at(MUSIC_LIST_ROUTES.prefs, "key", key), { signal }));
+
 export const orderOutboxApi: OrderOutboxApi = {
-  prefs: (key) => tentacleApiFetch<MusicListPrefs>(at(MUSIC_LIST_ROUTES.prefs, "key", key)),
+  prefs: (key) => fetchPrefs(key),
   savePrefs: (key, prefs) => tentacleApiFetch(at(MUSIC_LIST_ROUTES.prefs, "key", key), { method: "PUT", body: JSON.stringify(prefs) }),
   playlist: (id) => musicApi.playlist(id),
   reorderPlaylist: (id, entryIds) => tentacleApiFetch(at(MUSIC_LIST_ROUTES.playlistOrder, "id", id), { method: "PUT", body: JSON.stringify({ entryIds }) }),
@@ -26,13 +30,13 @@ export const orderOutboxApi: OrderOutboxApi = {
 
 /** La préférence lue du serveur, sauf si un geste de cet appareil attend encore de partir : il fait foi à l'écran. */
 export async function readListPrefs(key: MusicListKey, signal?: AbortSignal): Promise<MusicListPrefs> {
-  const remote = await tentacleApiFetch<MusicListPrefs>(at(MUSIC_LIST_ROUTES.prefs, "key", key), { signal });
+  const remote = await fetchPrefs(key, signal);
   return pendingListPrefs(await pendingOrderWrites(), key) ?? remote;
 }
 
 /** Les rubriques lues du serveur, l'ordre en attente de cet appareil posé par-dessus. */
 export async function readShelves(signal?: AbortSignal): Promise<MusicLibraryShelves> {
-  const remote = await tentacleApiFetch<MusicLibraryShelves>(MUSIC_SHELF_ROUTES.shelves, { signal });
+  const remote = await musicRows({ call: "shelves" }, () => tentacleApiFetch<MusicLibraryShelves>(MUSIC_SHELF_ROUTES.shelves, { signal }));
   const queue = await pendingOrderWrites();
   if (queue.length === 0) return remote;
   const order = { ...remote.order };

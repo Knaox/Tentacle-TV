@@ -12,7 +12,9 @@ use super::{ConnectivityEvent, START_DELAY_MS};
 use crate::context::CoreContext;
 use crate::door::Event;
 use crate::host::TaskHandle;
+use crate::library::health::connectivity::next_connectivity_episode;
 use crate::library::health::migration::{DB_MIGRATION_POLL_MS, MigrationView};
+use crate::library::live::channel_use;
 use crate::offline::rules::connectivity::{
     INITIAL_HYSTERESIS, LATENCY_HYSTERESIS, OfflineHysteresisConfig, OfflineHysteresisState, OfflineNetworkType,
     OfflineReason, SLOW_LINK_MS, apply_link_lost, apply_probe_result,
@@ -34,6 +36,11 @@ pub struct Monitor {
     pub(super) latency: Option<OfflineHysteresisState>,
     pub(super) manual: bool,
     pub(super) reason: Option<OfflineReason>,
+    /// La dernière cause dite : le serveur vient de répondre, son retour attend sa confirmation, et elle se dit jusque-là.
+    pub(super) said: Option<OfflineReason>,
+    /// Combien de fois l'app est passée hors ligne d'elle-même, et si elle y est : une bascule se dit une fois.
+    pub(super) episode: i64,
+    offline_auto: bool,
     pub(super) migration: Option<MigrationView>,
     /// La plateforme dit l'appareil sans réseau (le navigateur, le système).
     pub(super) device_offline: bool,
@@ -70,6 +77,11 @@ impl Monitor {
 
 pub(super) fn say(context: &CoreContext) {
     follow_net(context);
+    context.with_state(|monitor: &mut Monitor| {
+        let auto = !monitor.manual && monitor.hysteresis().reachable == Some(false);
+        let before = std::mem::replace(&mut monitor.offline_auto, auto);
+        monitor.episode = next_connectivity_episode(monitor.episode, before, auto);
+    });
     let view = super::current(context);
     context.events.emit(&Event::Connectivity(ConnectivityEvent::Changed {
         view: Box::new(view),
@@ -142,6 +154,7 @@ fn follow_target(context: &CoreContext) {
             monitor.hysteresis = None;
             monitor.latency = None;
             monitor.reason = None;
+            monitor.said = None;
         }
     });
 }
@@ -182,6 +195,9 @@ pub(super) async fn run_with(
     if changed {
         ensure_timers(context);
         say(context);
+        if context.read_state(|monitor: &Monitor| monitor.hysteresis().reachable == Some(true)) {
+            channel_use::server_is_back(context);
+        }
     }
     if want_confirm {
         schedule_confirm(context);
@@ -201,6 +217,7 @@ fn apply(monitor: &mut Monitor, result: &ProbeResult, now: f64, hysteresis: &Off
     monitor.hysteresis = Some(outcome.next);
     let previous_reason = monitor.reason;
     monitor.reason = if result.ok { None } else { result.reason };
+    monitor.said = monitor.reason.or(monitor.said);
     let mut quality_flipped = false;
     if let Some(latency) = result.latency_ms {
         let quality = apply_probe_result(&monitor.latency(), latency < SLOW_LINK_MS, now, &LATENCY_HYSTERESIS);
@@ -248,6 +265,7 @@ fn follow_migration(context: &CoreContext) {
             handle.cancel();
         }
         // La base est prête : les écrans relisent tout (le compte et son jeton ne bougent pas).
+        channel_use::server_is_back(context);
         context
             .events
             .emit(&Event::Connectivity(ConnectivityEvent::MigrationEnded));

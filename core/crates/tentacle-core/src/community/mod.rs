@@ -10,6 +10,9 @@ pub mod notification_route;
 pub mod notification_text;
 pub mod notification_view;
 pub mod notifications;
+pub mod push_sync;
+#[cfg(test)]
+mod push_sync_tests;
 pub mod screen_door;
 #[cfg(test)]
 mod screen_door_tests;
@@ -53,12 +56,34 @@ pub enum CommunityIntent {
         fine_periods: bool,
         #[serde(default)]
         tz_offset_minutes: f64,
+        /// La langue d'un téléphone ou d'une tablette : chaque ligne dit si elle mène quelque part LÀ.
+        #[serde(default)]
+        #[ts(optional)]
+        handheld: Option<String>,
     },
     /// `id` absent : toutes lues.
     NotificationsRead {
         #[serde(default)]
         #[ts(optional)]
         id: Option<String>,
+    },
+    /// L'accord avec le centre de notifications du système (`push_sync`) ; `presented` : `null` s'il n'a pas répondu.
+    PushSync {
+        presented: Option<Vec<push_sync::PresentedPush>>,
+        returning: bool,
+    },
+    /// Une push reçue app ouverte.
+    PushReceived {
+        notification_id: String,
+    },
+    /// Une push touchée ou balayée : lue partout, même si elle vient de lancer l'app.
+    PushSeen {
+        notification_id: String,
+    },
+    /// Où joindre cet appareil ; `platform` : `ios` ou `android`. Insiste si l'app démarre.
+    PushRegister {
+        token: String,
+        platform: String,
     },
     /// `ids` absent : toutes supprimées.
     NotificationsDelete {
@@ -158,6 +183,14 @@ pub enum CommunityIntent {
         #[serde(default)]
         tz_offset_minutes: i32,
     },
+    /// La page des statistiques d'un téléphone, composée : la réponse brute ne traverse pas.
+    StatsSheet {
+        period: String,
+        lang: String,
+        time_zone: String,
+        #[serde(default)]
+        tz_offset_minutes: i32,
+    },
     /// Les règles de la page des statistiques (`statsTexts`, `statsRhythm`, `statsHeat`, `statsAxis`).
     #[serde(untagged)]
     Screen(screen_door::CommunityScreenIntent),
@@ -171,6 +204,10 @@ pub enum CommunityAnswer {
     NotificationsUnread(u32),
     NotificationsCenter(Box<notification_center::NotificationCenter>),
     NotificationsRead,
+    PushSync(push_sync::PushSync),
+    PushReceived,
+    PushSeen,
+    PushRegister,
     NotificationsDelete,
     TicketsList(Box<TicketsPage>),
     TicketBoard(Box<ticket_board::TicketBoard>),
@@ -197,8 +234,18 @@ pub enum CommunityAnswer {
         /// La page prête à afficher, dans la langue demandée.
         page: Box<stats_view::page::StatsPage>,
     },
+    StatsSheet(Box<stats_view::sheet::StatsSheet>),
     #[serde(untagged)]
     Screen(screen_door::CommunityScreenAnswer),
+}
+
+/// Ce que ce domaine dit de lui-même.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "camelCase")]
+#[ts(export)]
+pub enum CommunityEvent {
+    /// Plus aucun compte sur cet appareil : il cesse de recevoir les notifications de celui qu'on a quitté, et retire les siennes.
+    PushesLeft,
 }
 
 pub use door::handle;

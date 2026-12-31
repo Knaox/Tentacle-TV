@@ -14,6 +14,7 @@ use super::invite::{
     AvatarInviteSubjectInput, avatar_invite_subject, honor_avatar_invite_round, parse_invited_subjects,
     should_invite_to_avatars, with_subject_invited, without_subject_invited,
 };
+use super::served::{AvatarPicture, served_character};
 use super::upload::{AvatarPhoto, upload_photo};
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -38,6 +39,8 @@ pub enum AvatarsIntent {
     /// La photo du compte de la session envoyée à Jellyfin (C-29) : `image` en base64,
     /// `content_type` : `image/jpeg`, `image/png` ou `image/webp`.
     AvatarUpload { image: String, content_type: String },
+    /// L'image entière d'un personnage, servie par le serveur Tentacle : le recours d'une app qui n'a pas pu lire la sienne.
+    AvatarServed { id: String },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -65,6 +68,7 @@ pub enum AvatarsAnswer {
     AvatarInvited(AvatarInvitedList),
     AvatarInviteRound(AvatarInviteRound),
     AvatarUpload(AvatarPhoto),
+    AvatarServed(AvatarPicture),
 }
 
 pub async fn handle_avatars(context: &CoreContext, intent: AvatarsIntent) -> Result<AvatarsAnswer, Refusal> {
@@ -113,5 +117,6 @@ pub async fn handle_avatars(context: &CoreContext, intent: AvatarsIntent) -> Res
         AvatarsIntent::AvatarUpload { image, content_type } => {
             AvatarsAnswer::AvatarUpload(upload_photo(context, &image, &content_type).await?)
         }
+        AvatarsIntent::AvatarServed { id } => AvatarsAnswer::AvatarServed(served_character(context, &id).await?),
     })
 }

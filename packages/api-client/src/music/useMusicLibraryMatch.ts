@@ -13,6 +13,7 @@ import type { MusicAlbum, MusicMatchAlbumQuery, MusicMatchRequest, MusicMatchTra
 import { useServerCapability } from "../hooks/useServerCapabilities";
 import { musicApi } from "./musicApi";
 import { KEEP_PREVIOUS, musicKeys } from "./musicQueryKeys";
+import { musicRowsPort } from "./rowsPort";
 import { useMusicCapability } from "./useMusicLibrary";
 
 const STALE_MS = 5 * 60_000;
@@ -93,7 +94,8 @@ const NONE: LibraryMatches = { tracks: new Map(), albums: new Map(), settled: tr
 export function useMusicLibraryMatch(tracks: readonly MusicTrack[], albums: readonly { album: MusicAlbum; tracks?: readonly MusicTrack[] }[] = []): LibraryMatches {
   const library = useMusicCapability();
   const matching = useServerCapability("music.libraryMatch");
-  const capable = library && matching;
+  // Le moteur de l'application rend ses listes déjà reconnues : rien à redemander.
+  const capable = library && matching && musicRowsPort() === null;
   const request = useMemo(() => (capable ? libraryMatchRequest(tracks, albums) : null), [capable, tracks, albums]);
   const signature = useMemo(() => (request ? signatureOf(request) : ""), [request]);
   const query = useQuery({

@@ -15,6 +15,8 @@ const AT_REST: FilmTime = { position: 0, buffered: 0, duration: 0, running: fals
 
 export class FilmClock {
   private time = AT_REST;
+  /** Quand la place du film a été dite pour la dernière fois (ms). */
+  private at = 0;
   private readonly listeners = new Set<(time: FilmTime) => void>();
 
   read = (): FilmTime => this.time;
@@ -22,9 +24,15 @@ export class FilmClock {
   set(change: Partial<FilmTime>): void {
     const next = { ...this.time, ...change };
     const { time } = this;
+    if (change.position !== undefined) this.at = Date.now();
     if (next.position === time.position && next.buffered === time.buffered && next.duration === time.duration && next.running === time.running) return;
     this.time = next;
     for (const listener of [...this.listeners]) listener(next);
+  }
+
+  /** La dernière place dite, et l'heure où elle l'était. */
+  sample(): { seconds: number; atMs: number } {
+    return { seconds: this.time.position, atMs: this.at };
   }
 
   reset(): void {

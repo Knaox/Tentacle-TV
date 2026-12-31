@@ -47,6 +47,14 @@ fn keyed(item: ExternalSearchItem) -> ExternalSearchItem {
     }
 }
 
+fn search_most() -> u32 {
+    18
+}
+
+fn person_most() -> u32 {
+    40
+}
+
 /// Les mots d'une recherche hors bibliothèque.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -55,6 +63,9 @@ pub struct ExternalSearchAsk {
     pub query: String,
     /// La langue de l'interface (deux lettres) : les extensions répondent dans celle-ci.
     pub lang: String,
+    /// Les titres demandés à chaque extension.
+    #[serde(default = "search_most")]
+    #[ts(optional, as = "Option<u32>")]
     pub limit: u32,
     /// Seulement ce type de titre (onglet « Films », bibliothèque de séries).
     #[serde(default)]
@@ -120,6 +131,8 @@ pub async fn external_search(context: &CoreContext, ask: &ExternalSearchAsk) -> 
 pub struct ExternalFilmographyAsk {
     pub person: SearchPerson,
     pub lang: String,
+    #[serde(default = "person_most")]
+    #[ts(optional, as = "Option<u32>")]
     pub limit: u32,
     pub fallback_label: String,
     /// Ce que la bibliothèque a déjà d'elle : jamais proposé une seconde fois.

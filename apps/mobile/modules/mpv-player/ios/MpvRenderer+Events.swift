@@ -2,7 +2,7 @@
 // (modules/mpv-player/ios/MPVLayerRenderer.swift, révision 4faddc5f du
 // 2026-09-12), publié sous Mozilla Public License 2.0. Ce fichier reste couvert
 // par la MPL-2.0 (https://mozilla.org/MPL/2.0/) ; adaptation Tentacle TV :
-// sélection initiale par ff-index, erreurs de chargement remontées, tampon unifié.
+// sélection initiale par identifiant, erreurs de chargement remontées, tampon unifié.
 import Foundation
 import MPVKit
 
@@ -56,35 +56,22 @@ extension MpvRenderer {
   }
 
   /// Le fichier est ouvert, ses pistes énumérées : ajouter les sous-titres
-  /// externes, appliquer la sélection demandée (par `ff-index`, résolu ici en
-  /// identifiant mpv — posé avant `loadfile`, `sid`/`aid` ne tiennent pas pour
-  /// les pistes intégrées), puis annoncer le chargement avec la liste complète.
+  /// externes, appliquer la sélection demandée (posés avant `loadfile`,
+  /// `sid`/`aid` ne tiennent pas pour les pistes intégrées), lancer ou non le
+  /// film, puis annoncer le chargement avec la liste complète.
   private func handleFileLoaded(_ handle: OpaquePointer) {
-    let config = pendingConfig
-    var externalSelected = false
-    for external in config?.externalSubtitles ?? [] {
-      // Synchrone : l'ordre d'ajout est l'ordre des pistes.
-      commandSync(handle, ["sub-add", external.url, external.select ? "select" : "auto"])
-      if external.select { externalSelected = true }
-    }
-    if let id = config?.audioId {
-      setPropertyNow(handle, "aid", String(id))
-    } else if let ffIndex = config?.initialAudioFfIndex, let id = trackId(handle, forFfIndex: ffIndex, type: "audio") {
-      setPropertyNow(handle, "aid", String(id))
-    }
-    if externalSelected {
+    if let id = pendingStream?.audio { setPropertyNow(handle, "aid", String(id)) }
+    if let file = pendingStream?.subtitleFile {
+      commandSync(handle, ["sub-add", file, "select"])
       applyBidiModeNow(handle, forTrack: Int(getInt64(handle, "sid") ?? -1))
-    } else if let id = config?.subtitleId {
-      setPropertyNow(handle, "sid", String(id))
-      applyBidiModeNow(handle, forTrack: id)
-    } else if let ffIndex = config?.initialSubtitleFfIndex,
-              let id = trackId(handle, forFfIndex: ffIndex, type: "sub") {
+    } else if let id = pendingStream?.subtitle {
       setPropertyNow(handle, "sid", String(id))
       applyBidiModeNow(handle, forTrack: id)
     } else {
       setPropertyNow(handle, "sid", "no")
     }
     fileLoaded = true
+    setPropertyNow(handle, "pause", wantsPause ? "yes" : "no")
     isSeeking = false
     setLoading(false)
     let info = loadInfo(handle)
@@ -122,7 +109,7 @@ extension MpvRenderer {
       MpvLogger.shared.log("mpv[\(component)] \(text)", type: "Info")
     } else {
       #if DEBUG
-      print("[mpv][\(component)] \(text)")
+      print(MpvLogger.redact("[mpv][\(component)] \(text)"))
       #endif
     }
   }
@@ -138,8 +125,8 @@ extension MpvRenderer {
     case "time-pos":
       if let value = getDouble(handle, name) {
         cachedPosition = value
-        // Chaque image traverse le pont JS sinon : une remontée toutes les
-        // 500 ms suffit à la barre de progression ; immédiate pendant un saut.
+        // Une remontée toutes les 500 ms suffit à la barre et au suivi ;
+        // immédiate pendant un saut.
         if isSeeking { notifyPosition() } else { tellProgressWhenDue() }
       }
 
@@ -152,6 +139,10 @@ extension MpvRenderer {
       if let paused = getFlag(handle, name), paused != isPaused {
         isPaused = paused
         notify(always: true) { renderer, delegate in delegate.renderer(renderer, didChangePause: paused) }
+        // Avant le premier fichier, mpv dit son état de naissance ; ensuite, l'écho d'un ordre n'apprend rien.
+        guard fileLoaded, paused != wantsPause else { return }
+        wantsPause = paused
+        notify(always: true) { renderer, delegate in delegate.renderer(renderer, didPauseByItself: paused) }
       }
 
     case "paused-for-cache":
@@ -190,7 +181,7 @@ extension MpvRenderer {
     }
   }
 
-  /// Deux fois par seconde au plus : chaque image traverserait le pont sinon.
+  /// Deux fois par seconde au plus, pas à chaque image.
   private func tellProgressWhenDue() {
     let now = CFAbsoluteTimeGetCurrent()
     guard now - lastProgressUpdateTime >= 0.5 else { return }
@@ -211,7 +202,7 @@ extension MpvRenderer {
     reportBuffering()
   }
 
-  /// Un seul état de tampon pour JS : chargement, saut ou cache à sec.
+  /// Un seul état de tampon : chargement, saut ou cache à sec.
   func reportBuffering() {
     let buffering = isLoading || pausedForCache
     guard buffering != lastBufferingReported else { return }

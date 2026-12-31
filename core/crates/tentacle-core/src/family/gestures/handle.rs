@@ -5,7 +5,9 @@ use serde_json::{Value, json};
 use super::super::direct::DirectFamilyIntent;
 use super::super::limits::FAMILY_GUEST_PHOTO_MAX_BASE64;
 use super::super::parental::guest_parental_none;
+use super::super::pin_setup;
 use super::super::server::call_route;
+use super::refusal_text::refusal_text;
 use super::send::{
     candidates, direct, last_refusal, libraries_of, on_device, own_pin_on_device, parental_options, send, set_right,
     toggle_library,
@@ -177,7 +179,17 @@ pub async fn handle_gesture(
             let posted = send(context, "setGuestPhoto", Some(&user_id), body).await?;
             A::FamilyGuestPhoto(posted.get("imageTag").and_then(Value::as_str).map(str::to_owned))
         }
-        I::FamilyChanged => A::FamilyChanged(()),
         I::FamilyRefusal => A::FamilyRefusal(last_refusal(context)),
+        I::FamilyRefusalText {
+            code,
+            lang,
+            tz_offset_minutes,
+        } => A::FamilyRefusalText(refusal_text(context, &code, tz_offset_minutes, &lang)),
+        I::FamilyPinOpen { has_pin, guest } => A::FamilyPinOpen(pin_setup::open(context, has_pin, guest)),
+        I::FamilyPinPress { key } => A::FamilyPinPress(pin_setup::press(context, key).await),
+        I::FamilyPinClose => {
+            pin_setup::close(context);
+            A::FamilyPinClose(())
+        }
     })
 }

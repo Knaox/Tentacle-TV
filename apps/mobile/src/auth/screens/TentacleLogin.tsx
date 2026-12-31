@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { signInErrorText } from "@/problems/signInMessage";
 import { QuickConnectDoor } from "@/quickConnect/QuickConnectDoor";
 import { signInToServer } from "@/session/engineSession";
-import { hostOf } from "../entry/entryWords";
+import { failureText, hostOf } from "../entry/entryWords";
 import { Gate } from "../gate/Gate";
 import { GateButton } from "../gate/GateButton";
 import { GateLink, GateLinks, GateNotice } from "../gate/GateLinks";
@@ -33,7 +32,7 @@ export function TentacleLogin({ serverUrl }: { serverUrl: string }) {
     try {
       await signInToServer(username.trim(), password);
     } catch (refusal) {
-      setError(signInErrorText(refusal, t));
+      setError(await failureText(refusal, "server", t));
       setBusy(false);
     }
   };

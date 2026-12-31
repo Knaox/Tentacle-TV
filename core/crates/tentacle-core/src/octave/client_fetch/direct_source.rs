@@ -51,6 +51,25 @@ pub fn with_direct_failed(url: &str) -> Option<String> {
     Some(parsed.to_string())
 }
 
+/// La source adoptée en flux direct, rendue au serveur : son adresse de repli, les en-têtes d'origine.
+pub fn through_the_server(source: &Value) -> Value {
+    let mut back = source.clone();
+    if let Some(fields) = back.as_object_mut() {
+        fields.remove("open");
+        if let Some(url) = fields.remove("fallbackUrl") {
+            fields.insert("url".to_owned(), url);
+        }
+    }
+    back
+}
+
+/// L'adresse du flux direct que porte cette source, si elle en est un.
+pub fn direct_url(source: &Value) -> Option<&str> {
+    (source.get("open").and_then(Value::as_str) == Some("direct"))
+        .then(|| source.get("url").and_then(Value::as_str))
+        .flatten()
+}
+
 /// La source, passée en flux direct quand il est adopté ; `direct` retiré dans tous les cas.
 pub fn with_direct_source(
     source: &Value,

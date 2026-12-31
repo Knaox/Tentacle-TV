@@ -34,4 +34,9 @@ migrationWords: DatabaseMigrationWords | null,
  * L'essai demandé par l'utilisateur (« Réessayer », K-2) : `checking` du geste au verdict,
  * `stillOffline` un instant quand le serveur ne répond toujours pas ; `null` sinon.
  */
-retry: RetryPhase | null, };
+retry: RetryPhase | null, 
+/**
+ * Hors ligne de lui-même : de quelle bascule, et pour quelle cause. Chaque valeur nouvelle se dit une fois (un avis
+ * bref) ; `null` : rien à dire.
+ */
+occasion: string | null, };

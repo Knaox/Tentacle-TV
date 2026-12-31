@@ -27,7 +27,7 @@ pub use resolve::{
     is_server_capability, missing_server_capabilities, newest_missing_since, resolve_server_capabilities,
     server_capabilities_at,
 };
-pub use state::{CapabilitiesState, session_changed};
+pub use state::{CapabilitiesState, refresh_now, session_changed};
 pub use table::SERVER_CAPABILITIES;
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]

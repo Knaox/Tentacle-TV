@@ -2,6 +2,7 @@
 import type { PlaybackOverlayView } from "./PlaybackOverlayView";
 import type { PlaybackWatchItem } from "./PlaybackWatchItem";
 import type { PlayerLoad } from "./PlayerLoad";
+import type { PlayerMotion } from "./PlayerMotion";
 import type { PlayerPresence } from "./PlayerPresence";
 import type { PlayerSessionState } from "./PlayerSessionState";
 
@@ -12,4 +13,8 @@ export type PlayerSessionReading = { item: PlaybackWatchItem | null, state: Play
 /**
  * Le dernier flux remis au lecteur.
  */
-load: PlayerLoad | null, overlay: PlaybackOverlayView | null, presence: PlayerPresence, };
+load: PlayerLoad | null, overlay: PlaybackOverlayView | null, presence: PlayerPresence, 
+/**
+ * Un lecteur tenu en natif : où il en est.
+ */
+motion: PlayerMotion | null, };

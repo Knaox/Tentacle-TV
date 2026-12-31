@@ -27,7 +27,7 @@ const PREFETCH_MAX: usize = 50;
 /// Au-delà, la mémoire des signaux repart de zéro.
 const PREFETCH_MEMORY: usize = 2_000;
 
-pub(super) async fn call(
+pub(in crate::octave) async fn call(
     context: &CoreContext,
     method: HttpMethod,
     path: &str,

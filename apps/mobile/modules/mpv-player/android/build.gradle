@@ -32,6 +32,8 @@ android {
 }
 
 dependencies {
+  // Le moteur Tentacle : ses ordres arrivent en natif, sans le JavaScript (`MpvPlayerView`).
+  implementation project(':tentacle-tv-core-native')
   // libmpv 0.41 + FFmpeg 8.1 + libass + libplacebo + dav1d.
   // libmpv-android 1.0.0 reconstruit en LGPL (mpv -Dgpl=false, FFmpeg sans
   // --enable-gpl) : Firebase étant dans l'APK, le GPL de l'original n'y entre

@@ -1,6 +1,7 @@
 /** Une salle, un fil, une pile : de quoi dessiner chaque état. Les titres et leurs images sont ceux du banc commun. */
 import type { WtAffinityView } from "@tentacle-tv/core/generated/WtAffinityView";
 import type { WtChatView } from "@tentacle-tv/core/generated/WtChatView";
+import type { WtHallWords } from "@tentacle-tv/core/generated/WtHallWords";
 import type { WtPlace } from "@tentacle-tv/core/generated/WtPlace";
 import type { WtSessionView } from "@tentacle-tv/core/generated/WtSessionView";
 import type { WtThreadRow } from "@tentacle-tv/core/generated/WtThreadRow";
@@ -23,12 +24,16 @@ const me = place("moi", "Nora", null, { isSelf: true, isHost: true, canKick: fal
 const FOUR = [me, place("malo", "Malo", "seatReady"), place("ines", "Inès", "seatReady"), place("theo", "Théophile-Alexandre", "seatInvited", { invited: true, away: true, canKick: false })];
 const CROWD = [...FOUR, ...["Lou", "Samira", "Ada", "Maximilien-Baptiste"].map((name, i) => place(name, name, i === 1 ? "seatLoading" : i === 2 ? "seatCantPlay" : "watching", { status: i === 2 ? "error" : "watching" }))];
 
+const WORDS: WtHallWords = { alone: false, rejoins: false, program: "hallWaiting", empty: "hallAskTogether", start: "hallStart", closed: "hallClosedHint" };
+const ALONE: WtHallWords = { ...WORDS, alone: true, program: "hallWaitingAlone", empty: "hallAskAlone", start: "startPlayback" };
+const REJOIN: WtHallWords = { ...WORDS, rejoins: true, program: "roomHint", start: "hallRejoin" };
+
 const session = (places: WtPlace[], itemId: string | null, change: Partial<WtSessionView> = {}): WtSessionView => ({
   transport: "tentacle", selfId: "moi", selfName: "Nora", room: { groupId: "g", itemId, members: places.filter((one) => !one.invited).map(({ userId }) => ({ userId })) } as unknown as WtSessionView["room"],
-  invites: [], pendingInvites: [], pendingFaces: [], elsewhere: null, isInGroup: true, isHost: true, access: "full", mayJoin: true, mayCreate: true, mayInvite: true, memberRows: [], memberFaces: [],
-  waiting: null, elsewhereLabel: null, waitingItemId: itemId, waitingHidden: false, choiceWaits: false, places, shownItemId: itemId, live: false, ...change,
+  invites: [], pendingInvites: [], pendingFaces: [], elsewhere: null, isInGroup: true, isHost: true, access: "full", mayJoin: true, mayCreate: true, mayInvite: true, titleAction: "invite", memberRows: [], memberFaces: [],
+  waiting: null, elsewhereLabel: null, waitingItemId: itemId, waitingHidden: false, choiceWaits: false, places, shownItemId: itemId, live: false, hall: places.length > 1 ? WORDS : ALONE, ...change,
 });
-const closed = (change: Partial<WtSessionView> = {}) => session([], null, { room: null, isInGroup: false, isHost: false, mayInvite: false, ...change });
+const closed = (change: Partial<WtSessionView> = {}) => session([], null, { room: null, isInGroup: false, isHost: false, mayInvite: false, titleAction: "create", ...change });
 const INVITES = [{ inviteId: "i1", groupId: "g2", fromUserId: "malo", fromUsername: "Malo", itemId: SPRITE, itemName: "Sprite Fright" }, { inviteId: "i2", groupId: "g3", fromUserId: "ines", fromUsername: "Inès", itemId: null, itemName: null }];
 
 const line = (id: string, userId: string, username: string, text: string, first: boolean, last: boolean, emojiOnly = false): WtThreadRow => ({
@@ -39,7 +44,7 @@ const THREAD = [
   line("4", "moi", "Nora", "Oui, et ils ne sont pas contents", true, false), line("5", "moi", "Nora", "Promis, c'est drôle", false, true), line("6", "theo", "Théophile-Alexandre", "J'arrive", true, false), line("7", "theo", "Théophile-Alexandre", "🍿🍄", false, true, true),
 ];
 const chat = (rows: WtThreadRow[], change: Partial<WtChatView> = {}): WtChatView => ({
-  groupId: "g", rows, firstUnreadId: null, unread: 0, open: false, toasts: [], bursts: [], typing: null, quickReactions: ["😂", "❤️", "🔥", "😮", "👍", "😭"], held: 0, ...change,
+  groupId: "g", rows, firstUnreadId: null, unread: 0, open: false, toasts: [], bursts: [], typing: null, quickReactions: ["😂", "❤️", "🔥", "😮", "👍", "😭"], held: 0, messageMax: 500, ...change,
 });
 
 const member = (userId: string, name: string, judged: number | null) => ({ userId, name, hasAvatar: false, face: { color: "#7c3aed", initial: name[0] ?? "" }, isSelf: userId === "moi", judged });
@@ -55,14 +60,14 @@ const affinity = (screen: WtAffinityView["screen"]): WtAffinityView => ({
 
 const STATES: Record<string, () => Partial<RoomViews>> = {
   hall: () => ({ session: session(FOUR, SPRITE), chat: chat(THREAD, { unread: 2 }) }),
-  crowd: () => ({ session: session(CROWD, LONG, { waitingItemId: null, live: true }), chat: chat(THREAD) }),
+  crowd: () => ({ session: session(CROWD, LONG, { waitingItemId: null, live: true, hall: REJOIN }), chat: chat(THREAD) }),
   night: () => ({ session: session([me], NIGHT) }),
   ask: () => ({ session: session([me], null) }),
   closed: () => ({ session: closed() }),
   invites: () => ({ session: closed({ invites: INVITES }) }),
   inbox: () => ({ session: closed({ invites: INVITES }) }),
-  elsewhere: () => ({ session: closed({ elsewhere: { groupId: "g", hostUsername: "Malo", itemId: null, memberCount: 3, deviceCount: 1 }, elsewhereLabel: { key: "elsewhereActiveWithHost", params: { name: "Malo" } } }) }),
-  joinOnly: () => ({ session: closed({ mayCreate: false }) }),
+  elsewhere: () => ({ session: closed({ elsewhere: { groupId: "g", hostUsername: "Malo", itemId: null, memberCount: 3, deviceCount: 1 }, elsewhereLabel: { key: "elsewhereActiveWithHost", params: { name: "Malo" } }, hall: { ...ALONE, closed: "hallElsewhereHint" } }) }),
+  joinOnly: () => ({ session: closed({ mayCreate: false, hall: { ...ALONE, closed: "joinOnlyHint" } }) }),
   chat: () => ({ session: session(FOUR, SPRITE), chat: chat(THREAD, { firstUnreadId: "4", typing: { key: "typingOne", params: { name: "Malo" } }, bursts: [{ id: "b", username: "Malo", emoji: "🔥", count: 7, lastKey: "k", lane: 0 }] }) }),
   quiet: () => ({ session: session(FOUR, SPRITE), chat: chat([]) }),
   kinds: () => ({ session: session(FOUR, SPRITE), affinity: affinity("kinds") }),
@@ -77,7 +82,7 @@ const made = new Map<string, RoomViews>();
 export function roomState(name: string): RoomViews {
   const known = made.get(name);
   if (known) return known;
-  const views: RoomViews = { session: null, chat: chat([]), affinity: null, ...(STATES[name] ?? STATES.hall!)() };
+  const views: RoomViews = { session: null, chat: chat([]), affinity: null, around: null, ...(STATES[name] ?? STATES.hall!)() };
   made.set(name, views);
   return views;
 }

@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import { usePathname } from "expo-router";
-import { describeProblem, problemDetails } from "@tentacle-tv/shared";
-import { useServerCompat } from "@/hooks/useServerCompat";
-import { hydrateProblemJournal, recordProblem, setProblemScreen, setProblemServerVersion } from "./problemJournalStore";
+import { crashProblem } from "./crash";
+import { noteProblem, setProblemScreen } from "./problemJournal";
 
 interface ErrorUtilsLike {
   getGlobalHandler(): (error: unknown, isFatal?: boolean) => void;
@@ -23,29 +22,16 @@ function installGlobalHandler(): void {
   handlerInstalled = true;
   const previous = errorUtils.getGlobalHandler();
   errorUtils.setGlobalHandler((error, isFatal) => {
-    const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    recordProblem(describeProblem({
-      cause: isFatal ? "renderCrash" : "unknown",
-      context: "screen",
-      details: problemDetails({ message }),
-    }));
+    const model = crashProblem(error);
+    noteProblem(isFatal ? model : { ...model, code: "screen/unknown" });
     previous(error, isFatal);
   });
 }
 
-/**
- * Ce que le journal des erreurs doit savoir de l'app, tenu à jour à la racine :
- * l'écran courant, la version du serveur ; et sa relecture au démarrage.
- * Monté une fois, sous les fournisseurs.
- */
+/** L'écran courant, que le journal des erreurs note avec chaque message. Monté une fois, sous les fournisseurs. */
 export function ProblemJournalBinding() {
   const pathname = usePathname();
-  const { serverVersion } = useServerCompat();
-  useEffect(() => {
-    installGlobalHandler();
-    void hydrateProblemJournal();
-  }, []);
+  useEffect(installGlobalHandler, []);
   useEffect(() => setProblemScreen(pathname), [pathname]);
-  useEffect(() => setProblemServerVersion(serverVersion), [serverVersion]);
   return null;
 }
