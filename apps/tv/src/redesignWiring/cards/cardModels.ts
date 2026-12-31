@@ -20,7 +20,7 @@ import { cardFactsOf, timeLeftOf } from "./cardFacts";
 import { backdropUriOf, landscapeOf, paletteOfItem, POSTER_FALLBACK_LANDSCAPE_WIDTH, posterUriOf, progressOf } from "./cardArtwork";
 import { cardQualityOf } from "./cardQuality";
 import { useCardArtwork } from "./useCardArtwork";
-import { sameCard } from "./sameCard";
+import { keepLast, stableCards } from "./cardModelCache";
 
 /**
  * MediaItem → `CardModel` : ce que les cartes de la refonte reçoivent, déjà
@@ -70,15 +70,14 @@ function useMarkerContext(): MarkerContext {
   const { data: watchlistIds } = useQuery<string[]>({ queryKey: WATCHLIST_SERIES_IDS_KEY, enabled: false });
   const { data: favoriteIds } = useQuery<string[]>({ queryKey: FAVORITE_SERIES_IDS_KEY, enabled: false });
   const { data: ratings } = useMyRatings();
-  return useMemo(
-    () => ({
-      watchlist: watchlistIds ? new Set(watchlistIds) : null,
-      favorites: favoriteIds ? new Set(favoriteIds) : null,
-      ratings: ratings ?? null,
-    }),
-    [watchlistIds, favoriteIds, ratings],
-  );
+  return markerContextOf(watchlistIds, favoriteIds, ratings);
 }
+
+const markerContextOf = keepLast((watchlistIds: string[] | undefined, favoriteIds: string[] | undefined, ratings: readonly UserRatingEntry[] | undefined): MarkerContext => ({
+  watchlist: watchlistIds ? new Set(watchlistIds) : null,
+  favorites: favoriteIds ? new Set(favoriteIds) : null,
+  ratings: ratings ?? null,
+}));
 
 const scopeOf = (options: CardModelOptions) => options.scope ?? (options.variant === "landscape" ? "item" : "series");
 
@@ -87,20 +86,35 @@ export function cardTitleOf(item: MediaItem): string {
   return item.Type === "Episode" ? item.SeriesName ?? item.Name ?? "" : item.Name ?? "";
 }
 
-/** La fabrique de cartes : à composer soi-même (sagas, recommandations…). */
+/** La fabrique de cartes : à composer soi-même (sagas, recommandations…). La même pour toutes les listes de l'app. */
 export function useCardModelFactory(): CardModelFactory {
   const client = useJellyfinClient();
   const context = useMarkerContext();
   const { t, i18n } = useTranslation();
-  const language = i18n.language;
   // Les images à la taille des cartes réglée : un changement refait les cartes.
-  const artwork = useCardArtwork();
-  return useCallback<CardModelFactory>(
+  const { landscapeWidth, posterHeight } = useCardArtwork();
+  // L'adresse du serveur peut changer en route (le direct, un repli) : elle est dans celle de chaque image.
+  return factoryOf(client, client.getBaseUrl(), context, landscapeWidth, posterHeight, wordsOf(i18n, i18n.language, t));
+}
+
+type Translate = ReturnType<typeof useTranslation>["t"];
+/** Les mots d'une langue : chaque écran a sa propre fonction `t`, toutes disent la même chose. */
+const wordsByLanguage = new WeakMap<object, { language: string; t: Translate }>();
+function wordsOf(i18n: object, language: string, t: Translate) {
+  const known = wordsByLanguage.get(i18n);
+  if (known?.language === language) return known;
+  const words = { language, t };
+  wordsByLanguage.set(i18n, words);
+  return words;
+}
+
+const factoryOf = keepLast(
+  (client: ReturnType<typeof useJellyfinClient>, _address: string, context: MarkerContext, landscapeWidth: number, posterHeight: number, { t, language }: { t: Translate; language: string }): CardModelFactory =>
     (item, options, seriesRatings) => {
       const scope = scopeOf(options);
       const seriesId = seriesStateId(item);
       // Une affiche n'affiche la vignette qu'à défaut d'affiche, rognée dans son cadre 2:3.
-      const landscape = options.variant === "poster" ? landscapeOf(client, item, POSTER_FALLBACK_LANDSCAPE_WIDTH) : landscapeOf(client, item, artwork.landscapeWidth);
+      const landscape = options.variant === "poster" ? landscapeOf(client, item, POSTER_FALLBACK_LANDSCAPE_WIDTH) : landscapeOf(client, item, landscapeWidth);
       return {
         id: item.Id,
         title: cardTitleOf(item),
@@ -109,7 +123,7 @@ export function useCardModelFactory(): CardModelFactory {
         synopsis: item.Overview ?? undefined,
         landscapeUri: landscape.uri,
         logoUri: landscape.logoUri,
-        posterUri: posterUriOf(client, item, artwork.posterHeight),
+        posterUri: posterUriOf(client, item, posterHeight),
         markers: resolveCardMarkers({
           item,
           communityRating: cardRatingFor(item, scope, seriesRatings).rating,
@@ -129,58 +143,11 @@ export function useCardModelFactory(): CardModelFactory {
         trailer: trailerPreviewSubjectOfItem(item) ?? undefined,
       };
     },
-    [client, context, artwork, t, language],
-  );
-}
+);
 
-interface BuiltCard {
-  item: MediaItem;
-  rating: number | null;
-  card: CardModel;
-}
-/** Une liste déjà construite, et avec quoi : la même recette rend la même carte. */
-interface CardShelf {
-  recipe: readonly unknown[] | null;
-  built: ReadonlyMap<string, BuiltCard>;
-}
-const NO_SHELF: CardShelf = { recipe: null, built: new Map() };
-
-const sameRecipe = (a: CardShelf["recipe"], b: CardShelf["recipe"]) => !!a && !!b && a.length === b.length && a.every((part, i) => part === b[i]);
-
-/**
- * Les cartes d'une liste, en reprenant l'objet précédent de chaque titre qui n'a pas changé. Le même titre
- * (le même objet, la même note) avec la même recette n'est même pas refait : une page de plus ne construit que
- * ses titres neufs, au lieu de toute la rangée, pendant que la flèche est tenue. `recipe` nulle : tout se refait,
- * et se compare. Un titre en double ne garde que sa première carte.
- */
-function stableCards(
-  previous: CardShelf,
-  items: readonly MediaItem[] | null | undefined,
-  recipe: CardShelf["recipe"],
-  ratingOf: (item: MediaItem) => number | null,
-  build: (item: MediaItem) => CardModel,
-): CardShelf {
-  const built = new Map<string, BuiltCard>();
-  const same = sameRecipe(previous.recipe, recipe);
-  for (const item of items ?? []) {
-    if (!item?.Id || built.has(item.Id)) continue;
-    const old = previous.built.get(item.Id);
-    const rating = ratingOf(item);
-    if (same && old && old.item === item && old.rating === rating) {
-      built.set(item.Id, old);
-      continue;
-    }
-    const fresh = build(item);
-    built.set(item.Id, { item, rating, card: old && sameCard(old.card, fresh) ? old.card : fresh });
-  }
-  return { recipe, built };
-}
-
-const cardsOf = (shelf: CardShelf): CardModel[] => Array.from(shelf.built.values(), (entry) => entry.card);
-
-/** La note d'une série absente de la tuile : elle arrive après la carte, et la refait seule. */
 const ratingWith = (options: CardModelOptions, seriesRatings: ReadonlyMap<string, number> | null | undefined) => (item: MediaItem) =>
   cardRatingFor(item, scopeOf(options), seriesRatings).rating;
+const recipeOf = (factory: CardModelFactory, { subtitle, scope, badge }: CardModelOptions) => [factory, subtitle, scope, badge];
 
 /**
  * Les cartes d'une liste, stables d'un rendu à l'autre. Un titre présent deux
@@ -191,12 +158,16 @@ export function useCardModels(items: readonly MediaItem[] | null | undefined, op
   const factory = useCardModelFactory();
   const missing = useMemo(() => missingSeriesRatingIds(items ?? []), [items]);
   const seriesRatings = useSeriesRatings(missing);
-  const previous = useRef(NO_SHELF);
+  const previous = useRef<ReadonlyMap<string, CardModel>>(new Map());
   const { variant, subtitle, scope, badge } = options;
   return useMemo(() => {
     const own = { variant, subtitle, scope, badge };
-    previous.current = stableCards(previous.current, items, [factory, variant, subtitle, scope, badge], ratingWith(own, seriesRatings), (item) => factory(item, own, seriesRatings));
-    return cardsOf(previous.current);
+    const next = stableCards({
+      previous: previous.current, items, shelf: variant, recipe: recipeOf(factory, own), ratingOf: ratingWith(own, seriesRatings),
+      build: (item) => factory(item, own, seriesRatings),
+    });
+    previous.current = next;
+    return [...next.values()];
   }, [items, factory, seriesRatings, variant, subtitle, scope, badge]);
 }
 
@@ -217,18 +188,20 @@ export type CardListBuilder = (
  */
 export function useCardLists(seriesRatings?: ReadonlyMap<string, number> | null): CardListBuilder {
   const factory = useCardModelFactory();
-  const lists = useRef(new Map<string, CardShelf>());
+  const lists = useRef(new Map<string, Map<string, CardModel>>());
   return useCallback<CardListBuilder>(
     (listKey, items, options, decorate) => {
       const build = (item: MediaItem) => {
         const card = factory(item, options, seriesRatings);
         return decorate ? decorate(item, card) : card;
       };
-      // Une raison, une étiquette ajoutée peut changer sans que le titre change : ces cartes-là se refont et se comparent.
-      const recipe = decorate ? null : [factory, options.variant, options.subtitle, options.scope, options.badge];
-      const next = stableCards(lists.current.get(listKey) ?? NO_SHELF, items, recipe, ratingWith(options, seriesRatings), build);
+      const next = stableCards({
+        previous: lists.current.get(listKey) ?? new Map(), items, shelf: options.variant,
+        // Une raison, une étiquette ajoutée peut changer sans que le titre change : ces cartes-là se refont et se comparent.
+        recipe: decorate ? null : recipeOf(factory, options), ratingOf: ratingWith(options, seriesRatings), build,
+      });
       lists.current.set(listKey, next);
-      return cardsOf(next);
+      return [...next.values()];
     },
     [factory, seriesRatings],
   );
