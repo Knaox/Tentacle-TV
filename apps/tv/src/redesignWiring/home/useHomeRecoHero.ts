@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useRecoPageVisit, useRecoSettings, selectHeroSlides, type RecoRowItem } from "@tentacle-tv/api-client";
 import { topRecoHeroItems, type MediaItem, type RecoHeroKind } from "@tentacle-tv/shared";
+import { heroRecoPicks } from "@tentacle-tv/tv-core";
 import { useItemsByIdsState } from "../items/useItemsByIds";
 
 const EMPTY: number[] = [];
@@ -19,7 +20,8 @@ export interface HomeRecoHero {
  * mobile (`selectHeroSlides`, une graine par montage). « Pour vous — Films /
  * Séries » (`kind`) ne tire rien : les mieux recommandés du genre, dans
  * l'ordre servi (shared `topRecoHeroItems`). Le téléviseur ne prend que des
- * titres EN bibliothèque : rien à demander à trois mètres.
+ * titres EN bibliothèque : rien à demander à trois mètres. « Pour vous » n'en a
+ * aucun : « Dans votre bibliothèque » prend sa place (tv-core `heroRecoPicks`).
  */
 const inLibrary = (item: RecoRowItem): boolean => item.jellyfinItemId !== null;
 
@@ -31,9 +33,11 @@ export function useHomeRecoHero(kind: RecoHeroKind | null): HomeRecoHero {
   const page = useRecoPageVisit(settings.data?.providerFilter ?? EMPTY, { enabled: enabled && settingsReady });
   const seed = useRef(Math.random());
   const drawn = useMemo(() => {
-    if (kind === "movie" || kind === "tv") return topRecoHeroItems(page.data?.rows, kind, { accept: inLibrary });
-    const forYou = page.data?.rows.find((row) => row.key === "forYou")?.items ?? [];
-    return selectHeroSlides(forYou.filter(inLibrary), seed.current);
+    return heroRecoPicks(page.data?.rows, (rows) => {
+      if (kind === "movie" || kind === "tv") return topRecoHeroItems(rows, kind, { accept: inLibrary });
+      const forYou = rows.find((row) => row.key === "forYou")?.items ?? [];
+      return selectHeroSlides(forYou.filter(inLibrary), seed.current);
+    });
   }, [page.data, kind]);
   const ids = useMemo(() => drawn.map((reco) => reco.jellyfinItemId as string), [drawn]);
   const { items, settled } = useItemsByIdsState(ids);

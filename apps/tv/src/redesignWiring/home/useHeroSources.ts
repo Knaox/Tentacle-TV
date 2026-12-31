@@ -1,20 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { useFeaturedItems, useHomeLayout, useMediaItem, useResumeItems, type RecoRowItem } from "@tentacle-tv/api-client";
 import { hasHeroImage, recoHeroKindOf, type MediaItem } from "@tentacle-tv/shared";
 import {
-  HERO_SOURCE_WAIT_MS,
-  heroItemsFrom,
+  heroChoiceOf,
   heroModeOf,
   heroResumesFrom,
-  heroSourceFor,
+  heroStep,
   type HeroInputs,
-  type HeroMode,
   type HeroSource,
+  type HeroStand,
 } from "@tentacle-tv/tv-core";
+import { useHeroWait, useHeroWatched } from "./heroPatience";
 import { useHomeRecoHero } from "./useHomeRecoHero";
 
 export interface HeroSources {
-  items: MediaItem[];
+  items: readonly MediaItem[];
   /** D'où viennent les titres ; `null` : pas encore connu — l'accueil attend. */
   source: HeroSource | null;
   /** La recommandation d'un titre tiré de « Pour vous » (sa raison). */
@@ -49,7 +49,8 @@ function withImage(list: readonly MediaItem[] | undefined): MediaItem[] | undefi
  */
 export function useHeroSources(): HeroSources {
   const layoutQuery = useHomeLayout();
-  const mode = heroModeOf(layoutQuery.data, layoutQuery.isError);
+  // Sans serveur Tentacle, la mise en page ne se demande pas (`useHomeLayout`) : la reprise, jamais une attente sans fin.
+  const mode = heroModeOf(layoutQuery.data, layoutQuery.isError || layoutQuery.fetchStatus === "idle");
   const resumeList = settledList(useResumeItems());
   const featuredList = settledList(useFeaturedItems());
   const resume = useMemo(() => heroResumesFrom(resumeList, hasHeroImage), [resumeList]);
@@ -63,22 +64,19 @@ export function useHeroSources(): HeroSources {
 
   const reco = useHomeRecoHero(recoHeroKindOf(mode));
 
-  // L'attente bornée d'une source lente : la reprise prend le relais.
-  const [waitedOut, setWaitedOut] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setWaitedOut(true), HERO_SOURCE_WAIT_MS);
-    return () => clearTimeout(timer);
-  }, []);
-
   const inputs = useMemo<HeroInputs<MediaItem>>(
     () => ({ resume, featured, fixed, reco: withImage(reco.items) }),
     [resume, featured, fixed, reco.items],
   );
-  // La source déjà montrée reste, tant que le mode ne change pas : rien ne saute sous les yeux.
-  const previous = useRef<{ mode: HeroMode; source: HeroSource } | null>(null);
-  const source = heroSourceFor(mode, inputs, { waitedOut, previous: previous.current });
-  const items = useMemo(() => heroItemsFrom(source, inputs), [source, inputs]);
-  if (mode && source && items.length > 0) previous.current = { mode, source };
+  // Un repli n'est que provisoire, et rien ne saute sous les yeux : `heroStep` part de ce que la scène montre.
+  const choice = heroChoiceOf(mode, fixedId);
+  const waitedOut = useHeroWait(choice);
+  const watched = useHeroWatched();
+  const shown = useRef<HeroStand<MediaItem> | null>(null);
+  const stand = useMemo(
+    () => (shown.current = heroStep(shown.current, { mode, choice, inputs, waitedOut, watched })),
+    [mode, choice, inputs, waitedOut, watched],
+  );
 
-  return { items, source, recoOf: reco.recoOf };
+  return { items: stand?.items ?? NONE, source: stand?.source ?? null, recoOf: reco.recoOf };
 }
