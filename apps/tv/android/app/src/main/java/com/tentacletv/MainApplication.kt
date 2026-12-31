@@ -22,6 +22,7 @@ import com.tentacletv.focus.TentacleFocusPackage
 import com.tentacletv.media.MediaCapabilitiesPackage
 import com.tentacletv.memory.LiteMemory
 import com.tentacletv.mpv.MpvPackage
+import com.tentacletv.network.TvHttpClients
 import com.tentacletv.probe.PlayerProbePackage
 import com.tentacletv.render.ImagePipelineTuning
 import com.tentacletv.render.RenderPackage
@@ -41,7 +42,7 @@ class MainApplication : Application(), ReactApplication {
       object : DefaultReactNativeHost(this) {
         override fun getPackages(): List<ReactPackage> =
             // Fresco réglé pour la TV (`render/ImagePipelineTuning` : textures envoyées d'avance).
-            PackageList(this@MainApplication, MainPackageConfig(ImagePipelineTuning.config(this@MainApplication))).packages + listOf(VoiceRecognitionPackage(), MpvPackage(), ExoPackage(), TentacleFocusPackage(), PlayerProbePackage(), RenderPackage(), MediaCapabilitiesPackage(), DevicePackage(), BootSoundPackage())
+            PackageList(this@MainApplication, MainPackageConfig(TvHttpClients.forImages { ImagePipelineTuning.config(this@MainApplication) })).packages + listOf(VoiceRecognitionPackage(), MpvPackage(), ExoPackage(), TentacleFocusPackage(), PlayerProbePackage(), RenderPackage(), MediaCapabilitiesPackage(), DevicePackage(), BootSoundPackage())
 
         override fun getJSMainModuleName(): String = "index"
 
@@ -57,6 +58,8 @@ class MainApplication : Application(), ReactApplication {
     // part dès maintenant : prêts avant que le JS ne les demande, donc avant
     // la première image (`device/DeviceSignals`).
     DeviceSignals.prime(this)
+    // Les requêtes n'éveillent plus les WebView pour leurs cookies (`network/TvHttpClients`).
+    TvHttpClients.install(this)
     SoLoader.init(this, OpenSourceMergedSoMapping)
     // Émet AUSSI les événements TV key-DOWN (eventKeyAction=0) et leurs
     // répétitions vers useTVEventHandler — sans ce flag, seuls les key-up
