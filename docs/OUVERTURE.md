@@ -17,19 +17,30 @@ ouverture ; le simulateur ne montre pas la panne elle-même. Le mobile garde le 
   dessous de 0,5 à 1 s, puis tout s'efface en 0,32 s sur la première page. Le fond part de l'encre de l'écran de
   lancement et rejoint celui des pages. Android TV, où rien ne se déplace (`RENDER.travel`) : la mascotte paraît en
   fondu, à sa taille.
+- **C'est le NATIF qui la joue** (31/12/2026), dès que la fenêtre existe, avant le JavaScript : `TentacleOpening.m` sur
+  Apple TV (Core Animation : le serveur de rendu l'anime, rien de ce que fait l'app ne la retient),
+  `opening/OpeningOverlay.kt` sur Android TV (hors de `boot/`, que l'app mobile compile). Dessinée par React, elle ne
+  partait qu'une fois le JavaScript chargé, puis s'animait sur le fil qui montait la première page au même moment.
+  Le JavaScript dit seulement quand elle part (`nativeOpening.leave`, `useNativeOpeningRun`) et de quelles couleurs elle
+  est (`wear`, gardées pour le lancement suivant : le thème se lit après la première image).
+- **`OpeningView` reste le repli** : le banc, une app sans le module, un lancement où le natif s'est abstenu. Les temps
+  sont écrits deux fois, à changer ensemble : `openingTiming.ts` et les constantes du natif.
 - **La page est dessous**, à sa taille, ni rognée, ni agrandie, ni fondue : c'est l'ouverture qui s'efface
-  (`OpeningHost`, `OpeningView`). Trois dessins, faits une fois ; aucune surface hors écran.
+  (`OpeningHost`). Trois dessins, faits une fois ; aucune surface hors écran (`allowsGroupOpacity` coupé,
+  `hasOverlappingRendering` faux : le fondu se multiplie dans chacun).
 - **La page est immobile** tant qu'elle est couverte (`redesign/motion/stillness`) : ni fondu d'arrivée, ni dérive de
   l'image, ni rangée hors du premier écran (`useRowsUnderOpening`), ni bande-annonce (la porte de l'ouverture).
-- **Quand elle part** (`useOpeningRun`) : tout est posé (1 s) et le premier écran est prêt ; la règle est celle du film
-  (`bootIntroOutcome`, 8 s d'attente au plus). Un indicateur paraît sous le nom au bout de 2,6 s d'attente.
-- **Le son** : le même fichier, le même réglage. Le « dum » tombe à l'image où la page commence à paraître, là où
-  l'écran du poulpe s'allumait. Page prête tôt : il est demandé d'avance et ne retarde rien. Page prête après : elle
-  paraît avec lui, 0,48 s plus tard sur Apple TV. Sur Android TV, la sortie écrit en avance (`outputLeadMs`) : le son se
-  demande d'autant plus tôt (`bootSoundLeads`, la règle du film), et la page paraît 0,76 s plus tard sur la Shield,
-  1 s au plus. Pas encore préparé : silence, sans attendre.
-- **L'écran de lancement d'Apple TV se retire sans fondu** (`AppDelegate.mm`, `loadingViewFadeDuration`) : React Native
-  le gardait 0,25 s puis le fondait en 0,25 s, par-dessus l'arrivée de la mascotte.
+- **Quand elle part** : tout est posé (1 s) et le premier écran est prêt (`useFirstScreen` ; la règle est celle du film,
+  `bootIntroOutcome`, 8 s d'attente au plus). Apple TV : elle attend encore les images vides de cet écran, 600 ms au
+  plus (`HasEmptyImage`), pour qu'aucune n'apparaisse après coup. Un indicateur paraît sous le nom au bout de 2,6 s.
+- **Le son** : le même fichier, le même réglage. « Ta » à l'image où la page commence à paraître, « dum » (0,28 s plus
+  tard) quand elle est là. Sur Apple TV il ne retarde rien. Sur Android TV la sortie écrit en avance (`outputLeadMs`) :
+  elle est prise sur l'arrivée de la mascotte quand la page est prête tôt, attendue sinon. Pas encore préparé : silence.
+- **Quand le natif s'abstient** : animations réduites ; sur Apple TV, un lancement d'avant interrompu ou une version qui
+  tombe (`tentacle_launch_guard`) : le JavaScript tranche alors, avec le lancement sobre.
+- **L'écran de lancement d'Apple TV se retire sans fondu** (`AppDelegate.mm`, `loadingViewFadeDuration`), sous elle.
+- **La mascotte du natif est une image** (`OpeningMascot.imageset`, `drawable-*/opening_mascot.png`), tirée de
+  `logo-color.svg` par `brand/generate-icons.py` : elle ne se retouche pas.
 
 ## Quand elle se joue
 
