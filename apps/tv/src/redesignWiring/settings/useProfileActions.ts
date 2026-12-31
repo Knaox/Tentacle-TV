@@ -8,6 +8,7 @@ import type { RootStackParamList } from "../../navigation/types";
 import type { SettingsProfile } from "../../redesign/screens/settings/settingsTypes";
 import { switchProfile } from "../../auth/profileSession";
 import { useTvFamilyListing } from "../profiles/useTvFamilyListing";
+import { useDirectSettingsProfile } from "./useDirectSettingsProfile";
 
 // Sans famille (le compte de revue) : le texte d'un jumelage d'avant les profils (tv-core `unpairCaptionOf`).
 const UNPAIR_KEYS: Record<UnpairCaption, string> = {
@@ -31,7 +32,8 @@ const ROLE_KEYS: Record<Exclude<TvProfileRole, "owner">, string> = {
  * à « Créer un code PIN »). Le rôle et la gestion suivent la liste RELUE
  * (tv-core `openProfileState`) : nommé parent sur le bureau, il l'est ici sans
  * rouvrir son profil. Seul le profil du compte qui a jumelé la TV la
- * déjumelle. TV d'avant les profils : `profile` est nul, rien ne change.
+ * déjumelle. TV d'avant les profils : `profile` est nul, rien ne change. Sans
+ * serveur Tentacle : le compte Jellyfin ouvert (`useDirectSettingsProfile`).
  */
 export function useProfileActions() {
   const { t } = useTranslation(["familyTv", "family", "settingsTv"]);
@@ -68,7 +70,8 @@ export function useProfileActions() {
   const launch = record?.launch ?? "picked";
   const alone = record ? profileAloneIn(listing, record.profileId) : null;
 
-  const profile = useMemo<SettingsProfile | null>(() => {
+  const direct = useDirectSettingsProfile();
+  const family = useMemo<SettingsProfile | null>(() => {
     if (!kind || !color || !known) return null;
     return {
       // Aucun rôle (un compte sans famille, le compte de revue) : aucun libellé.
@@ -98,5 +101,5 @@ export function useProfileActions() {
     [navigation],
   );
 
-  return { profile, onSwitchProfile, onManageProfiles, onOwnPin, pinOpened };
+  return { profile: direct ?? family, onSwitchProfile, onManageProfiles, onOwnPin, pinOpened };
 }
