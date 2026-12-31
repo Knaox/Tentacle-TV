@@ -1,3 +1,4 @@
+import { HERO_KEPT_STORAGE_KEY } from "../hero/heroKept";
 import { TV_ENROLL_PENDING_KEY, TV_KNOWN_PROFILES_KEY, TV_PAIRING_TOKEN_KEY, TV_PROFILE_KEY, TV_PROFILES_LISTING_KEY } from "./tvProfileKeys";
 
 /**
@@ -93,6 +94,8 @@ export const ACCOUNT_STORAGE_KEYS: readonly string[] = [
   TV_KNOWN_PROFILES_KEY,
   TV_PROFILES_LISTING_KEY,
   TV_ENROLL_PENDING_KEY,
+  // Les derniers titres du bandeau, rangés par profil : des goûts, sur les identifiants de CE serveur.
+  HERO_KEPT_STORAGE_KEY,
 ];
 
 /** Le minimum qu'un stockage doit offrir, synchrone. */
