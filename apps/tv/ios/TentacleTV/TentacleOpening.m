@@ -15,8 +15,8 @@
 //    fondu se multiplie dans chacun, aucune surface hors écran.
 //  - La page se monte DESSOUS, à sa taille. L'ouverture ne prend ni le focus ni
 //    les touches (`userInteractionEnabled`).
-//  - Elle se découvre COMPLÈTE : au moment de partir, on attend les images
-//    encore vides du premier écran, un temps borné.
+//  - Elle se découvre COMPLÈTE : le pont attend les images encore vides du
+//    premier écran, un temps borné (`TentacleOpeningModule.m`).
 //  - Le JavaScript décide quand partir (`leave`), pas comment.
 //
 //  Les mêmes temps que `redesign/screens/overlays/openingTiming.ts`, qui joue
@@ -26,7 +26,6 @@
 
 #import "TentacleOpening.h"
 #import <QuartzCore/QuartzCore.h>
-#import <React/RCTImageView.h>
 #import "TentacleBootSound.h"
 
 static const CFTimeInterval kMascotFor = 0.9;
@@ -39,7 +38,12 @@ static const CFTimeInterval kWaitingAt = 2.6;
 static const CFTimeInterval kForgottenAt = 25;
 /// De quoi programmer le fondu et le son avant leur heure.
 static const CFTimeInterval kMargin = 0.034;
-static const CFTimeInterval kImagesEvery = 0.034;
+/// L'app tarde à devenir active : l'arrivée part quand même.
+static const CFTimeInterval kScreenWithin = 0.7;
+/// Assez pour que l'image soit envoyée au rendu, trop peu pour se voir.
+static const float kUnseen = 0.004;
+/// L'encre de l'écran de lancement (`BOOT_INK`).
+static const uint32_t kLaunchInk = 0x0D0B13;
 
 static const CGFloat kMascotSize = 430;
 static const CGFloat kNameGap = 30;
@@ -59,12 +63,19 @@ static CAMediaTimingFunction *Curve(float a, float b, float c, float d)
 
 #pragma mark - Les couleurs de la prochaine ouverture
 
+static UIColor *Hex(uint32_t rgb)
+{
+  return [UIColor colorWithRed:((rgb >> 16) & 255) / 255.0 green:((rgb >> 8) & 255) / 255.0 blue:(rgb & 255) / 255.0 alpha:1];
+}
+
 /// Le fond et l'encre de la dernière page couverte : le thème n'est lu que bien après la première image.
+/// Au premier lancement, ceux du thème d'office (`bg` et `ink` d'« Encre », `@tentacle-tv/theme`).
 static NSArray<UIColor *> *KeptColors(void)
 {
+  NSArray *office = @[ Hex(0x180A2C), Hex(0xF7F5FE) ];
   NSArray *kept = [NSUserDefaults.standardUserDefaults arrayForKey:kColorsKey];
-  if (kept.count != 6) return nil;
-  for (id value in kept) if (![value isKindOfClass:NSNumber.class]) return nil;
+  if (kept.count != 6) return office;
+  for (id value in kept) if (![value isKindOfClass:NSNumber.class]) return office;
   UIColor * (^at)(NSUInteger) = ^(NSUInteger i) {
     return [UIColor colorWithRed:[kept[i] doubleValue] green:[kept[i + 1] doubleValue] blue:[kept[i + 2] doubleValue] alpha:1];
   };
@@ -82,26 +93,6 @@ static BOOL LaunchMayBeSober(void)
   return [record[@"running"] isKindOfClass:NSString.class] || ([failures isKindOfClass:NSNumber.class] && [failures integerValue] >= 2);
 }
 
-#pragma mark - Les images du premier écran
-
-/// Une image de la page, à l'écran, demandée et pas encore là — même encore transparente : elle attend souvent d'être chargée pour paraître.
-static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
-{
-  if (view.hidden || depth > 80) return NO;
-  if ([view isKindOfClass:RCTImageView.class]) {
-    RCTImageView *image = (RCTImageView *)view;
-    // Les pixels sont dans la vue du dedans (`TentacleRoundImage.m`).
-    UIImageView *picture = (UIImageView *)view.subviews.firstObject;
-    if ([picture isKindOfClass:UIImageView.class] && picture.image == nil && image.imageSources.count > 0) {
-      CGRect frame = [view convertRect:view.bounds toView:root];
-      return !CGRectIsEmpty(frame) && CGRectIntersectsRect(frame, root.bounds);
-    }
-    return NO;
-  }
-  for (UIView *child in view.subviews) if (HasEmptyImage(child, root, depth + 1)) return YES;
-  return NO;
-}
-
 #pragma mark - La vue
 
 @implementation TentacleOpeningView {
@@ -109,7 +100,10 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
   UILabel *_name;
   UIActivityIndicatorView *_waiting;
   CFTimeInterval _start;
+  BOOL _arrived;
   BOOL _leaving;
+  /// Les couleurs de la page, connues avant même l'arrivée.
+  NSArray<UIColor *> *_worn;
 }
 
 + (TentacleOpeningView *)current
@@ -136,7 +130,7 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
   TentacleOpeningView *opening = [[self alloc] initWithFrame:window.bounds mascot:mascot];
   [window addSubview:opening];
   sCurrent = opening;
-  [opening arrive];
+  [opening waitForScreen];
 }
 
 - (instancetype)initWithFrame:(CGRect)frame mascot:(UIImage *)mascot
@@ -176,6 +170,19 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
 
 #pragma mark L'arrivée
 
+/// tvOS montre son écran de lancement jusqu'à ce que l'app devienne active : partie avant, l'arrivée se jouait
+/// dessous, et la mascotte paraissait d'un bond. D'ici là, ses dessins sont posés, invisibles.
+- (void)waitForScreen
+{
+  _start = CACurrentMediaTime();
+  _mascot.layer.opacity = kUnseen;
+  _name.layer.opacity = kUnseen;
+  self.backgroundColor = Hex(kLaunchInk);
+  [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(arrive) name:UIApplicationDidBecomeActiveNotification object:nil];
+  [self performSelector:@selector(arrive) withObject:nil afterDelay:kScreenWithin];
+  [self performSelector:@selector(leaveForgotten) withObject:nil afterDelay:kForgottenAt];
+}
+
 - (CABasicAnimation *)animate:(NSString *)path from:(id)from at:(CFTimeInterval)at during:(CFTimeInterval)duration curve:(CAMediaTimingFunction *)curve
 {
   CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath:path];
@@ -189,23 +196,30 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
 
 - (void)arrive
 {
-  NSArray<UIColor *> *colors = KeptColors();
+  if (_arrived) return;
+  _arrived = YES;
+  [NSNotificationCenter.defaultCenter removeObserver:self];
+  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(arrive) object:nil];
   _start = CACurrentMediaTime();
+  _mascot.layer.opacity = 1;
+  _name.layer.opacity = 1;
+  NSArray<UIColor *> *colors = _worn ?: KeptColors();
   CAMediaTimingFunction *ease = Curve(0.23, 1, 0.32, 1);
   // L'encre de l'écran de lancement (`BOOT_INK`), puis le fond des pages : aucun éclair entre les deux.
-  UIColor *launch = [UIColor colorWithRed:13 / 255.0 green:11 / 255.0 blue:19 / 255.0 alpha:1];
-  self.backgroundColor = colors.firstObject ?: launch;
-  _name.textColor = colors.lastObject ?: UIColor.whiteColor;
-  if (colors) [self.layer addAnimation:[self animate:@"backgroundColor" from:(id)launch.CGColor at:_start during:kMascotFor curve:ease] forKey:@"ground"];
+  UIColor *launch = Hex(kLaunchInk);
+  self.backgroundColor = colors.firstObject;
+  _name.textColor = colors.lastObject;
+  [self.layer addAnimation:[self animate:@"backgroundColor" from:(id)launch.CGColor at:_start during:kMascotFor curve:ease] forKey:@"ground"];
   [_mascot.layer addAnimation:[self animate:@"opacity" from:@0 at:_start during:kMascotFor curve:ease] forKey:@"appear"];
   [_mascot.layer addAnimation:[self animate:@"transform.scale" from:@(kMascotFrom) at:_start during:kMascotFor curve:ease] forKey:@"grow"];
   [_name.layer addAnimation:[self animate:@"opacity" from:@0 at:_start + kNameAt during:kNameFor curve:Curve(0.25, 0.1, 0.25, 1)] forKey:@"appear"];
 
-  __weak TentacleOpeningView *weak = self;
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kWaitingAt * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [weak showWaiting]; });
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kForgottenAt * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-    [weak leaveDuring:0.32 soundLead:-1 images:0 done:^{}];
-  });
+  [self performSelector:@selector(showWaiting) withObject:nil afterDelay:kWaitingAt];
+}
+
+- (void)leaveForgotten
+{
+  [self leaveDuring:0.32 soundLead:-1 done:^{}];
 }
 
 /// La page tarde : l'indicateur du système, bien sous le nom ; la mascotte ne bouge pas.
@@ -222,6 +236,10 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
 
 - (void)wearGround:(UIColor *)ground ink:(UIColor *)ink
 {
+  if (!_arrived) {
+    _worn = @[ ground, ink ];
+    return;
+  }
   if (_leaving || CGColorEqualToColor(ground.CGColor, self.backgroundColor.CGColor)) {
     _name.textColor = ink;
     return;
@@ -241,29 +259,26 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
 
 #pragma mark Le départ
 
-- (void)leaveDuring:(CFTimeInterval)duration soundLead:(CFTimeInterval)soundLead images:(CFTimeInterval)images done:(dispatch_block_t)done
+- (void)leaveDuring:(CFTimeInterval)duration soundLead:(CFTimeInterval)soundLead done:(dispatch_block_t)done
 {
   if (_leaving) {
     done();
     return;
   }
-  UIView *page = self.window.rootViewController.view;
-  if (images > 0 && page && HasEmptyImage(page, page, 0)) {
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kImagesEvery * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-      [self leaveDuring:duration soundLead:soundLead images:images - kImagesEvery done:done];
-    });
-    return;
-  }
+  [self arrive];
   _leaving = YES;
   const CFTimeInterval at = MAX(_start + kPosedAt, CACurrentMediaTime() + kMargin + MAX(0, soundLead));
   if (soundLead >= 0) [TentacleBootSound playAtHostTime:at - soundLead];
 
   [CATransaction begin];
   [CATransaction setCompletionBlock:^{
+    [NSObject cancelPreviousPerformRequestsWithTarget:self];
     [self removeFromSuperview];
     done();
   }];
-  CABasicAnimation *fade = [self animate:@"opacity" from:@1 at:at during:duration curve:Curve(0.25, 0.1, 0.25, 1)];
+  // 0,99 dès maintenant : la page, jamais dessinée tant qu'elle est cachée, l'est quelques images avant le fondu.
+  // Sinon la première image du fondu les attend, et saute.
+  CABasicAnimation *fade = [self animate:@"opacity" from:@0.99 at:at during:duration curve:Curve(0.25, 0.1, 0.25, 1)];
   self.layer.opacity = 0;
   [self.layer addAnimation:fade forKey:@"leave"];
   [CATransaction commit];

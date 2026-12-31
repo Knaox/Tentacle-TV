@@ -64,7 +64,7 @@ class OpeningOverlay private constructor(context: Context) : FrameLayout(context
     name.letterSpacing = NAME_TRACKING / NAME_SIZE
     name.includeFontPadding = false
     name.gravity = Gravity.CENTER
-    name.setTextColor(prefs.getInt(KEY_INK, Color.WHITE))
+    name.setTextColor(prefs.getInt(KEY_INK, OFFICE_INK))
     val nameCenter = MASCOT + GAP + pull + box / 2f - height / 2
     addView(name, LayoutParams(LayoutParams.MATCH_PARENT, dp(box.toFloat()), Gravity.CENTER).apply { topMargin = dp(nameCenter) })
   }
@@ -76,7 +76,7 @@ class OpeningOverlay private constructor(context: Context) : FrameLayout(context
   private fun arrive() {
     appear(mascot, 0, MASCOT_MS, EASE)
     appear(name, NAME_AT, NAME_MS, CSS_EASE)
-    turnTo(prefs.getInt(KEY_GROUND, INK), MASCOT_MS)
+    turnTo(prefs.getInt(KEY_GROUND, OFFICE_GROUND), MASCOT_MS)
     postDelayed({ showWaiting() }, WAITING_AT)
     postDelayed({ leave(LEAVE_MS) {} }, FORGOTTEN_AT)
   }
@@ -157,7 +157,11 @@ class OpeningOverlay private constructor(context: Context) : FrameLayout(context
     private const val WAITING_AT = 2600L
     /** Le JavaScript n'a jamais répondu : elle se retire quand même. */
     private const val FORGOTTEN_AT = 25_000L
+    /** L'encre de l'écran de lancement (`BOOT_INK`). */
     private val INK = Color.rgb(13, 11, 19)
+    /** Le premier lancement : `bg` et `ink` du thème d'office (« Encre », `@tentacle-tv/theme`). */
+    private val OFFICE_GROUND = Color.rgb(0x18, 0x0A, 0x2C)
+    private val OFFICE_INK = Color.rgb(0xF7, 0xF5, 0xFE)
     private val EASE = PathInterpolator(0.23f, 1f, 0.32f, 1f)
     private val CSS_EASE = PathInterpolator(0.25f, 0.1f, 0.25f, 1f)
 

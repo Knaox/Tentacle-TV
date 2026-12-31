@@ -8,7 +8,41 @@
 
 #import <React/RCTBridgeModule.h>
 #import <React/RCTConvert.h>
+#import <React/RCTImageView.h>
 #import "TentacleOpening.h"
+
+static const CFTimeInterval kImagesEvery = 0.034;
+
+/// Une image de la page, à l'écran, demandée et pas encore là — même encore transparente : elle attend souvent d'être chargée pour paraître.
+static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
+{
+  if (view.hidden || depth > 80) return NO;
+  if ([view isKindOfClass:RCTImageView.class]) {
+    RCTImageView *image = (RCTImageView *)view;
+    // Les pixels sont dans la vue du dedans (`TentacleRoundImage.m`).
+    UIImageView *picture = (UIImageView *)view.subviews.firstObject;
+    if ([picture isKindOfClass:UIImageView.class] && picture.image == nil && image.imageSources.count > 0) {
+      CGRect frame = [view convertRect:view.bounds toView:root];
+      return !CGRectIsEmpty(frame) && CGRectIntersectsRect(frame, root.bounds);
+    }
+    return NO;
+  }
+  for (UIView *child in view.subviews) if (HasEmptyImage(child, root, depth + 1)) return YES;
+  return NO;
+}
+
+/// La page se découvre complète : ses images à l'écran d'abord, un temps borné.
+static void WhenDrawn(CFTimeInterval left, dispatch_block_t go)
+{
+  UIView *page = TentacleOpeningView.current.window.rootViewController.view;
+  if (left <= 0 || page == nil || !HasEmptyImage(page, page, 0)) {
+    go();
+    return;
+  }
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kImagesEvery * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    WhenDrawn(left - kImagesEvery, go);
+  });
+}
 
 @interface TentacleOpening : NSObject <RCTBridgeModule>
 @end
@@ -50,12 +84,11 @@ RCT_EXPORT_METHOD(leave:(double)fadeMs
                   resolver:(RCTPromiseResolveBlock)resolve
                   rejecter:(__unused RCTPromiseRejectBlock)reject)
 {
-  TentacleOpeningView *opening = TentacleOpeningView.current;
-  if (!opening) {
-    resolve(nil);
-    return;
-  }
-  [opening leaveDuring:fadeMs / 1000 soundLead:soundLeadMs / 1000 images:imagesMs / 1000 done:^{ resolve(nil); }];
+  WhenDrawn(imagesMs / 1000, ^{
+    TentacleOpeningView *opening = TentacleOpeningView.current;
+    if (opening) [opening leaveDuring:fadeMs / 1000 soundLead:soundLeadMs / 1000 done:^{ resolve(nil); }];
+    else resolve(nil);
+  });
 }
 
 @end

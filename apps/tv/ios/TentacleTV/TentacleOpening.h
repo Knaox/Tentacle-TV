@@ -23,7 +23,6 @@
 - (void)wearGround:(UIColor *)ground ink:(UIColor *)ink;
 
 /// Partir, au plus tôt une fois tout posé. `soundLead` : du début du fichier au « ta » ; négatif, en silence.
-/// `images` : ce qu'on attend au plus les images encore vides de la page.
-- (void)leaveDuring:(CFTimeInterval)duration soundLead:(CFTimeInterval)soundLead images:(CFTimeInterval)images done:(dispatch_block_t)done;
+- (void)leaveDuring:(CFTimeInterval)duration soundLead:(CFTimeInterval)soundLead done:(dispatch_block_t)done;
 
 @end

@@ -37,15 +37,18 @@ export function useNativeOpeningRun(soundWanted: Promise<boolean>): boolean {
       const { current } = sound;
       void nativeOpening.leave({ fadeMs: OPENING.leaveMs, soundLeadMs: current ? TA_AT : -1, soundAheadMs: current?.aheadMs, imagesMs: OPENING.imagesMs }).then(() => setLanded(true));
     };
-    // Un peu avant que tout soit posé : le natif tient l'heure exacte. Et deux images au moins,
-    // le temps que la page prête, et sa première rangée, soient montées dessous.
-    const early = OPENING.posedAt - Math.max(OPENING.askBeforeMs, sound.current?.aheadMs ?? 0) - (nativeOpening.elapsed() ?? OPENING.posedAt);
+    // Un peu avant que tout soit posé : le natif tient l'heure exacte (son horloge repart quand l'app
+    // paraît à l'écran, d'où la relecture). Et deux images au moins, le temps que la page prête, et sa
+    // première rangée, soient montées dessous.
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let frame = 0;
-    const timer = setTimeout(() => {
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(leave);
-      });
-    }, Math.max(0, early));
+    const ask = () => {
+      const early = Math.max(OPENING.askBeforeMs, sound.current?.aheadMs ?? 0);
+      const left = OPENING.posedAt - early - (nativeOpening.elapsed() ?? OPENING.posedAt);
+      if (left > 0) timer = setTimeout(ask, left);
+      else frame = requestAnimationFrame(() => { frame = requestAnimationFrame(leave); });
+    };
+    ask();
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
