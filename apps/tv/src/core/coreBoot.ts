@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
-  attachCoreData, CORE_SESSION_KEYS, directMarkWritten, provideCoreDoor, provideDirectMark, sessionKeyWritten, setCoreLanguage, startCoreSession,
+  attachCoreData, CORE_SESSION_KEYS, directMarkWritten, getCoreSession, provideCoreDoor, provideDirectMark, sessionKeyWritten, setCoreLanguage,
+  startCoreSession, subscribeCoreSession,
 } from "@tentacle-tv/api-client";
 import { i18n } from "@tentacle-tv/shared";
 import { engineKeysFor } from "@tentacle-tv/tv-core";
@@ -34,13 +35,15 @@ function shareKeys(engine: NativeEngine): void {
   engine.onKeyWritten((key, value) => tvStorage.engineWrote(key, value));
 }
 
+/** En développement, au journal de l'appareil : `[coeur] démarré`, puis la session qu'il tient, à chaque changement. */
+const say = (what: string): void => { if (__DEV__) console.log(`[coeur] ${what}`); };
+
 let engine: NativeEngine | null = null;
 
 /** Remet une porte et la démarre ; la session suit. Vrai : le moteur est là. */
 async function open(): Promise<boolean> {
   const started = provideCoreDoor(engine?.newDoor() ?? null).then((door) => {
-    // Une ligne au journal de l'appareil, en développement : `[coeur] démarré`.
-    if (__DEV__) console.log(`[coeur] ${door ? "démarré" : engine ? "en échec" : "absent de ce binaire"}`);
+    say(door ? "démarré" : engine ? "en échec" : "absent de ce binaire");
     return door !== null;
   });
   // La session laissée par le lancement précédent, puis celle que l'app écrira.
@@ -56,6 +59,10 @@ export function bootEngine(queryClient: QueryClient): void {
   provideDirectMark(() => directMarkOf(tvStorage) !== null);
   tvStorage.onAnyWrite((key) => {
     if (CORE_SESSION_KEYS.has(key)) directMarkWritten();
+  });
+  subscribeCoreSession(() => {
+    const session = getCoreSession();
+    say(session ? `session ${session.mode}, compte ${session.userId}` : "aucune session");
   });
   try {
     engine = nativeEngine();
