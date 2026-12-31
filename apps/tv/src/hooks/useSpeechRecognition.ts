@@ -1,107 +1,107 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { NativeModules, DeviceEventEmitter, PermissionsAndroid, Platform } from "react-native";
+import { AppState, DeviceEventEmitter, NativeModules, PermissionsAndroid } from "react-native";
 
-const { VoiceRecognition } = NativeModules;
+/**
+ * Le micro de l'app, sur Android TV (module natif `VoiceRecognition`) ; tvOS
+ * n'a pas ce module, Apple refuse le micro aux apps.
+ *
+ * - L'autorisation se demande au premier appui sur la touche micro, jamais
+ *   avant, et seulement quand c'est l'app qui écoute (`inline`) : l'écran de
+ *   dictée du système (`intent`) a la sienne.
+ * - Rien de dit n'est journalisé.
+ * - Quitter l'écran, ou l'app, coupe le micro.
+ */
 
-interface UseSpeechRecognitionOptions {
+/** Pourquoi la dernière écoute n'a rien donné. */
+export type SpeechNotice = "denied" | "unheard" | "failed";
+
+interface SpeechOptions {
   onResult: (text: string) => void;
-  locale?: string;
+  /** La langue de l'app (`fr`, `en`) : celle où l'on parle. */
+  locale: string;
 }
 
-interface UseSpeechRecognition {
-  isListening: boolean;
-  isPending: boolean;
-  isAvailable: boolean;
-  startListening: () => void;
+interface VoiceModule {
+  /** Comment cet appareil écoute ; rien : il ne sait pas. */
+  mode: () => Promise<"inline" | "intent" | null>;
+  startListening: (locale: string) => void;
   stopListening: () => void;
+  cancel: () => void;
 }
 
-async function ensureMicPermission(): Promise<boolean> {
-  if (Platform.OS !== "android") return true;
-  const granted = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
-  if (granted) return true;
-  console.log("[VoiceRecognition] Requesting RECORD_AUDIO permission...");
-  const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
-  console.log("[VoiceRecognition] Permission result:", result);
-  return result === PermissionsAndroid.RESULTS.GRANTED;
+const voice = NativeModules.VoiceRecognition as VoiceModule | undefined;
+
+async function micAllowed(): Promise<boolean> {
+  const { RECORD_AUDIO } = PermissionsAndroid.PERMISSIONS;
+  if (await PermissionsAndroid.check(RECORD_AUDIO)) return true;
+  return (await PermissionsAndroid.request(RECORD_AUDIO)) === PermissionsAndroid.RESULTS.GRANTED;
 }
 
-export function useSpeechRecognition({ onResult, locale }: UseSpeechRecognitionOptions): UseSpeechRecognition {
-  const [isListening, setIsListening] = useState(false);
-  const [isPending, setIsPending] = useState(false);
-  const [isAvailable, setIsAvailable] = useState(false);
-  const onResultRef = useRef(onResult);
-  onResultRef.current = onResult;
+export function useSpeechRecognition({ onResult, locale }: SpeechOptions) {
+  const [phase, setPhase] = useState<"idle" | "pending" | "listening">("idle");
+  const [mode, setMode] = useState<"inline" | "intent" | null>(null);
+  const [notice, setNotice] = useState<SpeechNotice | null>(null);
+  const latest = useRef(onResult);
+  latest.current = onResult;
+  /** Le numéro de l'écoute demandée : une réponse à l'autorisation qui arrive après l'écran ne lance rien. */
+  const request = useRef(0);
 
   useEffect(() => {
-    // tvOS : pas de module natif (Apple interdit le micro aux apps tierces) —
-    // dégrader en silence, sans log à chaque montage de l'écran Recherche.
-    if (!VoiceRecognition) return;
-    if (__DEV__) console.log("[VoiceRecognition] NativeModule: found");
-    VoiceRecognition.isAvailable()
-      .then((available: boolean) => {
-        console.log("[VoiceRecognition] isAvailable:", available);
-        setIsAvailable(available);
-      })
-      .catch((err: unknown) => {
-        console.warn("[VoiceRecognition] isAvailable error:", err);
-        setIsAvailable(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    if (!VoiceRecognition) return;
-
-    const listeningSub = DeviceEventEmitter.addListener("onListeningStarted", () => {
-      console.log("[VoiceRecognition] onListeningStarted received");
-      setIsPending(false);
-      setIsListening(true);
-    });
-
-    const resultSub = DeviceEventEmitter.addListener("onVoiceResult", (text: string) => {
-      console.log("[VoiceRecognition] onVoiceResult:", text);
-      setIsPending(false);
-      setIsListening(false);
-      if (text) onResultRef.current(text);
-    });
-
-    const errorSub = DeviceEventEmitter.addListener("onVoiceError", (msg: string) => {
-      console.warn("[VoiceRecognition] onVoiceError:", msg);
-      setIsPending(false);
-      setIsListening(false);
-    });
-
+    if (!voice) return undefined;
+    let shown = true;
+    voice.mode().then((found) => {
+      if (shown) setMode(found);
+    }, () => {});
+    const subscriptions = [
+      DeviceEventEmitter.addListener("onListeningStarted", () => setPhase("listening")),
+      DeviceEventEmitter.addListener("onVoiceResult", (text: string) => {
+        setPhase("idle");
+        if (text.trim()) latest.current(text);
+        else setNotice("unheard");
+      }),
+      DeviceEventEmitter.addListener("onVoiceError", (reason: SpeechNotice | "cancelled") => {
+        setPhase("idle");
+        setNotice(reason === "cancelled" ? null : reason);
+      }),
+      // La demande d'autorisation et l'écran du système (`intent`) passent aussi par « background » : rien n'écoute
+      // encore à ce moment-là, et leur réponse arrive au retour. Seule une écoute en cours se coupe ici.
+      AppState.addEventListener("change", (state) => {
+        if (state !== "background") return;
+        voice.cancel();
+        setPhase("idle");
+      }),
+    ];
     return () => {
-      listeningSub.remove();
-      resultSub.remove();
-      errorSub.remove();
+      shown = false;
+      request.current += 1;
+      for (const subscription of subscriptions) subscription.remove();
+      voice.cancel();
     };
   }, []);
 
   const startListening = useCallback(() => {
-    if (!VoiceRecognition || !isAvailable) return;
-    setIsPending(true);
-    ensureMicPermission()
-      .then((granted) => {
-        if (!granted) {
-          console.warn("[VoiceRecognition] RECORD_AUDIO permission denied");
-          setIsPending(false);
-          return;
-        }
-        VoiceRecognition.startListening(locale ?? null);
-      })
-      .catch((err) => {
-        console.warn("[VoiceRecognition] Permission error:", err);
-        setIsPending(false);
-      });
-  }, [isAvailable, locale]);
+    if (!voice || !mode) return;
+    const mine = ++request.current;
+    setNotice(null);
+    setPhase("pending");
+    const allowed = mode === "inline" ? micAllowed() : Promise.resolve(true);
+    allowed.catch(() => false).then((granted) => {
+      if (mine !== request.current) return;
+      if (granted) {
+        voice.startListening(locale);
+        return;
+      }
+      setPhase("idle");
+      setNotice("denied");
+    });
+  }, [mode, locale]);
 
+  /** Fini de parler : ce qui a été entendu se reconnaît, et arrive par `onResult`. */
   const stopListening = useCallback(() => {
-    if (!VoiceRecognition) return;
-    setIsPending(false);
-    setIsListening(false);
-    VoiceRecognition.stopListening();
+    request.current += 1;
+    voice?.stopListening();
+    setPhase("idle");
   }, []);
 
-  return { isListening, isPending, isAvailable, startListening, stopListening };
+  return { isListening: phase === "listening", isPending: phase === "pending", isAvailable: mode !== null, notice, startListening, stopListening };
 }

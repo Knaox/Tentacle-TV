@@ -16,6 +16,7 @@ import { SearchRest } from "./SearchRest";
 import { SearchResults } from "./SearchResults";
 import {
   INPUT_LEFT,
+  KEYBOARD_WIDTH,
   RESULTS_CLIP,
   RESULTS_LEFT,
   RESULTS_RIGHT,
@@ -37,9 +38,9 @@ import {
  * Contrat, tout arrive résolu, la vue ne fait que dessiner et rappeler :
  * - `content` : `idle` (rien de tapé), `results` (`searchPageSections`),
  *   `empty` (rien ne répond), `loading` (la première réponse tarde) ;
- * - `dictation` : `system` (le champ ouvre le clavier système, sa dictée),
- *   `systemAndKey` (Android TV : de même, l'app sait aussi écouter), `key`
- *   (l'app seule : sa touche micro s'ajoute au clavier) ;
+ * - `dictation` : `system` (le système dicte), `systemAndKey` et `key` (Android
+ *   TV : l'app écoute, sa touche micro s'ajoute au clavier) ; `dictationNote` :
+ *   ce que la ligne du micro dit à la place du geste, `null` pour la retirer ;
  * - la mémorisation (`pushRecentSearch`) et la navigation restent à l'écran.
  *
  * Clés de groupe : `search:input` (champ, clavier) et `search:results` (la
@@ -53,6 +54,7 @@ export interface SearchViewProps {
   content: SearchContentModel;
   labels: SearchInputLabels;
   dictation: "system" | "key" | "systemAndKey";
+  dictationNote?: string | null;
   /** Le micro de l'app écoute. */
   listening?: boolean;
   onPressField?: () => void;
@@ -71,18 +73,25 @@ export interface SearchViewProps {
   onOpenFacet?: (facet: SearchFacetModel) => void;
 }
 
-/** Par où dicter : une phrase sous le clavier, jamais focalisable. */
-function Dictation({ label }: { label: string }) {
-  const { ink3 } = useSkin();
+/** Par où dicter : le micro et son geste sous le clavier, jamais focalisables. `live` : ce que le micro vit en ce moment. */
+const Dictation = memo(function Dictation({ label, live }: { label: string; live: boolean }) {
+  const { ink, ink2 } = useSkin();
+  const color = live ? ink : ink2;
   return (
     <View style={styles.dictation}>
-      <Icon name="message" size={27.6} color={ink3} />
-      <Text style={[styles.dictationText, { color: ink3 }]} numberOfLines={1}>{label}</Text>
+      <Icon name="mic" size={32} color={color} />
+      <Text style={[styles.dictationText, { color }]} numberOfLines={3}>{label}</Text>
     </View>
   );
-}
+});
 
-function Content(props: SearchViewProps) {
+type ContentProps = Pick<
+  SearchViewProps,
+  "content" | "onPickRecent" | "onPickGenre" | "onOpenTop" | "onLongPressTop" | "onPressCard" | "onLongPressCard" | "onOpenPerson" | "onOpenFacet"
+>;
+
+/** La colonne de droite : une frappe qui ne change pas `content` ne la touche pas. */
+const Content = memo(function Content(props: ContentProps) {
   const { content } = props;
   switch (content.kind) {
     case "idle":
@@ -104,10 +113,11 @@ function Content(props: SearchViewProps) {
         />
       );
   }
-}
+});
 
 export const SearchView = memo(function SearchView(props: SearchViewProps) {
   const { nav, query, labels, dictation, listening } = props;
+  const note = props.dictationNote === undefined ? labels.dictation : props.dictationNote;
   const { bg } = useSkin();
   return (
     <View style={[styles.root, { backgroundColor: bg }]}>
@@ -119,7 +129,7 @@ export const SearchView = memo(function SearchView(props: SearchViewProps) {
               <View style={styles.keyboard}>
                 <SearchKeyboard
                   labels={labels}
-                  withMic={dictation === "key"}
+                  withMic={dictation !== "system"}
                   listening={listening}
                   onKey={props.onKey}
                   onSpace={props.onSpace}
@@ -128,11 +138,21 @@ export const SearchView = memo(function SearchView(props: SearchViewProps) {
                   onMic={props.onMic}
                 />
               </View>
-              <Dictation label={labels.dictation} />
+              {note === null ? null : <Dictation label={note} live={listening === true} />}
             </FocusGroup>
           </Rise>
           <FocusGroup focusKey="search:results" style={styles.results}>
-            <Content {...props} />
+            <Content
+              content={props.content}
+              onPickRecent={props.onPickRecent}
+              onPickGenre={props.onPickGenre}
+              onOpenTop={props.onOpenTop}
+              onLongPressTop={props.onLongPressTop}
+              onPressCard={props.onPressCard}
+              onLongPressCard={props.onLongPressCard}
+              onOpenPerson={props.onOpenPerson}
+              onOpenFacet={props.onOpenFacet}
+            />
           </FocusGroup>
         </RiseGroup>
       </PageBody>
@@ -146,7 +166,7 @@ const styles = StyleSheet.create({
   input: { position: "absolute", left: INPUT_LEFT, top: SEARCH_TOP },
     // iOS pose un texte un point plus bas que l'artefact, à position égale.
   keyboard: { marginTop: 26, marginBottom: 27 },
-  dictation: { flexDirection: "row", alignItems: "center", gap: 12 },
-  dictationText: { ...fonts.text[500], fontSize: 23, lineHeight: 32 },
+  dictation: { flexDirection: "row", alignItems: "center", gap: 14, width: KEYBOARD_WIDTH },
+  dictationText: { ...fonts.text[500], flex: 1, fontSize: 23, lineHeight: 32 },
   results: { position: "absolute", left: RESULTS_LEFT - RESULTS_CLIP, right: RESULTS_RIGHT, top: 0, bottom: 0, overflow: "hidden" },
 });

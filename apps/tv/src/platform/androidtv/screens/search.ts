@@ -1,5 +1,7 @@
-import { useCallback, useMemo, useRef } from "react";
-import { useSpeechRecognition } from "../../../hooks/useSpeechRecognition";
+import { useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { spokenQuery } from "@tentacle-tv/tv-core";
+import { useSpeechRecognition, type SpeechNotice } from "../../../hooks/useSpeechRecognition";
 import type { SearchDictation } from "../../shared/screens/searchDictation";
 
 /**
@@ -17,7 +19,9 @@ import type { SearchDictation } from "../../shared/screens/searchDictation";
  * - la dictée est celle de l'APP, par la touche micro du clavier à l'écran
  *   (`useSpeechRecognition`, le module natif `VoiceRecognition`) — tvOS
  *   refuse le micro aux apps, Android le permet : la phrase reconnue remplace
- *   la saisie, comme une suggestion choisie.
+ *   la saisie et mène aux résultats, comme une recherche récente choisie. La
+ *   touche de recherche d'une télécommande qui en a une fait de même, depuis
+ *   n'importe quel écran (`platform/voiceSource.android.ts`).
  *
  * BAS depuis le meilleur résultat (`useSearchTopExit`) : le même applicateur,
  * l'entrée `tvEntry` que la section native d'Android honore aussi.
@@ -27,17 +31,29 @@ export { useSearchGroups, useSearchKeyboard, useSearchTopExit } from "../../tvos
 
 export type { SearchDictation };
 
-/** La dictée de l'app : la touche micro, qui écoute ou s'arrête ; la phrase reconnue devient la saisie. */
+const NO_VOICE: SearchDictation = { dictation: "system", note: null };
+const NOTES: Record<SpeechNotice, string> = { denied: "search:tv.micDenied", unheard: "search:tv.micUnheard", failed: "search:tv.micFailed" };
+
+/**
+ * La dictée de l'app : la touche micro, qui écoute ou s'arrête ; la phrase
+ * reconnue devient la saisie et mène aux résultats. La ligne sous le clavier
+ * suit ce que vit le micro : il écoute, il est refusé, il n'a rien entendu. Un
+ * appareil sans reconnaissance vocale n'a ni la touche ni la ligne.
+ */
 export function useSearchDictation(onResult: (text: string) => void): SearchDictation {
-  const latest = useRef(onResult);
-  latest.current = onResult;
-  const speech = useSpeechRecognition({ onResult: (text) => latest.current(text) });
-  const { isListening, isPending, isAvailable, startListening, stopListening } = speech;
-  const listening = isListening || isPending;
-  const onMic = useCallback(() => (listening ? stopListening() : startListening()), [listening, startListening, stopListening]);
-  // Le micro n'existe pas sur cet appareil : le clavier système garde la saisie, et sa propre dictée.
-  return useMemo(
-    (): SearchDictation => (isAvailable ? { dictation: "systemAndKey", listening, onMic } : { dictation: "system" }),
-    [isAvailable, listening, onMic],
-  );
+  const { i18n } = useTranslation();
+  const { isListening, isPending, isAvailable, notice, startListening, stopListening } = useSpeechRecognition({
+    onResult: (text) => onResult(spokenQuery(text)),
+    locale: i18n.language,
+  });
+  const active = isListening || isPending;
+  const onMic = useCallback(() => (active ? stopListening() : startListening()), [active, startListening, stopListening]);
+  const listen = useCallback(() => {
+    if (!active) startListening();
+  }, [active, startListening]);
+  return useMemo((): SearchDictation => {
+    if (!isAvailable) return NO_VOICE;
+    const note = isListening ? "search:tv.listening" : notice ? NOTES[notice] : undefined;
+    return { dictation: "systemAndKey", listening: isListening, note, onMic, listen };
+  }, [isAvailable, isListening, notice, onMic, listen]);
 }
