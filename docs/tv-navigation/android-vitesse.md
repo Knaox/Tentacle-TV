@@ -42,6 +42,12 @@ vue native existe, et le profil ne « voyage » pas) ; les pistes ont deux fichi
 - **Des vues recyclées gardent l'ORDRE de leurs places**, seule leur position change : mises
   dans l'ordre des rangs, React les déplace d'un parent à l'autre au retour vers le haut, et
   la vue focalisée, retirée puis remise, perd le focus.
+- **Jamais une vue verrouillée (`tvFocusable: false`) sous un guide qui la vise** : un guide
+  essaie sa destination, puis ses parents, donc lui-même ; si elle se refuse, il boucle et
+  l'app tombe (`StackOverflowError`, « Filtrer » puis un critère). `focusLocks` prévient les
+  guides d'entrée avant de verrouiller (`onFocusLock`), et leur vue Android se commande
+  (`entryGuideView`) : react-native-tvos perd la `ref` de `TVFocusGuideView`. Les affiches
+  fantômes prennent donc le focus, sans rien ouvrir.
 - **`accessible` rend une vue focalisable** sur Android : un texte se dit par `SPOKEN`
   (`redesign/text/spoken`), sinon DROITE au bout d'une rangée va sur le titre de la carte.
 - **Une carte ne sait pas qu'elle a le focus** : `useCardFocused` rend toujours faux, sauf si
