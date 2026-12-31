@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { StyleSheet, type TextInput, type NativeSyntheticEvent, type TextInputEndEditingEventData, type TextInputSubmitEditingEventData } from "react-native";
 import { HiddenTextInput } from "../../platform/textEntry";
+import { useQueryText, type QuerySource } from "../../redesign/screens/search/querySource";
 
 /**
  * Le VRAI champ de la recherche (sur Android TV, verrouillé hors saisie :
@@ -9,13 +10,14 @@ import { HiddenTextInput } from "../../platform/textEntry";
  * focalise, ce qui fait monter le clavier système (et sa dictée) ; ce qu'on
  * y tape, dicte ou valide revient à l'écran.
  */
-export function HiddenSearchInput({ inputRef, value, onChangeText, onSubmitEditing, onEndEditing }: {
+export function HiddenSearchInput({ inputRef, query, onChangeText, onSubmitEditing, onEndEditing }: {
   inputRef: RefObject<TextInput | null>;
-  value: string;
+  query: QuerySource;
   onChangeText: (text: string) => void;
   onSubmitEditing: (event: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => void;
   onEndEditing: (event: NativeSyntheticEvent<TextInputEndEditingEventData>) => void;
 }) {
+  const value = useQueryText(query);
   return (
     <HiddenTextInput
       ref={inputRef}

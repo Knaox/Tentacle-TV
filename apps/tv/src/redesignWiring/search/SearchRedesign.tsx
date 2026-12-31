@@ -16,6 +16,7 @@ import type { CardModel } from "../../redesign/cards/cardTypes";
 import { useRemoteHints } from "../../redesign/remote/remoteHints";
 import { SearchView } from "../../redesign/screens/search/SearchView";
 import type { SearchFacetModel, SearchPersonModel } from "../../redesign/screens/search/searchViewModel";
+import { useVoiceQuery } from "../../voice/voiceQuery";
 import { RedesignScreen } from "../screen/RedesignScreen";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
 import { useTitleRequests } from "../vigie/useTitleRequests";
@@ -32,8 +33,9 @@ type Browse = RootStackParamList["SearchBrowse"];
  * La recherche : à gauche la requête et le clavier en grille ; à droite les
  * résultats du moteur de Tentacle, et, quand le serveur sait demander des
  * titres, la rangée « À demander » (`useSearchAbsent`). Dictée : celle du
- * clavier système, qu'ouvre le champ (`useSearchKeyboard`,
- * `platform/searchInput`).
+ * système, au micro de la télécommande (`voice/`), ou celle de l'app, à sa
+ * touche micro (`platform/searchInput`) ; une phrase dite vaut validation, le
+ * focus la suit au premier résultat.
  *
  * Chaque colonne garde sa place (groupes `search:input` et `search:results`) :
  * aller aux résultats mène au meilleur, puis au dernier visité ; revenir au
@@ -42,6 +44,8 @@ type Browse = RootStackParamList["SearchBrowse"];
  * (`platform/tvos/screens/search.ts`) ; OK et l'appui maintenu sur une carte
  * par les règles des cartes (`cardPressOf`, `holdPanelOf`).
  */
+
+const NOTHING = () => {};
 
 /** Le genre d'une carte de résultat, pour les règles des cartes. */
 function searchCardKindOf(section: string, librarySeries: boolean): SearchCardKind {
@@ -59,8 +63,7 @@ export function SearchRedesign() {
   const screen = useRedesignScreen({ railKey: "Search", entryKey: SEARCH_ENTRY_KEY });
   const { focus } = screen;
   useSearchGroups(focus);
-  const keyboard = useSearchKeyboard(focus, results.submitAnswer, results.firstKey, navigation);
-  const dictation = useSearchDictation(input.setQuery);
+  const keyboard = useSearchKeyboard(focus, results, navigation);
   const { openPoster, openLandscape, sheet } = useTVCardActions();
   const hints = useRemoteHints();
   const labels = useMemo(() => searchInputLabels(t, hints), [t, hints]);
@@ -85,6 +88,9 @@ export function SearchRedesign() {
     setQuery(query);
     followPick();
   }, [setQuery, followPick]);
+  // Une phrase dictée, de même : elle remplace la requête et mène aux résultats.
+  const dictation = useSearchDictation(onPickRecent);
+  useVoiceQuery(navigation.isFocused, onPickRecent, dictation.listen ?? NOTHING);
   // BAS depuis une grande ligne : la rangée suivante entre par son début
   // (tv-core `searchTopExit`) ; chaque rangée, son modèle pour version.
   const rows = useMemo(
@@ -149,10 +155,11 @@ export function SearchRedesign() {
     <RedesignScreen screen={screen}>
       <SearchView
         nav={screen.nav}
-        query={input.query}
+        query={input.source}
         content={content}
         labels={labels}
         dictation={dictation.dictation}
+        dictationNote={dictation.note ? t(dictation.note) : dictation.note}
         listening={dictation.listening}
         onMic={dictation.onMic}
         onPressField={keyboard.onPressField}
@@ -171,7 +178,7 @@ export function SearchRedesign() {
       />
       <HiddenSearchInput
         inputRef={keyboard.input.ref}
-        value={input.query}
+        query={input.source}
         onChangeText={setQuery}
         onSubmitEditing={keyboard.input.onSubmitEditing}
         onEndEditing={keyboard.input.onEndEditing}

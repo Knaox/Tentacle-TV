@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchDiscover, useSearchEpisodes, useTentacleSearch } from "@tentacle-tv/api-client";
 import { foldForSearch, type MediaItem, type SearchMediaItem, type SearchResponse } from "@tentacle-tv/shared";
 import { searchFirstResultKey, searchSubmitAnswer, searchTopTitleId, type SearchSubmitAnswer } from "@tentacle-tv/tv-core";
+import { useStableHandler } from "../../hooks/useStableHandler";
 import type { SearchContentModel } from "../../redesign/screens/search/searchViewModel";
 import { searchEmpty, searchRest, searchSections, type SearchModelSources } from "./searchModels";
 import type { AbsentTitle } from "../vigie/absentTitle";
@@ -18,8 +19,10 @@ const SLOW_MS = 400;
 
 export interface SearchResults {
   content: SearchContentModel;
-  /** « Rechercher » au clavier système : où mener le focus (`searchSubmitAnswer`). */
+  /** « Rechercher » au clavier système : où mener le focus (`searchSubmitAnswer`), à la dernière réponse… */
   submitAnswer: SearchSubmitAnswer;
+  /** … et à l'instant même : une lettre qui vient d'être tapée ne redessine pas la page. */
+  submitAnswerNow: () => SearchSubmitAnswer;
   /** La clé du premier résultat (le meilleur), ou rien. */
   firstKey: string | null;
   /** Le titre derrière une carte ou le meilleur résultat : navigation, feuille d'actions. */
@@ -65,7 +68,7 @@ function useLasting(on: boolean, ms: number): boolean {
  * vraiment prend la forme d'aplats.
  */
 export function useSearchResults(src: SearchModelSources, input: SearchInput, gate: VigieGate | null): SearchResults {
-  const { query, debounced, recents } = input;
+  const { source, debounced, recents } = input;
   const search = useTentacleSearch(debounced, { limit: RESULTS_LIMIT });
   const episodes = useSearchEpisodes(debounced, { limit: RESULTS_LIMIT });
   const discover = useSearchDiscover(true);
@@ -113,11 +116,16 @@ export function useSearchResults(src: SearchModelSources, input: SearchInput, ga
     return title ? src.full(title) : undefined;
   }, [titles, src]);
 
+  const submitAnswerNow = useStableHandler(() => searchSubmitAnswer({
+    typed: source.get(), debounced, current, fetching: search.isFetching, failed: search.isError, sections: sections.length,
+  }));
+
   return {
     content,
     submitAnswer: searchSubmitAnswer({
-      typed: query, debounced, current, fetching: search.isFetching, failed: search.isError, sections: sections.length,
+      typed: debounced, debounced, current, fetching: search.isFetching, failed: search.isError, sections: sections.length,
     }),
+    submitAnswerNow,
     firstKey: searchFirstResultKey(sections.map((section) => section.key)),
     itemOf,
     absentOf: absent?.titleOf ?? NO_ABSENT,

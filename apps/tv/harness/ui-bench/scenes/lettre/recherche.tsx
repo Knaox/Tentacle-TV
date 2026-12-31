@@ -1,4 +1,4 @@
-import type { SearchPersonHit, SearchResponse } from "@tentacle-tv/shared";
+import { i18n, type SearchPersonHit, type SearchResponse } from "@tentacle-tv/shared";
 import { SearchView } from "../../../../src/redesign/screens/search/SearchView";
 import type { SearchContentModel } from "../../../../src/redesign/screens/search/searchViewModel";
 import { ActionSheetView } from "../../../../src/redesign/screens/sheet/ActionSheetView";
@@ -41,6 +41,11 @@ const Search = ({ query, content }: { query: string; content: SearchContentModel
   <SearchView nav={demoNav("Search")} query={query} content={content} labels={inputLabels()} dictation="system" />
 );
 
+/** Ce que l'artefact ne montre pas : la touche micro d'Android TV, et ce que sa ligne dit quand il écoute ou qu'on l'a refusé. */
+const Mic = ({ note, listening = false }: { note: string; listening?: boolean }) => (
+  <SearchView nav={demoNav("Search")} query="" content={{ kind: "idle", rest: restWith(RECENTS, GENRES) }} labels={inputLabels()} dictation="systemAndKey" dictationNote={i18n.t(note)} listening={listening} />
+);
+
 /** Le volet d'un titre de l'artefact, posé sur l'Accueil (`panneau`). */
 function Sheet({ id }: { id: string }) {
   const { header, actions, rating } = librarySheet(DEMO, demoItem(id), "poster");
@@ -66,5 +71,8 @@ export const RECHERCHE: BenchScene[] = [
     titles: ["casablanca", "metropolis", "sunset", "rashomon"],
     render: () => <Search query="drame" content={resultsOf(sectionsOf(DEMO, DRAME, { absent: ABSENT }))} />,
   }),
+  lettre("recherche-micro", "Recherche, la touche micro d'Android TV", { focus: "key:mic", render: () => <Mic note="search:tv.dictationKey" /> }),
+  lettre("recherche-micro-ecoute", "Recherche, le micro écoute", { focus: "key:mic", render: () => <Mic note="search:tv.listening" listening /> }),
+  lettre("recherche-micro-refuse", "Recherche, le micro refusé", { focus: "key:A", render: () => <Mic note="search:tv.micDenied" /> }),
   lettre("panneau", "Maintenir OK : le volet", { focus: ["sheet:scale:5", "sheet:action:play", "sheet:scale:remove"], titles: DEMO_LISTS.resume, render: () => <Sheet id="spring" /> }),
 ];

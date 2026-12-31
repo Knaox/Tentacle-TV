@@ -32,6 +32,17 @@ class MainActivity : ReactActivity() {
   override fun createReactActivityDelegate(): ReactActivityDelegate =
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
 
+  /**
+   * La touche de RECHERCHE d'une télécommande (KEYCODE_SEARCH) : l'app ouvre sa
+   * recherche et écoute (`platform/voiceSource.android.ts`). La touche Assistant
+   * de Google TV n'arrive jamais ici, le système la garde.
+   */
+  override fun onSearchRequested(): Boolean {
+    val context = reactActivityDelegate?.currentReactContext ?: return super.onSearchRequested()
+    context.emitDeviceEvent("tentacleSearchKey")
+    return true
+  }
+
   /** Remap en préservant repeatCount : la détection long-press RN en dépend. */
   private fun remapKey(event: KeyEvent, keyCode: Int): KeyEvent = KeyEvent(
     event.downTime, event.eventTime, event.action, keyCode, event.repeatCount,

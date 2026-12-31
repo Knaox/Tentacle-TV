@@ -14,8 +14,8 @@ import { KEYBOARD_WIDTH, KEY_GAP, KEY_SIZE, type SearchInputLabels } from "./sea
 /**
  * Le clavier en grille (artefact « Mue TV », `.keys`) : A–Z puis 0–9, six
  * touches par rangée ; dessous, trois touches égales, espace, effacer et vider.
- * La dictée passe par le clavier système (`SearchField`) ; la touche micro ne
- * paraît que sur un appareil où l'app est seule à savoir écouter.
+ * La touche micro ne paraît que là où l'app sait écouter (Android TV) : sur
+ * Apple TV, c'est le système qui dicte, au micro de la télécommande.
  *
  * Au focus, la touche devient blanche, encre noire ; sur Apple TV, elle
  * grandit un peu. Clés : `key:A`… `key:0`, `key:space`, `key:delete`,

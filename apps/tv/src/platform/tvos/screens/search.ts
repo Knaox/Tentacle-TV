@@ -56,11 +56,18 @@ export function useSearchGroups(focus: FocusStore): void {
 
 type Settable = { setNativeProps?: (props: object) => void };
 
+/** Ce que la validation lit des résultats (`useSearchResults`). */
+export interface SearchAnswers {
+  /** La réponse à la dernière requête partie : ses changements concluent une validation en attente. */
+  submitAnswer: SearchSubmitAnswer;
+  /** La réponse à ce qui est tapé À L'INSTANT, dernière lettre comprise. */
+  submitAnswerNow: () => SearchSubmitAnswer;
+  firstKey: string | null;
+}
+
 /** La validation au clavier système : la règle de tv-core, ses effets posés ici. */
-function useSearchSubmit(focus: FocusStore, answer: SearchSubmitAnswer, firstKey: string | null) {
+function useSearchSubmit(focus: FocusStore, { submitAnswer, submitAnswerNow, firstKey }: SearchAnswers) {
   const state = useRef(SEARCH_SUBMIT_IDLE);
-  const answerRef = useRef(answer);
-  answerRef.current = answer;
   const firstKeyRef = useRef(firstKey);
   firstKeyRef.current = firstKey;
   const goneTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -85,7 +92,7 @@ function useSearchSubmit(focus: FocusStore, answer: SearchSubmitAnswer, firstKey
       else if (effect.type === "cancelGoneTimer") clearTimeout(goneTimer.current);
       else if (effect.type === "armGoneTimer") {
         clearTimeout(goneTimer.current);
-        goneTimer.current = setTimeout(() => dispatch.current({ type: "gone", at: Date.now(), answer: answerRef.current }), effect.ms);
+        goneTimer.current = setTimeout(() => dispatch.current({ type: "gone", at: Date.now(), answer: submitAnswerNow() }), effect.ms);
       } else {
         cancelClaim.current();
         cancelClaim.current = claimTvFocus(firstResult as unknown as View);
@@ -93,7 +100,7 @@ function useSearchSubmit(focus: FocusStore, answer: SearchSubmitAnswer, firstKey
     }
   };
 
-  useEffect(() => dispatch.current({ type: "answer", at: Date.now(), answer }), [answer]);
+  useEffect(() => dispatch.current({ type: "answer", at: Date.now(), answer: submitAnswerNow() }), [submitAnswer, submitAnswerNow]);
   // Une flèche ou OK après le départ du clavier : l'utilisateur a pris la main.
   useRemoteIntents((event) => {
     if (event.intent.type === "move" || event.intent.type === "select") dispatch.current({ type: "press", at: Date.now() });
@@ -104,12 +111,16 @@ function useSearchSubmit(focus: FocusStore, answer: SearchSubmitAnswer, firstKey
   }, []);
   // La barre reprend le focus : le clavier est parti.
   useEffect(() => focus.subscribe((key, focused) => {
-    if (focused && key === SEARCH_FIELD_KEY) dispatch.current({ type: "gone", at: Date.now(), answer: answerRef.current });
-  }), [focus]);
+    if (focused && key === SEARCH_FIELD_KEY) dispatch.current({ type: "gone", at: Date.now(), answer: submitAnswerNow() });
+  }), [focus, submitAnswerNow]);
 
   const onSubmit = useCallback(() => dispatch.current({ type: "submit", at: Date.now() }), []);
   const onKeyboardClosed = useCallback(() => dispatch.current({ type: "closed", at: Date.now() }), []);
-  const onPick = useCallback(() => dispatch.current({ type: "pick", at: Date.now() }), []);
+  const onPick = useCallback(() => {
+    dispatch.current({ type: "pick", at: Date.now() });
+    // La même requête, redite ou rechoisie : sa réponse est déjà là, aucun changement ne l'annoncera.
+    if (submitAnswerNow() === "results") dispatch.current({ type: "answer", at: Date.now(), answer: "results" });
+  }, [submitAnswerNow]);
   return { onSubmit, onKeyboardClosed, onPick };
 }
 
@@ -167,13 +178,12 @@ function useShelfReturn(focus: FocusStore, navigation: NativeStackNavigationProp
  */
 export function useSearchKeyboard(
   focus: FocusStore,
-  answer: SearchSubmitAnswer,
-  firstKey: string | null,
+  answers: SearchAnswers,
   navigation: NativeStackNavigationProp<RootStackParamList>,
 ) {
   const inputRef = useRef<TextInput>(null);
   const onPressField = useCallback(() => inputRef.current?.focus(), []);
-  const submit = useSearchSubmit(focus, answer, firstKey);
+  const submit = useSearchSubmit(focus, answers);
   const { markBrowsing } = useShelfReturn(focus, navigation);
   return {
     onPressField,

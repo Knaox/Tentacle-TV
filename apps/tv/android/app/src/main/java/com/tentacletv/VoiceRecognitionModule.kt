@@ -3,7 +3,6 @@ package com.tentacletv
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -33,32 +32,19 @@ class VoiceRecognitionModule(reactContext: ReactApplicationContext) :
     override fun getName(): String = "VoiceRecognition"
 
     /**
-     * Check if speech recognition is available via either:
-     * 1. SpeechRecognizer service (standard)
-     * 2. RecognizerIntent activity (fallback for Android TV / NVIDIA Shield)
+     * Comment cet appareil écoute : `inline`, le service de reconnaissance, l'app
+     * reste à l'écran et tient le micro ; `intent`, l'écran de dictée du système
+     * (certains boîtiers n'ont que lui) ; rien, il ne sait pas : l'app ne promet rien.
      */
     @ReactMethod
-    fun isAvailable(promise: Promise) {
-        try {
-            val context = reactApplicationContext
-            val recognizerAvailable = SpeechRecognizer.isRecognitionAvailable(context)
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            val intentAvailable = intent.resolveActivity(context.packageManager) != null
-            Log.d(TAG, "isAvailable: recognizerAvailable=$recognizerAvailable, intentAvailable=$intentAvailable")
-            promise.resolve(recognizerAvailable || intentAvailable)
-        } catch (e: Exception) {
-            Log.e(TAG, "isAvailable error", e)
-            promise.resolve(false)
-        }
-    }
-
-    @ReactMethod
-    fun checkPermission(promise: Promise) {
-        val granted = reactApplicationContext.checkSelfPermission(
-            android.Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
-        Log.d(TAG, "checkPermission RECORD_AUDIO: $granted")
-        promise.resolve(granted)
+    fun mode(promise: Promise) {
+        promise.resolve(
+            when {
+                SpeechRecognizer.isRecognitionAvailable(reactApplicationContext) -> "inline"
+                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(reactApplicationContext.packageManager) != null -> "intent"
+                else -> null
+            }
+        )
     }
 
     @ReactMethod
@@ -84,7 +70,7 @@ class VoiceRecognitionModule(reactContext: ReactApplicationContext) :
         if (activity != null && intent.resolveActivity(context.packageManager) != null) {
             activity.startActivityForResult(intent, VOICE_REQUEST_CODE)
         } else {
-            sendEvent("onVoiceError", "Speech recognition not available")
+            sendEvent("onVoiceError", "failed")
         }
     }
 
@@ -119,7 +105,6 @@ class VoiceRecognitionModule(reactContext: ReactApplicationContext) :
                     override fun onResults(results: Bundle?) {
                         val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         val text = matches?.firstOrNull() ?: ""
-                        Log.d(TAG, "onResults: $text")
                         sendEvent("onVoiceResult", text)
                     }
 
@@ -129,20 +114,14 @@ class VoiceRecognitionModule(reactContext: ReactApplicationContext) :
                     override fun onEndOfSpeech() {}
 
                     override fun onError(error: Int) {
-                        val msg = when (error) {
-                            SpeechRecognizer.ERROR_NO_MATCH -> "No match found"
-                            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Speech timeout"
-                            SpeechRecognizer.ERROR_AUDIO -> "Audio error"
-                            SpeechRecognizer.ERROR_NETWORK -> "Network error"
-                            SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network timeout"
-                            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Missing RECORD_AUDIO permission"
-                            SpeechRecognizer.ERROR_CLIENT -> "Client error"
-                            SpeechRecognizer.ERROR_SERVER -> "Server error"
-                            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Recognizer busy"
-                            else -> "Recognition error ($error)"
+                        // La raison, lue par `useSpeechRecognition` : ce que l'écran en dira.
+                        val reason = when (error) {
+                            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "unheard"
+                            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "denied"
+                            else -> "failed"
                         }
-                        Log.w(TAG, "onError: $msg (code=$error)")
-                        sendEvent("onVoiceError", msg)
+                        Log.w(TAG, "onError: $reason (code=$error)")
+                        sendEvent("onVoiceError", reason)
                     }
 
                     override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -152,9 +131,9 @@ class VoiceRecognitionModule(reactContext: ReactApplicationContext) :
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 5000L)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+                // Un titre se dit d'un souffle : une seconde et demie de silence, et l'on cherche.
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
                 if (!locale.isNullOrEmpty()) {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
                 }
@@ -163,7 +142,7 @@ class VoiceRecognitionModule(reactContext: ReactApplicationContext) :
             speechRecognizer?.startListening(intent)
         } catch (e: Exception) {
             Log.e(TAG, "createAndStartRecognizer error", e)
-            sendEvent("onVoiceError", "Failed to start speech recognizer")
+            sendEvent("onVoiceError", "failed")
         }
     }
 
@@ -172,6 +151,12 @@ class VoiceRecognitionModule(reactContext: ReactApplicationContext) :
         UiThreadUtil.runOnUiThread {
             speechRecognizer?.stopListening()
         }
+    }
+
+    /** L'écran est parti : le micro se coupe, rien n'est rendu. */
+    @ReactMethod
+    fun cancel() {
+        UiThreadUtil.runOnUiThread { stopRecognizerInternal() }
     }
 
     private fun stopRecognizerInternal() {
@@ -194,7 +179,7 @@ class VoiceRecognitionModule(reactContext: ReactApplicationContext) :
                 val text = matches?.firstOrNull() ?: ""
                 sendEvent("onVoiceResult", text)
             } else {
-                sendEvent("onVoiceError", "Speech recognition cancelled")
+                sendEvent("onVoiceError", "cancelled")
             }
         }
     }
