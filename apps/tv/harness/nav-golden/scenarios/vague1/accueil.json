@@ -128,20 +128,64 @@
       ]
     },
     {
-      "id": "bandeau-recommandations-tardives",
-      "title": "« Pour vous » répond en 3 s : les reprises à l'affiche au départ, « Pour vous » dès qu'on revient sur l'Accueil, « Reprendre » dessous",
+      "id": "bandeau-tard-sans-touche",
+      "title": "Première ouverture, « Pour vous » en 3 s, aucune touche : les reprises, puis « Pour vous » dès qu'il arrive, « Reprendre » dessous",
+      "why": "Consigne de la cheffe (31/12, 48db42bba) : un repli ne tient plus la place tant que personne n'a touché la télécommande.",
       "start": {
         "fixtures": [
           "vague1/bandeau-pour-vous-tard"
         ],
         "keys": [
-          "wait:8"
+          "wait:7"
         ],
         "focus": "hero:primary"
       },
       "steps": [
         {
+          "do": "wait:1",
+          "expect": {
+            "focus": "hero:primary"
+          },
+          "why": "le libellé relevé est une recommandation"
+        },
+        {
+          "do": "down",
+          "expect": {
+            "focus": "resume:0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bandeau-tard-touche-pressee",
+      "title": "Même départ, une touche avant l'arrivée : les reprises restent sous les yeux, « Pour vous » au retour sur l'Accueil",
+      "start": {
+        "fixtures": [
+          "vague1/bandeau-pour-vous-tres-tard"
+        ],
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "right",
+          "settleMs": 500,
+          "expect": {
+            "focus": "hero:1"
+          }
+        },
+        {
+          "do": "wait:12",
+          "expect": {
+            "focus": "hero:1"
+          },
+          "why": "la réponse est arrivée : rien ne bouge"
+        },
+        {
           "do": [
+            "left",
             "left",
             "wait:0.8",
             "down",
@@ -149,7 +193,6 @@
             "select",
             "wait:3"
           ],
-          "settleMs": 900,
           "expect": {
             "route": "Recommendations"
           }
@@ -172,8 +215,7 @@
           "expect": {
             "route": "Home",
             "focus": "hero:primary"
-          },
-          "why": "le libellé relevé dit le titre : une recommandation"
+          }
         },
         {
           "do": "down",
@@ -181,8 +223,38 @@
             "focus": "resume:0"
           }
         }
-      ],
-      "why": "L'attente du bandeau reste de 2,5 s (axe accueil, 31/12) : rien ne change sous les yeux, le retour sur la page corrige."
+      ]
+    },
+    {
+      "id": "bandeau-garde",
+      "title": "Deuxième ouverture, « Pour vous » en erreur 500 : le dernier bandeau gardé sur l'appareil s'affiche tout de suite",
+      "start": {
+        "fixtures": [
+          "vague1/bandeau-pour-vous-casse"
+        ],
+        "storage": {
+          "tentacle_tv_hero_kept": "{\"banc-user\":{\"choice\":\"reco\",\"items\":[{\"Id\":\"d10a5876d64f3c97bbe432118aefb7a3\",\"Name\":\"Iron Man 2\",\"Type\":\"Movie\",\"ProductionYear\":2010,\"Genres\":[\"Aventure\",\"Action\",\"Science-Fiction\"],\"RunTimeTicks\":74746560000,\"ImageTags\":{\"Logo\":\"128a6ae4ca212356f01b09c26a888992\",\"Thumb\":\"5bdf516265341925e654df5662fc8d1a\",\"Primary\":\"06d93a335e955f624622ba05d2aa488e\"},\"BackdropImageTags\":[\"cac79e7e0a132f3dcefb3e158fdbc0cc\"]}],\"recos\":[{\"key\":\"movie:10138\",\"mediaType\":\"movie\",\"tmdbId\":10138,\"title\":\"Iron Man 2\",\"year\":2010,\"posterPath\":\"/6WBeq4fCfn7AN0o21W9qNcRF2l9.jpg\",\"backdropPath\":\"/7lmBufEG7P7Y1HClYK3gCxYrkgS.jpg\",\"jellyfinItemId\":\"d10a5876d64f3c97bbe432118aefb7a3\",\"source\":\"library\",\"score\":1.0547708062382362,\"voteAverage\":6.855,\"reasons\":[{\"kind\":\"seed\",\"seedTitle\":\"Iron Man\"},{\"kind\":\"facet\",\"key\":\"director:15277\",\"label\":\"Jon Favreau\"}],\"providers\":[{\"id\":337,\"name\":\"Disney Plus\",\"logoPath\":\"/5eZ872CghnHFLB1j8grszbrx0dx.png\"}]}]}}"
+        },
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "expect": {
+            "focus": "hero:primary",
+            "label": "Iron Man 2"
+          }
+        },
+        {
+          "do": "down",
+          "expect": {
+            "focus": "resume:0"
+          }
+        }
+      ]
     },
     {
       "id": "bandeau-hors-bibliotheque",
