@@ -23,6 +23,7 @@ export function useFirstScreen(): BootIntroOutcome {
     route: report.route,
     screen: report.route === null ? null : report.screens[report.route] ?? null,
     blocked: report.blocked,
+    pending: report.pending,
     heldMs: heldOut ? BOOT_INTRO_MAX_HOLD_MS : 0,
   });
 }

@@ -10,6 +10,7 @@ import {
 import type { MediaItem } from "@tentacle-tv/shared";
 import { sessionOwnerOf } from "../auth/sessionOwner";
 import { navigationRef } from "../navigation/navigationRef";
+import { holdOpening } from "../redesignWiring/boot/holdOpening";
 import { markerStopToAdopt, settleSeriesResume } from "../utils/coldStartResume";
 import { plog } from "../utils/playerDiag";
 
@@ -96,6 +97,9 @@ function Landing({ storage, landing, marker, onDone }: {
     };
     attempt(0);
   };
+
+  // L'ouverture de l'app découvre la fiche, pas l'accueil qu'elle va recouvrir.
+  useEffect(() => holdOpening(), []);
 
   useEffect(() => {
     const owner = sessionOwnerOf(storage, client.getDeviceId());
