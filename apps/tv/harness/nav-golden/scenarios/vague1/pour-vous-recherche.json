@@ -7,7 +7,7 @@
   "scenarios": [
     {
       "id": "demande-depuis-pour-vous",
-      "title": "« Pour vous », un titre absent de la bibliothèque : OK ouvre son volet, « Demander » le demande, le focus revient à la carte",
+      "title": "« Pour vous », un film absent : OK le demande en un geste ; sa carte reste en place avec le focus, puis part quand on quitte la rangée",
       "why": "Demande 3 de Damien (31/12) : un défaut graphique à la demande d'un film depuis « Pour vous ».",
       "start": {
         "fixtures": [
@@ -42,39 +42,34 @@
         },
         {
           "do": "select",
-          "settleMs": 1500
+          "settleMs": 1500,
+          "expect": {
+            "focus": "trending:1",
+            "label": "The Odyssey",
+            "writes": [
+              "vigie:request"
+            ]
+          },
+          "why": "sur 4bb7d67fc la carte partait aussitôt : le focus tombait sur le titre voisin"
         },
         {
-          "do": "select",
-          "settleMs": 2500,
-          "why": "« Demander »"
-        },
-        {
-          "do": "wait:3",
+          "do": "wait:4",
           "settleMs": 500,
-          "why": "la carte demandée reste en place, « En attente », et garde le focus"
+          "expect": {
+            "focus": "trending:1"
+          }
         },
         {
           "do": [
             "down",
-            "wait:0.8",
-            "up"
+            "wait:1"
           ],
-          "settleMs": 1500,
-          "why": "sortir de la rangée la fait partir ; y revenir retombe sur une carte, sans trou"
+          "settleMs": 900
         },
         {
-          "do": "left",
-          "settleMs": 700
-        },
-        {
-          "do": "select",
-          "settleMs": 1500,
-          "why": "la série : le choix des saisons"
-        },
-        {
-          "do": "menu",
-          "settleMs": 1200
+          "do": "up",
+          "settleMs": 900,
+          "why": "la carte demandée est partie ; le focus revient dans la rangée, sans trou"
         }
       ]
     },
