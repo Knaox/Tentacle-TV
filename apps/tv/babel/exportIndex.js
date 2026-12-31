@@ -19,11 +19,27 @@ const EXTENSIONS = [".ts", ".tsx"];
 
 const parser = require(require.resolve("@babel/parser", { paths: [require.resolve("@babel/core", { paths: [require.resolve("@react-native/babel-preset")] })] }));
 
+/** Les noms d'un dossier, lus une fois : interroger le disque à chaque essai d'extension coûtait plus que tout le reste. */
+const listings = new Map();
+function hasFile(file) {
+  const dir = path.dirname(file);
+  if (!listings.has(dir)) {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      // Le dossier n'existe pas : rien ne s'y trouve.
+    }
+    listings.set(dir, new Set(entries.filter((e) => e.isFile()).map((e) => e.name)));
+  }
+  return listings.get(dir).has(path.basename(file));
+}
+
 /** Le fichier source d'un import relatif, ou `null` (un JSON, un fichier absent). */
 function resolveSource(from, request) {
   const base = path.resolve(path.dirname(from), request);
   for (const candidate of [base, ...EXTENSIONS.map((e) => base + e), ...EXTENSIONS.map((e) => path.join(base, `index${e}`))]) {
-    if (/\.tsx?$/.test(candidate) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+    if (/\.tsx?$/.test(candidate) && hasFile(candidate)) return candidate;
   }
   return null;
 }
@@ -86,26 +102,25 @@ function createExportIndex() {
     return resolveSource(from, request);
   }
 
-  /** Nom exporté → `{ file, name }` d'origine, pour un fichier. */
-  function exportsOfFile(file, open = new Set()) {
+  /** Nom exporté → `{ file, name }` d'origine, pour un fichier. Deux barils qui se relisent l'un l'autre : le second
+   *  lit ce que le premier a déjà rassemblé, sans repartir. */
+  function exportsOfFile(file) {
     if (exportsOf.has(file)) return exportsOf.get(file);
     const all = new Map();
-    if (open.has(file)) return all;
-    open.add(file);
+    exportsOf.set(file, all);
     const read = moduleOf(file);
+    for (const name of read.own) all.set(name, { file, name });
+    for (const [name, relay] of read.relayed) {
+      if (all.has(name)) continue;
+      const target = fileOf(file, relay.source);
+      const origin = target ? exportsOfFile(target).get(relay.name) : null;
+      all.set(name, origin ?? { file, name });
+    }
     for (const star of read.stars) {
       const target = fileOf(file, star);
       if (!target) continue;
-      for (const [name, origin] of exportsOfFile(target, open)) if (!all.has(name)) all.set(name, origin);
+      for (const [name, origin] of exportsOfFile(target)) if (name !== "default" && !all.has(name)) all.set(name, origin);
     }
-    for (const [name, relay] of read.relayed) {
-      const target = fileOf(file, relay.source);
-      const origin = target ? exportsOfFile(target, open).get(relay.name) : null;
-      all.set(name, origin ?? { file, name });
-    }
-    for (const name of read.own) all.set(name, { file, name });
-    open.delete(file);
-    if (open.size === 0) exportsOf.set(file, all);
     return all;
   }
 
