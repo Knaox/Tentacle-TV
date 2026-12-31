@@ -8,6 +8,7 @@ import type { RootStackParamList } from "./types";
 import { SkeletonLoader } from "./ScreenFallback";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { BackScope } from "../redesignWiring/back/BackScope";
+import { EngineScreen } from "../core/EngineScreen";
 
 // Direct imports — initial screens, must load immediately
 import { PairCodeScreen } from "../screens/PairCodeScreen";
@@ -122,9 +123,11 @@ export function AppNavigator() {
       // l'erreur et le chargement de l'écran.
       screenLayout={({ children, route, navigation }) => (
         <BackScope route={route} navigation={navigation}>
-          <ErrorBoundary route={route}>
-            <Suspense fallback={<SkeletonLoader route={route} />}>{children}</Suspense>
-          </ErrorBoundary>
+          <EngineScreen>
+            <ErrorBoundary route={route}>
+              <Suspense fallback={<SkeletonLoader route={route} />}>{children}</Suspense>
+            </ErrorBoundary>
+          </EngineScreen>
         </BackScope>
       )}
     >

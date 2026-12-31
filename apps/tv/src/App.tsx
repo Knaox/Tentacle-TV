@@ -37,6 +37,7 @@ import { BootScreen } from "./components/BootScreen";
 import { useServerReachable } from "./hooks/useServerReachable";
 import { MigrationCurtain, MigrationRedesign, useMigrationScreen } from "./redesignWiring/overlays/MigrationRedesign";
 import { AccountAccessRedesign, useAccountAccessScreen } from "./redesignWiring/overlays/AccountAccessRedesign";
+import { EngineDownRedesign } from "./redesignWiring/overlays/EngineDownRedesign";
 import { navigationRef } from "./navigation/navigationRef";
 import { wakeRevocationDrain } from "./auth/revocationQueue";
 import { leaveProfileAtBoot } from "./auth/profileSession";
@@ -201,6 +202,7 @@ function AppContent() {
           <OfflineBanner visible={offlineVeil} onRetry={retry} />
           <MigrationRedesign state={migration} />
           <AccountAccessRedesign state={access} />
+          <EngineDownRedesign />
           <TVSessionMessageHost />
         </NavigationContainer>
       </TrailerPreviewHost>
@@ -252,7 +254,7 @@ export function App() {
       const savedLang = storage.getItem("tentacle_language") ?? detectLanguage();
       initI18n({ lng: savedLang });
       installTvTypography();
-      bootEngine(); // Après le stockage et les remises en ordre du lancement ; éteint, il ne fait rien.
+      bootEngine(queryClient); // Après le stockage et les remises en ordre du lancement ; rien ne l'attend.
       const jfClient = initializeBackend(tentacleUrl, { storage, uuid, queryClient });
 
       // La langue du compte fait autorité, sans jamais retenir l'app (`lib/bootLanguage`).
