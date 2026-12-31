@@ -3,19 +3,19 @@
   "domain": "ecrans",
   "suite": "recherche",
   "reference": {
-    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
-    "label": "référence c3611db79"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "7997a67da0560d80",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
-    "name": "Mue TV cabine 2",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-12-30T20:00:20.885Z",
+  "recordedAt": "2026-12-31T02:50:33.154Z",
   "scenarios": {
     "recherche-entree": {
       "hash": "27a369020dea",
@@ -264,16 +264,16 @@
     },
     "recherche-clavier-systeme": {
       "hash": "ed9a82fb08cc",
-      "durationMs": 32389,
+      "durationMs": 46497,
       "start": {
         "app": "foreground",
         "focus": "key:A",
         "label": "A",
         "frame": [
-          177,
-          197,
-          64,
-          64
+          168,
+          222,
+          63,
+          63
         ],
         "groups": [
           "search:input"
@@ -295,10 +295,10 @@
           "focus": "key:A",
           "label": "A",
           "frame": [
-            177,
-            197,
-            64,
-            64
+            168,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -319,10 +319,10 @@
           "focus": "search:field",
           "label": "Titres, acteurs, genres…",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
@@ -360,10 +360,10 @@
           "focus": "top",
           "label": "Orgueil et Préjugés",
           "frame": [
-            673,
-            54,
-            1248,
-            500
+            676,
+            84,
+            998,
+            352
           ],
           "groups": [
             "section:top",
@@ -385,10 +385,10 @@
           "focus": "top",
           "label": "Orgueil et Préjugés",
           "frame": [
-            673,
-            54,
-            1248,
-            500
+            676,
+            84,
+            998,
+            352
           ],
           "groups": [
             "section:top",
@@ -410,10 +410,10 @@
           "focus": "search:field",
           "label": "orgueil",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
@@ -434,10 +434,10 @@
           "focus": "top",
           "label": "Orgueil et Préjugés",
           "frame": [
-            673,
-            54,
-            1248,
-            500
+            676,
+            84,
+            998,
+            352
           ],
           "groups": [
             "section:top",
@@ -457,16 +457,16 @@
     },
     "recherche-menu-ferme-clavier": {
       "hash": "23d7215f0c17",
-      "durationMs": 31140,
+      "durationMs": 41646,
       "start": {
         "app": "foreground",
         "focus": "key:A",
         "label": "A",
         "frame": [
-          177,
-          197,
-          64,
-          64
+          168,
+          222,
+          63,
+          63
         ],
         "groups": [
           "search:input"
@@ -488,10 +488,10 @@
           "focus": "key:A",
           "label": "A",
           "frame": [
-            177,
-            197,
-            64,
-            64
+            168,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -512,10 +512,10 @@
           "focus": "search:field",
           "label": "Titres, acteurs, genres…",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
@@ -570,10 +570,10 @@
           "focus": "search:field",
           "label": "orgueil",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
@@ -592,16 +592,16 @@
     },
     "recherche-validation-sans-resultat": {
       "hash": "5923d9ff64e0",
-      "durationMs": 28225,
+      "durationMs": 46137,
       "start": {
         "app": "foreground",
         "focus": "key:A",
         "label": "A",
         "frame": [
-          177,
-          197,
-          64,
-          64
+          168,
+          222,
+          63,
+          63
         ],
         "groups": [
           "search:input"
@@ -623,10 +623,10 @@
           "focus": "key:A",
           "label": "A",
           "frame": [
-            177,
-            197,
-            64,
-            64
+            168,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -647,10 +647,10 @@
           "focus": "search:field",
           "label": "Titres, acteurs, genres…",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
@@ -688,10 +688,10 @@
           "focus": "search:field",
           "label": "zzqxw",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
@@ -847,16 +847,16 @@
     },
     "recherche-rail-rechercher": {
       "hash": "1af71d51f23b",
-      "durationMs": 20961,
+      "durationMs": 36445,
       "start": {
         "app": "foreground",
         "focus": "key:A",
         "label": "A",
         "frame": [
-          177,
-          197,
-          64,
-          64
+          168,
+          222,
+          63,
+          63
         ],
         "groups": [
           "search:input"
@@ -878,10 +878,10 @@
           "focus": "key:A",
           "label": "A",
           "frame": [
-            177,
-            197,
-            64,
-            64
+            168,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -902,9 +902,9 @@
           "focus": "nav:Search",
           "label": "Rechercher",
           "frame": [
-            57,
-            244,
-            276,
+            48,
+            44,
+            372,
             64
           ],
           "groups": [
@@ -926,10 +926,10 @@
           "focus": "search:field",
           "label": "Titres, acteurs, genres…",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
@@ -948,16 +948,16 @@
     },
     "recherche-resultat-fiche": {
       "hash": "c767fbf1dc83",
-      "durationMs": 33611,
+      "durationMs": 36683,
       "start": {
         "app": "foreground",
         "focus": "key:A",
         "label": "A",
         "frame": [
-          177,
-          197,
-          64,
-          64
+          168,
+          222,
+          63,
+          63
         ],
         "groups": [
           "search:input"
@@ -979,10 +979,10 @@
           "focus": "key:A",
           "label": "A",
           "frame": [
-            177,
-            197,
-            64,
-            64
+            168,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -1003,10 +1003,10 @@
           "focus": "search:field",
           "label": "Titres, acteurs, genres…",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
@@ -1044,10 +1044,10 @@
           "focus": "top",
           "label": "Orgueil et Préjugés",
           "frame": [
-            673,
-            54,
-            1248,
-            500
+            676,
+            84,
+            998,
+            352
           ],
           "groups": [
             "section:top",
@@ -1067,12 +1067,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "detail:primary",
-          "label": "Reprendre",
+          "label": "Reprendre à 0:46",
           "frame": [
-            121,
-            633,
-            339,
-            68
+            168,
+            854,
+            338,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1096,10 +1096,10 @@
           "focus": "top",
           "label": "Orgueil et Préjugés",
           "frame": [
-            673,
-            54,
-            1248,
-            500
+            676,
+            84,
+            998,
+            352
           ],
           "groups": [
             "section:top",

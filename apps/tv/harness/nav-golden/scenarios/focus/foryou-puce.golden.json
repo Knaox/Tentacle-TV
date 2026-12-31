@@ -3,23 +3,23 @@
   "domain": "focus",
   "suite": "foryou-puce",
   "reference": {
-    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
-    "label": "référence c3611db79"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "7997a67da0560d80",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
-    "name": "Mue TV cabine 2",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-12-30T19:56:26.638Z",
+  "recordedAt": "2026-12-31T02:53:17.440Z",
   "scenarios": {
     "foryou-puce-depuis-la-premiere-carte": {
       "hash": "d5424513ea61",
-      "durationMs": 35834,
+      "durationMs": 52302,
       "start": {
         "app": "foreground",
         "focus": "trendingNow:0",
@@ -152,7 +152,7 @@
           "do": "up",
           "app": "foreground",
           "focus": "time:slider",
-          "label": "Combien de temps avez-vous ? 1 h 40. Fini à 22 h 34, 16 titres possibles",
+          "label": "Combien de temps avez-vous ? 1 h 40. Fini à 5 h 32, 16 titres possibles",
           "frame": [
             168,
             164,
@@ -172,7 +172,15 @@
           "panelOwners": [],
           "writes": []
         }
-      ]
+      ],
+      "unstable": {
+        "start": [],
+        "steps": {
+          "4": [
+            "label"
+          ]
+        }
+      }
     },
     "foryou-puce-bas-premiere-carte": {
       "hash": "c9774d0852aa",

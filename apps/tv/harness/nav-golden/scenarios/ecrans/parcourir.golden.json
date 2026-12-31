@@ -3,19 +3,19 @@
   "domain": "ecrans",
   "suite": "parcourir",
   "reference": {
-    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
-    "label": "référence c3611db79"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "7997a67da0560d80",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
-    "name": "Mue TV cabine 2",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-12-30T19:44:52.612Z",
+  "recordedAt": "2026-12-31T02:29:40.300Z",
   "scenarios": {
     "parcourir-personne": {
       "hash": "521eca45542a",
@@ -522,16 +522,16 @@
     },
     "parcourir-rail-rechercher": {
       "hash": "5060b2715472",
-      "durationMs": 29311,
+      "durationMs": 40613,
       "start": {
         "app": "foreground",
         "focus": "key:A",
         "label": "A",
         "frame": [
-          177,
-          197,
-          64,
-          64
+          168,
+          222,
+          63,
+          63
         ],
         "groups": [
           "search:input"
@@ -553,10 +553,10 @@
           "focus": "key:A",
           "label": "A",
           "frame": [
-            177,
-            197,
-            64,
-            64
+            168,
+            222,
+            63,
+            63
           ],
           "groups": [
             "search:input"
@@ -584,9 +584,9 @@
           "focus": "genre:0",
           "label": "Action",
           "frame": [
-            673,
-            329,
-            177,
+            676,
+            150,
+            128,
             60
           ],
           "groups": [
@@ -607,12 +607,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "grid:0",
-          "label": "9-1-1",
+          "label": "Que ça vous serve de leçon !",
           "frame": [
-            177,
-            464,
-            300,
-            523
+            168,
+            426,
+            186,
+            279
           ],
           "groups": [
             "grid:line:0"
@@ -637,9 +637,9 @@
           "focus": "nav:Search",
           "label": "Rechercher",
           "frame": [
-            57,
-            244,
-            276,
+            48,
+            44,
+            372,
             64
           ],
           "groups": [
@@ -665,10 +665,10 @@
           "focus": "search:field",
           "label": "Titres, acteurs, genres…",
           "frame": [
-            177,
-            54,
-            424,
-            80
+            168,
+            84,
+            430,
+            112
           ],
           "groups": [
             "search:input"
