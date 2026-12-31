@@ -39,7 +39,8 @@ async function micAllowed(): Promise<boolean> {
 
 export function useSpeechRecognition({ onResult, locale }: SpeechOptions) {
   const [phase, setPhase] = useState<"idle" | "pending" | "listening">("idle");
-  const [mode, setMode] = useState<"inline" | "intent" | null>(null);
+  // `undefined` : on ne sait pas encore, le module répond quelques images après l'écran.
+  const [mode, setMode] = useState<"inline" | "intent" | null | undefined>(voice?.mode ? undefined : null);
   const [notice, setNotice] = useState<SpeechNotice | null>(null);
   const latest = useRef(onResult);
   latest.current = onResult;
@@ -49,9 +50,10 @@ export function useSpeechRecognition({ onResult, locale }: SpeechOptions) {
   useEffect(() => {
     if (!voice?.mode) return undefined;
     let shown = true;
-    voice.mode().then((found) => {
+    const settle = (found: "inline" | "intent" | null) => {
       if (shown) setMode(found);
-    }, () => {});
+    };
+    voice.mode().then(settle, () => settle(null));
     const subscriptions = [
       DeviceEventEmitter.addListener("onListeningStarted", () => setPhase("listening")),
       DeviceEventEmitter.addListener("onVoiceResult", (text: string) => {
@@ -103,5 +105,5 @@ export function useSpeechRecognition({ onResult, locale }: SpeechOptions) {
     setPhase("idle");
   }, []);
 
-  return { isListening: phase === "listening", isPending: phase === "pending", isAvailable: mode !== null, notice, startListening, stopListening };
+  return { isListening: phase === "listening", isPending: phase === "pending", isAvailable: mode === undefined ? undefined : mode !== null, notice, startListening, stopListening };
 }

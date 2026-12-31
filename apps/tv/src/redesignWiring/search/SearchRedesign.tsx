@@ -45,8 +45,6 @@ type Browse = RootStackParamList["SearchBrowse"];
  * par les règles des cartes (`cardPressOf`, `holdPanelOf`).
  */
 
-const NOTHING = () => {};
-
 /** Le genre d'une carte de résultat, pour les règles des cartes. */
 function searchCardKindOf(section: string, librarySeries: boolean): SearchCardKind {
   if (section === "absent") return librarySeries ? "librarySeries" : "absentTitle";
@@ -90,7 +88,7 @@ export function SearchRedesign() {
   }, [setQuery, followPick]);
   // Une phrase dictée, de même : elle remplace la requête et mène aux résultats.
   const dictation = useSearchDictation(onPickRecent);
-  useVoiceQuery(navigation.isFocused, onPickRecent, dictation.listen ?? NOTHING);
+  useVoiceQuery(navigation.isFocused, onPickRecent, dictation.listen);
   // BAS depuis une grande ligne : la rangée suivante entre par son début
   // (tv-core `searchTopExit`) ; chaque rangée, son modèle pour version.
   const rows = useMemo(
