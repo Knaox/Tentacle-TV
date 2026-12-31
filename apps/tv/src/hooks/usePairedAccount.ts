@@ -1,4 +1,5 @@
 import { useJellyfinClient, useTentacleConfig, useUserId } from "@tentacle-tv/api-client";
+import { directMarkOf } from "../core/directSession";
 import { useOwnPhotoVersion } from "../lib/ownPhotoVersion";
 
 /** Le nom du compte jumelé, lu dans `tentacle_user` (ou null). */
@@ -40,7 +41,8 @@ export function usePairedAccount() {
     : null;
   return {
     name: readPairedName(storage.getItem("tentacle_user")),
-    serverUrl: storage.getItem("tentacle_server_url") || "—",
+    // Sans serveur Tentacle : l'adresse du Jellyfin.
+    serverUrl: directMarkOf(storage)?.baseUrl || storage.getItem("tentacle_server_url") || "—",
     portraitUrl,
   };
 }

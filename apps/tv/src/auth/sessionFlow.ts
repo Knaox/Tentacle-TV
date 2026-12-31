@@ -8,6 +8,8 @@ import { refreshAction } from "@tentacle-tv/tv-core";
 import { refreshWithRetry, attemptReAuth as attemptReAuthHelper } from "./tokenRefresh";
 import { readCredentials } from "./credentialManager";
 import { replayPendingEnrollment } from "./profileEnrollment";
+import { directMarkOf } from "../core/directSession";
+import { endDirectSessionIfExpired } from "./directEnd";
 import { endedProfile } from "./profileSession";
 import { unpairDevice } from "./unpair";
 
@@ -57,8 +59,11 @@ async function refreshFlow(
   // (l'adresse seule reste après un déjumelage, pour le rejumelage).
   if (!token) return;
   if (!serverUrl) {
-    // Un jeton sans serveur n'est pas une session : on la solde.
-    if (!opts.softFail) unpairDevice({ jfClient, storage, queryClient }, "incomplete");
+    if (opts.softFail) return;
+    // Une session DIRECTE se juge chez SON Jellyfin, par le moteur. Sinon, un jeton sans serveur n'est pas une session :
+    // on la solde.
+    if (directMarkOf(storage)) await endDirectSessionIfExpired({ jfClient, storage, queryClient });
+    else unpairDevice({ jfClient, storage, queryClient }, "incomplete");
     return;
   }
 

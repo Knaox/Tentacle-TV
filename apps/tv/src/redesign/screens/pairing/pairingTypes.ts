@@ -35,16 +35,25 @@ export type ServerErrorKey =
   | "cannotReachServer"
   | "serverNotFoundRetry";
 
-export interface ServerError {
-  key: ServerErrorKey;
-  params?: Record<string, string>;
+/** Une phrase déjà choisie : celle que le moteur donne pour un Jellyfin en direct. */
+export interface SaidError {
+  message: string;
 }
 
+export type ServerError = { key: ServerErrorKey; params?: Record<string, string> } | SaidError;
+
 /** Le refus d'une connexion par identifiants (`tv-core`), et son statut HTTP. */
-export interface LoginError {
-  key: PasswordPairingError;
-  status?: number;
-}
+export type LoginError = { key: PasswordPairingError; status?: number } | SaidError;
+
+/**
+ * Le code Quick Connect d'un Jellyfin en direct : demandé, affiché (`renewed` : le précédent a expiré), coupé sur ce
+ * serveur, ou indisponible pour l'instant (redemandé de lui-même).
+ */
+export type JellyfinCode =
+  | { status: "loading" }
+  | { status: "active"; code: string; renewed: boolean }
+  | { status: "disabled" }
+  | { status: "unavailable" };
 
 /** Un serveur Tentacle, ou un Jellyfin en direct — quand l'intégration propose les deux. */
 export type ServerKind = "tentacle" | "jellyfin";
@@ -65,8 +74,8 @@ export type PairingStep =
       password: string;
       signingIn: boolean;
       error: LoginError | null;
-      /** Un Jellyfin en direct (absent : un serveur Tentacle) : son code de connexion rapide, `null` s'il n'en donne pas. */
-      quickConnect?: { code: string } | null;
+      /** Un Jellyfin en direct (absent : un serveur Tentacle) : son code Quick Connect. */
+      jellyfin?: JellyfinCode;
     }
   /** `title` : « Bonsoir Nora », selon l'heure. */
   | { kind: "success"; title: string; userName: string; avatarUri?: string };

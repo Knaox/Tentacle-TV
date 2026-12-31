@@ -3,10 +3,6 @@ import type { TvProfileDto, TvSessionDto } from "@tentacle-tv/shared";
 import {
   fetchInterfaceLanguage,
   flushPlaybackOutboxFor,
-  rehydratePlaybackSettings,
-  rehydrateStillWatching,
-  resetSocketSession,
-  resetStillWatchingSession,
   setPreferencesToken,
 } from "@tentacle-tv/api-client";
 import {
@@ -29,8 +25,11 @@ import {
   type ProfilesListingRef,
 } from "@tentacle-tv/tv-core";
 import { navigationRef } from "../navigation/navigationRef";
+import { directMarkOf } from "../core/directSession";
+import { leaveDirectAccount } from "./directAccounts";
 import { scheduleRevocationDrain } from "./revocationQueue";
 import { notifySessionChanged } from "./sessionEvents";
+import { forgetSessionMemory, rereadSessionSettings } from "./sessionMemory";
 import type { UnpairContext } from "./unpair";
 import { railPinningStore } from "../components/nav/railPinning";
 
@@ -180,19 +179,9 @@ export function leaveProfile(
   beginProfileLeave(storage, serverEnded ? null : { serverUrl, token }, now, holdUntil);
   if (holdUntil !== undefined && token && record) held = { profileId: record.profileId, token, launch: record.launch, until: holdUntil };
 
-  jfClient.setAccessToken(null);
-  jfClient.setDirectStreaming(null);
-  jfClient.adoptJellyfinDeviceId(null);
-  jfClient.resetAuthState();
-  setPreferencesToken(null);
-  queryClient.clear();
-  resetSocketSession();
-
+  forgetSessionMemory({ jfClient, queryClient });
   wipeAccount(storage, PROFILE_STORAGE_KEYS);
-  rehydratePlaybackSettings();
-  rehydrateStillWatching();
-  // Le temps regardé sans geste était celui du profil qu'on quitte.
-  resetStillWatchingSession();
+  rereadSessionSettings();
   endWipe(storage);
 
   notifySessionChanged();
@@ -204,9 +193,15 @@ export function leaveProfile(
  * « Changer de profil » : la file des rapports de lecture part d'abord avec le
  * jeton du profil qu'on quitte (bornée : un serveur muet ne retient pas le
  * geste), puis la sortie — session GARDÉE : rouvrir ce profil ne redemande
- * pas son PIN.
+ * pas son PIN. Sans serveur Tentacle, le compte se referme au moteur : le
+ * rouvrir redemande son code.
  */
 export async function switchProfile(context: UnpairContext): Promise<void> {
+  if (directMarkOf(context.storage)) {
+    await leaveDirectAccount(context);
+    showProfiles("switch");
+    return;
+  }
   const record = readProfileRecord(context.storage);
   if (record) {
     const flush = flushPlaybackOutboxFor(context.jfClient, record.profileId).catch(() => undefined);

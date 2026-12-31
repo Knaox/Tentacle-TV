@@ -55,3 +55,9 @@ export function usePairingStep(flow: PairingFlow, codes: { relay: CodeState; ser
     }
   }, [step, relay, server, serverUrl, url, checking, serverError, username, password, signingIn, error, account, avatarUri, t]);
 }
+
+/** « Bonsoir … » d'un compte Jellyfin ouvert en direct ; `null` tant que personne n'est entré. */
+export function useGreetingStep(name: string | null, avatarUri: string | undefined): PairingStep | null {
+  const { t } = useTranslation("settingsMobile");
+  return useMemo(() => (name === null ? null : { kind: "success", title: t(greetingKey(new Date()), { name }), userName: name, avatarUri }), [name, avatarUri, t]);
+}

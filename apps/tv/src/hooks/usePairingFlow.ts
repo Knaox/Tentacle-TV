@@ -6,6 +6,7 @@ import { uiLanguage, verifyServer } from "@tentacle-tv/shared";
 import type { PairingFlowStep } from "@tentacle-tv/tv-core";
 import type { PairingLanguage, ServerError, ServerErrorKey } from "../redesign/screens/pairing/pairingTypes";
 import { applyBackendUrl } from "../lib/backendUrls";
+import { forgetDirectAccounts, holdsDirectAccounts } from "../auth/directEnd";
 import { notifySessionChanged } from "../auth/sessionEvents";
 import type { PairedAccount } from "./usePairingCode";
 import { usePasswordLogin } from "./usePasswordLogin";
@@ -34,12 +35,13 @@ const toServerError = (key: string | undefined, params?: Record<string, string>)
 /** La sonde du serveur livré par le relais ne retient jamais le succès. */
 const HEALTH_TIMEOUT_MS = 4000;
 
-export function usePairingFlow(onPaired: () => void) {
+/** `initial` : l'étape où l'écran s'ouvre — le QR code du relais, sauf une connexion à un Jellyfin déjà choisi. */
+export function usePairingFlow(onPaired: () => void, initial: PairingFlowStep = "relayCode") {
   const { i18n } = useTranslation();
   const { storage } = useTentacleConfig();
   const jellyfinClient = useJellyfinClient();
 
-  const [step, setStep] = useState<PairingFlowStep>("relayCode");
+  const [step, setStep] = useState<PairingFlowStep>(initial);
   const [account, setAccount] = useState<{ id: string; name: string } | null>(null);
   const [serverUrl, setServerUrl] = useState("");
   const [testing, setTesting] = useState(false);
@@ -72,9 +74,12 @@ export function usePairingFlow(onPaired: () => void) {
   /** Le compte confirmé : la session s'écrit, le succès s'affiche — une fois,
    *  même si la confirmation revient au sondage suivant. */
   const paired = useRef(false);
-  const adopt = useCallback((confirmed: PairedAccount) => {
+  const adopt = useCallback(async (confirmed: PairedAccount) => {
     if (paired.current) return;
     paired.current = true;
+    // Des comptes Jellyfin d'avant ce jumelage (sans serveur Tentacle) : la TV n'y reviendra plus, leurs jetons meurent —
+    // AVANT d'écrire la session : le moteur efface aussi celle qu'il tient.
+    if (holdsDirectAccounts(storage)) await forgetDirectAccounts();
     resetDirectStreaming();
     jellyfinClient.setAccessToken(confirmed.token);
     setPreferencesToken(confirmed.token);
@@ -103,16 +108,16 @@ export function usePairingFlow(onPaired: () => void) {
     storage.setItem("tentacle_server_url", data.serverUrl);
     applyBackendUrl(data.serverUrl);
     jellyfinClient.setBaseUrl(`${data.serverUrl}/api/jellyfin`);
-    adopt({ token: data.token, user: data.user });
+    await adopt({ token: data.token, user: data.user });
   }, [storage, jellyfinClient, adopt]);
 
   /** Serveur saisi à la main : vérifié, il devient le serveur de l'app. */
-  const submitServer = useCallback(async () => {
-    if (!serverUrl.trim() || testing) return;
+  const openServer = useCallback(async (address: string) => {
+    if (!address.trim() || testing) return;
     setTesting(true);
     setServerError(null);
     try {
-      const result = await verifyServer(serverUrl);
+      const result = await verifyServer(address);
       if (result.success) {
         // Le serveur répond : une base en migration se dit par l'écran d'attente,
         // pas par une erreur de connexion à l'étape suivante.
@@ -129,7 +134,8 @@ export function usePairingFlow(onPaired: () => void) {
     } finally {
       setTesting(false);
     }
-  }, [serverUrl, testing, storage, jellyfinClient]);
+  }, [testing, storage, jellyfinClient]);
+  const submitServer = useCallback(() => void openServer(serverUrl), [openServer, serverUrl]);
 
   const changeUrl = useCallback((next: string) => {
     setServerUrl(next);
@@ -176,6 +182,7 @@ export function usePairingFlow(onPaired: () => void) {
     backToCode,
     changeUrl,
     submitServer,
+    openServer,
     login,
     showServerCode,
     backToServer,

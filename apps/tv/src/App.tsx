@@ -28,13 +28,14 @@ import { REMOTE_BINDINGS } from "./platform/input";
 import { PLATFORM_TRAITS } from "./platform/traits";
 import { reloadNavigationState } from "./platform/renderTier";
 import { initializeBackend, navFonts } from "./appBackend";
+import { directMarkOf } from "./core/directSession";
 import { bootEngine } from "./core/coreBoot";
 import { TV_PERSIST_MAX, tvPersistStorage } from "./storage/queryPersistStorage";
 import { AppNavigator, initialRouteOf } from "./navigation/AppNavigator";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { BootScreen } from "./components/BootScreen";
-import { useServerReachable } from "./hooks/useServerReachable";
+import { JELLYFIN_HEALTH_PATH, TENTACLE_HEALTH_PATH, useServerReachable } from "./hooks/useServerReachable";
 import { MigrationCurtain, MigrationRedesign, useMigrationScreen } from "./redesignWiring/overlays/MigrationRedesign";
 import { AccountAccessRedesign, useAccountAccessScreen } from "./redesignWiring/overlays/AccountAccessRedesign";
 import { EngineDownRedesign } from "./redesignWiring/overlays/EngineDownRedesign";
@@ -113,7 +114,7 @@ attachQueryPersister(queryClient, tvPersistStorage, {
  *  bloquant l'empêcherait d'en choisir un autre (on y restait coincé derrière
  *  « Se déconnecter », sans jeton à effacer). */
 const sessionServerUrl = (): string | null =>
-  storage.getItem("tentacle_token") ? storage.getItem("tentacle_server_url") : null;
+  storage.getItem("tentacle_token") ? directMarkOf(storage)?.baseUrl ?? storage.getItem("tentacle_server_url") : null;
 
 /** Les écrans où une vidéo JOUE : le voile hors ligne ne s'y pose pas. La
  *  lecture d'abord — un film en streaming direct continue sans Tentacle, et le
@@ -132,14 +133,16 @@ function AppContent() {
   // sans ça, l'overlay restait bloqué sur l'ancienne URL après un logout et
   // recouvrait l'écran de jumelage (« Se déconnecter » semblait sans effet).
   const [serverUrl, setServerUrl] = useState<string | null>(sessionServerUrl);
-  const { isReachable, retry } = useServerReachable(serverUrl);
+  // Sans serveur Tentacle, c'est le Jellyfin de la session qu'on surveille.
+  const direct = directMarkOf(storage) !== null;
+  const { isReachable, retry } = useServerReachable(serverUrl, direct ? JELLYFIN_HEALTH_PATH : TENTACLE_HEALTH_PATH);
   const { theme } = useTheme();
   const ground = useSkin().bg;
   const [playbackShown, setPlaybackShown] = useState(false);
   // La base du serveur en migration : un écran d'attente, jamais le voile hors ligne.
   const migration = useMigrationScreen({ serverUrl: currentServerUrl, playbackShown, onResume: retry });
   // Compte désactivé ou hors plage : sa page remplace l'application, la lecture coupée.
-  const access = useAccountAccessScreen({ enabled: serverUrl !== null, playbackShown });
+  const access = useAccountAccessScreen({ enabled: serverUrl !== null && !direct, playbackShown });
   // Android TV : la pile d'écrans quittée par un changement du mode Lite, si
   // l'app repart au même endroit ; sinon (et toujours sur l'Apple TV) rien.
   const [reloadState] = useState(() => reloadNavigationState(initialRouteOf(storage)));

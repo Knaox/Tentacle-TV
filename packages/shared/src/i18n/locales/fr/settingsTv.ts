@@ -38,6 +38,7 @@ export default {
     unpairConfirm: "Confirmer le déjumelage",
     unpairFamily: "Cette TV oubliera sa famille et reviendra au jumelage.",
     unpairPlain: "Cette TV oubliera votre compte et reviendra au jumelage.",
+    unpairDirect: "Cette TV oubliera ses comptes Jellyfin et reviendra au premier écran.",
     unpairOwnerOnly: "Seul le profil de {{owner}} peut déjumeler cette TV.",
   },
   playback: {

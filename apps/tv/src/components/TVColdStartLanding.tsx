@@ -8,6 +8,8 @@ import {
   type DetailLanding, type PlaybackMarker,
 } from "@tentacle-tv/tv-core/playback";
 import type { MediaItem } from "@tentacle-tv/shared";
+import { directDeviceMode } from "@tentacle-tv/tv-core";
+import { directSessionResumed } from "../auth/directLaunch";
 import { sessionOwnerOf } from "../auth/sessionOwner";
 import { navigationRef } from "../navigation/navigationRef";
 import { holdOpening } from "../redesignWiring/boot/holdOpening";
@@ -46,7 +48,14 @@ export function TVColdStartLanding({ storage }: { storage: StorageAdapter }) {
   const client = useJellyfinClient();
   const [target, setTarget] = useState<{ landing: DetailLanding; marker: PlaybackMarker } | null>(null);
 
+  // Sans serveur Tentacle : rien au nom du dernier compte tant que le moteur n'a pas dit qu'il se reprend.
+  const [settled, setSettled] = useState(() => directDeviceMode(storage) !== "session");
   useEffect(() => {
+    if (!settled) void directSessionResumed().then((resumed) => { if (resumed) setSettled(true); });
+  }, [settled]);
+
+  useEffect(() => {
+    if (!settled) return;
     const marker = readPlaybackMarker(storage);
     clearPlaybackMarker(storage);
     const landing = coldStartLanding(marker, { now: Date.now(), owner: sessionOwnerOf(storage, client.getDeviceId()) });
@@ -54,7 +63,7 @@ export function TVColdStartLanding({ storage }: { storage: StorageAdapter }) {
     if (landing.kind === "detail" && marker) setTarget({ landing, marker });
     // Une fois par démarrage à froid.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [settled]);
 
   return target
     ? <Landing storage={storage} landing={target.landing} marker={target.marker} onDone={() => setTarget(null)} />

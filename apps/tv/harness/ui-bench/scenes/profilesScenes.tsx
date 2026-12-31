@@ -62,6 +62,8 @@ export const PROFILES_SCENES: BenchScene[] = [
   profiles("photos", "Qui regarde ? — six vraies photos, en grand : le pire cas du rendu", () => picker(6, { profiles: benchProfiles().map((profile, index) => ({ ...profile, avatarUri: demoImage(PHOTOS[index]) })) }), [profileTileKey(0), profileTileKey(3)]),
   profiles("haut", "Qui regarde ? — le focus en haut", () => picker(5, { entry: null }), [PROFILES_MANAGE_KEY, PROFILES_STAY_KEY]),
   profiles("retenu", "Qui regarde ? — « Ne plus proposer » est coché", () => picker(5, { remember: true }), [profileTileKey(0)]),
+  profiles("direct", "Sans serveur — deux comptes Jellyfin, l'un à reconnecter", () => picker(2, { lead: "addAccount", profiles: benchProfiles().slice(0, 2).map((profile, index) => (index === 1 ? { ...profile, hasPin: false, guest: false, note: "Se reconnecter" } : profile)) }), [profileTileKey(1), PROFILES_MANAGE_KEY]),
+  profiles("direct-seul", "Sans serveur — un seul compte, rien à retenir", () => picker(1, { lead: "addAccount", remember: null, entry: null }), [PROFILES_MANAGE_KEY]),
   profiles("entree", "L'entrée dans un profil", () => picker(5, { entering: { index: 1, label: "Ouverture de Malo…" } }), [profileTileKey(1)]),
   profiles("code", "Code PIN — la saisie", () => ({ kind: "pin", pad: pinPad() }), [pinDigitKey("5"), PIN_ERASE_KEY]),
   profiles("code-faux", "Code PIN — un code faux", () => ({ kind: "pin", pad: pinPad({ typed: 0, phase: "wrong", message: "Code incorrect — 4 essais avant blocage." }) }), [pinDigitKey("1")]),
