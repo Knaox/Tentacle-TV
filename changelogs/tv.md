@@ -12,14 +12,16 @@ directement dans le bloc de la prochaine version (`## [1.30.0]`).
 - **Huit thèmes** au choix, dans Réglages, Apparence
 - **Accueil, fiches, lecteur, recherche et profils** redessinés
 - **Combien de temps avez-vous ?** L'app propose ce qui tient dans votre soirée
-- **Un QR code** pour connecter la TV avec votre téléphone
+- **Un défilement bien plus fluide**, même sur une TV modeste
+- **Un QR code** pour connecter la TV
 
 ### EN
 - **A brand-new look**: every page takes on the colors of the movie
 - **Eight themes** to choose from, in Settings, Appearance
 - Redesigned **Home, title pages, player, search and profiles**
 - **How much time do you have?** The app suggests what fits your evening
-- **A QR code** to connect the TV with your phone
+- **Much smoother scrolling**, even on a modest TV
+- **A QR code** to connect the TV
 
 ## [atv-1.30.0]
 <!-- Bloc Apple TV (App Store Connect, 4000 caractères) : depuis la 1.20.0. Ne jamais nommer Android. -->
@@ -29,6 +31,8 @@ directement dans le bloc de la prochaine version (`## [1.30.0]`).
 - **Huit thèmes** dans Réglages, Apparence, et le choix de ce que devient votre thème quand un film est à l'écran
 - **Accueil** : l'image du titre occupe tout l'écran, et vos reprises sont juste en dessous, avec le temps restant
 - **Pour vous** : dites combien de temps vous avez, l'app montre ce qui tient dans votre soirée
+- **Le bandeau de l'accueil** montre ce que vous avez choisi dès l'ouverture, et vos reprises restent juste en dessous, à la taille de cartes que vous préférez
+- **Rechercher à la voix** : un appui bref sur le micro de la télécommande, puis maintenez-le et parlez, depuis l'accueil comme depuis une fiche
 - **Cartes** : la carte visée s'ouvre sur son résumé, sa durée et sa note, puis sa bande-annonce s'y joue
 - **Bibliothèques** : tous les filtres au même endroit, un rangement par couleur d'affiche, et « Au hasard » quand vous hésitez
 - **Ma liste** : « Lancer la soirée » joue vos titres à la suite
@@ -46,6 +50,8 @@ directement dans le bloc de la prochaine version (`## [1.30.0]`).
 - **Eight themes** in Settings, Appearance, and a choice of what happens to your theme when a movie is on screen
 - **Home**: the title's artwork fills the screen, and what you were watching sits right below, with the time left
 - **For You**: say how much time you have, and the app shows what fits your evening
+- **The Home banner** shows what you chose as soon as the app opens, and what you were watching stays right below, in the card size you prefer
+- **Search with your voice**: press the remote's microphone button briefly, then hold it and speak, from Home or from a title page
 - **Cards**: the selected card opens on its synopsis, length and rating, then its trailer plays inside
 - **Libraries**: every filter in one place, sorting by poster color, and "Surprise me" when you can't decide
 - **My List**: play your titles one after the other for a movie night
