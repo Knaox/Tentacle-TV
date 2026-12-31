@@ -61,7 +61,7 @@ async function main() {
   const { keysDex } = await import("../lib/benchSetup.mjs");
   const device = createDevice(serial);
   // Une séquence de touches laissée en route par le passage d'avant : arrêtée, elle jouerait dans le nôtre.
-  const silence = () => device.shell("pkill -f perf-keys.dex || true");
+  const silence = () => device.shell("pkill -f 'perf-key[s].dex' || true");
   silence();
   device.pushKeys(keysDex());
   const out = path.join(PHOTOS, options.tag ? `${name}-${options.tag}` : name);

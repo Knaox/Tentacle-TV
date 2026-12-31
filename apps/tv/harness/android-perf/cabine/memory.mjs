@@ -10,8 +10,8 @@ import { parseSentence } from "./steps.mjs";
 
 /** Un tour : les rangées, une fiche, la page Films ; il part de l'accueil et y revient. */
 const TOUR = [
-  { id: "rangées", through: "Home", end: "Home", say: "bas attends:900 droitex5@450 attends:700 gauchex5@450 attends:700 basx4@600 attends:900 hautx7@450 attends:1500" },
-  { id: "fiche", through: "MediaDetail", end: "Home", say: "bas attends:1200 ok attends:3500 basx2@800 attends:900 hautx2@600 attends:700 retour attends:2500 hautx3@450 attends:1200" },
+  { id: "rangées", through: "Home", end: "Home", say: "bas attends:900 droitex5@450 attends:700 gauchex5@450 attends:700 basx4@600 attends:900 hautx5@600 attends:1500" },
+  { id: "fiche", through: "MediaDetail", end: "Home", say: "bas attends:1200 ok attends:3500 basx2@800 attends:900 hautx2@600 attends:700 retour attends:2500 haut attends:1200" },
   { id: "films", through: "Library", end: "Home", say: "gauche attends:1200 basx5@450 attends:900 ok attends:4500 basx4@600 attends:900 hautx4@450 attends:900 gauche attends:1200 hautx5@450 attends:900 ok attends:3500" },
 ];
 /** Un film : OK sur la première reprise, sept secondes, Retour. */

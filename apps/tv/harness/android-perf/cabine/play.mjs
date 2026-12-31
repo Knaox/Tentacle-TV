@@ -64,10 +64,30 @@ function crashes(device) {
   return out.split("\n").filter((line) => /FATAL|Error|signal|Invariant/.test(line)).map((line) => line.slice(0, 260)).slice(0, 6);
 }
 
+/** La vue NATIVE qui porte le focus : sa classe et sa place à l'écran (`dumpsys activity top`). Un cadre blanc absent
+ *  de la photo se lit ici : le focus est ailleurs, ou nulle part. */
+function focusedView({ device, pkg }) {
+  const text = device.adb(["shell", "dumpsys", "activity", "top"]);
+  const lines = text.slice(text.lastIndexOf(`ACTIVITY ${pkg}/`)).split("\n");
+  const origins = [];
+  let found = "aucun focus";
+  for (const line of lines) {
+    const m = line.match(/^(\s*)([\w.$]+)\{[0-9a-f]+ \S+ (\S+) (-?\d+),(-?\d+)-(-?\d+),(-?\d+)/);
+    if (!m) continue;
+    const depth = m[1].length;
+    while (origins.length && origins.at(-1).depth >= depth) origins.pop();
+    const base = origins.at(-1) ?? { x: 0, y: 0 };
+    const at = { depth, x: base.x + Number(m[4]), y: base.y + Number(m[5]) };
+    origins.push(at);
+    if (/^.?F/.test(m[3])) found = `${m[2].split(".").pop()} ${at.x},${at.y} ${m[6] - m[4]}×${m[7] - m[5]}`;
+  }
+  return found;
+}
+
 function shoot(context, name) {
   const file = path.join(context.out, `${name}.png`);
   context.device.screencap(file);
-  console.log(`✓ ${file}`);
+  console.log(`✓ ${file} · focus : ${focusedView(context)}`);
 }
 
 export async function playGestures(context, gestures) {
