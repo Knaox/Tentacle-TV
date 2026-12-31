@@ -40,7 +40,7 @@ describe.runIf(available)("les imports directs d'Android TV", () => {
   });
 
   it("laisse tout le reste tel quel : un espace de noms, un nom inconnu, un autre paquet", () => {
-    for (const line of ["import * as core from '@tentacle-tv/tv-core';", "import { jamaisVu } from '@tentacle-tv/tv-core';", "import { View } from 'react-native';"]) {
+    for (const line of ["import * as core from '@tentacle-tv/tv-core';", "import { jamaisVu } from '@tentacle-tv/tv-core';", "import { useQuery } from '@tanstack/react-query';"]) {
       expect(transform(line, "android")).toBe(line);
     }
   });
