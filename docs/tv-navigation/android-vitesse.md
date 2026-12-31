@@ -59,6 +59,21 @@ vue native existe, et le profil ne « voyage » pas) ; les pistes ont deux fichi
   JavaScript : `scrollEventThrottle={SILENT_SCROLL_MS}`.
 - **Toute nouvelle préparation au focus** (requête, image à charger) passe par `useFocusRest`.
 
+## Relevé du 31/12 (émulateur Android 12, 2 Go, niveau léger, Release)
+
+| Geste | Composants React par pas | Vues créées par pas | Images dessinées | Fil d'affichage bloqué |
+|---|---|---|---|---|
+| Accueil tenu | 52 → 18 | 11 → 7 | 112 → 187 | 15 → 0 |
+| Rangée tenue | 86 → 21 | 14 → 1,5 | 383 → 634 | 73 → 6 |
+| Bibliothèque de 1 200 films tenue | 124 → 87 | 28 → 5 | 251 → 313 | 41 → 0 |
+| Mur par couleur tenu | 101 → 114 (il va plus loin) | 11 → 2 | 87 → 481 | 169 → 8 |
+| « Pour vous » tenu | 120 → 52 | 20 → 7,5 | 159 → 235 | 30 → 0 |
+| Carte qui s'ouvre | 318 → 176 | 63 → 38 | 71 → 151 | 51 → 0 |
+
+Par pas : rapporté au nombre de pas prévu du geste. Le Mac était plus chargé pour l'« avant »
+(16 à 37, contre 6 à 14) : les images et les blocages en sont avantagés, pas les deux premières
+colonnes. Fiche, barre et recherche : à peu près inchangées.
+
 ## Mesurer
 
 ```bash
