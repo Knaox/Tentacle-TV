@@ -10,6 +10,14 @@ livré par ce workflow : une livraison serveur reprend celui de l'image en
 service. Il ne change que par `webos.yml`, qui reconstruit alors l'image — ses
 notes vont dans `changelogs/server-webos.md`, pas ici.
 
+## [1.63.0]
+<!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Rien sur les extensions. -->
+### FR
+- Musique : enchaîner les recherches et les écoutes ne fait plus attendre un titre jusqu'à 45 secondes ; ce que vous demandez passe toujours avant le travail de fond du serveur
+
+### EN
+- Music: searching and playing several tracks in a row no longer makes one wait up to 45 seconds; what you ask for always comes before the server's background work
+
 ## [1.61.0]
 <!-- Ce bloc est aussi le texte de Tentacle Server pour Windows (Microsoft Store, 1 500 caractères par langue). Rien sur les extensions. -->
 ### FR

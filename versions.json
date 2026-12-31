@@ -3,7 +3,7 @@
   "tv": "1.30.0",
   "webos": "1.0.0",
   "mobile": "1.55.0",
-  "server": "1.61.0",
+  "server": "1.63.0",
   "minServer": "1.23.0",
   "tvPairingEpoch": 1
 }
