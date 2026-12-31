@@ -1,0 +1,83 @@
+{
+  "domain": "vague1",
+  "reference": "HEAD",
+  "defaults": { "settleMs": 900 },
+  "scenarios": [
+    {
+      "id": "bandeau-choisi-app-ouverte",
+      "title": "Bandeau « Pour vous » choisi dans Réglages › Accueil, app ouverte : l'accueil montre les recommandations, les reprises passent dessous",
+      "why": "Demande 5 de Damien (31/12) : le bandeau « Pour vous » choisi, ce sont les reprises qui s'affichaient.",
+      "start": { "fixtures": ["vague1/accueil-vivant"], "route": { "name": "Settings", "params": { "tab": "home" } }, "keys": ["wait:3"] },
+      "steps": [
+        { "do": "down", "settleMs": 600 },
+        { "do": "down", "settleMs": 600 },
+        { "do": "right", "settleMs": 600 },
+        { "do": "select", "settleMs": 1200 },
+        { "do": ["down", "wait:0.4", "down"], "settleMs": 500 },
+        { "do": "select", "settleMs": 1500 },
+        { "do": "menu", "settleMs": 2500 },
+        { "do": "down", "settleMs": 900 }
+      ]
+    },
+    {
+      "id": "bandeau-demarrage-a-froid",
+      "title": "Bandeau « Pour vous » au démarrage à froid : ses titres, puis BAS mène à « Reprendre », HAUT rend le bandeau",
+      "start": { "fixtures": ["vague1/bandeau-pour-vous"], "keys": ["wait:3"], "focus": "hero:primary" },
+      "steps": [
+        { "do": "right", "settleMs": 700 },
+        { "do": "down", "expect": { "focus": "resume:0" } },
+        { "do": ["right", "wait:0.4", "right"], "expect": { "focus": "resume:2" } },
+        { "do": "up" },
+        { "do": "down", "expect": { "focus": "resume:2" } }
+      ]
+    },
+    {
+      "id": "bandeau-recommandations-tardives",
+      "title": "« Pour vous » répond en 3 s : le bandeau ne montre pas les reprises en attendant",
+      "start": { "fixtures": ["vague1/bandeau-pour-vous-tard"], "keys": ["wait:8"], "focus": "hero:primary" },
+      "steps": [
+        { "do": "down", "expect": { "focus": "resume:0" } }
+      ]
+    },
+    {
+      "id": "bandeau-sans-reprise",
+      "title": "Bandeau « Pour vous » sans aucune reprise : BAS va à la première vraie rangée",
+      "start": { "fixtures": ["vague1/sans-reprise"], "keys": ["wait:3"], "focus": "hero:primary" },
+      "steps": [{ "do": "down" }, { "do": "up", "expect": { "focus": "hero:primary" } }]
+    },
+    {
+      "id": "reprises-petite",
+      "title": "La bande des reprises, cartes « Petite » : la même navigation qu'en « Normale »",
+      "start": { "fixtures": ["vague1/accueil-vivant"], "storage": { "tentacle_tv_card_size": "small" }, "keys": ["wait:3"], "focus": "hero:primary" },
+      "steps": [
+        { "do": "right", "settleMs": 500, "expect": { "focus": "hero:1" } },
+        { "do": ["right", "wait:0.4", "right", "wait:0.4", "right", "wait:0.4", "right"], "expect": { "focus": "hero:5" } },
+        { "do": "down" },
+        { "do": "up", "expect": { "focus": "hero:5" } }
+      ]
+    },
+    {
+      "id": "reprises-normale",
+      "title": "La bande des reprises, cartes « Normale »",
+      "start": { "fixtures": ["vague1/accueil-vivant"], "storage": { "tentacle_tv_card_size": "normal" }, "keys": ["wait:3"], "focus": "hero:primary" },
+      "steps": [
+        { "do": "right", "settleMs": 500, "expect": { "focus": "hero:1" } },
+        { "do": ["right", "wait:0.4", "right", "wait:0.4", "right", "wait:0.4", "right"], "expect": { "focus": "hero:5" } },
+        { "do": "down" },
+        { "do": "up", "expect": { "focus": "hero:5" } }
+      ]
+    },
+    {
+      "id": "reprises-grande",
+      "title": "La bande des reprises, cartes « Grande » : les vignettes grandissent (cadres relevés), la navigation ne change pas",
+      "why": "Demande 4 de Damien (31/12) : en « Grande », les cartes de reprise restaient petites.",
+      "start": { "fixtures": ["vague1/accueil-vivant"], "storage": { "tentacle_tv_card_size": "large" }, "keys": ["wait:3"], "focus": "hero:primary" },
+      "steps": [
+        { "do": "right", "settleMs": 500, "expect": { "focus": "hero:1" } },
+        { "do": ["right", "wait:0.4", "right", "wait:0.4", "right", "wait:0.4", "right"], "expect": { "focus": "hero:5" } },
+        { "do": "down" },
+        { "do": "up", "expect": { "focus": "hero:5" } }
+      ]
+    }
+  ]
+}
