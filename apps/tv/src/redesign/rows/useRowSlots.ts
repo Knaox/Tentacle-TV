@@ -6,6 +6,7 @@ import { rowSlotCount, rowSlotsAnchor, rowSlotsAt, slotOf, type RowSlots } from 
  * que chacune occupe : un pas du focus fait glisser la fenêtre d'une carte, donc
  * change le titre d'une vue. Une liste neuve garde la fenêtre sur le titre
  * qu'elle montrait ; une autre RANGÉE (`row`, une page qui recycle les siennes) repart de son début.
+ * `initial` : la carte sur laquelle la rangée s'ouvre.
  */
 interface State {
   row: string;
@@ -25,9 +26,9 @@ export interface RowSlotsModel {
   rewind: () => void;
 }
 
-export function useRowSlots(row: string, cards: readonly { id: string }[], head: number, limit: number): RowSlotsModel {
-  const held = useRef<{ at: number; id: string | null }>({ at: 0, id: null });
-  const [kept, setState] = useState<State>(() => ({ row, ids: cards, head, slots: rowSlotsAt(null, 0, head, cards.length) }));
+export function useRowSlots(row: string, cards: readonly { id: string }[], head: number, limit: number, initial = 0): RowSlotsModel {
+  const held = useRef<{ at: number; id: string | null }>({ at: initial, id: cards[initial]?.id ?? null });
+  const [kept, setState] = useState<State>(() => ({ row, ids: cards, head, slots: rowSlotsAt(null, initial, head, cards.length) }));
   let state = kept;
   if (state.ids !== cards || state.head !== head || state.row !== row) {
     // Une autre rangée dans les mêmes vues : elle part de son début.

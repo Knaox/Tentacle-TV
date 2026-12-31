@@ -4,11 +4,13 @@ import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } fr
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { FocusSection } from "../../focus/FocusSection";
 import { useForcedFocusKey } from "../../focus/focusPreview";
+import { NATIVE_RING } from "../../focus/nativeRing";
 import { mountProfile } from "../../render/mountProfile";
 import { useSkin } from "../../skin/SkinProvider";
 import { DETAIL_LEFT } from "./detailLayout";
 import { EPISODE_CARD, EpisodeCard } from "./EpisodeCard";
 import type { EpisodeModel } from "./detailTypes";
+import { EpisodeSlots } from "./EpisodeSlots";
 import { PassingCell } from "../../rows/PassingCell";
 
 /**
@@ -85,6 +87,13 @@ export const EpisodeRail = memo(function EpisodeRail({
   if (episodes === null) return <Ghosts />;
   // La fenêtre de la liste (`mountProfile`), constante pour la vie du JS.
   const listWindow = mountProfile().episodes;
+  if (NATIVE_RING) {
+    return (
+      <FocusSection focusKey="detail:episodes" rowReveal>
+        <EpisodeSlots episodes={episodes} initial={initial} width={EPISODE_CARD.width} gap={GAP} railHeight={RAIL_HEIGHT} tail={TAIL} onPlay={onPlay} onLongPress={onLongPress} />
+      </FocusSection>
+    );
+  }
   return (
     <FocusSection focusKey="detail:episodes" rowReveal>
       <Animated.FlatList
