@@ -49,8 +49,10 @@ export async function installApp({ device, options, at }, app, { compile }) {
 }
 
 /** Lance l'app et attend l'accueil. Rend ce que le mode de mesure en dit. */
-async function openHome(device) {
+async function openHome(device, images = false) {
   device.setPerf(true);
+  // `--images` : l'app relève aussi, à chaque repos, la taille décodée de ses images (`perf/ImageAudit.kt`).
+  if (images) device.shell("setprop debug.tentacle.perf 2");
   device.forceStop();
   device.clearLog();
   const launchMs = device.launch();
@@ -88,6 +90,23 @@ function shoot(context, name) {
   const file = path.join(context.out, `${name}.png`);
   context.device.screencap(file);
   console.log(`✓ ${file} · focus : ${focusedView(context)}`);
+  if (context.options.images) describeImages(context.device);
+}
+
+/** Le dernier relevé des images montées : leur poids, et celles qui dépassent leur cadre de plus d'un dixième. */
+function describeImages(device) {
+  const log = device.adb(["logcat", "-d", "-v", "raw", "-s", "TentaclePerf:I"]).split("[perf-img] ").slice(1).map((l) => l.trim());
+  const from = log.findLastIndex((l) => l.startsWith("début"));
+  if (from < 0) return console.log("  images : aucun relevé (app native sans `perf/ImageAudit`, ou page encore en mouvement)");
+  const [, count, kb] = log[from].split(" ");
+  const rows = log.slice(from + 1).filter((l) => /^\d/.test(l)).map((l) => {
+    const [frame, decoded, config, where, uri] = l.split(" ");
+    const [fw, fh] = frame.split("x").map(Number);
+    const [dw, dh] = decoded.split("x").map(Number);
+    return { frame, decoded, config, where, uri, over: Math.min(dw / Math.max(1, fw), dh / Math.max(1, fh)) };
+  });
+  console.log(`  images : ${count} montées, ${(Number(kb) / 1024).toFixed(1)} Mo décodés`);
+  for (const r of rows.filter((r) => r.over > 1.1)) console.log(`    trop grande × ${r.over.toFixed(2)} : cadre ${r.frame}, décodée ${r.decoded} ${r.config} (${r.where}) ${String(r.uri).replace(/https?:\/\/[^/]+/, "").slice(0, 110)}`);
 }
 
 export async function playGestures(context, gestures) {
@@ -103,7 +122,7 @@ export async function playGestures(context, gestures) {
     else if (gesture.kind === "modules") results.push(await playModules(context));
     else {
       player.applyFixtures(jeux ?? ["base/vigie-off"]);
-      const { launchMs, readyMs } = await openHome(device);
+      const { launchMs, readyMs } = await openHome(device, Boolean(options.images));
       console.log(readyMs ? `  accueil prêt en ${Math.round(readyMs)} ms (première image ${launchMs} ms)` : "  l'accueil ne s'est pas dit prêt (normal sans session) : on joue quand même");
       for (const part of gesture.parts) {
         if (part.keys.length) device.keys(...part.keys);

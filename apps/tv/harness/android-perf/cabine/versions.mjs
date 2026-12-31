@@ -60,7 +60,7 @@ for (let tour = 0; tour < option("tours", 2); tour++) {
       return cpuDelta({}, device.threadCpu());
     });
     await sleep(7000);
-    app.rest.push({ ...capture.meminfo(), attached: attachedNow(device, PACKAGE).views, cpu });
+    app.rest.push({ ...capture.meminfo(), attached: attachedNow(device, PACKAGE).views, cpu, chromium: /WebViewFactory|Trichrome/i.test(device.adb(["logcat", "-d"])) });
     const last = app.cold.at(-1);
     const rest = app.rest.at(-1);
     console.log(`  ${app.name.padEnd(10)} prêt ${last.ready} ms (première image ${last.first}) · UI ${Math.round(cpu.ui)} ms, JS ${Math.round(cpu.js)} ms · ${rest.totalPss} Mo, ${rest.attached} vues · charge ${last.load}`);
@@ -82,6 +82,7 @@ const table = [
   line("— tas natif", (app) => mid(app, "nativeHeap")),
   line("— code", (app) => mid(app, "code")),
   line("— autre (JavaScript)", (app) => mid(app, "privateOther")),
+  line("Chromium chargé au démarrage", (app) => (app.rest.some((r) => r.chromium) ? "oui" : "non")),
   line("Vues montées", (app) => mid(app, "attached")),
 ].join("\n");
 console.log(`\n${table}`);
