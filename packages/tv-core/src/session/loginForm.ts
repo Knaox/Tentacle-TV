@@ -15,11 +15,13 @@ const hasPassword = (form: LoginFormState) => form.password.length > 0;
 
 /**
  * « Se connecter » (JU-6) : ouvre le clavier du premier champ vide, au lieu
- * d'envoyer un formulaire incomplet ; complet, envoie.
+ * d'envoyer un formulaire incomplet ; complet, envoie. `passwordOffered` : le
+ * mot de passe peut manquer (un compte Jellyfin en direct) et son clavier s'est
+ * déjà ouvert — laissé vide, l'appui suivant envoie, au lieu de le rouvrir.
  */
-export function loginSubmitPress(form: LoginFormState): "openUsername" | "openPassword" | "submit" {
+export function loginSubmitPress(form: LoginFormState, passwordOffered = false): "openUsername" | "openPassword" | "submit" {
   if (!hasUsername(form)) return "openUsername";
-  if (!hasPassword(form)) return "openPassword";
+  if (!hasPassword(form) && !passwordOffered) return "openPassword";
   return "submit";
 }
 

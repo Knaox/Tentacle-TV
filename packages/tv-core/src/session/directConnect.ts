@@ -1,13 +1,22 @@
-import type { PasswordPairingError } from "./passwordPairing";
+import { TV_PAIRING_TOKEN_KEY } from "./tvProfileKeys";
+import type { SessionStorage } from "./unpairJournal";
 
 /**
- * La CONNEXION DIRECTE à un Jellyfin, vue d'un téléviseur — ce qui se décide sans interface. Module pur : ce qu'est une
- * adresse, la version acceptée, Quick Connect et la session sont au moteur (`connect/*`, `session/*`) ; ici, la marque
- * d'une session directe, et la phrase d'un refus.
+ * La CONNEXION DIRECTE à un Jellyfin, vue d'un téléviseur — les clés que le moteur écrit, et l'écran où cet état mène.
+ * Tout ce qui juge est au moteur (`connect/*`, `session/*`, `accounts/direct*`, `family/who*`) : ce qu'est une adresse, la
+ * phrase d'un refus, qui s'ouvre seul, le code PIN. Module pur.
  */
 
 /** La marque d'une session directe, écrite par le moteur avec le jeton et le compte (`session/store.rs`). */
 export const DIRECT_SESSION_KEY = "tentacle_direct_session";
+
+/**
+ * Les comptes Jellyfin que l'appareil retient sans serveur Tentacle, écrits par le moteur : noms, photos, essais de code
+ * PIN — ni jeton (au coffre) ni code en clair. Et la dernière composition lue de leur famille. Comme les profils retenus
+ * d'un jumelage, ils survivent à un changement de profil et partent au DÉJUMELAGE.
+ */
+export const DEVICE_ACCOUNTS_KEY = "tentacle_device_accounts";
+export const DIRECT_FAMILY_CACHE_KEY = "tentacle_direct_family";
 
 export interface DirectSessionMark {
   /** L'adresse du Jellyfin. */
@@ -28,34 +37,36 @@ export function parseDirectSession(raw: string | null): DirectSessionMark | null
   }
 }
 
-/** Le refus du moteur à la connexion directe, dans les mots de l'écran des identifiants. */
-export function directLoginError(code: string): PasswordPairingError {
-  switch (code) {
-    case "invalid_credentials":
-      return "invalidCredentials";
-    case "account_refused":
-      return "accountRefused";
-    case "jellyfin_unavailable":
-      return "jellyfinUnreachable";
-    case "timeout":
-      return "connectionTimeout";
-    case "unreachable":
-    case "tls":
-    case "transport":
-      return "cannotReachServer";
-    default:
-      return "serverError";
-  }
+/**
+ * Cette TV vit-elle SANS serveur Tentacle ?
+ * - `session` : un compte Jellyfin y est ouvert (ou l'était à l'arrêt de l'app : rien n'est prouvé tant que le moteur n'a
+ *   pas dit s'il se reprend) ;
+ * - `choosing` : des comptes y sont retenus, aucun n'est ouvert — « Qui regarde ? » ;
+ * - `null` : non. Un jumelage l'emporte toujours, même si des comptes traînent d'avant lui.
+ */
+export type DirectDeviceMode = "session" | "choosing";
+
+export function directDeviceMode(storage: Pick<SessionStorage, "getItem">): DirectDeviceMode | null {
+  if (storage.getItem(TV_PAIRING_TOKEN_KEY)) return null;
+  const token = storage.getItem("tentacle_token");
+  if (token) return parseDirectSession(storage.getItem(DIRECT_SESSION_KEY)) ? "session" : null;
+  return storage.getItem(DEVICE_ACCOUNTS_KEY) ? "choosing" : null;
 }
 
-/** Pourquoi aucune adresse n'a été retenue (`connect/identify`), dans les mots de l'écran du serveur (espace `auth`). */
-export type DirectServerErrorKey = "invalidUrl" | "connectionTimeout" | "apiNotFound" | "cannotReachServer" | "serverNotFoundRetry";
+/** Ce que le moteur répond à l'ouverture (`family/whoOpening`). */
+export interface DirectOpeningAnswer {
+  known: boolean;
+  asks: boolean;
+}
 
-export function directServerError(outcome: { refused: string } | { tried: readonly { cause: string | null }[] }): DirectServerErrorKey {
-  if ("refused" in outcome) return outcome.refused === "invalid_url" ? "invalidUrl" : "serverNotFoundRetry";
-  const causes = outcome.tried.map(({ cause }) => cause);
-  // Quelqu'un répond, mais ce n'est pas un Jellyfin utilisable : le dire avant une adresse muette.
-  if (causes.some((cause) => cause === "not_jellyfin" || cause === "http_status")) return "apiNotFound";
-  if (causes.length > 0 && causes.every((cause) => cause === "timeout")) return "connectionTimeout";
-  return "cannotReachServer";
+/**
+ * Où mène l'ouverture de l'app, une fois la réponse du moteur connue. Aucune règle de code ou de compte ici, seulement ce
+ * que l'écran en fait — et du côté sûr : sans réponse, rien ne s'ouvre au nom de personne.
+ * - la question se pose : la rangée ;
+ * - elle ne se pose pas, et la session relue tient : l'accueil ;
+ * - elle ne se pose pas, mais aucun compte n'est ouvert (l'app tuée sur le choix) : la rangée, où son code sera exigé.
+ */
+export function directOpeningStep(answer: DirectOpeningAnswer | null, sessionOpen: boolean): "failed" | "picker" | "home" {
+  if (!answer?.known) return "failed";
+  return !answer.asks && sessionOpen ? "home" : "picker";
 }

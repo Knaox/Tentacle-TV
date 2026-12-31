@@ -193,4 +193,12 @@ export default {
   tvServerPlaceholder: "tentacle.exemple.fr",
   tvBackToQr: "Revenir au QR code",
   tvContinue: "Continuer",
+  // Un Jellyfin en direct, sans serveur Tentacle (TV).
+  tvKindTentacle: "Serveur Tentacle",
+  tvYourJellyfinNote: "L'adresse de votre serveur Jellyfin, sans passer par Tentacle.",
+  tvJellyfinPlaceholder: "jellyfin.exemple.fr",
+  tvJellyfinCodeRenewed: "Le code précédent a expiré : en voici un nouveau.",
+  tvJellyfinCodeComing: "Un code arrive…",
+  tvJellyfinCodeUnavailable: "Pas de code pour l'instant. Une nouvelle demande part toute seule.",
+  tvJellyfinCodeOff: "Quick Connect n'est pas activé sur ce Jellyfin : utilisez votre nom et votre mot de passe.",
 } as const;

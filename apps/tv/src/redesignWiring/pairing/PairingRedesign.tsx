@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useJellyfinClient, useTentacleConfig } from "@tentacle-tv/api-client";
@@ -9,14 +9,15 @@ import { useFocusStore } from "../../platform/tvos/focus/focusStore";
 import { useLoginErrorFocus, usePairingFocus, usePairingGroups } from "../../platform/tvos/screens/pairing";
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
 import { KeyboardEntryProvider } from "../../redesign/screens/pairing/keyboardOpener";
-import { PairingView } from "../../redesign/screens/pairing/PairingView";
+import { PairingView, type PairingStep } from "../../redesign/screens/pairing/PairingView";
 import { usePairingFlow, type PairingFlow } from "../../hooks/usePairingFlow";
 import { useVerifiedImage } from "../../hooks/useVerifiedImage";
 import { useBackLayer } from "../back/BackScope";
 import { enrollIfAnnounced, openOnLaunch } from "../../auth/profileEnrollment";
 import { startupRouteAfter } from "../../navigation/startupWindows";
-import { useCodeState, usePairingStep } from "./pairingModel";
+import { useCodeState, useGreetingStep, usePairingStep } from "./pairingModel";
 import { useHiddenKeyboard } from "./useHiddenKeyboard";
+import { useJellyfinEntry } from "./useJellyfinEntry";
 import { useKnownServerCode } from "./useKnownServerCode";
 import { useWelcomeCode } from "./useWelcomeCode";
 
@@ -26,14 +27,21 @@ type Props = NativeStackScreenProps<RootStackParamList, "PairCode">;
 const PORTRAIT_PX = 1080;
 
 /** La sortie d'une étape, que porte le bouton Retour (`pairingBackAction`, tv-core). */
-function exitOf(flow: PairingFlow): (() => void) | null {
+function exitOf(flow: PairingFlow, toProfiles: (() => void) | null): (() => void) | null {
   const exits: Record<PairingBackAction, () => void> = {
     toCode: flow.backToCode,
     toServer: flow.backToServer,
     toLogin: flow.backToLogin,
+    toProfiles: toProfiles ?? flow.backToCode,
   };
-  const action = pairingBackAction(flow.step);
+  const action = pairingBackAction(flow.step, toProfiles !== null);
   return action ? exits[action] : null;
+}
+
+/** L'étape arrive déjà remplie : une adresse, ou le nom d'un compte Jellyfin à reconnecter (il ne manque que son mot de passe). */
+function isFilled(step: PairingStep): boolean {
+  if (step.kind === "manualServer") return step.url.trim() !== "";
+  return step.kind === "manualLogin" && step.jellyfin !== undefined && step.username.trim() !== "";
 }
 
 /**
@@ -57,11 +65,15 @@ function exitOf(flow: PairingFlow): (() => void) | null {
  * « Continuer » (l'échange, `auth/profileEnrollment.ts`) : le propriétaire seul et
  * sans PIN entre dans l'app, sinon « Qui regarde ? ».
  *
+ * Sans serveur Tentacle (`useJellyfinEntry`) : l'étape du serveur propose un
+ * Jellyfin en direct, là où le moteur sait le faire. Les étapes, les clés de
+ * focus et Retour sont les mêmes.
+ *
  * Décidé par tv-core (`focus/pairingFocus.ts`, `session/loginForm.ts`,
  * `nav/screenBack.ts`), posé par l'applicateur `platform/tvos/screens/pairing.ts`
  * — qui fournit aussi aux champs le geste natif d'ouverture du clavier.
  */
-export function PairingRedesign({ navigation }: Props) {
+export function PairingRedesign({ navigation, route }: Props) {
   const { storage } = useTentacleConfig();
   const client = useJellyfinClient();
   const queryClient = useQueryClient();
@@ -74,7 +86,9 @@ export function PairingRedesign({ navigation }: Props) {
       navigation.replace(startupRouteAfter());
     })();
   }, [navigation, client, storage, queryClient]);
-  const flow = usePairingFlow(onPaired);
+  const asked = route.params;
+  const flow = usePairingFlow(onPaired, asked ? "manualServer" : undefined);
+  const jellyfin = useJellyfinEntry(flow, asked?.jellyfin ?? null);
   const relay = useWelcomeCode(flow.step === "relayCode", flow.onRelayConfirmed);
   const server = useKnownServerCode(flow.step === "manualCode", flow.onServerConfirmed);
 
@@ -83,27 +97,35 @@ export function PairingRedesign({ navigation }: Props) {
     ? storage.getItem("tentacle_server_url") ?? flow.serverUrl
     : "";
   // Le portrait du compte accueilli, s'il en a un (sinon, son nom seul).
-  const accountId = flow.account?.id;
+  const accountId = (jellyfin.account ?? flow.account)?.id;
   const portrait = useVerifiedImage(
     accountId ? `${client.getBaseUrl()}/Users/${accountId}/Images/Primary?maxWidth=${PORTRAIT_PX}&quality=90` : null,
   );
 
-  const step = usePairingStep(flow, { relay: useCodeState(relay), server: useCodeState(server) }, serverUrl, portrait);
+  const paired = usePairingStep(flow, { relay: useCodeState(relay), server: useCodeState(server) }, serverUrl, portrait);
+  const greeting = useGreetingStep(jellyfin.account?.name ?? null, portrait);
+  const step = greeting ?? jellyfin.step ?? paired;
+
+  // Un compte Jellyfin ouvert ici : ni échange de jumelage ni famille à lire, les fenêtres du démarrage puis l'accueil.
+  const enterDirect = useCallback(() => navigation.replace(startupRouteAfter()), [navigation]);
 
   const store = useFocusStore();
 
   const keyboardEntry = useHiddenKeyboard(store);
   usePairingGroups(store);
   // Rempli EN ARRIVANT sur l'étape : une adresse qu'on est en train de taper ne déplace pas l'entrée.
-  const arrival = useRef({ kind: step.kind, filled: false });
-  if (arrival.current.kind !== step.kind) {
-    arrival.current = { kind: step.kind, filled: step.kind === "manualServer" && step.url.trim() !== "" };
-  }
+  const arrival = useRef<{ kind: PairingStep["kind"] | null; filled: boolean }>({ kind: null, filled: false });
+  if (arrival.current.kind !== step.kind) arrival.current = { kind: step.kind, filled: isFilled(step) };
   usePairingFocus(store, pairingEntryKey({ kind: step.kind, filled: arrival.current.filled, error: step.kind === "manualLogin" ? step.error : null }));
   useLoginErrorFocus(store, step.kind === "manualLogin" ? step.error : null);
 
   const newCode = flow.step === "manualCode" ? server.regenerate : relay.regenerate;
-  const exit = exitOf(flow);
+  const adding = asked?.adding === true;
+  const toProfiles = useMemo(
+    () => (adding ? () => navigation.reset({ index: 0, routes: [{ name: "Profiles", params: { intent: "switch" } }] }) : null),
+    [adding, navigation],
+  );
+  const exit = greeting ? null : jellyfin.leave ?? exitOf(flow, toProfiles);
   useBackLayer("page", exit !== null, () => exit?.());
 
   return (
@@ -116,13 +138,14 @@ export function PairingRedesign({ navigation }: Props) {
           onChangeLanguage={flow.changeLanguage}
           onNewCode={newCode}
           onManualSetup={flow.manualSetup}
-          onChangeUrl={flow.changeUrl}
-          onSubmitUrl={flow.submitServer}
-          onChangeUsername={flow.login.changeUsername}
-          onChangePassword={flow.login.changePassword}
-          onSubmitLogin={flow.login.submit}
+          serverKinds={jellyfin.kinds}
+          onChangeUrl={jellyfin.changeUrl ?? flow.changeUrl}
+          onSubmitUrl={jellyfin.submitUrl ?? flow.submitServer}
+          onChangeUsername={jellyfin.login?.changeUsername ?? flow.login.changeUsername}
+          onChangePassword={jellyfin.login?.changePassword ?? flow.login.changePassword}
+          onSubmitLogin={jellyfin.login?.submitLogin ?? flow.login.submit}
           onUseCode={flow.showServerCode}
-          onContinue={flow.enter}
+          onContinue={greeting ? enterDirect : flow.enter}
         />
         </KeyboardEntryProvider>
       </FocusBindingProvider>

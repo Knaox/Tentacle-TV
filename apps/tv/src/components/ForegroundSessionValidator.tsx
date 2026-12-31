@@ -2,8 +2,10 @@ import { useEffect, useRef } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useJellyfinClient, useTentacleConfig } from "@tentacle-tv/api-client";
+import { endDirectSessionIfExpired } from "../auth/directEnd";
 import { runAuthRefreshFlow } from "../auth/sessionFlow";
 import { wakeRevocationDrain } from "../auth/revocationQueue";
+import { directMarkOf } from "../core/directSession";
 
 /** Validateur de session au retour au premier plan.
  *  Sur Android TV, l'app peut rester en arrière-plan plusieurs heures (utilisateur
@@ -35,6 +37,11 @@ export function ForegroundSessionValidator() {
       if (previous === "active" || previous === "unknown") return;
 
       wakeRevocationDrain();
+      // Sans serveur Tentacle : le moteur demande à Jellyfin si le compte ouvert y vit encore.
+      if (directMarkOf(storage)) {
+        void endDirectSessionIfExpired({ jfClient: client, storage, queryClient }, { throttled: true });
+        return;
+      }
       if (!storage.getItem("tentacle_token") || !storage.getItem("tentacle_server_url")) return;
       void runAuthRefreshFlow(client, storage, queryClient, { softFail: true });
     });

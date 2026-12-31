@@ -15,7 +15,7 @@ import { SuccessStep } from "./SuccessStep";
 import { useHandover } from "./useHandover";
 
 export type {
-  CodeOrigin, CodeState, LoginError, PairingLanguage, PairingStep, PairingViewProps, ServerError, ServerErrorKey, ServerKind, ServerKinds,
+  CodeOrigin, CodeState, JellyfinCode, LoginError, PairingLanguage, PairingStep, PairingViewProps, ServerError, ServerErrorKey, ServerKind, ServerKinds,
 } from "./pairingTypes";
 
 /**
@@ -99,7 +99,7 @@ export const PairingView = memo(function PairingView({
             password={step.password}
             signingIn={step.signingIn}
             error={step.error}
-            quickCode={step.quickConnect === undefined ? undefined : (step.quickConnect?.code ?? null)}
+            jellyfin={step.jellyfin}
             onChangeUsername={onChangeUsername}
             onChangePassword={onChangePassword}
             onSubmit={onSubmitLogin}

@@ -1,3 +1,4 @@
+import { DEVICE_ACCOUNTS_KEY, DIRECT_FAMILY_CACHE_KEY } from "./directConnect";
 import { TV_ENROLL_PENDING_KEY, TV_KNOWN_PROFILES_KEY, TV_PAIRING_TOKEN_KEY, TV_PROFILE_KEY, TV_PROFILES_LISTING_KEY } from "./tvProfileKeys";
 
 /**
@@ -93,6 +94,9 @@ export const ACCOUNT_STORAGE_KEYS: readonly string[] = [
   TV_KNOWN_PROFILES_KEY,
   TV_PROFILES_LISTING_KEY,
   TV_ENROLL_PENDING_KEY,
+  // Sans serveur Tentacle : les comptes retenus et leur famille (`directConnect.ts`).
+  DEVICE_ACCOUNTS_KEY,
+  DIRECT_FAMILY_CACHE_KEY,
 ];
 
 /** Le minimum qu'un stockage doit offrir, synchrone. */
