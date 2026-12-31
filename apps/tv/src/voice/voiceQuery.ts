@@ -42,18 +42,24 @@ export function subscribeVoiceQuery(listener: () => void): () => void {
 /**
  * L'écran de recherche prend la demande : celle qui l'a ouvert, puis chacune de
  * celles faites devant lui. `isShown` : une recherche restée sous une fiche ne
- * prend rien, c'est à `VoiceSearchHost` d'en ouvrir une neuve.
+ * prend rien, c'est à `VoiceSearchHost` d'en ouvrir une neuve. Sans `onListen`
+ * (l'appareil n'a pas encore dit s'il sait écouter), l'ordre d'écouter attend.
  */
-export function useVoiceQuery(isShown: () => boolean, onPhrase: (text: string) => void, onListen: () => void): void {
+export function useVoiceQuery(isShown: () => boolean, onPhrase: (text: string) => void, onListen: (() => void) | undefined): void {
   const take = useStableHandler(() => {
     const query = pending;
-    if (!query || !isShown()) return;
+    if (!query || !isShown() || (query.text === null && !onListen)) return;
     pending = null;
-    if (query.text === null) onListen();
+    if (query.text === null) onListen?.();
     else if (query.text) onPhrase(query.text);
   });
   useEffect(() => {
     take();
     return subscribeVoiceQuery(take);
   }, [take]);
+  // L'appareil vient de répondre : l'ordre qui l'attendait part.
+  const ready = onListen !== undefined;
+  useEffect(() => {
+    if (ready) take();
+  }, [ready, take]);
 }

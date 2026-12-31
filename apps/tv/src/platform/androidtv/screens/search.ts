@@ -31,7 +31,10 @@ export { useSearchGroups, useSearchKeyboard, useSearchTopExit } from "../../tvos
 
 export type { SearchDictation };
 
-const NO_VOICE: SearchDictation = { dictation: "system", note: null };
+/** Pas encore de réponse : rien à l'écran, et un ordre d'écouter attend (`listen` absent). */
+const UNKNOWN: SearchDictation = { dictation: "system", note: null };
+/** Cet appareil ne sait pas écouter : l'ordre s'oublie. */
+const NO_VOICE: SearchDictation = { ...UNKNOWN, listen: () => {} };
 const NOTES: Record<SpeechNotice, string> = { denied: "search:tv.micDenied", unheard: "search:tv.micUnheard", failed: "search:tv.micFailed" };
 
 /**
@@ -52,6 +55,7 @@ export function useSearchDictation(onResult: (text: string) => void): SearchDict
     if (!active) startListening();
   }, [active, startListening]);
   return useMemo((): SearchDictation => {
+    if (isAvailable === undefined) return UNKNOWN;
     if (!isAvailable) return NO_VOICE;
     const note = isListening ? "search:tv.listening" : notice ? NOTES[notice] : undefined;
     return { dictation: "systemAndKey", listening: isListening, note, onMic, listen };

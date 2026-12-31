@@ -7,6 +7,6 @@ export interface SearchDictation {
   /** Le micro de l'app écoute. */
   listening?: boolean;
   onMic?: () => void;
-  /** Écouter sans que la touche ait été pressée : la télécommande l'a demandé. */
+  /** Écouter sans que la touche ait été pressée : la télécommande l'a demandé. Absent tant qu'on ignore si l'appareil sait écouter. */
   listen?: () => void;
 }
