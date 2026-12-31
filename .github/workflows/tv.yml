@@ -44,6 +44,14 @@
 #   • xcodebuild tvOS, signature MANUELLE (profil TVOS_PROVISIONING_PROFILE_BASE64),
 #     upload TestFlight via clé API ASC. Fiche partagée com.tentacle.mobile.
 #
+# LE MOTEUR RUST (`core/`), le même que le bureau et le mobile, se construit AVANT chaque app : une bibliothèque par ABI
+# (job `android-core`, une machine chacune), un XCFramework pour l'Apple TV. Jamais commité ; Gradle et Xcode s'arrêtent
+# sans lui, et le paquet fini est relu pour prouver qu'il le porte (`core/tools/engine-check.mjs`).
+#
+# CONNEXION DIRECTE À JELLYFIN (`jellyfin_direct`, ÉTEINTE d'office, comme dans mobile.yml et desktop.yml) : compilée dans
+# le moteur ou non (`core/tools/env.sh`), jamais allumée par l'app. Une REPRISE garde le binaire testé, avec ce qu'il porte :
+# les deux entrées se refusent ensemble.
+#
 # Notes de version : changelogs/tv.md (### FR / ### EN). Le pré-vol de `prepare`
 # n'EXIGE que les blocs des cibles livrées : le bloc nu « ## [X.Y.Z] » pour Play
 # (Android TV, 500 car.), « ## [atv-X.Y.Z] » pour App Store Connect (Apple TV,
@@ -75,6 +83,10 @@ on:
         description: "Au cran store : reprendre le binaire déjà testé au lieu de reconstruire"
         type: boolean
         default: true
+      jellyfin_direct:
+        description: "Compiler la connexion DIRECTE à Jellyfin (éteinte d'office : seul le serveur Tentacle)"
+        type: boolean
+        default: false
 
 concurrency:
   group: release-tv-${{ github.ref }}
@@ -123,6 +135,9 @@ jobs:
       appletv: ${{ steps.plan.outputs.appletv }}
       play_track: ${{ steps.plan.outputs.play_track }}
       tag: ${{ steps.plan.outputs.tag }}
+      jellyfin_direct: ${{ steps.plan.outputs.jellyfin_direct }}
+      abis: ${{ steps.abis.outputs.list }}
+      abis_csv: ${{ steps.abis.outputs.csv }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -176,6 +191,7 @@ jobs:
           IN_TARGETS: ${{ inputs.targets }}
           IN_CHANNEL: ${{ inputs.channel }}
           IN_PROMOTE: ${{ inputs.promote }}
+          IN_JELLYFIN_DIRECT: ${{ inputs.jellyfin_direct }}
           BUMPED_SHA: ${{ steps.pushed.outputs.sha }}
           # Le pré-contrôle de la reprise (promote-probe.mjs).
           ASC_KEY_ID: ${{ secrets.APPLE_API_KEY }}
@@ -192,7 +208,7 @@ jobs:
           VCODE=$(( 2000000000 + BUILD ))
 
           if [ "$EVENT" = "push" ]; then
-            TARGETS="androidtv,appletv"; CHANNEL=store; PROMOTE=false
+            TARGETS="androidtv,appletv"; CHANNEL=store; PROMOTE=false; IN_JELLYFIN_DIRECT=false
             if [[ ! "${GITHUB_REF_NAME}" =~ ^tv-v${VERSION}(-r[0-9]+)?$ ]]; then
               echo "::error::Tag ${GITHUB_REF_NAME} ≠ tv-v${VERSION}[-rN] (versions.json → tv). Mets à jour versions.json (source unique) ou corrige le tag."
               exit 1
@@ -201,6 +217,11 @@ jobs:
             TARGETS="$IN_TARGETS"; CHANNEL="$IN_CHANNEL"; PROMOTE="$IN_PROMOTE"
           fi
           [ "$TARGETS" = "all" ] && TARGETS="androidtv,appletv"
+          # La connexion directe à Jellyfin : `true` ou `false`, rien d'autre (vide = éteinte).
+          case "${IN_JELLYFIN_DIRECT:-false}" in
+            true) DIRECT=true ;; false | "") DIRECT=false ;;
+            *) echo "::error::jellyfin_direct : true ou false, pas « ${IN_JELLYFIN_DIRECT} »."; exit 1 ;;
+          esac
 
           want() { case ",$TARGETS," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
           plan() {
@@ -217,14 +238,30 @@ jobs:
           if [ "$APPLE" = promote ]; then
             APPLE=$(LABEL="Apple TV" PLATFORM=TV_OS VERSION="$VERSION" node .github/scripts/promote-probe.mjs asc)
           fi
+          # Le binaire repris est celui des testeurs : il porte ce qu'il portait, et ne le dit pas.
+          if [ "$DIRECT" = true ] && { [ "$ANDROID" = promote ] || [ "$APPLE" = promote ]; }; then
+            echo "::error::jellyfin_direct ne change rien à un binaire repris : relancer sans « promote » pour le reconstruire."
+            exit 1
+          fi
           [ "$CHANNEL" = "store" ] && TRACK="${PLAY_TV_PRODUCTION}" || TRACK="${PLAY_TV_TRACK}"
 
-          echo "TV ${VERSION} — cran ${CHANNEL} · androidtv=${ANDROID} · appletv=${APPLE} · piste ${TRACK} · build ${BUILD} · sha ${SHA}"
+          echo "TV ${VERSION} — cran ${CHANNEL} · androidtv=${ANDROID} · appletv=${APPLE} · piste ${TRACK} · direct=${DIRECT} · build ${BUILD} · sha ${SHA}"
           {
             echo "sha=$SHA"; echo "version=$VERSION"; echo "build=$BUILD"; echo "vcode=$VCODE"
             echo "channel=$CHANNEL"; echo "androidtv=$ANDROID"; echo "appletv=$APPLE"
-            echo "play_track=$TRACK"; echo "tag=tv-v$VERSION"
+            echo "play_track=$TRACK"; echo "tag=tv-v$VERSION"; echo "jellyfin_direct=$DIRECT"
           } >> "$GITHUB_OUTPUT"
+
+      # Les ABI que l'app empaquette, lues là où Gradle les lit : l'AAB sert un paquet par ABI, et le module
+      # `:tentacle-engine` refuse d'en construire un sans moteur.
+      - name: ABI de l'app (gradle.properties)
+        id: abis
+        run: |
+          set -euo pipefail
+          CSV=$(sed -n 's/^reactNativeArchitectures=//p' apps/tv/android/gradle.properties | tr -d ' ')
+          [ -n "$CSV" ] || { echo "::error::reactNativeArchitectures introuvable dans apps/tv/android/gradle.properties"; exit 1; }
+          echo "csv=$CSV" >> "$GITHUB_OUTPUT"
+          echo "list=$(jq -cn --arg csv "$CSV" '$csv | split(",") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
 
       # LA GARDE DE LICENCE Apple TV. PrismCore tire FFmpeg de MPVKit : seul le
       # produit « MPVKit » (LGPL), à une version vérifiée, part vers TestFlight
@@ -262,9 +299,73 @@ jobs:
           node .github/scripts/check-changelog.mjs \
             --changelog changelogs/tv.md --version "$VERSION" $CHECKS
 
+  # ── Le moteur Rust d'Android TV, une ABI par job : l'optimisation finale n'occupe qu'un cœur, une dizaine de minutes
+  #    chacune. Même bibliothèque que le mobile, mêmes dépendances : le cache est le SIEN (`mobile-android-<abi>`), pas un second.
+  android-core:
+    needs: prepare
+    if: needs.prepare.outputs.androidtv == 'build'
+    name: Moteur Rust Android TV (${{ matrix.abi }})
+    strategy:
+      matrix:
+        abi: ${{ fromJSON(needs.prepare.outputs.abis) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Un VOISIN du dépôt, jamais `…/../…` : `actions/cache` refuse un chemin avec `..`.
+      CARGO_TARGET_DIR: ${{ github.workspace }}-rust-target
+      ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      # Le NDK du mobile, qui est aussi celui de l'app TV (`ndkVersion`, android/build.gradle).
+      - uses: ./.github/actions/android-ndk
+
+      # La correspondance ABI → cible Rust vit dans android-env.sh ; une ABI inconnue y échoue.
+      - name: Cible Rust de l'ABI
+        id: target
+        run: |
+          set -euo pipefail
+          . core/tools/android-env.sh
+          android_target "$ABI"
+          echo "triple=$android_triple" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: ${{ steps.target.outputs.triple }}
+
+      # Les dépendances seules : le moteur, lui, se compile à chaque livraison.
+      - uses: ./.github/actions/rust-cache-restore
+        id: cargo-cache
+        with:
+          prefix: mobile-android-${{ matrix.abi }}
+
+      # Le script finit par le contrôle des pages de 16 Ko.
+      - name: Construire libtentacle_core.so
+        env:
+          TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
+        run: sh core/tools/build-android.sh "$ABI"
+
+      - name: Transmettre la bibliothèque
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: core-androidtv-${{ matrix.abi }}
+          path: packages/core-native/android/src/main/jniLibs
+          retention-days: 1
+          if-no-files-found: error
+
+      - uses: ./.github/actions/rust-cache-save
+        if: steps.cargo-cache.outputs.hit != 'true'
+        with:
+          key: ${{ steps.cargo-cache.outputs.key }}
+
   # ── Android TV : l'AAB seulement, la publication est le job « play ». ──────
   android-tv:
-    needs: prepare
+    needs: [prepare, android-core]
     if: needs.prepare.outputs.androidtv == 'build'
     name: Android TV (AAB)
     runs-on: ubuntu-latest
@@ -325,6 +426,14 @@ jobs:
       - name: Install dependencies (monorepo)
         run: pnpm install --frozen-lockfile
 
+      # AVANT Gradle : le module `:tentacle-engine` lie ces bibliothèques, jamais commitées, et s'arrête s'il en manque une.
+      - name: Récupérer le moteur Rust (une bibliothèque par ABI)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: core-androidtv-*
+          path: packages/core-native/android/src/main/jniLibs
+          merge-multiple: true
+
       # Keystore d'upload : le MÊME que le mobile (une clé peut signer plusieurs
       # apps ; ici c'est de toute façon la même app Play). Absent → debug-signed.
       - name: Decode upload keystore
@@ -354,6 +463,17 @@ jobs:
           echo "Android TV build → versionName=${{ needs.prepare.outputs.version }} versionCode=${{ needs.prepare.outputs.vcode }}"
           chmod +x ./gradlew
           ./gradlew bundleRelease --no-daemon $ARGS
+
+      # Le paquet FINI, pas ce qu'on croit y avoir mis : le moteur pour chaque ABI, avec la connexion directe voulue.
+      - name: Le moteur Rust est dans l'AAB
+        env:
+          AAB: apps/tv/android/app/build/outputs/bundle/release/app-release.aab
+        run: node core/tools/engine-check.mjs "$AAB" --abis "${{ needs.prepare.outputs.abis_csv }}" --direct "${{ needs.prepare.outputs.jellyfin_direct }}"
+
+      # TOUTES les bibliothèques du paquet, pas seulement la nôtre : une seule 64 bits alignée sur 4 Ko, et l'app ne
+      # démarre pas sur un appareil à pages de 16 Ko.
+      - name: Pages de 16 Ko (toutes les .so de l'AAB)
+        run: node core/tools/page-size-check.mjs apps/tv/android/app/build/outputs/bundle/release/app-release.aab
 
       # AAB signé toujours archivé : PREMIÈRE soumission Play (upload manuel
       # dans la console) et secours si l'API échoue.
@@ -432,7 +552,10 @@ jobs:
     if: needs.prepare.outputs.appletv == 'build'
     name: Apple TV (tvOS TestFlight)
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 110
+    env:
+      # Un VOISIN du dépôt, jamais `…/../…` : `actions/cache` refuse un chemin avec `..`.
+      CARGO_TARGET_DIR: ${{ github.workspace }}-rust-target
     # L'app tvOS reste à finaliser : son échec ne doit jamais retenir l'Android TV.
     continue-on-error: true
     # Ce `continue-on-error` fait passer un ÉCHEC pour un succès auprès de
@@ -457,6 +580,29 @@ jobs:
 
       - name: Install dependencies (monorepo)
         run: pnpm install --frozen-lockfile
+
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: aarch64-apple-tvos
+
+      # Les dépendances seules : le moteur, lui, se compile à chaque livraison.
+      - uses: ./.github/actions/rust-cache-restore
+        id: cargo-cache
+        with:
+          prefix: tv-appletv
+
+      # AVANT Xcode : le projet lie ce XCFramework, jamais commité. La tranche de l'appareil seule, l'archive n'a pas de
+      # simulateur ; APRÈS le choix de Xcode, dont le SDK compile le C de SQLite et de ring.
+      - name: Moteur Rust (TentacleCore.xcframework, appareil)
+        env:
+          TENTACLE_JELLYFIN_DIRECT: ${{ needs.prepare.outputs.jellyfin_direct }}
+        run: sh core/tools/build-apple.sh tvos
+
+      # Tout de suite : un envoi refusé plus bas ne jette pas le cache.
+      - uses: ./.github/actions/rust-cache-save
+        if: steps.cargo-cache.outputs.hit != 'true'
+        with:
+          key: ${{ steps.cargo-cache.outputs.key }}
 
       - name: CocoaPods install (tvOS)
         working-directory: apps/tv/ios
@@ -536,6 +682,10 @@ jobs:
             -archivePath "$RUNNER_TEMP/TentacleTV-tvos.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/ipa"
+
+      # Le paquet FINI : le moteur dans l'exécutable signé, avec la connexion directe voulue. AVANT l'envoi à Apple.
+      - name: Le moteur Rust est dans l'app
+        run: node core/tools/engine-check.mjs "$RUNNER_TEMP"/ipa/*.ipa --direct "${{ needs.prepare.outputs.jellyfin_direct }}"
 
       - name: Upload .ipa artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
