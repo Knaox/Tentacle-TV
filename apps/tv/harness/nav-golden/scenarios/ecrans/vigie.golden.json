@@ -3,19 +3,19 @@
   "domain": "ecrans",
   "suite": "vigie",
   "reference": {
-    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
-    "label": "référence c3611db79"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "7997a67da0560d80",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
     "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-12-30T20:24:22.227Z",
+  "recordedAt": "2026-12-31T02:51:43.508Z",
   "scenarios": {
     "vigie-onglets-grises": {
       "hash": "3cd95bb9d13e",
@@ -312,16 +312,16 @@
     },
     "vigie-saga-sans-vigie": {
       "hash": "67841ea3f959",
-      "durationMs": 23984,
+      "durationMs": 31457,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
         "label": "Lecture",
         "frame": [
-          121,
-          674,
-          207,
-          68
+          168,
+          854,
+          214,
+          76
         ],
         "groups": [
           "detail:header"
@@ -345,10 +345,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -371,10 +371,10 @@
           "focus": "saga:0",
           "label": "L'Attaque des Titans : L’Arc et la flèche écarlates",
           "frame": [
-            121,
-            142,
-            312,
-            468
+            168,
+            630,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"
@@ -397,10 +397,10 @@
           "focus": "saga:1",
           "label": "L'Attaque des Titans : Les Ailes de la liberté",
           "frame": [
-            469,
-            142,
-            312,
-            468
+            168,
+            630,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"
@@ -423,10 +423,10 @@
           "focus": "saga:1",
           "label": "L'Attaque des Titans : Les Ailes de la liberté",
           "frame": [
-            469,
-            142,
-            312,
-            468
+            168,
+            630,
+            280,
+            420
           ],
           "groups": [
             "detail:saga"

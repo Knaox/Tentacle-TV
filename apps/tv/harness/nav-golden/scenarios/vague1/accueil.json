@@ -1,0 +1,456 @@
+{
+  "domain": "vague1",
+  "reference": "HEAD",
+  "defaults": {
+    "settleMs": 900
+  },
+  "scenarios": [
+    {
+      "id": "bandeau-choisi-app-ouverte",
+      "title": "Bandeau « Pour vous » choisi dans Réglages › Accueil, app ouverte : l'accueil montre les recommandations, les reprises passent dessous",
+      "why": "Demande 5 de Damien (31/12) : le bandeau « Pour vous » choisi, ce sont les reprises qui s'affichaient.",
+      "start": {
+        "fixtures": [
+          "vague1/accueil-vivant"
+        ],
+        "route": {
+          "name": "Settings",
+          "params": {
+            "tab": "home"
+          }
+        },
+        "keys": [
+          "wait:6"
+        ],
+        "focus": "settings:tab:home"
+      },
+      "steps": [
+        {
+          "do": "right",
+          "settleMs": 600,
+          "expect": {
+            "focus": "settings:hero"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 1200,
+          "expect": {
+            "focus": "settings:choice:0"
+          },
+          "why": "la source en vigueur : les reprises"
+        },
+        {
+          "do": [
+            "down",
+            "wait:0.4",
+            "down"
+          ],
+          "settleMs": 500,
+          "expect": {
+            "focus": "settings:choice:2"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 1800,
+          "expect": {
+            "focus": "settings:hero"
+          },
+          "why": "« Pour vous » retenu"
+        },
+        {
+          "do": [
+            "menu",
+            "wait:0.8",
+            "holdup:3",
+            "wait:0.4",
+            "down"
+          ],
+          "settleMs": 600,
+          "expect": {
+            "focus": "nav:Home"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 3500,
+          "expect": {
+            "route": "Home",
+            "focus": "hero:primary"
+          },
+          "why": "le libellé relevé dit quel titre est à l'affiche : une recommandation, pas la première reprise"
+        },
+        {
+          "do": "down",
+          "settleMs": 900,
+          "expect": {
+            "focus": "resume:0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bandeau-demarrage-a-froid",
+      "title": "Bandeau « Pour vous » au démarrage à froid : ses titres, puis BAS mène à « Reprendre », HAUT rend le bandeau",
+      "start": {
+        "fixtures": [
+          "vague1/bandeau-pour-vous"
+        ],
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "down",
+          "expect": {
+            "focus": "resume:0"
+          }
+        },
+        {
+          "do": [
+            "right",
+            "wait:0.4",
+            "right"
+          ],
+          "expect": {
+            "focus": "resume:2"
+          }
+        },
+        {
+          "do": "up"
+        },
+        {
+          "do": "down"
+        }
+      ]
+    },
+    {
+      "id": "bandeau-tard-sans-touche",
+      "title": "Première ouverture, « Pour vous » en 3 s, aucune touche : les reprises, puis « Pour vous » dès qu'il arrive, « Reprendre » dessous",
+      "why": "Consigne de la cheffe (31/12, 48db42bba) : un repli ne tient plus la place tant que personne n'a touché la télécommande.",
+      "start": {
+        "fixtures": [
+          "vague1/bandeau-pour-vous-tard"
+        ],
+        "keys": [
+          "wait:7"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "expect": {
+            "focus": "hero:primary"
+          },
+          "why": "le libellé relevé est une recommandation"
+        },
+        {
+          "do": "down",
+          "expect": {
+            "focus": "resume:0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bandeau-tard-touche-pressee",
+      "title": "Même départ, une touche avant l'arrivée : les reprises restent sous les yeux, « Pour vous » au retour sur l'Accueil",
+      "start": {
+        "fixtures": [
+          "vague1/bandeau-pour-vous-tres-tard"
+        ],
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "right",
+          "settleMs": 500,
+          "expect": {
+            "focus": "hero:1"
+          }
+        },
+        {
+          "do": "wait:12",
+          "expect": {
+            "focus": "hero:1"
+          },
+          "why": "la réponse est arrivée : rien ne bouge"
+        },
+        {
+          "do": [
+            "left",
+            "left",
+            "wait:0.8",
+            "down",
+            "wait:0.6",
+            "select",
+            "wait:3"
+          ],
+          "expect": {
+            "route": "Recommendations"
+          }
+        },
+        {
+          "do": [
+            "left",
+            "wait:0.8",
+            "up",
+            "wait:0.6"
+          ],
+          "settleMs": 600,
+          "expect": {
+            "focus": "nav:Home"
+          }
+        },
+        {
+          "do": "select",
+          "settleMs": 3000,
+          "expect": {
+            "route": "Home",
+            "focus": "hero:primary"
+          }
+        },
+        {
+          "do": "down",
+          "expect": {
+            "focus": "resume:0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bandeau-garde",
+      "title": "Deuxième ouverture, « Pour vous » en erreur 500 : le dernier bandeau gardé sur l'appareil s'affiche tout de suite",
+      "start": {
+        "fixtures": [
+          "vague1/bandeau-pour-vous-casse"
+        ],
+        "storage": {
+          "tentacle_tv_hero_kept": "{\"banc-user\":{\"choice\":\"reco\",\"items\":[{\"Id\":\"d10a5876d64f3c97bbe432118aefb7a3\",\"Name\":\"Iron Man 2\",\"Type\":\"Movie\",\"ProductionYear\":2010,\"Genres\":[\"Aventure\",\"Action\",\"Science-Fiction\"],\"RunTimeTicks\":74746560000,\"ImageTags\":{\"Logo\":\"128a6ae4ca212356f01b09c26a888992\",\"Thumb\":\"5bdf516265341925e654df5662fc8d1a\",\"Primary\":\"06d93a335e955f624622ba05d2aa488e\"},\"BackdropImageTags\":[\"cac79e7e0a132f3dcefb3e158fdbc0cc\"]}],\"recos\":[{\"key\":\"movie:10138\",\"mediaType\":\"movie\",\"tmdbId\":10138,\"title\":\"Iron Man 2\",\"year\":2010,\"posterPath\":\"/6WBeq4fCfn7AN0o21W9qNcRF2l9.jpg\",\"backdropPath\":\"/7lmBufEG7P7Y1HClYK3gCxYrkgS.jpg\",\"jellyfinItemId\":\"d10a5876d64f3c97bbe432118aefb7a3\",\"source\":\"library\",\"score\":1.0547708062382362,\"voteAverage\":6.855,\"reasons\":[{\"kind\":\"seed\",\"seedTitle\":\"Iron Man\"},{\"kind\":\"facet\",\"key\":\"director:15277\",\"label\":\"Jon Favreau\"}],\"providers\":[{\"id\":337,\"name\":\"Disney Plus\",\"logoPath\":\"/5eZ872CghnHFLB1j8grszbrx0dx.png\"}]}]}}"
+        },
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "wait:1",
+          "expect": {
+            "focus": "hero:primary",
+            "label": "Iron Man 2"
+          }
+        },
+        {
+          "do": "down",
+          "expect": {
+            "focus": "resume:0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bandeau-hors-bibliotheque",
+      "title": "« Pour vous » dont la première rangée n'a que des titres absents : le bandeau prend la rangée « Dans votre bibliothèque »",
+      "start": {
+        "fixtures": [
+          "vague1/pour-vous-hors-bibliotheque"
+        ],
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "down",
+          "expect": {
+            "focus": "resume:0"
+          }
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "hero:primary"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bandeau-sans-reprise",
+      "title": "Bandeau « Pour vous » sans aucune reprise : BAS va à la première vraie rangée",
+      "start": {
+        "fixtures": [
+          "vague1/sans-reprise"
+        ],
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "down"
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "hero:primary"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reprises-petite",
+      "title": "La bande des reprises, cartes « Petite » : la même navigation qu'en « Normale »",
+      "start": {
+        "fixtures": [
+          "vague1/accueil-vivant"
+        ],
+        "storage": {
+          "tentacle_tv_card_size": "small"
+        },
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "right",
+          "settleMs": 500,
+          "expect": {
+            "focus": "hero:1"
+          }
+        },
+        {
+          "do": [
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right"
+          ],
+          "expect": {
+            "focus": "hero:5"
+          }
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "hero:5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reprises-normale",
+      "title": "La bande des reprises, cartes « Normale »",
+      "start": {
+        "fixtures": [
+          "vague1/accueil-vivant"
+        ],
+        "storage": {
+          "tentacle_tv_card_size": "normal"
+        },
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "right",
+          "settleMs": 500,
+          "expect": {
+            "focus": "hero:1"
+          }
+        },
+        {
+          "do": [
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right"
+          ],
+          "expect": {
+            "focus": "hero:5"
+          }
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "hero:5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reprises-grande",
+      "title": "La bande des reprises, cartes « Grande » : les vignettes grandissent (cadres relevés), la navigation ne change pas",
+      "why": "Demande 4 de Damien (31/12) : en « Grande », les cartes de reprise restaient petites.",
+      "start": {
+        "fixtures": [
+          "vague1/accueil-vivant"
+        ],
+        "storage": {
+          "tentacle_tv_card_size": "large"
+        },
+        "keys": [
+          "wait:3"
+        ],
+        "focus": "hero:primary"
+      },
+      "steps": [
+        {
+          "do": "right",
+          "settleMs": 500,
+          "expect": {
+            "focus": "hero:1"
+          }
+        },
+        {
+          "do": [
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right",
+            "wait:0.4",
+            "right"
+          ],
+          "expect": {
+            "focus": "hero:5"
+          }
+        },
+        {
+          "do": "down"
+        },
+        {
+          "do": "up",
+          "expect": {
+            "focus": "hero:5"
+          }
+        }
+      ]
+    }
+  ]
+}

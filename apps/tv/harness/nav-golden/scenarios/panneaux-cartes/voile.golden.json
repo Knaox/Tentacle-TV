@@ -3,32 +3,32 @@
   "domain": "panneaux-cartes",
   "suite": "voile",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:39:33.232Z",
+  "recordedAt": "2026-12-31T03:18:43.048Z",
   "scenarios": {
     "pc-16": {
-      "hash": "d1df32c125f3",
-      "durationMs": 32742,
+      "hash": "bbbd2e79a6b8",
+      "durationMs": 45149,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -51,12 +51,12 @@
           ],
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -74,12 +74,12 @@
           "do": "wait:14",
           "app": "foreground",
           "focus": "offline:retry",
-          "label": "Réessayer la connexion",
+          "label": "Réessayer",
           "frame": [
-            546,
-            638,
-            412,
-            68
+            140,
+            686,
+            246,
+            76
           ],
           "groups": [
             "offline:panel"
@@ -97,12 +97,12 @@
           "do": "up",
           "app": "foreground",
           "focus": "offline:retry",
-          "label": "Réessayer la connexion",
+          "label": "Réessayer",
           "frame": [
-            546,
-            638,
-            412,
-            68
+            140,
+            686,
+            246,
+            76
           ],
           "groups": [
             "offline:panel"
@@ -120,12 +120,12 @@
           "do": "left",
           "app": "foreground",
           "focus": "offline:retry",
-          "label": "Réessayer la connexion",
+          "label": "Réessayer",
           "frame": [
-            546,
-            638,
-            412,
-            68
+            140,
+            686,
+            246,
+            76
           ],
           "groups": [
             "offline:panel"
@@ -145,10 +145,10 @@
           "focus": "offline:unpair",
           "label": "Déjumeler cet appareil",
           "frame": [
-            979,
-            638,
-            396,
-            68
+            402,
+            686,
+            358,
+            76
           ],
           "groups": [
             "offline:panel"
@@ -168,10 +168,10 @@
           "focus": "offline:unpair",
           "label": "Confirmer le déjumelage",
           "frame": [
-            966,
-            638,
-            423,
-            68
+            402,
+            686,
+            385,
+            76
           ],
           "groups": [
             "offline:panel"
@@ -189,12 +189,12 @@
           "do": "left",
           "app": "foreground",
           "focus": "offline:retry",
-          "label": "Réessayer la connexion",
+          "label": "Réessayer",
           "frame": [
-            546,
-            638,
-            412,
-            68
+            140,
+            686,
+            246,
+            76
           ],
           "groups": [
             "offline:panel"
@@ -214,10 +214,10 @@
           "focus": "offline:unpair",
           "label": "Déjumeler cet appareil",
           "frame": [
-            979,
-            638,
-            396,
-            68
+            402,
+            686,
+            358,
+            76
           ],
           "groups": [
             "offline:panel"

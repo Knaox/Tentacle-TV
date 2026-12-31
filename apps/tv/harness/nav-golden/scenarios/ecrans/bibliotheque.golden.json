@@ -3,32 +3,32 @@
   "domain": "ecrans",
   "suite": "bibliotheque",
   "reference": {
-    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
-    "label": "référence c3611db79"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "7997a67da0560d80",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
     "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-12-30T20:11:41.580Z",
+  "recordedAt": "2026-12-31T02:25:57.354Z",
   "scenarios": {
     "bibliotheque-entree-et-bords": {
       "hash": "cfd54ade878a",
-      "durationMs": 47078,
+      "durationMs": 55814,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -51,12 +51,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "label": "Beauté cachée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -80,10 +80,10 @@
           "focus": "pill:group",
           "label": "Ranger par, Genre",
           "frame": [
-            177,
-            145,
-            186,
-            76
+            168,
+            262,
+            301,
+            60
           ],
           "groups": [
             "filters:pills",
@@ -106,12 +106,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "label": "Beauté cachée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -141,12 +141,12 @@
           ],
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:4",
-          "label": "After - Chapitre 1",
+          "label": "The Big Short : Le Casse du Siècle",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -168,12 +168,12 @@
           "do": "down",
           "app": "foreground",
           "focus": "group:genre:ce06903d834d2c3417e0889dd4049f3b:0",
-          "label": "The Amazing Spider-Man",
+          "label": "American Ultra",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            156,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:ce06903d834d2c3417e0889dd4049f3b"
@@ -195,12 +195,12 @@
           "do": "up",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:4",
-          "label": "After - Chapitre 1",
+          "label": "The Big Short : Le Casse du Siècle",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -248,12 +248,12 @@
           ],
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:17",
-          "label": "A Bittersweet Life",
+          "label": "Apollo 13",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -275,12 +275,12 @@
           "do": "right",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:17",
-          "label": "A Bittersweet Life",
+          "label": "Apollo 13",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -302,12 +302,12 @@
           "do": "menu",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "label": "Beauté cachée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -331,9 +331,9 @@
           "focus": "nav:Library_db4c1708cbb5dd1676284a40f2950aba",
           "label": "Films",
           "frame": [
-            57,
-            693,
-            276,
+            48,
+            515,
+            372,
             64
           ],
           "groups": [
@@ -356,12 +356,12 @@
           "do": "right",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "label": "Beauté cachée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -383,16 +383,16 @@
     },
     "bibliotheque-defilement": {
       "hash": "29fcdc7e6a59",
-      "durationMs": 43197,
+      "durationMs": 49748,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble 1",
+        "label": "Beauté cachée 1",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -415,12 +415,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble 1",
+          "label": "Beauté cachée 1",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -447,10 +447,10 @@
           "focus": "pill:group",
           "label": "Ranger par, Genre",
           "frame": [
-            177,
-            145,
-            186,
-            76
+            168,
+            262,
+            301,
+            60
           ],
           "groups": [
             "filters:pills",
@@ -475,10 +475,10 @@
           "focus": "pill:group",
           "label": "Ranger par, Genre",
           "frame": [
-            177,
-            145,
-            186,
-            76
+            168,
+            262,
+            301,
+            60
           ],
           "groups": [
             "filters:pills",

@@ -3,19 +3,19 @@
   "domain": "ecrans",
   "suite": "collections",
   "reference": {
-    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
-    "label": "référence c3611db79"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "7997a67da0560d80",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
     "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-12-30T20:26:55.117Z",
+  "recordedAt": "2026-12-31T02:27:04.915Z",
   "scenarios": {
     "collections-ma-liste": {
       "hash": "f12e0df1956c",
@@ -222,16 +222,16 @@
     },
     "collections-favoris-vides": {
       "hash": "2b90f1da5f5b",
-      "durationMs": 22482,
+      "durationMs": 35423,
       "start": {
         "app": "foreground",
         "focus": "empty:primary",
-        "label": "Parcourir les bibliothèques",
+        "label": "Explorer l’accueil",
         "frame": [
-          794,
-          510,
-          414,
-          68
+          168,
+          632,
+          286,
+          76
         ],
         "groups": [],
         "route": "Favorites",
@@ -249,12 +249,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "empty:primary",
-          "label": "Parcourir les bibliothèques",
+          "label": "Explorer l’accueil",
           "frame": [
-            794,
-            510,
-            414,
-            68
+            168,
+            632,
+            286,
+            76
           ],
           "groups": [],
           "route": "Favorites",
@@ -271,12 +271,12 @@
           "do": "select",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
