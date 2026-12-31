@@ -57,7 +57,7 @@ let running: Promise<SessionView | null> | null = null;
 let again = false;
 let coreWrites = 0;
 /** Les écritures de l'app que la plateforme n'a peut-être pas encore prises. */
-let landing: PromiseLike<unknown>[] = [];
+const landing: PromiseLike<unknown>[] = [];
 
 function setView(next: SessionView | null): void {
   view = next;
