@@ -3,15 +3,18 @@ import { useFeaturedItems, useHomeLayout, useMediaItem, useResumeItems, type Rec
 import { hasHeroImage, recoHeroKindOf, type MediaItem } from "@tentacle-tv/shared";
 import {
   heroChoiceOf,
+  heroItemsFrom,
   heroModeOf,
+  heroOwnSource,
   heroResumesFrom,
   heroStep,
   type HeroInputs,
   type HeroSource,
   type HeroStand,
 } from "@tentacle-tv/tv-core";
-import { useHeroWait, useHeroWatched } from "./heroPatience";
+import { useHeroEyes, useHeroWait } from "./heroPatience";
 import { useHomeRecoHero } from "./useHomeRecoHero";
+import { useKeepHero, useKeptHero } from "./useKeptHero";
 
 export interface HeroSources {
   items: readonly MediaItem[];
@@ -52,7 +55,8 @@ export function useHeroSources(): HeroSources {
   // Sans serveur Tentacle, la mise en page ne se demande pas (`useHomeLayout`) : la reprise, jamais une attente sans fin.
   const mode = heroModeOf(layoutQuery.data, layoutQuery.isError || layoutQuery.fetchStatus === "idle");
   const resumeList = settledList(useResumeItems());
-  const featuredList = settledList(useFeaturedItems());
+  const featuredQuery = useFeaturedItems();
+  const featuredList = settledList(featuredQuery);
   const resume = useMemo(() => heroResumesFrom(resumeList, hasHeroImage), [resumeList]);
   const featured = useMemo(() => withImage(featuredList), [featuredList]);
 
@@ -64,19 +68,28 @@ export function useHeroSources(): HeroSources {
 
   const reco = useHomeRecoHero(recoHeroKindOf(mode));
 
-  const inputs = useMemo<HeroInputs<MediaItem>>(
-    () => ({ resume, featured, fixed, reco: withImage(reco.items) }),
-    [resume, featured, fixed, reco.items],
-  );
-  // Un repli n'est que provisoire, et rien ne saute sous les yeux : `heroStep` part de ce que la scène montre.
   const choice = heroChoiceOf(mode, fixedId);
+  const kept = useKeptHero(choice);
+  // Un serveur en panne n'est pas « rien à montrer » : les titres gardés valent mieux que les reprises.
+  const holds = kept !== null;
+  const featuredIn = holds && featuredQuery.isError && !featuredQuery.data ? undefined : featured;
+  const fixedIn = holds && fixedQuery.isError && !fixedData ? undefined : fixed;
+  const recoIn = holds && reco.failed ? undefined : reco.items;
+  const inputs = useMemo<HeroInputs<MediaItem>>(
+    () => ({ resume, featured: featuredIn, fixed: fixedIn, reco: withImage(recoIn) }),
+    [resume, featuredIn, fixedIn, recoIn],
+  );
+  useKeepHero(choice, useMemo(() => (mode ? heroItemsFrom(heroOwnSource(mode), inputs) : NONE), [mode, inputs]), reco.recoOf);
+  // Un repli n'est que provisoire, et rien ne saute sous les yeux : `heroStep` part de ce que la scène montre.
   const waitedOut = useHeroWait(choice);
-  const watched = useHeroWatched();
+  const { watched, touched } = useHeroEyes();
   const shown = useRef<HeroStand<MediaItem> | null>(null);
   const stand = useMemo(
-    () => (shown.current = heroStep(shown.current, { mode, choice, inputs, waitedOut, watched })),
-    [mode, choice, inputs, waitedOut, watched],
+    () => (shown.current = heroStep(shown.current, { mode, choice, inputs, remembered: kept?.items, waitedOut, watched, touched })),
+    [mode, choice, inputs, kept, waitedOut, watched, touched],
   );
 
-  return { items: stand?.items ?? NONE, source: stand?.source ?? null, recoOf: reco.recoOf };
+  // La raison d'un titre gardé est gardée avec lui.
+  const keptRecos = useMemo(() => new Map(kept?.recos.flatMap((one) => (one.jellyfinItemId ? [[one.jellyfinItemId, one] as const] : []))), [kept]);
+  return { items: stand?.items ?? NONE, source: stand?.source ?? null, recoOf: stand?.kept ? keptRecos : reco.recoOf };
 }

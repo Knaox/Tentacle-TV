@@ -81,71 +81,92 @@ const MODES: ReadonlyArray<{ mode: HeroMode; own: HeroSource; waiting: Partial<H
   { mode: "random", own: "featured", waiting: { featured: undefined } },
 ];
 
-describe("un repli provisoire ne devient jamais définitif", () => {
+describe("le bandeau suit le choix du compte, sans sauter sous les yeux", () => {
   const choiceOf = (mode: HeroMode) => heroChoiceOf(mode, "x") as string;
-  const step = (stand: HeroStand<string> | null, mode: HeroMode, inputs: HeroInputs<string>, waitedOut: boolean, watched: boolean) =>
-    heroStep(stand, { mode, choice: choiceOf(mode), inputs, waitedOut, watched });
-  const resumed = step(null, "resume", ALL, true, true);
+  const HERE = { watched: true, touched: false };
+  const TOUCHED = { watched: true, touched: true };
+  const AWAY = { watched: false, touched: false };
+  type Eyes = { watched: boolean; touched: boolean };
+  const step = (stand: HeroStand<string> | null, mode: HeroMode, inputs: HeroInputs<string>, waitedOut: boolean, eyes: Eyes, remembered: string[] = []) =>
+    heroStep(stand, { mode, choice: choiceOf(mode), inputs, waitedOut, remembered, ...eyes });
+  const resumed = step(null, "resume", ALL, true, HERE);
 
-  it.each(MODES)("$mode choisi dans les réglages, app ouverte depuis longtemps : ses titres, dès qu'ils sont là", ({ mode, own, waiting }) => {
+  describe.each(MODES)("$mode", ({ mode, own, waiting }) => {
     const slow = { ...ALL, ...waiting };
-    // Hors de l'écran, l'attente du nouveau choix commence : les reprises restent.
-    const pending = step(resumed, mode, slow, false, false);
-    expect(pending?.source).toBe("resume");
-    expect(step(pending, mode, ALL, false, false)?.source).toBe(own);
-    // De retour à l'accueil avant la réponse : le choix est suivi, l'attente courant encore.
-    expect(step(step(resumed, mode, slow, false, true), mode, ALL, false, true)?.source).toBe(own);
-  });
+    // La sélection au hasard n'a pas de repli : elle s'attend (elle vient de Jellyfin, comme les reprises).
+    const falls = mode !== "random";
 
-  it.each(MODES)("$mode, réponse plus lente que l'attente : rien ne saute sous les yeux, le choix prend la main dès qu'on quitte l'accueil", ({ mode, own, waiting }) => {
-    const slow = { ...ALL, ...waiting };
-    let stand = step(resumed, mode, slow, true, true);
-    expect(stand?.source).toBe("resume");
-    stand = step(stand, mode, ALL, true, true);
-    expect(stand?.source).toBe("resume");
-    stand = step(stand, mode, ALL, true, false);
-    expect(stand?.source).toBe(own);
-    expect(step(stand, mode, ALL, true, true)?.source).toBe(own);
-  });
+    it("serveur lent, personne n'a touché la télécommande : le repli cède la place dès que ses titres arrivent", () => {
+      expect(step(null, mode, slow, false, HERE)).toBeNull();
+      const stand = step(null, mode, slow, true, HERE);
+      expect(stand?.source ?? null).toBe(falls ? "resume" : null);
+      expect(step(stand, mode, ALL, true, HERE)?.source).toBe(own);
+    });
 
-  it("au démarrage à froid, « Pour vous » en retard : la reprise, puis « Pour vous » au retour sur l'accueil", () => {
-    const slow = { ...ALL, reco: undefined };
-    expect(step(null, "reco", slow, false, true)).toBeNull();
-    let stand = step(null, "reco", slow, true, true);
-    expect(stand?.source).toBe("resume");
-    stand = step(stand, "reco", ALL, true, true);
-    expect(stand).toMatchObject({ source: "resume", items: ["r1", "r2"] });
-    expect(step(stand, "reco", ALL, true, false)).toMatchObject({ source: "reco", items: ["c1", "c2"] });
+    it("une touche pressée : rien ne saute ; au prochain passage sur l'accueil, son choix", () => {
+      const stand = step(resumed, mode, slow, true, TOUCHED);
+      expect(stand?.source).toBe("resume");
+      const still = step(stand, mode, ALL, true, falls ? TOUCHED : AWAY);
+      expect(still?.source).toBe(falls ? "resume" : own);
+      const back = step(still, mode, ALL, true, AWAY);
+      expect(back?.source).toBe(own);
+      expect(step(back, mode, ALL, true, TOUCHED)?.source).toBe(own);
+    });
+
+    it("déjà vu une fois sur cette télé : les titres gardés aussitôt, renouvelés au passage suivant, sans saut", () => {
+      const kept = step(null, mode, slow, false, HERE, ["k1", "k2"]);
+      expect(kept).toMatchObject({ source: own, items: ["k1", "k2"], kept: true });
+      // Le serveur répond pendant qu'on regarde : rien ne bouge, touche ou pas.
+      expect(step(kept, mode, ALL, true, HERE, ["k1", "k2"])?.items).toEqual(["k1", "k2"]);
+      expect(step(kept, mode, ALL, true, TOUCHED, ["k1", "k2"])?.items).toEqual(["k1", "k2"]);
+      const back = step(kept, mode, ALL, true, AWAY, ["k1", "k2"]);
+      expect(back?.kept).toBeUndefined();
+      expect(back?.items).toEqual(heroItemsFrom(own, ALL));
+    });
+
+    it("choisi dans les réglages, app ouverte depuis longtemps : ses titres au retour, dès qu'ils sont là", () => {
+      const pending = step(resumed, mode, slow, false, AWAY);
+      expect(pending?.source).toBe("resume");
+      expect(step(pending, mode, ALL, false, AWAY)?.source).toBe(own);
+      // De retour avant la réponse, même une touche pressée : c'est lui qui vient de le demander.
+      expect(step(pending, mode, ALL, false, TOUCHED)?.source).toBe(own);
+    });
   });
 
   it("une page de recommandations encore en préparation (vide) : le repli, puis ses titres", () => {
-    const empty = step(null, "reco", { ...ALL, reco: [] }, false, true);
+    const empty = step(null, "reco", { ...ALL, reco: [] }, false, HERE);
     expect(empty?.source).toBe("resume");
-    expect(step(empty, "reco", ALL, true, true)?.source).toBe("resume");
-    expect(step(empty, "reco", ALL, true, false)?.source).toBe("reco");
+    expect(step(empty, "reco", ALL, true, TOUCHED)?.source).toBe("resume");
+    expect(step(empty, "reco", ALL, true, HERE)?.source).toBe("reco");
+  });
+
+  it("ses propres titres ne se rebattent pas pendant qu'on les regarde pour un repli qui se remplit", () => {
+    const own = step(null, "reco", ALL, false, HERE);
+    expect(step(own, "reco", { ...ALL, resume: ["r9"] }, true, HERE)?.items).toEqual(["c1", "c2"]);
   });
 
   it("rien à reprendre au départ, un film commencé depuis : la bande des reprises au retour du lecteur", () => {
-    const featured = step(null, "resume", { ...ALL, resume: [] }, true, true);
+    const featured = step(null, "resume", { ...ALL, resume: [] }, true, HERE);
     expect(featured?.source).toBe("featured");
-    expect(step(featured, "resume", ALL, true, true)?.source).toBe("featured");
-    expect(step(featured, "resume", ALL, true, false)?.source).toBe("resume");
+    expect(step(featured, "resume", ALL, true, TOUCHED)?.source).toBe("featured");
+    expect(step(featured, "resume", ALL, true, AWAY)?.source).toBe("resume");
   });
 
   it("la source montrée suit ses propres changements, et cède la place une fois vidée", () => {
-    expect(step(resumed, "resume", { ...ALL, resume: ["r2"] }, true, true)?.items).toEqual(["r2"]);
-    expect(step(resumed, "resume", { ...ALL, resume: [] }, true, true)?.source).toBe("featured");
+    expect(step(resumed, "resume", { ...ALL, resume: ["r2"] }, true, TOUCHED)?.items).toEqual(["r2"]);
+    expect(step(resumed, "resume", { ...ALL, resume: [] }, true, TOUCHED)?.source).toBe("featured");
   });
 
   it("un autre titre fixe : l'ancien reste le temps que le nouveau se lise, jamais les reprises entre les deux", () => {
-    const first = heroStep(null, { mode: "fixed", choice: "fixed:x", inputs: ALL, waitedOut: true, watched: false });
-    const pending = heroStep(first, { mode: "fixed", choice: "fixed:y", inputs: { ...ALL, fixed: undefined }, waitedOut: false, watched: false });
+    const at = (choice: string, fixed: string | undefined, eyes: Eyes) => ({ mode: "fixed" as const, choice, inputs: { ...ALL, fixed }, waitedOut: false, ...eyes });
+    const first = heroStep(null, at("fixed:x", "x", HERE));
+    const pending = heroStep(first, at("fixed:y", undefined, AWAY));
     expect(pending).toMatchObject({ source: "fixed", items: ["x"] });
-    expect(heroStep(pending, { mode: "fixed", choice: "fixed:y", inputs: { ...ALL, fixed: "y" }, waitedOut: false, watched: true })?.items).toEqual(["y"]);
+    expect(heroStep(pending, at("fixed:y", "y", TOUCHED))?.items).toEqual(["y"]);
   });
 
   it("le mode n'est plus lu (un autre profil) : rien de l'ancien ne reste", () => {
-    expect(heroStep(resumed, { mode: null, choice: null, inputs: ALL, waitedOut: true, watched: true })).toBeNull();
+    expect(heroStep(resumed, { mode: null, choice: null, inputs: ALL, waitedOut: true, ...HERE })).toBeNull();
   });
 
   it("chaque choix a son attente ; le premier compte depuis l'ouverture", () => {

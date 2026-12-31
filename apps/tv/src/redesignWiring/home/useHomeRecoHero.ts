@@ -11,6 +11,8 @@ export interface HomeRecoHero {
   items: MediaItem[] | undefined;
   /** La recommandation de chaque titre tiré (sa raison). */
   recoOf: ReadonlyMap<string, RecoRowItem>;
+  /** La page n'a pas pu se lire : ce n'est pas « rien à recommander ». */
+  failed: boolean;
 }
 
 /**
@@ -44,9 +46,10 @@ export function useHomeRecoHero(kind: RecoHeroKind | null): HomeRecoHero {
 
   return useMemo(() => {
     const recoOf = new Map(drawn.map((reco) => [reco.jellyfinItemId as string, reco]));
-    if (!enabled) return { items: undefined, recoOf };
-    if (page.isError) return { items: [], recoOf };
-    if (!page.data || !settled) return { items: undefined, recoOf };
-    return { items: ids.flatMap((id) => items.get(id) ?? []), recoOf };
+    const failed = enabled && page.isError && !page.data;
+    if (!enabled) return { items: undefined, recoOf, failed };
+    if (failed) return { items: [], recoOf, failed };
+    if (!page.data || !settled) return { items: undefined, recoOf, failed };
+    return { items: ids.flatMap((id) => items.get(id) ?? []), recoOf, failed };
   }, [enabled, page.isError, page.data, settled, drawn, ids, items]);
 }
