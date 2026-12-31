@@ -30,6 +30,7 @@ export default {
     unpairConfirm: "Confirm unpairing",
     unpairFamily: "This TV will forget its family and go back to pairing.",
     unpairPlain: "This TV will forget your account and go back to pairing.",
+    unpairDirect: "This TV will forget its Jellyfin accounts and go back to the first screen.",
     unpairOwnerOnly: "Only {{owner}}’s profile can unpair this TV.",
   },
   playback: {

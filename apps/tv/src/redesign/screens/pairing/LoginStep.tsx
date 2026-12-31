@@ -1,5 +1,5 @@
 import { memo, useRef } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import {
@@ -7,19 +7,19 @@ import {
 } from "@tentacle-tv/tv-core";
 import { PillButton } from "../../controls/PillButton";
 import { FocusGroup } from "../../focus/FocusGroup";
-import { useSkin } from "../../skin/SkinProvider";
-import { fonts } from "../../theme/tokens";
 import { FormStage } from "./FormStage";
+import { JellyfinCodeBand } from "./JellyfinCodeBand";
 import { PairingField, type PairingFieldHandle } from "./PairingField";
-import type { LoginError } from "./pairingTypes";
-import { codeGroups, serverHost } from "./readable";
+import type { JellyfinCode, LoginError } from "./pairingTypes";
+import { serverHost } from "./readable";
 
 /**
  * L'identifiant et le mot de passe, après le serveur saisi à la main : le
  * serveur visé (on sait à QUI on donne son mot de passe), les deux champs, puis
  * « Se connecter » et le recours, « Revenir au QR code » (celui de ce serveur ;
  * absent sans `onUseCode`). L'erreur de la connexion se lit au pied (`FormStage`).
- * `quickCode` : le code de connexion rapide d'un Jellyfin en direct.
+ * `jellyfin` : un Jellyfin en direct — son code Quick Connect au-dessus des
+ * champs (`JellyfinCodeBand`), et un mot de passe qui peut rester vide.
  *
  * Un clavier ne s'ouvre que sur un appui : OK sur un champ, ou « Se
  * connecter », qui ouvre le premier champ vide au lieu d'envoyer un
@@ -42,7 +42,7 @@ export const LoginStep = memo(function LoginStep({
   error,
   onChangeUsername,
   onChangePassword,
-  quickCode,
+  jellyfin,
   onSubmit,
   onUseCode,
 }: {
@@ -51,38 +51,36 @@ export const LoginStep = memo(function LoginStep({
   password: string;
   signingIn: boolean;
   error: LoginError | null;
-  quickCode?: string | null;
+  jellyfin?: JellyfinCode;
   onChangeUsername?: (username: string) => void;
   onChangePassword?: (password: string) => void;
   onSubmit?: () => void;
   onUseCode?: () => void;
 }) {
   const { t } = useTranslation(["auth", "pairing"]);
-  const skin = useSkin();
   const usernameField = useRef<PairingFieldHandle>(null);
   const passwordField = useRef<PairingFieldHandle>(null);
+  const passwordOffered = useRef<string | null>(null);
   // « Se connecter » et la validation d'un clavier : la règle de tv-core (`session/loginForm`).
   const submit = () => {
-    const press = loginSubmitPress({ username, password });
+    const press = loginSubmitPress({ username, password }, passwordOffered.current === username);
     if (press === "openUsername") usernameField.current?.open();
-    else if (press === "openPassword") passwordField.current?.open();
-    else onSubmit?.();
+    else if (press === "openPassword") {
+      // Chez Jellyfin, un compte peut n'avoir aucun mot de passe : laissé vide, l'appui suivant envoie.
+      if (jellyfin) passwordOffered.current = username;
+      passwordField.current?.open();
+    } else {
+      passwordOffered.current = null;
+      onSubmit?.();
+    }
   };
   const submitIfComplete = () => {
     if (loginKeyboardSubmits({ username, password })) onSubmit?.();
   };
 
   return (
-    <FormStage title={t("pairing:tvSignInTitle")} note={t("pairing:tvSignInNote", { server: serverHost(serverUrl) })} error={error ? loginMessage(t, error) : null}>
-      {quickCode ? (
-        <View style={[styles.quick, { backgroundColor: skin.fill }]}>
-          <View style={styles.quickText}>
-            <Text style={[styles.quickTitle, { color: skin.ink }]}>{t("pairing:quick.nameJellyfin")}</Text>
-            <Text style={[styles.quickHint, { color: skin.ink3 }]}>{t("pairing:tvJellyfinQuickHint")}</Text>
-          </View>
-          <Text style={[styles.quickCode, { color: skin.ink }]}>{codeGroups(quickCode).join(" ")}</Text>
-        </View>
-      ) : null}
+    <FormStage title={t("pairing:tvSignInTitle")} note={`${t("pairing:tvSignInNote", { server: serverHost(serverUrl) })}${jellyfin ? ` ${t("pairing:directPasswordOptional")}` : ""}`} error={error ? loginMessage(t, error) : null}>
+      {jellyfin ? <JellyfinCodeBand code={jellyfin} /> : null}
       <View style={styles.fields}>
         <PairingField
           ref={usernameField}
@@ -115,7 +113,7 @@ export const LoginStep = memo(function LoginStep({
           focusKey={PAIRING_SIGN_IN_KEY}
           onPress={signingIn ? undefined : submit}
         />
-        {quickCode === undefined ? (
+        {jellyfin === undefined ? (
           <PillButton label={t("pairing:tvBackToQr")} focusKey={PAIRING_USE_CODE_KEY} onPress={signingIn ? undefined : onUseCode} />
         ) : null}
       </FocusGroup>
@@ -125,6 +123,7 @@ export const LoginStep = memo(function LoginStep({
 
 /** Chaque refus a sa phrase, qui dit quoi faire. */
 function loginMessage(t: TFunction, error: LoginError): string {
+  if ("message" in error) return error.message;
   switch (error.key) {
     case "invalidCredentials":
       return t("pairing:tvLoginInvalid");
@@ -146,11 +145,6 @@ function loginMessage(t: TFunction, error: LoginError): string {
 }
 
 const styles = StyleSheet.create({
-  quick: { flexDirection: "row", alignItems: "center", gap: 24, borderRadius: 28, borderCurve: "circular", paddingHorizontal: 30, paddingVertical: 20, marginBottom: 18 },
-  quickText: { flex: 1 },
-  quickTitle: { ...fonts.bold, fontSize: 28, lineHeight: 38 },
-  quickHint: { ...fonts.medium, fontSize: 23, lineHeight: 31 },
-  quickCode: { ...fonts.displayMid, fontSize: 60, lineHeight: 70, letterSpacing: 3 },
   fields: { gap: 14 },
   actions: { flexDirection: "row", gap: 16, marginTop: 26 },
 });

@@ -26,10 +26,13 @@
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
 
-@interface TentacleBootSound : NSObject <RCTBridgeModule>
+#import "TentacleBootSound.h"
+
+@interface TentacleBootSound () <RCTBridgeModule>
 @end
 
 static BOOL sIntroClaimed = NO;
+static __weak TentacleBootSound *sPrepared;
 
 @implementation TentacleBootSound {
   AVAudioPlayer *_player;
@@ -77,7 +80,14 @@ RCT_EXPORT_METHOD(prepare:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRe
   NSError *error = nil;
   _player = [[AVAudioPlayer alloc] initWithContentsOfURL:url error:&error];
   BOOL ready = _player != nil && [_player prepareToPlay];
+  sPrepared = ready ? self : nil;
   resolve(@{ @"ready": @(ready), @"now": @(CACurrentMediaTime() * 1000.0) });
+}
+
++ (void)playAtHostTime:(CFTimeInterval)time
+{
+  TentacleBootSound *sound = sPrepared;
+  if (sound) dispatch_async(sound.methodQueue, ^{ [sound playAt:time * 1000]; });
 }
 
 RCT_EXPORT_METHOD(playAt:(double)hostMs)

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { uiLanguage } from "@tentacle-tv/shared";
 import { PAIRING_CHECK_KEY, PAIRING_CONTINUE_KEY, PAIRING_LANGUAGE_KEY, PAIRING_MANUAL_KEY, PAIRING_NEW_CODE_KEY } from "@tentacle-tv/tv-core";
-import { PairingView, type PairingStep } from "../../../src/redesign/screens/pairing/PairingView";
+import { PairingView, type JellyfinCode, type PairingStep, type ServerKind } from "../../../src/redesign/screens/pairing/PairingView";
 import { patchBench } from "../control/benchRemote";
 import type { BenchData } from "../data/benchData";
 import {
@@ -83,6 +83,21 @@ const loginError = (id: string) =>
     ["pairing:password", "pairing:signIn"],
   );
 
+/** Un Jellyfin en direct : les identifiants, son code Quick Connect au-dessus. */
+const jellyfinLogin = (jellyfin: JellyfinCode, over: Parameters<typeof manualLogin>[1] = {}) =>
+  manualLogin("http://192.168.1.20:8096", { jellyfin, ...over });
+
+/** Le choix du serveur, là où le moteur sait se connecter en direct. */
+function KindsScene({ kind, error }: { kind: ServerKind; error?: string }) {
+  const [value, setValue] = useState(kind);
+  const step = manualServer(value === "jellyfin" ? "192.168.1.20:8096" : "", error ? { error: { message: error } } : {});
+  return <PairingView step={step} language="fr" serverKinds={{ value, onChange: setValue }} />;
+}
+
+const kinds = (id: string, label: string, kind: ServerKind, focusKeys: string[], error?: string): BenchScene => ({
+  id: `jumelage/${id}`, group: "Jumelage", label, focusKeys, settleMs: 1400, render: () => <KindsScene kind={kind} error={error} />,
+});
+
 const live = (id: string, label: string, settleMs: number, render: BenchScene["render"]): BenchScene => ({
   id: `jumelage/${id}`, group: "Jumelage", label, focusKeys: [PAIRING_NEW_CODE_KEY], settleMs, render,
 });
@@ -117,7 +132,14 @@ export const PAIRING_SCENES: BenchScene[] = [
     ["pairing:signIn"],
   ),
   ...Object.keys(LOGIN_ERRORS).map(loginError),
-  scene("jellyfin", "Jellyfin en direct — avec Quick Connect", manualLogin("http://192.168.1.20:8096", { quickConnect: { code: "482913" } }), ["pairing:username", "pairing:signIn"]),
+  kinds("choix-tentacle", "Choix du serveur — Tentacle", "tentacle", ["pairing:kind:tentacle", "pairing:url"]),
+  kinds("choix-jellyfin", "Choix du serveur — Jellyfin", "jellyfin", ["pairing:kind:jellyfin", PAIRING_CHECK_KEY]),
+  kinds("choix-refus", "Choix du serveur — l'adresse ne répond pas", "jellyfin", ["pairing:url"], "Impossible de joindre le serveur. Vérifiez l'adresse et votre connexion réseau."),
+  scene("jellyfin", "Jellyfin en direct — avec Quick Connect", jellyfinLogin({ status: "active", code: "482913", renewed: false }), ["pairing:username", "pairing:signIn"]),
+  scene("jellyfin-renouvele", "Jellyfin en direct — le code d'avant a expiré", jellyfinLogin({ status: "active", code: "730254", renewed: true }), ["pairing:username"]),
+  scene("jellyfin-attente", "Jellyfin en direct — un code arrive", jellyfinLogin({ status: "loading" }), ["pairing:username"]),
+  scene("jellyfin-coupe", "Jellyfin en direct — Quick Connect coupé", jellyfinLogin({ status: "disabled" }), ["pairing:username"]),
+  scene("jellyfin-refus", "Jellyfin en direct — mauvais mot de passe", jellyfinLogin({ status: "disabled" }, { username: "Nora", error: { message: "Le nom ou le mot de passe ne correspond pas. Vérifiez-les, puis réessayez." } }), ["pairing:password"]),
   scene("code-serveur", "QR code d'un serveur du réseau — six chiffres", serverCode(activeCode("482913"))),
   scene("code-serveur-jumelage", "QR code d'un serveur lointain et d'avant — quatre signes", serverCode(activeCode(SERVER_CODE), { kind: "away", name: "tentacle.exemple.fr" })),
   scene("code-serveur-erreur", "QR code d'un serveur — erreur", serverCode({ status: "error" })),

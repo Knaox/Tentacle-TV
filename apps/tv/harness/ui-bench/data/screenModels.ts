@@ -6,6 +6,9 @@ import { metaOf as wiredMetaOf, sceneModelOf, stripItemOf } from "../../../src/r
 import type { BenchData } from "./benchData";
 import { benchNav } from "./navModels";
 
+/** Une vignette de la bande : l'image de l'instantané est la même à toutes les tailles. */
+const BENCH_TILE_PIXELS = 624;
+
 /**
  * Les props communes à plusieurs écrans : la navigation (les vraies
  * bibliothèques du compte), la ligne de métadonnées d'une œuvre, un héros.
@@ -40,7 +43,7 @@ export function heroOf(data: BenchData, item: MediaItem, { items = [item], reaso
     art,
     reason,
     press,
-    strip: items.map((title) => stripItemOf(client, title, press === "play")),
+    strip: items.map((title) => stripItemOf(client, title, press === "play", BENCH_TILE_PIXELS)),
     index: Math.max(0, items.findIndex((title) => title.Id === item.Id)),
     language: i18n.language,
   });

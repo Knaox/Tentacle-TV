@@ -32,3 +32,6 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.1.20" apply false
     id("com.facebook.react.rootproject")
 }
+
+// Le moteur Rust (`:tentacle-engine`) : où se prend son vérificateur de certificats, comme sur le mobile.
+allprojects { apply from: "$rootDir/../../../packages/core-native/android/rustls-repository.gradle" }

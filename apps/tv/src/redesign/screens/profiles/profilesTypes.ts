@@ -17,6 +17,8 @@ export interface ProfileTileModel {
   guest: boolean;
   /** « Bloqué jusqu'à 22:15 » ; null s'il ne l'est pas. */
   lockedLabel: string | null;
+  /** Ce qu'il y a à savoir d'autre (« Se reconnecter ») ; absent : rien. */
+  note?: string | null;
 }
 
 export interface PinPadModel {
@@ -40,8 +42,11 @@ export type ProfilesViewModel =
       profiles: ProfileTileModel[];
       /** Le profil où l'on entre, désigné dès la première image ; `null` : le focus entre par les boutons du haut. */
       entry: number | null;
-      remember: boolean;
+      /** « Ne plus proposer à l'ouverture » ; `null` : rien à retenir (un seul compte, sans serveur). */
+      remember: boolean | null;
+      /** Le bouton de tête : « Gérer les profils », ou « Ajouter un compte » sans serveur Tentacle (`lead`). */
       canManage: boolean;
+      lead?: "addAccount";
       notice: string | null;
       /** L'entrée dans un profil choisi (sa session s'ouvre) : son index, et « Ouverture de Léa… ». */
       entering: { index: number; label: string } | null;
@@ -56,6 +61,7 @@ export interface ProfilesViewProps {
   onPick?: (index: number) => void;
   onFocusProfile?: (index: number) => void;
   onToggleRemember?: () => void;
+  /** Le bouton de tête (`lead`). */
   onManage?: () => void;
   onDigit?: (digit: string) => void;
   onErase?: () => void;

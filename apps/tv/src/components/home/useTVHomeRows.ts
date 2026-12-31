@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { reconcileHomeRows, useHomeLayout, useLibraries, useServerCapabilities, visibleHomeRows } from "@tentacle-tv/api-client";
 import type { HomeRowDescriptor } from "@tentacle-tv/api-client";
-import { tvHomeRowOrder } from "@tentacle-tv/tv-core";
+import { tvHomeArranged, tvHomeRowOrder } from "@tentacle-tv/tv-core";
 
 /** L'ordre historique du téléviseur — servi tant que la mise en page du compte
  *  n'est pas là (premier chargement, vieux serveur) ; les bibliothèques
@@ -34,7 +34,7 @@ export function useTVHomeRows(): { rows: HomeRowDescriptor[] } {
       layout?.catalog,
       capabilities,
     ).filter((row) => row.enabled);
-    return tvHomeRowOrder(rows, layout !== undefined && layout.stored !== false);
+    return tvHomeRowOrder(rows, tvHomeArranged(layout));
   }, [layout, libraries, capabilities]);
   return { rows };
 }

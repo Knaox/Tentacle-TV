@@ -89,10 +89,16 @@ export default {
   tvFieldHint: "Titre, acteur…",
   // La recherche des téléviseurs, à la lettre de l'artefact « Mue TV ».
   tv: {
-    // Apple TV : le micro de la Siri Remote dicte dans le clavier système.
-    dictation: "Dictée : le micro de la télécommande.",
-    // Android TV : la touche micro du clavier système.
+    // Apple TV : un appui bref sur le micro ouvre la dictée du système, qu'on tient ensuite pour parler.
+    dictation: "Micro de la télécommande : appuyez, puis maintenez et parlez.",
+    // Apple TV d'avant tvOS 17.2 : la dictée n'existe que dans le clavier système, qu'ouvre le champ.
+    dictationField: "Dictée : ouvrez le champ, puis maintenez le micro.",
+    // Android TV : la touche micro du clavier à l'écran.
     dictationKey: "Dictée : la touche micro.",
+    listening: "Parlez, je vous écoute…",
+    micDenied: "Micro refusé. Autorisez-le dans les réglages de la TV.",
+    micUnheard: "Je n’ai rien entendu. Réessayez.",
+    micFailed: "La dictée ne répond pas. Réessayez, ou tapez.",
     noResultsHint: "Vérifiez l’orthographe, ou cherchez un acteur, un réalisateur, un genre, un studio.",
     titles: "Films et séries",
   },

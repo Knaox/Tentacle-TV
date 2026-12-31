@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useCallback, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
@@ -131,10 +131,12 @@ interface ArtworkProps {
   focused: boolean;
   /** Focalisée, la carte dit l'état ailleurs que sur l'image (la carte ouverte). */
   wordless?: boolean;
+  /** L'affiche ne se lit pas. */
+  onError?: () => void;
 }
 
 /** Une demande du compte : l'affiche qui arrive, son camembert, son mot. */
-function Arriving({ absent, arrival, uri, title, year, width, height, focused, wordless = false }: ArtworkProps & { arrival: ArrivalModel }) {
+function Arriving({ absent, arrival, uri, title, year, width, height, focused, wordless = false, onError }: ArtworkProps & { arrival: ArrivalModel }) {
   const percent = useArrivalPercent(arrival);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -144,6 +146,7 @@ function Arriving({ absent, arrival, uri, title, year, width, height, focused, w
         height={height}
         arrival={arrival}
         percent={percent}
+        onError={onError}
         signSize={Math.round(width * SIGN_RATIO)}
         veil={uri ? VEIL.image : VEIL.lettered}
         focused={focused}
@@ -154,23 +157,18 @@ function Arriving({ absent, arrival, uri, title, year, width, height, focused, w
   );
 }
 
-function Grey({ absent, uri, title, year, width, height, focused, wordless = false }: ArtworkProps) {
+function Grey({ absent, uri, title, year, width, height, focused, wordless = false, onError }: ArtworkProps) {
   const p = useFocusProgress(focused);
   const inColor = absent.inColor === true;
-  // L'affiche en couleurs, sous la couche grise : montée au premier focus (le
-  // temps du retour compris, elle reste), d'emblée pour une recommandation.
-  const [colorShown, setColorShown] = useState(inColor);
-  if (focused && !colorShown) setColorShown(true);
   const { rest, focused: lit } = !uri ? VEIL.lettered : inColor ? VEIL.colored : VEIL.image;
   const said = focused ? !wordless : inColor || absent.tone !== "neutral";
   const veil = useAnimatedStyle(() => ({ opacity: rest + (lit - rest) * p.value }));
   const grey = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {uri && colorShown ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
       {uri && !inColor ? (
         <Animated.View style={[StyleSheet.absoluteFill, grey]}>
-          <GreyscaleImage uri={uri} width={width} height={height} />
+          <GreyscaleImage uri={uri} width={width} height={height} onError={onError} />
         </Animated.View>
       ) : null}
       {uri ? null : <Lettered title={title} year={year} width={width} height={height} />}
@@ -181,8 +179,24 @@ function Grey({ absent, uri, title, year, width, height, focused, wordless = fal
 }
 
 export const AbsentArtwork = memo(function AbsentArtwork(props: ArtworkProps) {
-  const arrival = props.absent.arrival;
-  return arrival ? <Arriving {...props} arrival={arrival} /> : <Grey {...props} />;
+  const { absent: { arrival, inColor }, focused } = props;
+  // Une affiche qui ne se lit pas (retirée de TMDB, réseau coupé) : le titre s'écrit, jamais un cadre sans nom.
+  const [unread, setUnread] = useState(false);
+  const uri = unread ? undefined : props.uri;
+  const onError = useCallback(() => setUnread(true), []);
+  const art = { ...props, uri, onError };
+  // L'affiche en couleurs, sous la couche grise : montée au premier focus (le
+  // temps du retour compris, elle reste), d'emblée pour une recommandation.
+  // Demandé sous les yeux, le titre la garde : l'affiche qui arrive se pose dessus en
+  // fondu, au lieu de laisser un cadre vide le temps qu'elle se charge.
+  const [colorShown, setColorShown] = useState(!arrival && inColor === true);
+  if (!arrival && focused && !colorShown) setColorShown(true);
+  return (
+    <>
+      {uri && colorShown ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onError={onError} /> : null}
+      {arrival ? <Arriving {...art} arrival={arrival} /> : <Grey {...art} />}
+    </>
+  );
 });
 
 const styles = StyleSheet.create({

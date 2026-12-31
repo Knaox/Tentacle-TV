@@ -72,6 +72,8 @@ export interface ArrivalArtworkProps {
   focused?: boolean;
   /** Sans affiche : ce qui la remplace (le titre écrit). */
   placeholder?: ReactNode;
+  /** L'affiche ne se lit pas. */
+  onError?: () => void;
 }
 
 export const ArrivalArtwork = memo(function ArrivalArtwork({
@@ -84,6 +86,7 @@ export const ArrivalArtwork = memo(function ArrivalArtwork({
   veil,
   focused = false,
   placeholder,
+  onError,
 }: ArrivalArtworkProps) {
   const arrived = arrival.state === "arrived";
   const fraction = colorFraction(arrival.state, percent);
@@ -105,13 +108,13 @@ export const ArrivalArtwork = memo(function ArrivalArtwork({
         DesaturateLayer ? (
           // L'image ET son gris dans le même groupe : le fondu d'arrivée de l'image ne casse pas la composition.
           <Animated.View style={[StyleSheet.absoluteFill, appear]}>
-            <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
+            <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} onError={onError} />
             <DesaturateLayer pointerEvents="none" style={[StyleSheet.absoluteFill, greyStyle]} />
           </Animated.View>
         ) : (
           <>
             <Animated.View style={[StyleSheet.absoluteFill, appear]}>
-              <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />
+              <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={onLoad} onError={onError} />
             </Animated.View>
             {/* Repli (binaire sans la vue native) : l'affiche grise par-dessus la couleur, en fondu. */}
             <Animated.View style={[StyleSheet.absoluteFill, greyStyle]}>

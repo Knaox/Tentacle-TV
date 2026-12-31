@@ -64,12 +64,14 @@ pub enum Intent {
     Session(SessionIntent),
     Library(LibraryIntent),
     Playback(PlaybackIntent),
+    #[cfg(not(feature = "without-offline"))]
     Offline(OfflineIntent),
     Accounts(AccountsIntent),
     Family(FamilyIntent),
     Discovery(DiscoveryIntent),
     WatchTogether(WatchTogetherIntent),
     Extensions(ExtensionsIntent),
+    #[cfg(not(feature = "without-octave"))]
     Octave(OctaveIntent),
     Probe(ProbeIntent),
     /// La réponse de la plateforme à une demande du cœur (`host::bridge`).
@@ -82,8 +84,10 @@ pub enum Intent {
     Connectivity(ConnectivityIntent),
     /// Ce qui n'existe qu'entre les comptes d'un serveur : notifications, tickets, partage, statistiques.
     Community(CommunityIntent),
+    #[cfg(not(feature = "without-admin"))]
     /// L'administration du serveur : tableau de bord, mise à jour, accès à distance (`admin`).
     Admin(AdminIntent),
+    #[cfg(not(feature = "without-admin"))]
     /// L'assistant d'installation côté client : parcours, aide, état (`setup`).
     Setup(SetupIntent),
     /// Les mises à jour du bureau : la règle, la vue, le plan du pilote (`app_update`).
@@ -107,12 +111,14 @@ pub enum Answer {
     Session(SessionAnswer),
     Library(LibraryAnswer),
     Playback(PlaybackAnswer),
+    #[cfg(not(feature = "without-offline"))]
     Offline(OfflineAnswer),
     Accounts(AccountsAnswer),
     Family(FamilyAnswer),
     Discovery(DiscoveryAnswer),
     WatchTogether(WatchTogetherAnswer),
     Extensions(ExtensionsAnswer),
+    #[cfg(not(feature = "without-octave"))]
     Octave(OctaveAnswer),
     Probe(ProbeAnswer),
     Host(HostAnswer),
@@ -120,7 +126,9 @@ pub enum Answer {
     TvServer(TvServerAnswer),
     Connectivity(ConnectivityAnswer),
     Community(CommunityAnswer),
+    #[cfg(not(feature = "without-admin"))]
     Admin(AdminAnswer),
+    #[cfg(not(feature = "without-admin"))]
     Setup(SetupAnswer),
     AppUpdate(AppUpdateAnswer),
     Rapid(RapidAnswer),

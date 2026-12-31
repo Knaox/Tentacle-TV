@@ -3,32 +3,32 @@
   "domain": "focus",
   "suite": "zone-apercus",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:00:08.668Z",
+  "recordedAt": "2026-12-31T03:12:46.533Z",
   "scenarios": {
     "zone-accueil-depart": {
       "hash": "fee3c4d96c00",
-      "durationMs": 13684,
+      "durationMs": 23240,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -47,12 +47,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -70,16 +70,16 @@
     },
     "zone-accueil-depart-lent": {
       "hash": "9f212ce49e98",
-      "durationMs": 13892,
+      "durationMs": 16802,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -98,12 +98,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"
@@ -121,16 +121,16 @@
     },
     "zone-grande-bibliotheque": {
       "hash": "81dda00c814d",
-      "durationMs": 14314,
+      "durationMs": 16444,
       "start": {
         "app": "foreground",
         "focus": "hero:primary",
-        "label": "Orgueil et Préjugés",
+        "label": "Orgueil et Préjugés, 2 h 07",
         "frame": [
-          177,
-          48,
-          1648,
-          520
+          168,
+          700,
+          312,
+          230
         ],
         "groups": [
           "section:hero"
@@ -149,12 +149,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "hero:primary",
-          "label": "Orgueil et Préjugés",
+          "label": "Orgueil et Préjugés, 2 h 07",
           "frame": [
-            177,
-            48,
-            1648,
-            520
+            168,
+            700,
+            312,
+            230
           ],
           "groups": [
             "section:hero"

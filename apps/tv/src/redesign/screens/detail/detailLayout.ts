@@ -20,8 +20,8 @@ export const SCENE_HEIGHT_SHORT = 560;
 
 /** Une ligne du générique. */
 export const CREDIT_LINE = 67.19;
-/** La place d'un bloc qui suit le générique : ses vignettes, ou ses affiches. */
-export const EXTRAS_BLOCK = 390;
+/** La place du bloc des extras sous le générique, hors de l'image de ses vignettes : 390 en taille Normale. */
+export const EXTRAS_CHROME = 157;
 
 /** Le haut du bloc qui suit le générique, page ancrée sur lui. */
 export function belowCredits(lines: number): number {

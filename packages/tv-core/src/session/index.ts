@@ -25,6 +25,7 @@ export * from "./revocationDrain";
 export * from "./authVerdict";
 export * from "./passwordPairing";
 export * from "./quickConnect";
+export * from "./directConnect";
 export * from "./loginForm";
 export * from "./parentalAge";
 export * from "./parentalLibraries";

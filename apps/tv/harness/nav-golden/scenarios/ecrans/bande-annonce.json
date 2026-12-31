@@ -44,7 +44,7 @@
         },
         {
           "do": "select",
-          "settleMs": 300,
+          "settleMs": 1800,
           "expect": {
             "route": "Trailer",
             "focus": "trailer:back"
@@ -99,7 +99,7 @@
         },
         {
           "do": "select",
-          "settleMs": 300,
+          "settleMs": 1800,
           "expect": {
             "route": "Trailer",
             "focus": "trailer:back"
@@ -107,7 +107,7 @@
         },
         {
           "do": "menu",
-          "settleMs": 300,
+          "settleMs": 1800,
           "expect": {
             "route": "MediaDetail",
             "focus": "detail:trailer"
@@ -116,7 +116,7 @@
         },
         {
           "do": "select",
-          "settleMs": 300,
+          "settleMs": 1800,
           "expect": {
             "route": "Trailer",
             "focus": "trailer:back"
@@ -124,7 +124,7 @@
         },
         {
           "do": "select",
-          "settleMs": 300,
+          "settleMs": 1800,
           "expect": {
             "route": "MediaDetail",
             "focus": "detail:trailer"

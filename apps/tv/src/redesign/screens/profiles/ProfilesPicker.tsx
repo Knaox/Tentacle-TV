@@ -42,7 +42,7 @@ export const ProfilesPicker = memo(function ProfilesPicker({ model, onPick, onTi
   onToggleRemember?: () => void;
   onManage?: () => void;
 }) {
-  const { t } = useTranslation(["familyTv", "preferences"]);
+  const { t } = useTranslation(["familyTv", "preferences", "profilePicker"]);
   const { profiles, canManage, remember } = model;
   const count = profiles.length;
   const enteringIndex = model.entering?.index ?? null;
@@ -102,18 +102,27 @@ export const ProfilesPicker = memo(function ProfilesPicker({ model, onPick, onTi
       <Animated.View needsOffscreenAlphaCompositing={false} style={[styles.top, chrome]}>
         <FocusSection focusKey={PROFILES_ACTIONS_GROUP} style={styles.actions}>
           {canManage ? (
-            <OverlayPill label={t("familyTv:manageProfiles")} icon="userGear" focusKey={PROFILES_MANAGE_KEY} disabled={entering} onPress={onManage} onFocusChange={onAbove} />
+            <OverlayPill
+              label={t(model.lead === "addAccount" ? "profilePicker:direct.addAccount" : "familyTv:manageProfiles")}
+              icon={model.lead === "addAccount" ? "plus" : "userGear"}
+              focusKey={PROFILES_MANAGE_KEY}
+              disabled={entering}
+              onPress={onManage}
+              onFocusChange={onAbove}
+            />
           ) : null}
-          <OverlayPill
-            label={stay}
-            checked={remember}
-            veiled={canManage && !remember && !above}
-            focusKey={PROFILES_STAY_KEY}
-            accessibilityLabel={`${stay} : ${t(remember ? "preferences:reglageActive" : "preferences:reglageDesactive")}`}
-            disabled={entering}
-            onPress={onToggleRemember}
-            onFocusChange={onAbove}
-          />
+          {remember !== null ? (
+            <OverlayPill
+              label={stay}
+              checked={remember}
+              veiled={canManage && !remember && !above}
+              focusKey={PROFILES_STAY_KEY}
+              accessibilityLabel={`${stay} : ${t(remember ? "preferences:reglageActive" : "preferences:reglageDesactive")}`}
+              disabled={entering}
+              onPress={onToggleRemember}
+              onFocusChange={onAbove}
+            />
+          ) : null}
         </FocusSection>
       </Animated.View>
       {model.notice ? (
@@ -143,7 +152,7 @@ const Target = memo(function Target({ model, index, width, disabled, onPress, on
   onFocusChange: (focused: boolean) => void;
 }) {
   const { t } = useTranslation(["familyTv", "family"]);
-  const details = [model.guest ? t("family:kindGuest") : null, model.hasPin ? t("familyTv:hasPin") : null, model.lockedLabel];
+  const details = [model.guest ? t("family:kindGuest") : null, model.hasPin ? t("familyTv:hasPin") : null, model.lockedLabel, model.note];
   return (
     <FocusTarget
       focusKey={profileTileKey(index)}

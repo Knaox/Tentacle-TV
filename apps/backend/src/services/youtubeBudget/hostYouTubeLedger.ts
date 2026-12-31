@@ -12,17 +12,20 @@
 /*    l'heure reste sous 150 (leurs propres budgets restent devant) ;   */
 /*  - extensions : une lecture (`play`) tant que le total < 140, une     */
 /*    anticipation (`prefetch`) tant qu'il < 110 — il reste toujours    */
-/*    ≥ 40 par heure aux bandes-annonces et aux clics ; 100 par heure   */
-/*    au plus par extension ; 20 par minute (tout compris), dont 12 au  */
-/*    plus pour une anticipation : la minute garde TOUJOURS 8 places    */
-/*    aux gestes (clic, recherche validée) et aux bandes-annonces — le  */
-/*    fond ne fait plus attendre un clic d'une minute (25/10) ; une     */
-/*    cadence de 250 ms entre deux places accordées à une extension ;   */
+/*    ≥ 40 par heure aux bandes-annonces et aux clics ; le fond d'une    */
+/*    extension s'arrête à 100 par heure pour elle, gestes compris ;     */
+/*  - la MINUTE : le fond n'y entre que sous 12 requêtes (tout          */
+/*    compris), un geste (clic, recherche validée) jusqu'à 40. Les deux */
+/*    partageaient 20 places : cinq recherches suivies d'un clic les    */
+/*    épuisaient, et le clic suivant était refusé 45 s (mesuré le       */
+/*    31/12). Personne ne fait 40 gestes par minute, et c'est le volume */
+/*    de l'HEURE qui lève l'anti-robot : il ne change pas ;             */
+/*  - une cadence de 250 ms entre deux places accordées à une extension ;*/
 /*  - un SONDAGE EN RAFALE d'extension (`burst`, lot « ol » : la     */
 /*    lisibilité des titres affichés, un `player` léger par titre) :  */
 /*    un lot de 10 au plus, admis d'un coup SANS la cadence, compté    */
 /*    comme le fond (sous 110 dans l'heure) et sous 16 dans la minute */
-/*    — la minute garde encore 4 places aux gestes ;                   */
+/*    — les gestes gardent le reste ;                                  */
 /*  - le disjoncteur est COMMUN (celui des bandes-annonces) : un        */
 /*    anti-robot vu par l'un arrête l'autre ; disjoncteur ouvert, une   */
 /*    lecture-sonde d'extension toutes les 5 min.                       */
@@ -46,11 +49,13 @@ export interface SharedBreaker {
 
 export interface LedgerLimits {
   perHour: number;
-  perMinute: number;
+  /** Un geste (`play`) est admis sous ce total de la minute (toutes sources). */
+  gesturesPerMinute: number;
   /** Une anticipation d'extension n'est admise que sous ce total de la minute (toutes sources). */
   prefetchPerMinute: number;
   playBelow: number;
   prefetchBelow: number;
+  /** Le fond d'une extension n'est admis que sous ce total de SES requêtes de l'heure, gestes compris. */
   perExtensionHour: number;
   extensionSpacingMs: number;
   probeEveryMs: number;
@@ -60,7 +65,7 @@ export interface LedgerLimits {
 
 export const HOST_YOUTUBE_LIMITS: LedgerLimits = {
   perHour: 150,
-  perMinute: 20,
+  gesturesPerMinute: 40,
   prefetchPerMinute: 12,
   playBelow: 140,
   prefetchBelow: 110,
@@ -121,13 +126,11 @@ export class HostYouTubeLedger {
       const total = this.entries.length;
       if (total + cost > below) return this.budget(total + cost - below, this.entries, now, HOUR);
       const minute = this.entries.filter((e) => e.at > now - MINUTE);
-      if (minute.length + cost > this.limits.perMinute) return this.budget(minute.length + cost - this.limits.perMinute, minute, now, MINUTE);
-      const fondMinute = rafale ? this.limits.burstPerMinute : this.limits.prefetchPerMinute;
-      if (kind === "prefetch" && minute.length + cost > fondMinute) {
-        return this.budget(minute.length + cost - fondMinute, minute, now, MINUTE);
-      }
+      const minuteBelow = kind === "play" ? this.limits.gesturesPerMinute : rafale ? this.limits.burstPerMinute : this.limits.prefetchPerMinute;
+      if (minute.length + cost > minuteBelow) return this.budget(minute.length + cost - minuteBelow, minute, now, MINUTE);
       const own = this.entries.filter((e) => e.source === pluginId);
-      if (own.length + cost > this.limits.perExtensionHour) return this.budget(own.length + cost - this.limits.perExtensionHour, own, now, HOUR);
+      // Le fond seulement : une extension bavarde ne doit pas priver son utilisateur de ses propres clics.
+      if (kind === "prefetch" && own.length + cost > this.limits.perExtensionHour) return this.budget(own.length + cost - this.limits.perExtensionHour, own, now, HOUR);
     } else this.lastProbeAt = now;
     // Une rafale part tout de suite et ne décale personne : la cadence reste celle des requêtes une à une.
     const startAt = rafale ? now : Math.max(now, this.nextExtensionStart);

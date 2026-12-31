@@ -1,13 +1,14 @@
 import React, { Suspense } from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useTentacleConfig } from "@tentacle-tv/api-client";
-import { tvSessionMode, type SessionStorage, type StartupRoute } from "@tentacle-tv/tv-core";
+import { directDeviceMode, tvSessionMode, type SessionStorage, type StartupRoute } from "@tentacle-tv/tv-core";
 import { TV_MOTION } from "@tentacle-tv/theme";
 import { useSkin } from "../redesign/skin/SkinProvider";
 import type { RootStackParamList } from "./types";
 import { SkeletonLoader } from "./ScreenFallback";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { BackScope } from "../redesignWiring/back/BackScope";
+import { EngineScreen } from "../core/EngineScreen";
 
 // Direct imports — initial screens, must load immediately
 import { PairCodeScreen } from "../screens/PairCodeScreen";
@@ -97,6 +98,9 @@ export function preloadCoreScreens() {
  * actif → toujours le jumelage (sa langue se choisit sur son accueil ; plus
  * de conditions d'utilisation à accepter, sur aucun des deux téléviseurs).
  * Apple TV passée aux profils (Famille), aucun profil ouvert : « Qui regarde ? ».
+ * TV sans serveur Tentacle : « Qui regarde ? » toujours — la session relue n'a
+ * rien prouvé tant que le moteur n'a pas dit si elle se reprend
+ * (`auth/directLaunch`) ; il mène alors à l'accueil de lui-même.
  * Une session dont une fenêtre du démarrage reste due sur cet appareil (le
  * code PIN conseillé ou la préconfiguration de la barre pour une installation
  * d'avant, un profil retenu) : la fenêtre d'abord, jamais l'accueil qui clignote avant elle
@@ -104,7 +108,7 @@ export function preloadCoreScreens() {
  * Lue aussi par le retour après un changement du mode Lite (`App.tsx`).
  */
 export function initialRouteOf(storage: SessionStorage): "Profiles" | "PairCode" | StartupRoute {
-  if (tvSessionMode(storage) === "choosing") return "Profiles";
+  if (tvSessionMode(storage) === "choosing" || directDeviceMode(storage) !== null) return "Profiles";
   return storage.getItem("tentacle_token") ? startupRouteAfter() : "PairCode";
 }
 
@@ -140,9 +144,11 @@ export function AppNavigator() {
       // l'erreur et le chargement de l'écran.
       screenLayout={({ children, route, navigation }) => (
         <BackScope route={route} navigation={navigation}>
-          <ErrorBoundary route={route}>
-            <Suspense fallback={<SkeletonLoader route={route} />}>{children}</Suspense>
-          </ErrorBoundary>
+          <EngineScreen>
+            <ErrorBoundary route={route}>
+              <Suspense fallback={<SkeletonLoader route={route} />}>{children}</Suspense>
+            </ErrorBoundary>
+          </EngineScreen>
         </BackScope>
       )}
     >

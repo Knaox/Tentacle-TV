@@ -3,19 +3,19 @@
   "domain": "ecrans",
   "suite": "bande-annonce",
   "reference": {
-    "sha": "84f3cedd073d5a9f19f6c9280922898c38c930cc",
-    "label": "référence 84f3cedd0"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "c9395c1a619df932",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T7",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-03T02:11:54.169Z",
+  "recordedAt": "2026-12-31T02:22:21.378Z",
   "scenarios": {
     "bande-annonce-indisponible": {
       "hash": "7ef44d73ce29",
@@ -154,17 +154,17 @@
       ]
     },
     "bande-annonce-menu": {
-      "hash": "06355962dcc7",
-      "durationMs": 59781,
+      "hash": "de72bc7a32b2",
+      "durationMs": 30668,
       "start": {
         "app": "foreground",
         "focus": "detail:primary",
         "label": "Lecture",
         "frame": [
-          120,
-          674,
-          207,
-          68
+          168,
+          854,
+          214,
+          76
         ],
         "groups": [
           "detail:header"
@@ -188,10 +188,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            120,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -214,10 +214,10 @@
           "focus": "detail:trailer",
           "label": "Bande-annonce",
           "frame": [
-            347,
-            674,
-            313,
-            68
+            398,
+            854,
+            316,
+            76
           ],
           "groups": [
             "detail:header"
@@ -237,13 +237,13 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "trailer:close",
+          "focus": "trailer:back",
           "label": "Retour",
           "frame": [
             96,
-            68,
-            60,
-            60
+            908,
+            155,
+            76
           ],
           "groups": [],
           "route": "Trailer",
@@ -267,10 +267,10 @@
           "focus": "detail:trailer",
           "label": "Bande-annonce",
           "frame": [
-            347,
-            674,
-            313,
-            68
+            398,
+            854,
+            316,
+            76
           ],
           "groups": [
             "detail:header"
@@ -290,13 +290,13 @@
         {
           "do": "select",
           "app": "foreground",
-          "focus": "trailer:close",
+          "focus": "trailer:back",
           "label": "Retour",
           "frame": [
             96,
-            68,
-            60,
-            60
+            908,
+            155,
+            76
           ],
           "groups": [],
           "route": "Trailer",
@@ -320,10 +320,10 @@
           "focus": "detail:trailer",
           "label": "Bande-annonce",
           "frame": [
-            347,
-            674,
-            313,
-            68
+            398,
+            854,
+            316,
+            76
           ],
           "groups": [
             "detail:header"

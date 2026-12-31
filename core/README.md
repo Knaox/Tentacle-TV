@@ -174,6 +174,9 @@ core/tools/parity.sh           # la parité côté TypeScript (PARITY_WRITE=1 : 
 node core/tools/rust-latest.mjs  # la chaîne fixée est-elle la dernière stable ?
 core/tools/build-apple.sh      # iOS, tvOS, macOS → packages/core-native/ios/TentacleCore.xcframework
 core/tools/build-android.sh    # → packages/core-native/android/src/main/jniLibs/
+                               #   TENTACLE_JELLYFIN_DIRECT=1 : avec la connexion directe ; TENTACLE_CORE_WITHOUT="octave offline admin" :
+                               #   sans ces domaines (la porte ne connaît plus leurs questions, leur code s’en va)
+node core/tools/engine-check.mjs <paquet>  # le paquet FINI (.aab, .ipa) porte-t-il le moteur, avec la connexion directe voulue ?
 core/tools/build-wasm.sh       # → packages/core/dist/wasm/
 core/tools/build-all.sh        # les trois
 node core/tools/gen-capabilities.mjs  # capabilities/table.rs ET core/FEATURES.md (qui rend chaque fonction) ; --check

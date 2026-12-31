@@ -1,13 +1,16 @@
-import { memo, useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { MediaItem } from "@tentacle-tv/shared";
 import type { GroupableItem, ItemGroup, OpenCardMetrics } from "@tentacle-tv/tv-core";
+import type { CardModel } from "../../redesign/cards/cardTypes";
 import { useOpenCardMetrics } from "../../redesign/openRow/OpenCardPage";
 import { OpenRowSection } from "../../redesign/openRow/OpenRowSection";
 import { useCardModels } from "../cards/cardModels";
 import { yearSubtitle } from "../grid/usePosterGrid";
+import { GroupRowsWindow } from "./GroupRowsWindow";
 import { groupTitle } from "./groupTitle";
 import type { RowCardActions } from "./useRowCardActions";
+import { useRowHead } from "./useRowHead";
 
 /**
  * Les RANGÉES d'une liste — Ma liste, Mes favoris (tv-core
@@ -44,11 +47,7 @@ export const ListGroupRows = memo(function ListGroupRows({ groups, items, action
   const metrics = useOpenCardMetrics();
   const byId = useMemo(() => new Map(items.map((item) => [item.Id, item])), [items]);
   return (
-    <>
-      {groups.map((group, rank) => (
-        <ListGroupRow key={group.key} group={group} byId={byId} rank={rank} metrics={metrics} actions={actions} />
-      ))}
-    </>
+    <GroupRowsWindow groups={groups} metrics={metrics} render={(group, rank) => <ListGroupRow group={group} byId={byId} rank={rank} metrics={metrics} actions={actions} />} />
   );
 });
 
@@ -61,7 +60,9 @@ const ListGroupRow = memo(function ListGroupRow({ group, byId, rank, metrics, ac
 }) {
   const { t } = useTranslation();
   const items = useMemo(() => group.ids.map((id) => byId.get(id)).filter((item): item is MediaItem => !!item), [group, byId]);
-  const cards = useCardModels(items, { variant: "poster", subtitle: yearSubtitle });
+  const { head, touch } = useRowHead(group.key, items);
+  const cards = useCardModels(head, { variant: "poster", subtitle: yearSubtitle });
+  const onFocusCard = useCallback((card: CardModel) => touch(card.id), [touch]);
   return (
     <OpenRowSection
       rowKey={listRowKey(group)}
@@ -71,6 +72,7 @@ const ListGroupRow = memo(function ListGroupRow({ group, byId, rank, metrics, ac
       rank={rank}
       onPressCard={actions.onPressCard}
       onLongPressCard={actions.onLongPressCard}
+      onFocusCard={onFocusCard}
     />
   );
 });

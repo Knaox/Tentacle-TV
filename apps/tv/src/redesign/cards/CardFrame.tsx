@@ -2,6 +2,7 @@ import { memo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { FocusFrame } from "../focus/FocusFrame";
+import { NATIVE_RING } from "../focus/nativeRing";
 import { useFocusProgress } from "../focus/useFocusProgress";
 import { pressScale, usePressProgress } from "../motion/pressProgress";
 import { TILT_MARK } from "../motion/tilt";
@@ -11,6 +12,7 @@ import { useSkin } from "../skin/SkinProvider";
 import { effectOff } from "../render/measuredEffects";
 import { FocusSheen } from "./CardFocusDressing";
 import { CARD_FOCUS_SCALE } from "./cardFocus";
+import { NativeCardFrame } from "./NativeCardFrame";
 
 // Interrupteur de MESURE (lot Lite) : l'app de mesure seulement, jamais l'app livrée.
 const FOCUS_SCALE_OFF = effectOff("focusScale");
@@ -61,7 +63,10 @@ export interface CardFrameProps {
   children: ReactNode;
 }
 
-export const CardFrame = memo(function CardFrame({ width, height, radius, focused, press, focusProgress, focusLayer, bare = false, clip = true, ground, children }: CardFrameProps) {
+/** Android TV : le natif trace le cadre, la carte n'a rien à animer (`NativeCardFrame`). */
+export const CardFrame = memo(NATIVE_RING ? NativeCardFrame : AnimatedCardFrame);
+
+function AnimatedCardFrame({ width, height, radius, focused, press, focusProgress, focusLayer, bare = false, clip = true, ground, children }: CardFrameProps) {
   // Partagé, le ressort propre reste au repos (jamais lancé).
   const own = useFocusProgress(focusProgress === undefined && focused);
   const p = focusProgress ?? own;
@@ -83,7 +88,7 @@ export const CardFrame = memo(function CardFrame({ width, height, radius, focuse
       {focused ? <FocusFrame radius={radius} progress={p} /> : null}
     </Animated.View>
   );
-});
+}
 
 const styles = StyleSheet.create({
   clip: { overflow: "hidden" },

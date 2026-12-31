@@ -20,10 +20,11 @@ import { FOCUS_ZOOM, imagePixels } from "../cards/imagePixels";
 
 /** Lite : 960 (`backdropWidthFor`, tv-core) — un fond sous ses voiles. */
 const BACKDROP_WIDTH = backdropWidthFor(RENDER_TIER, 1920);
-/** La vignette d'épisode, agrandie au focus. */
-const STILL_WIDTH = imagePixels(EPISODE_CARD.width, FOCUS_ZOOM);
-/** La vignette d'un extra, agrandie au focus. */
-const EXTRA_WIDTH = imagePixels(EXTRA_CARD.width, FOCUS_ZOOM);
+/**
+ * Les vignettes d'un épisode et d'un extra, agrandies au focus et à la taille des
+ * cartes réglée ; une petite carte garde l'image de la normale, déjà en cache.
+ */
+const stillPixels = (width: number, scale: number) => imagePixels(width * Math.max(1, scale), FOCUS_ZOOM);
 /** L'affiche calée à droite, quand le titre n'a pas d'image de fond : la hauteur de la scène. */
 const SCENE_POSTER_HEIGHT = 1080;
 
@@ -68,12 +69,12 @@ export function detailSkin(item: MediaItem | undefined, series?: MediaItem): Ski
 }
 
 /** L'image d'un épisode, seulement s'il en a une : sans elle, la vignette dit son numéro. */
-export function episodeStillUri(client: JellyfinClient, episode: MediaItem): string | undefined {
+export function episodeStillUri(client: JellyfinClient, episode: MediaItem, scale: number): string | undefined {
   const tag = episode.ImageTags?.Primary;
-  return tag ? client.getImageUrl(episode.Id, "Primary", { width: STILL_WIDTH, quality: 80, tag }) : undefined;
+  return tag ? client.getImageUrl(episode.Id, "Primary", { width: stillPixels(EPISODE_CARD.width, scale), quality: 80, tag }) : undefined;
 }
 
 /** La vignette d'un extra LOCAL (fichier du serveur) ; une vidéo distante porte la sienne. */
-export function localExtraUri(client: JellyfinClient, itemId: string): string {
-  return client.getImageUrl(itemId, "Primary", { width: EXTRA_WIDTH, quality: 80 });
+export function localExtraUri(client: JellyfinClient, itemId: string, scale: number): string {
+  return client.getImageUrl(itemId, "Primary", { width: stillPixels(EXTRA_CARD.width, scale), quality: 80 });
 }

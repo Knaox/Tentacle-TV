@@ -6,6 +6,7 @@
  *   dessous réclame le focus (son propre état d'erreur, né de la même panne),
  *   il revient sur la dernière cible du voile qui l'a tenu ; Menu n'y est
  *   JAMAIS pris — l'application quitte, la règle qu'App Review vérifie ;
+ * - le MOTEUR qui n'a pas démarré : comme le voile hors ligne, sur « Réessayer » ;
  * - l'ERREUR D'UN ÉCRAN : elle entre par « Réessayer », jamais par « Retour »,
  *   posé à côté.
  *
@@ -26,6 +27,12 @@ export const OFFLINE_VEIL_FOCUS = {
   entry: OFFLINE_VEIL.retry,
   trapped: true,
   takesBack: false,
+} as const;
+
+/** Le moteur de l'app n'a pas démarré : la même tenue que le voile hors ligne, une seule cible. */
+export const ENGINE_DOWN = {
+  group: "engine:panel",
+  retry: "engine:retry",
 } as const;
 
 /** L'erreur d'un écran : « Réessayer » en entrée, « Retour » à côté. */

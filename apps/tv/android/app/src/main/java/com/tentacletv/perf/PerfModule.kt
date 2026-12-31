@@ -17,6 +17,7 @@ class PerfModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaMo
   init {
     if (PerfConfig.enabled) {
       reactContext.addLifecycleEventListener(this)
+      JsProfiler.install(reactContext)
       reactContext.currentActivity?.let(::watch)
     }
   }

@@ -14,6 +14,12 @@
 //! qui le porte, ou celui de la page). Ses futurs ne sont pas `Send` — c'est
 //! voulu : le web n'a qu'un fil, et le même modèle vaut partout.
 
+// Un domaine écarté à la compilation (`without-…`) laisse derrière lui des fonctions que plus personne n'appelle : c'est le but.
+#![cfg_attr(
+    any(feature = "without-octave", feature = "without-offline", feature = "without-admin"),
+    allow(dead_code, unused_imports)
+)]
+
 pub mod accounts;
 pub mod admin;
 pub mod app_update;

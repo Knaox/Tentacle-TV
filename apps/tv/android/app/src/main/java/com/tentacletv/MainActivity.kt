@@ -2,11 +2,13 @@ package com.tentacletv
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Bundle
 import android.view.KeyEvent
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import com.tentacletv.opening.OpeningOverlay
 
 class MainActivity : ReactActivity() {
 
@@ -19,10 +21,27 @@ class MainActivity : ReactActivity() {
     applyOverrideConfiguration(cfg)
   }
 
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    // L'ouverture part avec la fenêtre, sans attendre le JavaScript (`opening/OpeningOverlay`).
+    OpeningOverlay.play(this)
+  }
+
   override fun getMainComponentName(): String = "TentacleTV"
 
   override fun createReactActivityDelegate(): ReactActivityDelegate =
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+
+  /**
+   * La touche de RECHERCHE d'une télécommande (KEYCODE_SEARCH) : l'app ouvre sa
+   * recherche et écoute (`platform/voiceSource.android.ts`). La touche Assistant
+   * de Google TV n'arrive jamais ici, le système la garde.
+   */
+  override fun onSearchRequested(): Boolean {
+    val context = reactActivityDelegate?.currentReactContext ?: return super.onSearchRequested()
+    context.emitDeviceEvent("tentacleSearchKey")
+    return true
+  }
 
   /** Remap en préservant repeatCount : la détection long-press RN en dépend. */
   private fun remapKey(event: KeyEvent, keyCode: Int): KeyEvent = KeyEvent(

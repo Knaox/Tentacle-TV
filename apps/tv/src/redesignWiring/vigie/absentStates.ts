@@ -43,6 +43,11 @@ export function mineLabel(t: TFunction, mine: MyTitle): string {
   return mine.percent !== null ? `${state} · ${t(MY_TITLE_PERCENT_KEY, { percent: Math.round(mine.percent) })}` : state;
 }
 
+/** L'avis d'un titre que le compte attend déjà : où il en est, et ce qui se passera sur cette télé. Bloqué, l'état seul : rien n'arrive. */
+export function mineNotice(t: TFunction, mine: MyTitle): { kind: "info"; title: string; text?: string } {
+  return { kind: "info", title: mineLabel(t, mine), text: mine.state === "blocked" ? undefined : t("requests:willAppear") };
+}
+
 /** Sa demande : le MOT de son état (la carte y ajoute le pour cent à l'instant), et son arrivée. */
 export function absentFromMine(t: TFunction, mine: MyTitle, reading: ArrivalReading = STILL_READING): AbsentModel {
   return {

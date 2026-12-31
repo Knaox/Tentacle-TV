@@ -25,14 +25,21 @@ export function useStageTop(): (rowTop: number) => void {
   return useContext(StageTopContext);
 }
 
+/** La rangée d'un élément, quand elle suit le focus elle aussi (`EpisodeSlots`) : elle l'apprend par lui. */
+const RowFocusContext = createContext<(() => void) | null>(null);
+export const RowFocusProvider = RowFocusContext.Provider;
+
 /** L'`onFocusChange` d'un élément de la page, autre qu'une carte qui s'ouvre : il prend le focus, la carte ouverte se ferme. */
 export function usePageFocus(): (focused: boolean) => void {
   const focus = useSectionFocus(undefined);
+  const row = useContext(RowFocusContext);
   return useCallback(
     (focused: boolean) => {
-      if (focused) focus("");
+      if (!focused) return;
+      focus("");
+      row?.();
     },
-    [focus],
+    [focus, row],
   );
 }
 

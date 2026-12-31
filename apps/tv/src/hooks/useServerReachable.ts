@@ -9,7 +9,7 @@ import { useServerSilence } from "./useServerSilence";
 import { abandonReads } from "../lib/serverAnswers";
 
 /**
- * Détecte si le serveur Tentacle est joignable, sans alarmer trop vite.
+ * Détecte si le serveur Tentacle (ou le Jellyfin d'une session directe) est joignable, sans alarmer trop vite.
  *
  * Comportement :
  * - Au premier signal d'erreur (réseau ou 5xx d'une query), on sonde. Un échec
@@ -42,7 +42,12 @@ const PROBE_TIMEOUT_MS = 4000;
 const PERSISTENT_KO_MS = 12_000;
 const POLL_OFFLINE_MS = 5_000;
 
-export function useServerReachable(serverUrl: string | null) {
+/** Ce qui dit qu'un serveur Tentacle, ou un Jellyfin en direct, répond. */
+export const TENTACLE_HEALTH_PATH = "/api/health";
+export const JELLYFIN_HEALTH_PATH = "/System/Info/Public";
+
+/** `healthPath` : la page sondée — celle d'un serveur Tentacle, sauf une session directe, dont le serveur est Jellyfin. */
+export function useServerReachable(serverUrl: string | null, healthPath = TENTACLE_HEALTH_PATH) {
   const queryClient = useQueryClient();
   const [isReachable, setIsReachable] = useState(true);
   const [reason, setReason] = useState<ConnectivityReason>(null);
@@ -62,8 +67,9 @@ export function useServerReachable(serverUrl: string | null) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
     try {
-      const res = await fetch(`${serverUrl}/api/health`, { signal: controller.signal });
+      const res = await fetch(`${serverUrl}${healthPath}`, { signal: controller.signal });
       if (!res.ok) return "backend";
+      if (healthPath !== TENTACLE_HEALTH_PATH) return null;
       // La base du serveur en migration : il RÉPOND — ce n'est pas une panne,
       // l'écran d'attente le dit (`MigrationRedesign`).
       reportDatabaseState(await res.json().catch(() => null));
@@ -74,12 +80,12 @@ export function useServerReachable(serverUrl: string | null) {
     } finally {
       clearTimeout(timeout);
     }
-  }, [serverUrl]);
+  }, [serverUrl, healthPath]);
 
   /** Les lectures pendues, sauf les sondes : elles finissent seules. */
   const abandonHung = useCallback(() => {
-    if (serverUrl) abandonReads((url) => url.startsWith(serverUrl) && url !== `${serverUrl}/api/health`);
-  }, [serverUrl]);
+    if (serverUrl) abandonReads((url) => url.startsWith(serverUrl) && url !== `${serverUrl}${healthPath}`);
+  }, [serverUrl, healthPath]);
 
   // La sonde de confirmation rappelle la DERNIÈRE évaluation, pas celle de
   // l'échec qui l'a programmée (closure périmée sur `isReachable`).

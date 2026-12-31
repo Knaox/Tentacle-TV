@@ -4,6 +4,7 @@ import { useJellyfinClient, useSeasonBrowser } from "@tentacle-tv/api-client";
 import type { MediaItem, NextEpisodeResult } from "@tentacle-tv/shared";
 import { detailAnchorIndex } from "@tentacle-tv/tv-core";
 import type { EpisodeModel, EpisodesModel } from "../../redesign/screens/detail/detailTypes";
+import { useCardMetrics } from "../../redesign/cards/cardSizeMode";
 import { episodeStillUri } from "./detailImages";
 import { episodeModelOf, seasonTabOf } from "./episodeModels";
 
@@ -54,9 +55,10 @@ export function useDetailEpisodes(
   const highlightId = isEpisode ? item?.Id : followed;
   const { seasons, episodes, selectedSeasonId } = browser;
 
+  const { scale } = useCardMetrics();
   const models = useMemo<EpisodeModel[] | null>(
-    () => episodes?.map((episode) => episodeModelOf(episode, episodeStillUri(client, episode), t)) ?? null,
-    [episodes, client, t],
+    () => episodes?.map((episode) => episodeModelOf(episode, episodeStillUri(client, episode, scale), t)) ?? null,
+    [episodes, client, t, scale],
   );
 
   const seasonName = isEpisode ? item?.SeasonName ?? "" : undefined;

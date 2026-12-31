@@ -3,32 +3,32 @@
   "domain": "focus",
   "suite": "zone-grilles",
   "reference": {
-    "sha": "b8a986506e1b6f733eb4baea3668cf8386b2eccb",
-    "label": "référence b8a986506"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "d4d5739f8997a28e",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
-    "name": "nav-T5",
+    "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-10-19T07:01:06.055Z",
+  "recordedAt": "2026-12-31T03:15:08.358Z",
   "scenarios": {
     "zone-grille-films": {
       "hash": "1b3c2a7a86ce",
-      "durationMs": 18879,
+      "durationMs": 21082,
       "start": {
         "app": "foreground",
         "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-        "label": "(500) jours ensemble",
+        "label": "Beauté cachée",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -53,12 +53,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "group:genre:6a24d9a479675b918371054b545b59a0:0",
-          "label": "(500) jours ensemble",
+          "label": "Beauté cachée",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:6a24d9a479675b918371054b545b59a0"
@@ -80,16 +80,16 @@
     },
     "zone-grille-series": {
       "hash": "6974eec9690a",
-      "durationMs": 19195,
+      "durationMs": 19574,
       "start": {
         "app": "foreground",
         "focus": "group:genre:090eac6e9de4fe1fbc194e5b96691277:0",
-        "label": "56 Jours",
+        "label": "American Horror Stories",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          438,
+          280,
+          420
         ],
         "groups": [
           "section:group:genre:090eac6e9de4fe1fbc194e5b96691277"
@@ -114,12 +114,12 @@
           "do": "wait:1",
           "app": "foreground",
           "focus": "group:genre:090eac6e9de4fe1fbc194e5b96691277:0",
-          "label": "56 Jours",
+          "label": "American Horror Stories",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            438,
+            280,
+            420
           ],
           "groups": [
             "section:group:genre:090eac6e9de4fe1fbc194e5b96691277"
@@ -140,17 +140,17 @@
       ]
     },
     "zone-grille-ma-liste": {
-      "hash": "3ebcf0b30dee",
-      "durationMs": 19310,
+      "hash": "f08f9cd85939",
+      "durationMs": 27493,
       "start": {
         "app": "foreground",
         "focus": "group:type:movies:0",
         "label": "Barbie",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          156,
+          280,
+          420
         ],
         "groups": [
           "section:group:type:movies"
@@ -174,10 +174,10 @@
           "focus": "group:type:movies:0",
           "label": "Barbie",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            156,
+            280,
+            420
           ],
           "groups": [
             "section:group:type:movies"

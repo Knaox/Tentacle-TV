@@ -22,8 +22,9 @@ export default {
 
   // Apple TV — requesting a title missing from the library (collection,
   // search, seasons sheet).
-  followOnPhone: "To follow its progress, open Tentacle on your phone.",
+  followHere: "Follow it in “My requests”.",
   hintRequest: "OK: request",
+  sending: "Sending the request…",
   hintSeasons: "OK: choose seasons",
   searchRow: "Available to request",
   seasonsSubtitle: "Check the seasons to request.",

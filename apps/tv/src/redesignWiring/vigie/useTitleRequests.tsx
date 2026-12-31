@@ -14,7 +14,7 @@ import { MODAL_GAP_MS, TV_TITLE_ORIGIN, absentPressAfterState, absentPressFirst 
 import type { Skin } from "../../redesign/skin/skin";
 import { showNotice } from "../overlays/transientNotice";
 import { AbsentSheetRedesign } from "./AbsentSheetRedesign";
-import { mineLabel, sayable } from "./absentStates";
+import { mineNotice, sayable } from "./absentStates";
 import { mergedRequest, requestedTitle, type AbsentTitle } from "./absentTitle";
 import { ARRIVED_LABEL_KEY } from "./arrivalModels";
 import { useArrivals } from "./liveRequests";
@@ -28,15 +28,15 @@ import { useVigieGate, type VigieGate } from "./useVigieGate";
  * alors son « pas disponible ».
  *
  * OK sur un titre absent :
- * - le compte l'a déjà demandé → son état, et l'invite à le suivre sur le
- *   téléphone — jamais une seconde demande ; arrivé depuis → « Disponible » ;
+ * - le compte l'a déjà demandé → son état, et qu'il paraîtra ici — jamais une
+ *   seconde demande ; arrivé depuis → « Disponible » ;
  * - un film que l'extension offre de demander → la demande, en UN geste, puis
- *   « Demande envoyée » ; elle part avec l'origine de la TV (`gate.origin`),
+ *   « Demande envoyée », et où la suivre sur la télé ; elle part avec l'origine de la TV (`gate.origin`),
  *   paraît aussitôt dans les demandes du compte et dans celles des TV
  *   (`withMyTitle`), et son badge change ;
  * - une série → la feuille de ses saisons (`SeasonsSheetRedesign`), si
  *   l'extension sait les dire (`titles.seasons`) ;
- * - rien à demander → l'état que dit l'extension et la même invite, sinon
+ * - rien à demander → l'état que dit l'extension, sinon
  *   « pas disponible ».
  * L'appui maintenu ouvre le grand panneau du titre (`AbsentSheetRedesign`) ;
  * pour une recommandation (`onDismiss`), il garde « Ne plus me proposer ».
@@ -75,6 +75,9 @@ export interface HoldOptions {
   onDismiss?: (title: AbsentTitle) => void;
 }
 
+/** Sans réponse au bout de ce temps, on dit que la demande part : OK a été pris. */
+const SENDING_NOTICE_MS = 500;
+
 const fetcher = (url: string) => tentacleApiFetch(url);
 
 export function useTitleRequests(): TitleRequests | null {
@@ -108,7 +111,7 @@ export function useTitleRequests(): TitleRequests | null {
       qc.setQueryData<MyTitle[]>(myTitlesQueryKey(g.provider, g.lang), (list) => add(list ?? []));
       qc.setQueryData<MyTitle[] | undefined>(myTitlesQueryKey(g.provider, g.lang, TV_TITLE_ORIGIN), (list) => (list ? add(list) : list));
     }
-    showNotice({ kind: "success", title: tr("cards:requestSent"), text: tr("requests:followOnPhone") });
+    showNotice({ kind: "success", title: tr("cards:requestSent"), text: tr("requests:followHere") });
   }, [qc]);
 
   /** La réponse d'une demande, dite : partie, déjà faite (son état), ou refusée (la phrase de l'extension). */
@@ -116,7 +119,7 @@ export function useTitleRequests(): TitleRequests | null {
     const { t: tr } = latest.current;
     if (outcome.kind === "done" && outcome.ok) return confirm(title, seasons);
     const badge = outcome.kind === "done" ? outcome.state?.badge : null;
-    if (badge) return showNotice({ kind: "info", title: badge.label, text: tr("requests:followOnPhone") });
+    if (badge) return showNotice({ kind: "info", title: badge.label });
     const message = outcome.kind === "done" ? sayable(outcome.message) : null;
     showNotice({ kind: "error", title: tr("cards:requestFailed"), text: message ?? undefined });
   }, [confirm]);
@@ -128,9 +131,10 @@ export function useTitleRequests(): TitleRequests | null {
     // Ce que fait OK : la règle de tv-core (`titles/absentActions`).
     const first = absentPressFirst({ busy: busy.current.has(title.key), mine: already !== undefined, arrived: arrived.has(title.key) });
     if (first === "busy") return;
-    if (first === "noticeMine" && already) return showNotice({ kind: "info", title: mineLabel(tr, already), text: tr("requests:followOnPhone") });
+    if (first === "noticeMine" && already) return showNotice(mineNotice(tr, already));
     if (first === "noticeArrived") return showNotice({ kind: "success", title: tr(ARRIVED_LABEL_KEY) });
     busy.current.add(title.key);
+    let sending: ReturnType<typeof setTimeout> | null = null;
     try {
       const state = await qc.fetchQuery<TitleState | null>({
         queryKey: titleStateQueryKey(g.provider, g.lang, title.key),
@@ -144,13 +148,19 @@ export function useTitleRequests(): TitleRequests | null {
         seasons: g.provider.seasonsPath !== null,
         badge: !!state?.badge,
       });
-      if (press === "request") return answer(title, await requestTitle(title.key), null);
+      if (press === "request") {
+        sending = setTimeout(() => showNotice({ kind: "info", title: tr("requests:sending") }), SENDING_NOTICE_MS);
+        const outcome = await requestTitle(title.key);
+        clearTimeout(sending);
+        return answer(title, outcome, null);
+      }
       if (press === "seasonsSheet") return setSeasonsOf({ title });
-      if (press === "noticeBadge" && state?.badge) return showNotice({ kind: "info", title: state.badge.label, text: tr("requests:followOnPhone") });
+      if (press === "noticeBadge" && state?.badge) return showNotice({ kind: "info", title: state.badge.label });
       showNotice({ kind: "info", title: tr("cards:notInLibraryNotice") });
     } catch {
       showNotice({ kind: "error", title: tr("cards:requestFailed") });
     } finally {
+      if (sending) clearTimeout(sending);
       busy.current.delete(title.key);
     }
   }, [qc, requestTitle, answer]);

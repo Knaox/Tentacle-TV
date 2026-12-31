@@ -86,6 +86,7 @@ function Facts({ model, hint }: { model: ProfileTileModel; hint?: string }) {
   const { t } = useTranslation(["familyTv", "family"]);
   if (hint) return <Fact text={hint} />;
   if (model.lockedLabel) return <Fact lock text={model.lockedLabel} color={colors.warningFg} />;
+  if (model.note) return <Fact text={model.note} />;
   if (model.hasPin) return <Fact lock text={t("familyTv:ownPin.title")} />;
   return model.guest ? <Fact text={t("family:kindGuest")} /> : null;
 }

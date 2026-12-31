@@ -3,19 +3,19 @@
   "domain": "focus",
   "suite": "home-sections",
   "reference": {
-    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
-    "label": "référence c3611db79"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "7997a67da0560d80",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
     "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-12-30T19:43:48.897Z",
+  "recordedAt": "2026-12-31T02:58:35.736Z",
   "scenarios": {
     "home-entry": {
       "hash": "b3f333f43f85",
@@ -1125,17 +1125,17 @@
       ]
     },
     "home-return": {
-      "hash": "21e44fed2dd2",
-      "durationMs": 30788,
+      "hash": "3b94f2711138",
+      "durationMs": 37012,
       "start": {
         "app": "foreground",
         "focus": "reco:forYou:2",
         "label": "Iron Man 2",
         "frame": [
-          177,
-          122,
-          333,
-          573
+          168,
+          164,
+          280,
+          420
         ],
         "groups": [
           "section:reco:forYou"
@@ -1156,10 +1156,10 @@
           "focus": "detail:primary",
           "label": "Lecture",
           "frame": [
-            121,
-            674,
-            207,
-            68
+            168,
+            854,
+            214,
+            76
           ],
           "groups": [
             "detail:header"
@@ -1182,10 +1182,10 @@
           "focus": "reco:forYou:2",
           "label": "Iron Man 2",
           "frame": [
-            177,
-            122,
-            333,
-            573
+            168,
+            164,
+            280,
+            420
           ],
           "groups": [
             "section:reco:forYou"

@@ -26,11 +26,12 @@ export const ServerStep = memo(function ServerStep({ url, checking, error, kinds
 }) {
   const { t } = useTranslation(["auth", "pairing"]);
   const jellyfin = kinds?.value === "jellyfin";
+  const said = error && ("message" in error ? error.message : t(`auth:${error.key}`, error.params));
   return (
-    <FormStage title={t("pairing:tvYourServer")} note={t(kinds ? "auth:enterServerUrlAny" : "pairing:tvYourServerNote")} error={error ? t(`auth:${error.key}`, error.params) : null}>
+    <FormStage title={t("pairing:tvYourServer")} note={t(jellyfin ? "pairing:tvYourJellyfinNote" : "pairing:tvYourServerNote")} error={said}>
       {kinds ? (
         <View style={styles.kinds}>
-          <Chip label="Tentacle" selected={!jellyfin} focusKey="pairing:kind:tentacle" onPress={() => kinds.onChange?.("tentacle")} />
+          <Chip label={t("pairing:tvKindTentacle")} selected={!jellyfin} focusKey="pairing:kind:tentacle" onPress={() => kinds.onChange?.("tentacle")} />
           <Chip label="Jellyfin" selected={jellyfin} focusKey="pairing:kind:jellyfin" onPress={() => kinds.onChange?.("jellyfin")} />
         </View>
       ) : null}
@@ -39,7 +40,7 @@ export const ServerStep = memo(function ServerStep({ url, checking, error, kinds
         icon="globe"
         label={t("auth:serverAddress")}
         value={url}
-        placeholder={t("pairing:tvServerPlaceholder")}
+        placeholder={t(jellyfin ? "pairing:tvJellyfinPlaceholder" : "pairing:tvServerPlaceholder")}
         busy={checking}
         keyboard={{ keyboardType: "url", returnKeyType: "done" }}
         onChangeText={onChangeUrl}

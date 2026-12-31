@@ -8,10 +8,11 @@ import { useCallback } from "react";
 import type { AnswerOf, Intent } from "@tentacle-tv/core";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { askOrRefuse } from "./askOrRefuse";
-import { attachCoreData, readOptions } from "./coreData";
+import { attachCoreData } from "./coreData";
 import { corePagesKey } from "./coreKey";
 import { useCoreScreenActive } from "./coreScreenActive";
-import { patience, told, type CoreQueryBase, type CoreQueryStatus } from "./useCoreQuery";
+import { readOptions } from "./readOptions";
+import { told, type CoreQueryBase, type CoreQueryStatus } from "./useCoreQuery";
 
 export interface CorePages<Page> extends CoreQueryBase {
   status: CoreQueryStatus;
@@ -36,13 +37,11 @@ export function useCorePages<const I extends Intent, Cursor>(
   const first = intentOf(options.first);
   const result = useInfiniteQuery<AnswerOf<I>, Error, InfiniteData<AnswerOf<I>, Cursor>, readonly unknown[], Cursor>({
     queryKey: first ? corePagesKey(first) : ["core", null, "pages"],
-    queryFn: ({ pageParam }) => askOrRefuse(intentOf(pageParam as Cursor) as I),
+    // React Query v4 (la TV) ne connaît pas `initialPageParam` : sa première page arrive sans rien.
+    queryFn: ({ pageParam }) => askOrRefuse(intentOf(pageParam === undefined ? options.first : (pageParam as Cursor)) as I),
     initialPageParam: options.first,
     getNextPageParam: (page, pages) => options.next(page, pages),
-    enabled: first !== null && options.enabled !== false,
-    subscribed: active,
-    refetchInterval: patience,
-    ...readOptions(data, first),
+    ...readOptions(client, data, first, { asking: first !== null && options.enabled !== false, active }),
   });
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = result;
   const more = useCallback(() => {

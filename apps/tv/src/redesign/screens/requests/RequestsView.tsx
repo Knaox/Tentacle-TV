@@ -72,7 +72,7 @@ export const RequestsView = memo(function RequestsView({ nav, title, note, items
       {/* L'affiche est au fond de la page : la barre qui s'ouvre pousse la liste, pas elle. */}
       {shown ? (
         <View pointerEvents="none" style={styles.poster}>
-          <ArrivalPoster key={shown.key} uri={shown.posterUri} width={POSTER.width} height={POSTER.height} radius={POSTER.radius} arrival={shown.arrival} />
+          <ArrivalPoster key={shown.key} uri={shown.posterUri} title={shown.title} width={POSTER.width} height={POSTER.height} radius={POSTER.radius} arrival={shown.arrival} />
         </View>
       ) : null}
       <PageBody pushed={nav.expanded}>

@@ -39,6 +39,12 @@ testing = []
 # demande pas (`desktop.yml` › `jellyfin_direct`) ; allumée par `TENTACLE_JELLYFIN_DIRECT=1`
 # (`apps/desktop/run.sh`). Les essais l'ont d'office (`session/direct_gate.rs`).
 jellyfin-direct = []
+# Ce qu'une app N'A PAS, écarté de sa bibliothèque sans qu'une règle change : la porte ne connaît plus ces questions
+# (`invalid_intent`), et l'éditeur de liens retire le code qu'elles seules appelaient. Éteintes d'office. La TV n'a ni musique, ni titres gardés sur l'appareil,
+# ni administration du serveur (`admin` et l'assistant, `setup`).
+without-octave = []
+without-offline = []
+without-admin = []
 
 [lints]
 workspace = true

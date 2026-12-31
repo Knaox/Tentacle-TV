@@ -3,19 +3,19 @@
   "domain": "panneaux-cartes",
   "suite": "vigie",
   "reference": {
-    "sha": "c3611db793f420fb4dcf4d12e56c7e29d948de35",
-    "label": "référence c3611db79"
+    "sha": "a057bd876d998287ba33bd0b7dc165cd42776c86",
+    "label": "référence a057bd876"
   },
   "observation": 2,
   "dataset": "48c6f354f1d7",
-  "native": "7997a67da0560d80",
+  "native": "c24a66994c7920a1",
   "device": {
     "kind": "simulateur",
     "name": "Mue TV cabine 1",
     "model": "Apple-TV-4K-3rd-generation-1080p",
     "runtime": "tvOS-26-2"
   },
-  "recordedAt": "2026-12-30T20:25:53.047Z",
+  "recordedAt": "2026-12-31T03:17:11.455Z",
   "scenarios": {
     "pc-17": {
       "hash": "45e00be9d0e7",
@@ -371,16 +371,16 @@
     },
     "pc-19": {
       "hash": "0d6dfc5979f9",
-      "durationMs": 39015,
+      "durationMs": 38368,
       "start": {
         "app": "foreground",
         "focus": "absent:0",
         "label": "GTO - Great Teacher Onizuka",
         "frame": [
-          673,
-          419,
-          312,
-          541
+          676,
+          735,
+          186,
+          279
         ],
         "groups": [
           "section:absent",
@@ -403,10 +403,10 @@
           "focus": "sheet:season:0",
           "label": "Spéciaux",
           "frame": [
-            558,
-            394,
-            804,
-            72
+            1208,
+            282,
+            656,
+            101
           ],
           "groups": [],
           "route": "Search",
@@ -429,10 +429,10 @@
           "focus": "sheet:season:0",
           "label": "Spéciaux",
           "frame": [
-            558,
-            394,
-            804,
-            72
+            1208,
+            282,
+            656,
+            101
           ],
           "groups": [],
           "route": "Search",
@@ -455,10 +455,10 @@
           "focus": "sheet:season:2",
           "label": "Saison 2",
           "frame": [
-            558,
-            558,
-            804,
-            72
+            1208,
+            484,
+            656,
+            101
           ],
           "groups": [],
           "route": "Search",
@@ -481,10 +481,10 @@
           "focus": "sheet:season:3",
           "label": "Saison 3 · Shonan 14 Days",
           "frame": [
-            558,
-            640,
-            804,
-            72
+            1208,
+            585,
+            656,
+            101
           ],
           "groups": [],
           "route": "Search",
@@ -507,10 +507,10 @@
           "focus": "sheet:apply",
           "label": "Demander 1 saison",
           "frame": [
-            1062,
-            830,
-            300,
-            56
+            1228,
+            821,
+            353,
+            76
           ],
           "groups": [
             "sheet:footer"
@@ -535,10 +535,10 @@
           "focus": "sheet:apply",
           "label": "Demander 1 saison",
           "frame": [
-            1062,
-            830,
-            300,
-            56
+            1228,
+            821,
+            353,
+            76
           ],
           "groups": [
             "sheet:footer"
@@ -568,10 +568,10 @@
           "focus": "sheet:season:all",
           "label": "Toutes les saisons manquantes",
           "frame": [
-            558,
-            312,
-            804,
-            72
+            1208,
+            198,
+            656,
+            84
           ],
           "groups": [],
           "route": "Search",
@@ -594,10 +594,10 @@
           "focus": "sheet:season:all",
           "label": "Toutes les saisons manquantes",
           "frame": [
-            558,
-            312,
-            804,
-            72
+            1208,
+            198,
+            656,
+            84
           ],
           "groups": [],
           "route": "Search",
@@ -625,10 +625,10 @@
           "focus": "sheet:apply",
           "label": "Demander 3 saisons",
           "frame": [
-            1045,
-            830,
-            317,
-            56
+            1228,
+            821,
+            370,
+            76
           ],
           "groups": [
             "sheet:footer"
@@ -653,10 +653,10 @@
           "focus": "absent:0",
           "label": "GTO - Great Teacher Onizuka",
           "frame": [
-            673,
-            419,
-            312,
-            541
+            676,
+            735,
+            186,
+            279
           ],
           "groups": [
             "section:absent",

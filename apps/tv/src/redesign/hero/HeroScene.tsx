@@ -4,7 +4,7 @@ import { FocusSection, type FocusSectionReveal } from "../focus/FocusSection";
 import { PassedSection, useSectionFocus } from "../openRow/pageSections";
 import type { HeroModel } from "./heroTypes";
 import { SceneArtwork } from "./SceneArtwork";
-import { SCENE } from "./sceneLayout";
+import { SCENE, useStripTile } from "./sceneLayout";
 import { SceneStrip } from "./SceneStrip";
 import { SceneText } from "./SceneText";
 
@@ -28,6 +28,7 @@ export const HeroScene = memo(function HeroScene({ hero, onPress, onLongPress }:
   onLongPress?: (index: number) => void;
 }) {
   const onFocus = useSectionFocus(SCENE_RANK);
+  const tile = useStripTile();
   return (
     <FocusSection focusKey="section:hero" reveal={REVEAL} rowReveal style={styles.section}>
       <SceneArtwork rank={SCENE_RANK} />
@@ -35,7 +36,7 @@ export const HeroScene = memo(function HeroScene({ hero, onPress, onLongPress }:
       <View style={styles.content}>
         <View pointerEvents="none"><PassedSection rank={SCENE_RANK}><SceneText hero={hero} /></PassedSection></View>
         <PassedSection rank={SCENE_RANK}>
-          <SceneStrip items={hero.strip} shown={hero.index} onPress={onPress} onLongPress={onLongPress} onFocus={onFocus} />
+          <SceneStrip key={tile.visible} tile={tile} items={hero.strip} shown={hero.index} onPress={onPress} onLongPress={onLongPress} onFocus={onFocus} />
         </PassedSection>
       </View>
     </FocusSection>

@@ -5,4 +5,7 @@
     <item name="tentacle_reveal_follower_vertical" type="id" />
     <item name="tentacle_reveal_follower_row" type="id" />
     <item name="tentacle_shown_keeper" type="id" />
+    <item name="tentacle_focus_face" type="id" />
+    <item name="tentacle_past_opacity" type="id" />
+    <item name="tentacle_track_place" type="id" />
 </resources>

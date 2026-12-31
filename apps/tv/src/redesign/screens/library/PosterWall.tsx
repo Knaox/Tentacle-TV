@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, type ReactElement, type ReactNode } from "react";
 import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { FlashList, type ListRenderItemInfo } from "@shopify/flash-list";
-import { GRID_END_REACHED_SCREENS, GRID_KEY_PREFIX, gridIndexOf, revealOffset } from "@tentacle-tv/tv-core";
+import { GRID_END_REACHED_SCREENS, GRID_KEY_PREFIX, gridIndexOf } from "@tentacle-tv/tv-core";
 import { useCardMetrics } from "../../cards/cardSizeMode";
 import { useForcedFocusKey } from "../../focus/focusPreview";
 import { FocusGroup } from "../../focus/FocusGroup";
+import { NATIVE_RING } from "../../focus/nativeRing";
 import { Rise, RiseGroup } from "../../motion/rise";
 import { mountProfile } from "../../render/mountProfile";
 import { GRID_GAP, lineHeight, lineStride, posterWidth } from "./gridGeometry";
@@ -12,10 +13,12 @@ import { useGridLines, type GridLineOf } from "./gridLines";
 import { createGridMotion } from "./gridMotion";
 import { useGridSettleSignals } from "./gridSettlePort";
 import { GridSkeleton } from "./GridSkeleton";
+import { settledTold } from "./settledTold";
 import { Spectrum } from "./Spectrum";
 import { useGridAhead } from "./useGridAhead";
-import { WALL, WALL_LINE_REVEAL, wallViewport } from "./wallLayout";
-import { WallLine, type WallCard } from "./WallLine";
+import { frozenWallOffset, WALL, wallViewport } from "./wallLayout";
+import { WallLine, type WallCard, type WallLinesProps } from "./WallLine";
+import { WallSlots } from "./WallSlots";
 import { WallTell } from "./WallTell";
 import type { WallToldSource } from "./wallTold";
 
@@ -56,8 +59,10 @@ export interface PosterWallProps {
   onEndReached?: () => void;
 }
 
-export const PosterWall = memo(function PosterWall({ tools, told, cards, spectrum = null, loading = false, empty = null, ...wall }: PosterWallProps) {
+export const PosterWall = memo(function PosterWall({ tools, told: source, cards, spectrum = null, loading = false, empty = null, ...wall }: PosterWallProps) {
   const rainbow = spectrum !== null;
+  // Android TV : la tête attend que le focus se pose, elle n'écrit pas chaque titre dépassé.
+  const told = useMemo(() => (NATIVE_RING ? settledTold(source) : source), [source]);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <RiseGroup>
@@ -74,7 +79,7 @@ export const PosterWall = memo(function PosterWall({ tools, told, cards, spectru
           <FocusGroup focusKey="library:empty" style={styles.still}>{empty}</FocusGroup>
         ) : (
           <RiseGroup delayMs={LINES_DELAY_MS}>
-            <Lines cards={cards} rainbow={rainbow} {...wall} />
+            <WallLines cards={cards} rainbow={rainbow} {...wall} />
           </RiseGroup>
         )}
       </View>
@@ -85,10 +90,11 @@ export const PosterWall = memo(function PosterWall({ tools, told, cards, spectru
 /** Les lignes montent après les trois morceaux de la tête (60, puis 42 de l'un à l'autre). */
 const LINES_DELAY_MS = 60 + 3 * 42;
 
-type LinesProps = Omit<PosterWallProps, "tools" | "told" | "spectrum" | "loading" | "empty"> & { rainbow: boolean };
+/** Android TV : les lignes suivent le focus, jamais le défilement. Une seule façon par appareil. */
+const WallLines = NATIVE_RING ? WallSlots : Lines;
 type Line = GridLineOf<WallCard>;
 
-function Lines({ cards, rainbow, columns: forced, focusPrefix = GRID_KEY_PREFIX, onPressCard, onLongPressCard, onFocusCard, onSettled, onEndReached }: LinesProps) {
+function Lines({ cards, rainbow, columns: forced, focusPrefix = GRID_KEY_PREFIX, onPressCard, onLongPressCard, onFocusCard, onSettled, onEndReached }: WallLinesProps) {
   const metrics = useCardMetrics();
   const columns = forced ?? metrics.gridColumns;
   const width = posterWidth(columns);
@@ -123,8 +129,7 @@ function Lines({ cards, rainbow, columns: forced, focusPrefix = GRID_KEY_PREFIX,
     const index = frozenKey === null ? null : gridIndexOf(frozenKey, focusPrefix);
     if (index === null) return;
     const line = Math.floor(index / columns);
-    const content = WALL.padTop + lines.length * stride - GRID_GAP + WALL.padBottom;
-    const offset = revealOffset(WALL_LINE_REVEAL, { top: WALL.padTop + line * stride, height }, { viewport: wallViewport(rainbow), content, insetTop: 0, insetBottom: 0 }, 0);
+    const offset = frozenWallOffset({ line, lines: lines.length, height, stride, rainbow });
     list.current?.scrollToOffset({ offset, animated: false });
   }, [frozenKey, focusPrefix, columns, stride, height, lines.length, rainbow]);
   useEffect(pose, [pose]);

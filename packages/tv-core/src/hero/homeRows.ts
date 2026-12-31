@@ -22,6 +22,26 @@ const rankOf = (key: string): number => {
   return key === "watched" ? 7 : 6;
 };
 
+/**
+ * Le compte a-t-il rangé son accueil ? Une mise en page ENREGISTRÉE ne le dit pas : choisir
+ * le « Bandeau principal » l'enregistre aussi, avec les rangées par défaut du serveur
+ * (`catalog`) — et l'ordre de tout l'accueil changeait avec lui. Sans catalogue (vieux
+ * serveur), enregistrée vaut rangée.
+ */
+export function tvHomeArranged(
+  layout: { stored?: boolean; rows: readonly HomeRowPlace[]; catalog?: readonly HomeRowPlace[] } | undefined,
+): boolean {
+  if (!layout || layout.stored === false) return false;
+  const { rows, catalog } = layout;
+  if (!catalog) return true;
+  return rows.length !== catalog.length || rows.some((row, i) => row.key !== catalog[i].key || row.enabled !== catalog[i].enabled);
+}
+
+interface HomeRowPlace {
+  key: string;
+  enabled: boolean;
+}
+
 /** `arranged` : le compte a rangé son accueil lui-même. Un tri stable : deux bibliothèques gardent leur ordre. */
 export function tvHomeRowOrder<T extends { key: string }>(rows: readonly T[], arranged: boolean): T[] {
   return arranged ? [...rows] : [...rows].sort((a, b) => rankOf(a.key) - rankOf(b.key));

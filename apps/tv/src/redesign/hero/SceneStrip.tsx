@@ -2,7 +2,7 @@ import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import {
-  heroStripFirst, heroStripIndexOf, heroStripInView, heroStripKey, HERO_STRIP_VISIBLE, OPEN_CARD_MOTION, openRowMounted,
+  heroStripFirst, heroStripIndexOf, heroStripInView, heroStripKey, HERO_MAX_ITEMS, OPEN_CARD_MOTION, openRowMounted,
 } from "@tentacle-tv/tv-core";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { CardFrame } from "../cards/CardFrame";
@@ -16,23 +16,25 @@ import { Rise, RiseGroup } from "../motion/rise";
 import { useSkin } from "../skin/SkinProvider";
 import { fonts } from "../theme/tokens";
 import type { HeroStripItem } from "./heroTypes";
-import { SCENE, STRIP } from "./sceneLayout";
+import { SCENE, STRIP, type StripTile } from "./sceneLayout";
 import { SCENE_TEXT_PARTS } from "./SceneText";
 
 /**
  * La BANDE au bas de la scène (artefact « Mue TV », `.stl`) : cinq vignettes à
- * l'écran, leur nom et ce qu'il en reste. Chacune est une cible, comme une carte
+ * l'écran (six en « Petite », quatre en « Grande » : `tile`), leur nom et ce qu'il en reste. Chacune est une cible, comme une carte
  * (`CardShell`) : la scène montre celle qui a le focus (tv-core
  * `hero/heroStrip.ts`), OK la lance, OK maintenu ouvre ses options. Quand la page
  * arrive, elles montent l'une après l'autre, à la suite du texte (Apple TV).
  *
- * Les reprises vont au-delà de cinq : c'est une rangée comme une autre, que sa
+ * Les reprises vont au-delà : c'est une rangée comme une autre, que sa
  * section fait défiler (`HeroScene`, `rowReveal`) sur le même ressort. Ce qui n'est
  * pas entier à l'écran ne se voit pas (`heroStripInView`) mais se vise toujours : au
  * repos, rien ne dit qu'il y en a d'autres, et le dessin est celui de l'artefact.
  */
 export interface SceneStripProps {
   items: readonly HeroStripItem[];
+  /** Leur taille, celle du réglage : la monter de nouveau quand elle change (`key`), sa place à l'écran n'est plus la même. */
+  tile: StripTile;
   /** La vignette que la scène montre : elle est toujours à l'écran. */
   shown: number;
   onPress?: (index: number) => void;
@@ -41,28 +43,27 @@ export interface SceneStripProps {
   onFocus?: (focusKey: string) => void;
 }
 
-const STEP = STRIP.width + STRIP.gap;
-/** Montées d'emblée : celles qu'on voit, et la suivante, que DROITE doit trouver. */
-const HEAD = HERO_STRIP_VISIBLE + 1;
-
-export const SceneStrip = memo(function SceneStrip({ items, shown, onPress, onLongPress, onFocus }: SceneStripProps) {
+export const SceneStrip = memo(function SceneStrip({ items, tile, shown, onPress, onLongPress, onFocus }: SceneStripProps) {
   const count = items.length;
+  const { visible, step } = tile;
+  // Montées d'emblée : celles qu'on voit, et la suivante, que DROITE doit trouver.
+  const head = visible + 1;
   // Au banc, le focus figé ne défile rien : la bande va à sa vignette d'elle-même.
   const aimed = heroStripIndexOf(useForcedFocusKey()) ?? shown;
   const track = useRef<ScrollView>(null);
-  const [first, setFirst] = useState(() => heroStripFirst(0, aimed, count));
-  const [mounted, setMounted] = useState(() => openRowMounted(0, HEAD, aimed, count));
+  const [first, setFirst] = useState(() => heroStripFirst(0, aimed, count, visible));
+  const [mounted, setMounted] = useState(() => openRowMounted(0, head, aimed, count));
   const live = useRef({ first, count });
   live.current = { first, count };
   /** La position à reprendre sans le focus ; `null` : c'est lui qui mène la bande. */
-  const posed = useRef<number | null>(first > 0 ? first * STEP : null);
+  const posed = useRef<number | null>(first > 0 ? first * step : null);
   const pose = useCallback(() => {
     if (posed.current !== null) track.current?.scrollTo({ x: posed.current, animated: false });
   }, []);
   const goTo = useCallback((index: number) => {
-    setFirst((before) => heroStripFirst(before, index, live.current.count));
-    setMounted((before) => openRowMounted(before, HEAD, index, live.current.count));
-  }, []);
+    setFirst((before) => heroStripFirst(before, index, live.current.count, visible));
+    setMounted((before) => openRowMounted(before, head, index, live.current.count));
+  }, [visible, head]);
   const focusTile = useCallback((index: number) => {
     posed.current = null;
     goTo(index);
@@ -70,12 +71,12 @@ export const SceneStrip = memo(function SceneStrip({ items, shown, onPress, onLo
   }, [goTo, onFocus]);
   // La liste a changé sous elle (la reprise qu'on vient de lire est remontée en tête) : la bande suit la scène.
   useLayoutEffect(() => {
-    const next = heroStripFirst(live.current.first, aimed, count);
+    const next = heroStripFirst(live.current.first, aimed, count, visible);
     if (next === live.current.first) return;
-    posed.current = next * STEP;
+    posed.current = next * step;
     goTo(aimed);
     pose();
-  }, [aimed, count, goTo, pose]);
+  }, [aimed, count, visible, step, goTo, pose]);
   return (
     <RiseGroup>
       <ScrollView
@@ -86,9 +87,9 @@ export const SceneStrip = memo(function SceneStrip({ items, shown, onPress, onLo
         style={styles.track}
         contentContainerStyle={styles.line}
       >
-        {items.slice(0, Math.max(mounted, Math.min(HEAD, count))).map((item, index) => (
-          <Rise key={item.id} index={SCENE_TEXT_PARTS + Math.min(index, HERO_STRIP_VISIBLE)}>
-            <Tile item={item} index={index} seen={heroStripInView(first, index)} onPress={onPress} onLongPress={onLongPress} onFocus={focusTile} />
+        {items.slice(0, Math.max(mounted, Math.min(head, count))).map((item, index) => (
+          <Rise key={item.id} index={SCENE_TEXT_PARTS + Math.min(index, HERO_MAX_ITEMS)}>
+            <Tile item={item} index={index} width={tile.width} height={tile.height} seen={heroStripInView(first, index, visible)} onPress={onPress} onLongPress={onLongPress} onFocus={focusTile} />
           </Rise>
         ))}
       </ScrollView>
@@ -111,7 +112,7 @@ function useSeen(on: boolean) {
   return useAnimatedStyle(() => ({ opacity: seen.value }));
 }
 
-const Tile = memo(function Tile({ item, index, seen, onPress, onLongPress, onFocus }: Pick<SceneStripProps, "onPress" | "onLongPress"> & { item: HeroStripItem; index: number; seen: boolean; onFocus: (index: number) => void }) {
+const Tile = memo(function Tile({ item, index, width, height, seen, onPress, onLongPress, onFocus }: Pick<SceneStripProps, "onPress" | "onLongPress"> & { item: HeroStripItem; index: number; width: number; height: number; seen: boolean; onFocus: (index: number) => void }) {
   const { ink, ink3 } = useSkin();
   const fade = useSeen(seen);
   const focusKey = heroStripKey(index);
@@ -124,8 +125,8 @@ const Tile = memo(function Tile({ item, index, seen, onPress, onLongPress, onFoc
   return (
     <CardShell
       focusKey={focusKey}
-      width={STRIP.width}
-      frameHeight={STRIP.height}
+      width={width}
+      frameHeight={height}
       front={focused}
       onPress={onPress ? press : undefined}
       onLongPress={onLongPress ? longPress : undefined}
@@ -135,7 +136,7 @@ const Tile = memo(function Tile({ item, index, seen, onPress, onLongPress, onFoc
       flightPalette={item.palette}
       frame={
         <Animated.View needsOffscreenAlphaCompositing={false} style={fade}>
-          <CardFrame width={STRIP.width} height={STRIP.height} radius={STRIP.radius} focused={focused} clip={false}>
+          <CardFrame width={width} height={height} radius={STRIP.radius} focused={focused} clip={false}>
             {item.imageUri ? <CardPicture uri={item.imageUri} radius={STRIP.radius} /> : null}
             {item.progress !== undefined ? <ProgressBar value={item.progress} style={styles.bar} /> : null}
           </CardFrame>

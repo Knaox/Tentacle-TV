@@ -5,9 +5,9 @@ import { isIP } from "net";
  *
  * YouTube compte par adresse IP (~150 requêtes rapprochées, mesuré le 14/10). Chaque appareil a sa garde côté
  * extension (150/h) : trois téléphones derrière la même box en faisaient 450 depuis UNE adresse. Ici, tous les
- * appareils qui sortent par la même adresse partagent UN plafond — 150 par heure, 20 par minute, les gestes
- * d'abord (le fond n'est admis que sous 110 dans l'heure et 12 dans la minute : la minute garde 8 places aux
- * gestes) — et un appareil refusé reçoit `budget`, comme pour son propre plafond.
+ * appareils qui sortent par la même adresse partagent UN plafond — 150 par heure, les gestes d'abord : le fond
+ * n'est admis que sous 110 dans l'heure et 12 dans la minute, un geste jusqu'à 40 dans la minute (la règle du
+ * registre de l'hôte, `hostYouTubeLedger.ts`) — et un appareil refusé reçoit `budget`, comme pour son propre plafond.
  *
  * L'adresse de sortie (`egressOf`) :
  * - une adresse PRIVÉE (même réseau que le serveur) sort par la box du serveur : clé `server` — l'appelant la
@@ -24,7 +24,8 @@ export type EgressAdmission = { granted: true; waitMs: number } | { granted: fal
 
 export interface EgressLimits {
   perHour: number;
-  perMinute: number;
+  /** Un geste est admis sous ce total de la minute. */
+  gesturesPerMinute: number;
   /** Le fond n'est admis que sous ce total de la minute. */
   prefetchPerMinute: number;
   /** Le fond n'est admis que sous ce total de l'heure. */
@@ -39,7 +40,7 @@ export interface EgressLimits {
 
 export const DEVICE_EGRESS_LIMITS: EgressLimits = {
   perHour: 150,
-  perMinute: 20,
+  gesturesPerMinute: 40,
   prefetchPerMinute: 12,
   prefetchBelow: 110,
   spacingMs: 250,
@@ -91,9 +92,8 @@ export class EgressBudget {
     const below = kind === "play" ? this.limits.perHour : this.limits.prefetchBelow;
     if (list.length + 1 > below) return this.refuse(key, list, list.length - below, now, HOUR);
     const minute = list.filter((at) => at > now - MINUTE);
-    if (minute.length + 1 > this.limits.perMinute) return this.refuse(key, list, minute.length - this.limits.perMinute, now, MINUTE, minute);
-    const fondMinute = rafale ? this.limits.burstPerMinute : this.limits.prefetchPerMinute;
-    if (kind === "prefetch" && minute.length + 1 > fondMinute) return this.refuse(key, list, minute.length - fondMinute, now, MINUTE, minute);
+    const minuteBelow = kind === "play" ? this.limits.gesturesPerMinute : rafale ? this.limits.burstPerMinute : this.limits.prefetchPerMinute;
+    if (minute.length + 1 > minuteBelow) return this.refuse(key, list, minute.length - minuteBelow, now, MINUTE, minute);
     // Une rafale (lot « ol ») part tout de suite et ne décale pas la cadence des requêtes une à une.
     const startAt = rafale ? now : Math.max(now, this.nextStart.get(key) ?? 0);
     if (!rafale) this.nextStart.set(key, startAt + this.limits.spacingMs);

@@ -23,6 +23,7 @@ import { usePerfReady } from "../../platform/perf";
 import { rowTitleOf } from "../cards/rowTitle";
 import { RedesignScreen } from "../screen/RedesignScreen";
 import type { AbsentTitle } from "../vigie/absentTitle";
+import { useAskedHold } from "../vigie/useAskedHold";
 import { useTitleRequests } from "../vigie/useTitleRequests";
 import { useRedesignScreen } from "../screen/useRedesignScreen";
 import { useHomeHero } from "./useHomeHero";
@@ -87,6 +88,7 @@ export function HomeRedesign({ navigation, route }: Props) {
   const focus = useFocusStore();
   // Les listes changent d'ordre pendant qu'on regarde : le focus suit un titre, jamais une place.
   const follow = useTitleFollow(focus);
+  const askedHold = useAskedHold(focus);
   const cardActions = useTVCardActions();
   const { openLandscape, openPoster, openReco } = cardActions;
   const sheet = useCallback(
@@ -164,13 +166,15 @@ export function HomeRedesign({ navigation, route }: Props) {
       const target = targetOf(rowKey, card.id);
       if (!target) return;
       if (target.absent) {
-        if (target.press === "request") openRequest?.(target.absent);
+        if (target.press !== "request") return;
+        askedHold(rowKey, target.absent.key);
+        openRequest?.(target.absent);
         return;
       }
       if (target.press === "play") play(target.item);
       else detail(target.item);
     },
-    [targetOf, play, detail, openRequest],
+    [targetOf, play, detail, openRequest, askedHold],
   );
   const dismiss = useCallback(
     (title: AbsentTitle) => sendFeedback({ itemKey: title.key, action: "dismissed" }),
@@ -182,14 +186,16 @@ export function HomeRedesign({ navigation, route }: Props) {
       if (!target?.panel) return;
       const { panel } = target;
       if (target.absent) {
-        if (panel.kind === "absent") holdRequest?.(target.absent, panel.dismiss ? { onDismiss: dismiss } : undefined);
+        if (panel.kind !== "absent") return;
+        askedHold(rowKey, target.absent.key);
+        holdRequest?.(target.absent, panel.dismiss ? { onDismiss: dismiss } : undefined);
         return;
       }
       if (panel.kind === "media" && panel.variant === "landscape") openLandscape(target.item);
       else if (panel.kind === "reco" && target.reco) openReco(target.reco);
       else openPoster(target.item);
     },
-    [targetOf, openLandscape, openPoster, openReco, holdRequest, dismiss],
+    [targetOf, openLandscape, openPoster, openReco, holdRequest, dismiss, askedHold],
   );
 
   return (

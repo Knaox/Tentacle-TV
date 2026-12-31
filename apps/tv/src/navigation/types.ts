@@ -1,5 +1,9 @@
+import type { JellyfinToJoin } from "../auth/directLaunch";
+
 export type RootStackParamList = {
-  PairCode: undefined;
+  /** `jellyfin` (sans serveur Tentacle, depuis « Qui regarde ? ») : la connexion s'ouvre droit sur ce Jellyfin — pour un
+   *  compte de plus (`adding` : Retour ramène aux profils), ou pour celui dont le jeton est mort. */
+  PairCode: { jellyfin: JellyfinToJoin | null; adding: boolean } | undefined;
   /** « Qui regarde ? » (Apple TV, Famille) : `launch` — démarrage, session
    *  fermée par le serveur ; `switch` — « Changer de profil ». */
   /** `returnTo` : on revient de « Gérer les profils » — le focus y retourne. */

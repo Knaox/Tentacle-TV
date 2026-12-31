@@ -23,6 +23,32 @@ export const IS_TVOS = Platform.OS === "ios";
 export class RNStorageAdapter implements StorageAdapter {
   private cache = new Map<string, string>();
   private hydrated: Promise<void> | null = null;
+  /** Le NOM de chaque clé que l'APP écrit ou efface, et quand la plateforme l'aura prise : le moteur suit ainsi la session. */
+  private readonly appWrites = new Set<(key: string, landed: Promise<void>) => void>();
+  /** Le nom de chaque clé qui change, par l'app ou par le moteur. */
+  private readonly anyWrites = new Set<(key: string) => void>();
+
+  onWrite(listener: (key: string, landed: Promise<void>) => void): void {
+    this.appWrites.add(listener);
+  }
+
+  onAnyWrite(listener: (key: string) => void): void {
+    this.anyWrites.add(listener);
+  }
+
+  private wrote(key: string, landed: Promise<void> = Promise.resolve()): void {
+    for (const listener of this.appWrites) listener(key, landed);
+    for (const listener of this.anyWrites) listener(key);
+  }
+
+  /** Le MOTEUR vient d'écrire cette clé, en natif. `value` : Android TV, où l'on lit de mémoire ; tvOS relit les réglages. */
+  engineWrote(key: string, value: string | null | undefined): void {
+    if (!IS_TVOS && value !== undefined) {
+      if (value === null) this.cache.delete(key);
+      else this.cache.set(key, value);
+    }
+    for (const listener of this.anyWrites) listener(key);
+  }
 
   /**
    * Un seul préchargement, partagé : `App.tsx` l'attend avant de lire la
@@ -52,42 +78,37 @@ export class RNStorageAdapter implements StorageAdapter {
   }
 
   setItem(key: string, value: string): void {
-    if (IS_TVOS) {
-      Settings.set({ [key]: value });
-      return;
-    }
-    this.cache.set(key, value);
-    AsyncStorage.setItem(key, value).catch(console.error);
+    void this.put(key, value).catch(console.error);
   }
 
   removeItem(key: string): void {
-    if (IS_TVOS) {
-      // NSUserDefaults : pas d'API delete via RN Settings → null, lu comme absent.
-      Settings.set({ [key]: null });
-      return;
-    }
-    this.cache.delete(key);
-    AsyncStorage.removeItem(key).catch(console.error);
+    void this.put(key, null).catch(console.error);
   }
 
   /** Écriture critique (token, user, credentials) — ne résout qu'une fois la
    *  persistance réellement effectuée (tvOS : Settings est synchrone). */
-  async setItemAsync(key: string, value: string): Promise<void> {
-    if (IS_TVOS) {
-      Settings.set({ [key]: value });
-      return;
-    }
-    this.cache.set(key, value);
-    await AsyncStorage.setItem(key, value);
+  setItemAsync(key: string, value: string): Promise<void> {
+    return this.put(key, value);
   }
 
-  async removeItemAsync(key: string): Promise<void> {
+  removeItemAsync(key: string): Promise<void> {
+    return this.put(key, null);
+  }
+
+  /** La mémoire tout de suite, le disque derrière. `null` efface. Réécrire la même valeur n'annonce rien. */
+  private put(key: string, value: string | null): Promise<void> {
+    const same = this.getItem(key) === value;
     if (IS_TVOS) {
-      Settings.set({ [key]: null });
-      return;
+      // NSUserDefaults : pas d'API delete via RN Settings → null, lu comme absent.
+      Settings.set({ [key]: value });
+      if (!same) this.wrote(key);
+      return Promise.resolve();
     }
-    this.cache.delete(key);
-    await AsyncStorage.removeItem(key);
+    if (value === null) this.cache.delete(key);
+    else this.cache.set(key, value);
+    const landed = value === null ? AsyncStorage.removeItem(key) : AsyncStorage.setItem(key, value);
+    if (!same) this.wrote(key, landed);
+    return landed;
   }
 }
 

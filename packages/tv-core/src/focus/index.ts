@@ -59,3 +59,4 @@ export * from "./parentalFocus";
 export * from "./personFocus";
 export * from "./manageSheetFocus";
 export * from "./focusLockTiming";
+export * from "./focusRest";
