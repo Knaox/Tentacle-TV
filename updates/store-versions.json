@@ -19,12 +19,12 @@
   },
   "playMobile": {
     "$comment": "Version Android (téléphone/tablette) RÉELLEMENT servie par la piste de PRODUCTION de la fiche Play. MAINTENU AUTOMATIQUEMENT par le veilleur store-watch.yml (.github/scripts/store-live.mjs : API de rapports Play en lecture seule, recoupée avec la fiche publique ; puis patch-store-manifest.mjs --only=play-mobile --track=production), comme le bloc macAppStore — jamais à l’envoi : mobile.yml le patchait dès la publication, cran test compris, et le site annonçait une version de piste fermée. Ne PAS le déduire de versions.json → mobile, qui porte l’intention et non la publication.",
-    "version": "1.50.0",
+    "version": "1.55.0",
     "packageName": "com.tentacletv.mobile",
     "track": "production",
     "notes": {
-      "fr": "• Sécurité : votre session n'apparaît plus dans le journal de l'appareil\n• App redessinée, aux couleurs de ce que vous regardez\n• Moteur réécrit à environ 80 % en Rust, la suite dans une prochaine mise à jour\n• Extensions intégrées : leurs pages utilisent les composants de l'app\n• Octave : widget, « Lire ensuite » ou « Ajouter à la file » en glissant\n• La musique se tait quand une autre app joue un son\n• Serveur lent : vos pages restent affichées\n• Nombreux correctifs",
-      "en": "• Security: your session no longer appears in the device log\n• Redesigned app that takes on the colors of what you watch\n• Engine about 80% rewritten in Rust, the rest in a future update\n• Integrated extensions: their pages use the app's own components\n• Octave: widget, swipe for \"Play next\" or \"Add to queue\"\n• Music goes quiet when another app plays sound\n• Slow server: your pages stay on screen\n• Many fixes"
+      "fr": "• Partager un titre depuis Shazam lance bien la musique, même app fermée\n• Nouveau moteur complet : lecteur, musique, hors ligne, réglages\n• Petite fenêtre : « Pause » arrête le film tout de suite\n• Casque débranché : le film se met en pause\n• Octave : un titre coupé reprend tout seul, au même endroit\n• Hors ligne, Octave s'ouvre en entier\n• Les transferts se suivent dans la notification, app fermée\n• Réglages et playlists changés ailleurs arrivent en direct",
+      "en": "• Sharing a song from Shazam starts the music, even with the app closed\n• New engine complete: player, music, offline, settings\n• Picture-in-picture: Pause stops the movie right away\n• Headphones unplugged: the movie pauses\n• Octave: an interrupted track resumes on its own, in place\n• Offline, all of Octave opens\n• Follow transfers in the notification, app closed\n• Settings and playlists changed elsewhere arrive live"
     }
   },
   "playTv": {
