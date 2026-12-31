@@ -1,8 +1,10 @@
-import { TV_STAGE } from "@tentacle-tv/theme";
+import { CARD_FOCUS_SCALE } from "../../redesign/cards/cardFocus";
 import { RENDER } from "../../redesign/render/renderProfile";
 
-/** L'agrandissement d'une carte focalisée (fiche : épisodes, distribution, extras). */
-export const FOCUS_ZOOM = TV_STAGE.focus.cardScale;
+/** L'agrandissement d'une carte focalisée (fiche : épisodes, distribution, extras) :
+ *  celui que l'appareil DESSINE. Rien ne grossit sur Android TV : aucune image n'y
+ *  est demandée plus grande que son cadre. */
+export const FOCUS_ZOOM = CARD_FOCUS_SCALE;
 
 /**
  * Les PIXELS à demander au serveur pour une image affichée sur `points`, que
