@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { createDevice, PACKAGE, sleep } from "../lib/device.mjs";
 import { createCapture } from "../lib/lite/capture.mjs";
 import { attachedNow } from "../lib/lite/screenViews.mjs";
-import { hostLoad } from "../lib/lite/throttle.mjs";
+import { applyThrottle, hostLoad, qemuPidOf } from "../lib/lite/throttle.mjs";
 import { cpuDelta } from "../lib/report.mjs";
 
 const args = process.argv.slice(2);
@@ -37,16 +37,28 @@ async function launch() {
 }
 
 device.setPerf(true);
+// Pendant les lancements mesurés, l'émulateur ne tourne que sur les cœurs ÉCONOMES du Mac : les mêmes pour toutes les
+// versions (sans quoi le même lancement va du simple au quintuple), et trois fois plus lents, donc plus près d'une petite box.
+const onSlowCores = async (work) => {
+  const lift = applyThrottle(qemuPidOf(device.serial), "ecoe");
+  try {
+    return await work();
+  } finally {
+    lift();
+  }
+};
 for (let tour = 0; tour < option("tours", 2); tour++) {
   // Un tour dans un sens, le suivant dans l'autre : une dérive du Mac touche les deux bouts à parts égales.
   for (const app of tour % 2 ? [...apps].reverse() : apps) {
     device.install(app.apk);
     device.compileProfile();
     await launch();
-    for (let i = 0; i < option("froids", 3); i++) app.cold.push(await launch());
-    // Le temps processeur des fils depuis la naissance du processus : il bouge bien moins que l'horloge.
-    await sleep(3000);
-    const cpu = cpuDelta({}, device.threadCpu());
+    const cpu = await onSlowCores(async () => {
+      for (let i = 0; i < option("froids", 3); i++) app.cold.push(await launch());
+      // Le temps processeur des fils depuis la naissance du processus.
+      await sleep(5000);
+      return cpuDelta({}, device.threadCpu());
+    });
     await sleep(7000);
     app.rest.push({ ...capture.meminfo(), attached: attachedNow(device, PACKAGE).views, cpu });
     const last = app.cold.at(-1);
