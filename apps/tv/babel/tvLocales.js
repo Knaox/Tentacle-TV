@@ -9,10 +9,10 @@
  */
 const UNUSED_NAMESPACES = [
   "adminDatabaseMigration", "adminInvites", "adminMetadata", "adminOverview", "adminPlugins", "adminRecommended",
-  "adminServices", "disclaimer", "downloads", "easterEggs", "extensionViews", "familyAdmin", "familyDirect", "familyMobile",
+  "adminServices", "disclaimer", "downloads", "easterEggs", "extensionViews", "familyAdmin", "familyMobile",
   "familyRightsSummary", "familyWeb", "homeMobile", "libraryDelete", "mueAdmin", "mueDownloads", "mueOctave", "mueSettings",
   "musicFavorites", "musicImport", "musicLists", "musicOffline", "musicPlaylistMembers", "musicReleases", "musicShare",
-  "notices", "octaveShell", "profilePicker", "remoteAccess", "remoteAccessHelp", "segmentPlugins", "serverLinks",
+  "notices", "octaveShell", "remoteAccess", "remoteAccessHelp", "segmentPlugins", "serverLinks",
   "settingsWeb", "setupWizard", "share", "stats", "statsPublic", "statsShare", "titleMobile", "userRights", "watchTogether",
   "whatsNew",
 ];
