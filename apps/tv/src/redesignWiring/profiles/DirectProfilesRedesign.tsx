@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { profilesBackAction, profilesEntryKey } from "@tentacle-tv/tv-core";
 import { useReportScreenToBootIntro } from "@tentacle-tv/brand-intro-native";
+import { lastLeftDirectAccount } from "../../auth/directAccounts";
 import type { RootStackParamList } from "../../navigation/types";
 import { startupRouteAfter, startupStackRoute } from "../../navigation/startupWindows";
 import { useFocusStore } from "../../platform/tvos/focus/focusStore";
@@ -36,7 +37,9 @@ export function DirectProfilesRedesign({ navigation, route }: Props) {
   const now = Date.now();
   const language = i18n.language;
   const tiles = board?.tiles;
-  const tileIndex = Math.max(0, tiles?.findIndex((tile) => tile.id === flow.lastPicked) ?? 0);
+  // Le compte qui avait ouvert le pavé, sinon celui qu'on vient de quitter, sinon le premier.
+  const leftId = lastLeftDirectAccount();
+  const tileIndex = Math.max(0, tiles?.findIndex((tile) => (flow.lastPicked ? tile.id === flow.lastPicked : tile.userId === leftId)) ?? 0);
   const model = useMemo<ProfilesViewModel>(() => {
     if (phase === "loading") return { kind: "loading", label: t("familyTv:loading") };
     if (phase === "error" || !tiles) {

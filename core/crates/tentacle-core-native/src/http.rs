@@ -158,14 +158,21 @@ pub(crate) fn classify(error: &reqwest::Error) -> TransportError {
     TransportError::Other
 }
 
-/// Un refus de certificat se cache au fond de la chaîne des causes.
-fn caused_by_tls(error: &reqwest::Error) -> bool {
-    let mut cause: Option<&(dyn Error + 'static)> = error.source();
+/// Un refus de certificat se cache au fond de la chaîne des causes — et, là, DANS une `io::Error` : sa `source()` saute ce
+/// qu'elle enveloppe (elle rend la cause de l'erreur enveloppée, pas l'erreur), il faut l'ouvrir par `get_ref`.
+fn caused_by_tls(error: &(dyn Error + 'static)) -> bool {
+    let mut cause = error.source();
     while let Some(current) = cause {
         if current.downcast_ref::<rustls::Error>().is_some() {
             return true;
         }
-        cause = current.source();
+        cause = match current
+            .downcast_ref::<std::io::Error>()
+            .and_then(std::io::Error::get_ref)
+        {
+            Some(wrapped) => Some(wrapped),
+            None => current.source(),
+        };
     }
     false
 }
@@ -176,7 +183,31 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
-    use super::ReqwestTransport;
+    use super::{ReqwestTransport, caused_by_tls};
+
+    /// La chaîne telle que la pile la rend : une erreur de connexion, une `io::Error`, et la raison dedans.
+    #[derive(Debug)]
+    struct Connecting(std::io::Error);
+    impl std::fmt::Display for Connecting {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("connexion")
+        }
+    }
+    impl std::error::Error for Connecting {
+        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+            Some(&self.0)
+        }
+    }
+
+    #[test]
+    fn a_refused_certificate_is_found_inside_an_io_error() {
+        let refused = rustls::Error::InvalidCertificate(rustls::CertificateError::UnknownIssuer);
+        let wrapped = std::io::Error::new(std::io::ErrorKind::InvalidData, refused);
+        assert!(caused_by_tls(&Connecting(wrapped)));
+        assert!(!caused_by_tls(&Connecting(
+            std::io::ErrorKind::ConnectionRefused.into()
+        )));
+    }
 
     /// Un serveur d'une ligne : `/annonce` dit un corps énorme, `/flot` envoie plus qu'il ne dit
     /// (sans `Content-Length`), le reste répond petit.

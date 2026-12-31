@@ -36,6 +36,6 @@ export async function endDirectSessionIfExpired(context: UnpairContext, { thrott
   const open = before.ok ? before.data.picker.profiles.find((profile) => profile.current) : undefined;
   if ((await validateCoreSession(throttled)) !== "expired") return;
   if (open) await askEngine({ domain: "accounts", type: "directSignOut", account: open.account });
-  forgetDirectAccount(context);
+  forgetDirectAccount(context, open?.account.userId);
   showProfiles("switch");
 }

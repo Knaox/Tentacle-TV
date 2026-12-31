@@ -36,6 +36,8 @@ import { NoticeToast } from "./NoticeToast";
 export interface OfflineOverlayProps {
   /** Lequel des trois cas — le serveur par défaut. */
   cause?: ConnectivityCase;
+  /** Sans serveur Tentacle : le serveur qui ne répond pas est Jellyfin. */
+  jellyfinAlone?: boolean;
   retrying?: boolean;
   initialArmed?: boolean;
   onRetry?: () => void;
@@ -46,12 +48,14 @@ export interface OfflineOverlayProps {
 const UNPAIR = "unpair";
 
 /** Le cas le plus fréquent se dit avec les mots d'une TV : elle attend, et tout revient seul. */
-const wordsOf = (cause: ConnectivityCase) =>
-  cause === "server" ? { titleKey: "errors:tvServerDownTitle", hintKey: "errors:tvServerDownHint" } : connectivityCopy(cause);
+const wordsOf = (cause: ConnectivityCase, jellyfinAlone: boolean) =>
+  cause === "server"
+    ? { titleKey: jellyfinAlone ? "errors:connectivityJellyfinTitle" : "errors:tvServerDownTitle", hintKey: "errors:tvServerDownHint" }
+    : connectivityCopy(cause);
 
-export const OfflineOverlay = memo(function OfflineOverlay({ cause = "server", retrying = false, initialArmed = false, onRetry, onUnpair }: OfflineOverlayProps) {
+export const OfflineOverlay = memo(function OfflineOverlay({ cause = "server", jellyfinAlone = false, retrying = false, initialArmed = false, onRetry, onUnpair }: OfflineOverlayProps) {
   const { t } = useTranslation(["common", "pairing", "errors"]);
-  const copy = wordsOf(cause);
+  const copy = wordsOf(cause, jellyfinAlone);
   const hints = useRemoteHints();
   const [armedAction, setArmedAction] = useState<typeof UNPAIR | null>(initialArmed ? UNPAIR : null);
   const armed = armedAction !== null;

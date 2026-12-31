@@ -16,6 +16,10 @@ import type { UnpairContext } from "./unpair";
 /** Le temps laissé aux rapports de lecture pour partir avec le jeton du compte qu'on quitte. */
 const OUTBOX_FLUSH_BUDGET_MS = 3_000;
 
+/** Le compte qu'on vient de quitter : « Qui regarde ? » y pose le focus, comme sur une TV jumelée. En mémoire seulement. */
+let lastLeft: string | null = null;
+export const lastLeftDirectAccount = (): string | null => lastLeft;
+
 /** Le moteur vient d'ouvrir un compte : l'app parle désormais à ce Jellyfin, en son nom, et à lui seul. */
 export function adoptDirectAccount({ jfClient, storage, queryClient }: UnpairContext): void {
   forgetSessionMemory({ jfClient, queryClient });
@@ -26,8 +30,12 @@ export function adoptDirectAccount({ jfClient, storage, queryClient }: UnpairCon
   notifySessionChanged();
 }
 
-/** Le compte s'est refermé au moteur : rien de lui ne reste à l'app — la même purge qu'un profil quitté (Famille). */
-export function forgetDirectAccount({ jfClient, storage, queryClient }: UnpairContext): void {
+/**
+ * Le compte s'est refermé au moteur : rien de lui ne reste à l'app — la même purge qu'un profil quitté (Famille).
+ * `userId` : le compte, quand le moteur en a déjà effacé la trace du stockage.
+ */
+export function forgetDirectAccount({ jfClient, storage, queryClient }: UnpairContext, userId: string | null = null): void {
+  lastLeft = userId ?? lastLeft;
   beginProfileLeave(storage, null, Date.now());
   forgetSessionMemory({ jfClient, queryClient });
   wipeAccount(storage, PROFILE_STORAGE_KEYS);
@@ -44,7 +52,7 @@ export async function leaveDirectAccount(context: UnpairContext): Promise<void> 
     await Promise.race([flush, new Promise((resolve) => setTimeout(resolve, OUTBOX_FLUSH_BUDGET_MS))]);
   }
   await askEngine({ domain: "accounts", type: "directLeave" });
-  forgetDirectAccount(context);
+  forgetDirectAccount(context, owner?.userId);
 }
 
 /**
