@@ -177,6 +177,7 @@ core/tools/build-android.sh    # → packages/core-native/android/src/main/jniLi
                                #   TENTACLE_JELLYFIN_DIRECT=1 : avec la connexion directe ; TENTACLE_CORE_WITHOUT="octave offline admin" :
                                #   sans ces domaines (la porte ne connaît plus leurs questions, leur code s’en va)
 node core/tools/engine-check.mjs <paquet>  # le paquet FINI (.aab, .ipa) porte-t-il le moteur, avec la connexion directe voulue ?
+node core/tools/mobile-ts-rules.mjs  # ce que le mobile prend encore au TypeScript (zéro) ; tv-ts-rules.mjs : la TV, qui y descend
 core/tools/build-wasm.sh       # → packages/core/dist/wasm/
 core/tools/build-all.sh        # les trois
 node core/tools/gen-capabilities.mjs  # capabilities/table.rs ET core/FEATURES.md (qui rend chaque fonction) ; --check
