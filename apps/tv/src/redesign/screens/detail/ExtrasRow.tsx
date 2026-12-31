@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import { CardFrame } from "../../cards/CardFrame";
 import { CardPicture } from "../../cards/CardPicture";
+import { useCardFrame } from "../../cards/cardSizeMode";
 import { CardShell } from "../../cards/CardShell";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { FocusSection } from "../../focus/FocusSection";
@@ -29,9 +30,9 @@ import { StillCaption } from "./StillCaption";
  * Groupe de focus : `detail:extras` ; éléments `extra:<i>`.
  */
 
-/** La vignette d'un extra. */
+/** La vignette d'un extra, en taille Normale. */
 export const EXTRA_CARD = { width: 414, height: 233, radius: 16 } as const;
-const { width: W, height: H, radius: R } = EXTRA_CARD;
+const R = EXTRA_CARD.radius;
 
 function MissingImage() {
   const { bg2, ink3 } = useSkin();
@@ -55,18 +56,19 @@ const ExtraCell = memo(function ExtraCell({
   onFocusChange: (focused: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { width, height } = useCardFrame(EXTRA_CARD);
   const focusKey = `extra:${index}`;
   const { focused, onTargetFocusChange } = useCardFocused(focusKey, onFocusChange);
   return (
     <CardShell
       focusKey={focusKey}
-      width={W}
-      frameHeight={H}
+      width={width}
+      frameHeight={height}
       onPress={onOpen && !extra.unavailable ? () => onOpen(extra) : undefined}
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={extra.title}
       frame={
-        <CardFrame width={W} height={H} radius={R} focused={focused} clip={false}>
+        <CardFrame width={width} height={height} radius={R} focused={focused} clip={false}>
           {extra.imageUri ? (
             <CardPicture uri={extra.imageUri} radius={R} />
           ) : (
@@ -96,6 +98,7 @@ export const ExtrasRow = memo(function ExtrasRow({
   onOpen?: (extra: ExtraModel) => void;
 }) {
   const onPageFocus = usePageFocus();
+  const { width } = useCardFrame(EXTRA_CARD);
   const scrollX = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollX.value = event.contentOffset.x;
@@ -119,7 +122,7 @@ export const ExtrasRow = memo(function ExtrasRow({
         contentContainerStyle={styles.content}
       >
         {extras.slice(0, shown).map((extra, index) => (
-          <PassingCell key={extra.id} scrollX={scrollX} left={DETAIL_LEFT + index * (W + TV_STAGE.row.gap)}>
+          <PassingCell key={extra.id} scrollX={scrollX} left={DETAIL_LEFT + index * (width + TV_STAGE.row.gap)}>
             <ExtraCell extra={extra} index={index} onOpen={onOpen} onFocusChange={onItemFocus} />
           </PassingCell>
         ))}

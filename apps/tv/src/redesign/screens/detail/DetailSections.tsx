@@ -4,16 +4,17 @@ import { useTranslation } from "react-i18next";
 import { DETAIL_ANCHOR_TOP, detailPlan, type DetailBlock, type DetailSection as SectionKey } from "@tentacle-tv/tv-core";
 import { TV_STAGE } from "@tentacle-tv/theme";
 import type { CardModel } from "../../cards/cardTypes";
+import { useCardFrame } from "../../cards/cardSizeMode";
 import { useOpenCardMetrics } from "../../openRow/OpenCardPage";
 import { RowHeader } from "../../rows/RowHeader";
 import { creditLines } from "./creditLines";
 import { Credits } from "./Credits";
 import { DetailCardRow } from "./DetailCardRow";
-import { belowCredits, creditLinesAbove, creditsHeight, DETAIL_LEFT, EXTRAS_BLOCK } from "./detailLayout";
+import { belowCredits, creditLinesAbove, creditsHeight, DETAIL_LEFT, EXTRAS_CHROME } from "./detailLayout";
 import { DetailSection } from "./DetailSection";
 import type { CreditsModel, DetailCallbacks, EpisodesModel, ExtraModel, SagaModel } from "./detailTypes";
 import { EpisodeRail } from "./EpisodeRail";
-import { ExtrasRow } from "./ExtrasRow";
+import { EXTRA_CARD, ExtrasRow } from "./ExtrasRow";
 import { SeasonTabs } from "./SeasonTabs";
 
 /**
@@ -54,13 +55,14 @@ export const DetailSections = memo(function DetailSections(props: DetailSections
   const { episodes, credits, extras, saga, similar, onSectionLayout } = props;
   const { t } = useTranslation();
   const { height } = useOpenCardMetrics();
+  const { height: extraHeight } = useCardFrame(EXTRA_CARD);
   const plan = useMemo(() => planOf({ episodes, credits, extras, saga, similar }), [episodes, credits, extras, saga, similar]);
   const lead = plan.blocks.find((block) => block.credits);
   const lines = useMemo(() => {
     if (!credits) return [];
-    const max = plan.creditsLast ? LAST_LINES : creditLinesAbove(lead?.section === "extras" ? EXTRAS_BLOCK : creditsHeight(0) + height);
+    const max = plan.creditsLast ? LAST_LINES : creditLinesAbove(lead?.section === "extras" ? EXTRAS_CHROME + extraHeight : creditsHeight(0) + height);
     return creditLines(credits, max);
-  }, [credits, plan.creditsLast, lead?.section, height]);
+  }, [credits, plan.creditsLast, lead?.section, height, extraHeight]);
 
   const content = ({ section, credits: under }: DetailBlock, rank: number): ReactNode => {
     const top = under ? belowCredits(lines.length) : DETAIL_ANCHOR_TOP;

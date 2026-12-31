@@ -2,6 +2,7 @@ import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { CardFrame } from "../../cards/CardFrame";
 import { CardPicture } from "../../cards/CardPicture";
+import { useCardFrame } from "../../cards/cardSizeMode";
 import { CardShell } from "../../cards/CardShell";
 import { useCardFocused } from "../../cards/useCardFocused";
 import { useSkin } from "../../skin/SkinProvider";
@@ -15,7 +16,7 @@ import { StillMarks } from "./StillMarks";
  * La grande vignette d'un épisode (528 × 297, artefact « Mue TV », `.epc`) :
  * son image, la coche « vu » ou ce qui en est lu ; dessous « 3. Llamigos »,
  * « Encore 1 min · 2:30 » et son résumé. OK le lit, l'appui maintenu ouvre ses
- * options. L'image suit le pouce, la légende reste droite (`CardShell`).
+ * options. La taille des cartes réglée la change aussi. L'image suit le pouce, la légende reste droite (`CardShell`).
  */
 export const EPISODE_CARD = { width: 528, height: 297, radius: 16 } as const;
 
@@ -36,19 +37,20 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, focusKey, onPres
   onLongPress?: () => void;
 }) {
   const { focused, onTargetFocusChange } = useCardFocused(focusKey, usePageFocus());
+  const { width, height, radius } = useCardFrame(EPISODE_CARD);
   return (
     <CardShell
       focusKey={focusKey}
-      width={EPISODE_CARD.width}
-      frameHeight={EPISODE_CARD.height}
+      width={width}
+      frameHeight={height}
       onPress={onPress}
       onLongPress={onLongPress}
       onTargetFocusChange={onTargetFocusChange}
       accessibilityLabel={[episode.title, episode.meta].filter(Boolean).join(", ")}
       frame={
-        <CardFrame width={EPISODE_CARD.width} height={EPISODE_CARD.height} radius={EPISODE_CARD.radius} focused={focused} clip={false}>
+        <CardFrame width={width} height={height} radius={radius} focused={focused} clip={false}>
           {episode.imageUri ? (
-            <CardPicture uri={episode.imageUri} radius={EPISODE_CARD.radius} />
+            <CardPicture uri={episode.imageUri} radius={radius} />
           ) : (
             <MissingStill number={episode.number} />
           )}
