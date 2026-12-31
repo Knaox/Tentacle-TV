@@ -19,6 +19,7 @@ import type {
   SearchSectionModel,
   SearchTopModel,
 } from "../../redesign/screens/search/searchViewModel";
+import { plainText } from "../detail/detailModels";
 
 /**
  * Les props de la vue « Recherche », tirées d'une réponse du moteur
@@ -73,7 +74,7 @@ function topOf(src: SearchModelSources, hit: SearchItemHit, fiche: MediaItem | u
     title: hit.item.Name,
     posterUri: src.poster(item, "top"),
     meta: searchTopMeta(src.t, { ...item, ChildCount: known.ChildCount ?? item.ChildCount }),
-    overview: known.Overview || undefined,
+    overview: plainText(known.Overview),
     skin: src.skin(known),
   };
 }
