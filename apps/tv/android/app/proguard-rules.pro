@@ -32,6 +32,10 @@
 -keepclassmembers class * extends com.facebook.react.bridge.ReactContext { *** getJSCallInvokerHolder(); *** getCatalystInstance(); }
 -keep class com.swmansion.rnscreens.** { *; }
 
+# La connexion temps réel sans WebView (`network/QuietSockets`) pose son gestionnaire de cookies par le nom du champ.
+-keepclassmembers class com.facebook.react.modules.websocket.WebSocketModule { *** cookieHandler; }
+-keepclassmembers class com.facebook.react.modules.network.ForwardingCookieHandler { *** cookieManager; }
+
 # Le relevé des images du mode de mesure (`perf/ImageAudit`) lit l'adresse et le
 # bitmap d'une image par leur nom.
 -keepclassmembers class com.facebook.react.views.image.ReactImageView { *** getImageSource*(); }

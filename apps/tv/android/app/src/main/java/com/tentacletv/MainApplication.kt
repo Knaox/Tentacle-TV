@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
+import com.facebook.react.ReactInstanceManager
 import com.facebook.react.ReactNativeHost
 import com.facebook.react.ReactPackage
 import com.facebook.react.config.ReactFeatureFlags
@@ -28,7 +29,6 @@ import com.tentacletv.opening.OpeningPackage
 import com.tentacletv.probe.PlayerProbePackage
 import com.tentacletv.render.ImagePipelineTuning
 import com.tentacletv.render.RenderPackage
-import com.tentacletv.startup.LazyViewsPackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -46,12 +46,12 @@ class MainApplication : Application(), ReactApplication {
         override fun getPackages(): List<ReactPackage> {
             // Fresco réglé pour la TV (`render/ImagePipelineTuning` : textures envoyées d'avance).
             val images = TvHttpClients.forImages { ImagePipelineTuning.config(this@MainApplication) }
-            val packages = PackageList(this@MainApplication, MainPackageConfig(images)).packages + listOf(VoiceRecognitionPackage(), MpvPackage(), ExoPackage(), TentacleFocusPackage(), PlayerProbePackage(), RenderPackage(), MediaCapabilitiesPackage(), DevicePackage(), BootSoundPackage(), OpeningPackage(), TentacleEnginePackage())
-            return packages + LazyViewsPackage(packages)
+            return PackageList(this@MainApplication, MainPackageConfig(images)).packages + listOf(VoiceRecognitionPackage(), MpvPackage(), ExoPackage(), TentacleFocusPackage(), PlayerProbePackage(), RenderPackage(), MediaCapabilitiesPackage(), DevicePackage(), BootSoundPackage(), OpeningPackage(), TentacleEnginePackage())
         }
 
-        // Une vue native ne se décrit au JavaScript qu'à son premier usage (`startup/LazyViewsPackage`).
-        override fun getLazyViewManagersEnabled(): Boolean = true
+        // Le canal du serveur s'ouvre dès l'accueil : prêt avant lui (`network/QuietSockets`).
+        override fun createReactInstanceManager(): ReactInstanceManager =
+            super.createReactInstanceManager().also { it.addReactInstanceEventListener(TvHttpClients) }
 
         override fun getJSMainModuleName(): String = "index"
 

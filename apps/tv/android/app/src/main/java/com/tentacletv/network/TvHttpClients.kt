@@ -1,6 +1,8 @@
 package com.tentacletv.network
 
 import android.content.Context
+import com.facebook.react.ReactInstanceEventListener
+import com.facebook.react.bridge.ReactContext
 import com.facebook.react.modules.network.CookieJarContainer
 import com.facebook.react.modules.network.OkHttpClientFactory
 import com.facebook.react.modules.network.OkHttpClientProvider
@@ -24,7 +26,7 @@ import okhttp3.OkHttpClient
  * rendus comme avant, en mémoire, le temps de l'app. Une bande-annonce ouvre
  * toujours sa WebView, qui garde les siens.
  */
-object TvHttpClients : OkHttpClientFactory {
+object TvHttpClients : OkHttpClientFactory, ReactInstanceEventListener {
   private const val HTTP_CACHE_BYTES = 10L * 1024 * 1024
 
   private var cacheDirectory: File? = null
@@ -40,6 +42,9 @@ object TvHttpClients : OkHttpClientFactory {
     cacheDirectory = context.cacheDir
     OkHttpClientProvider.setOkHttpClientFactory(this)
   }
+
+  /** Le contexte React est né, le JavaScript démarre : les WebSocket non plus n'éveillent pas les WebView. */
+  override fun onReactContextInitialized(context: ReactContext) = QuietSockets.settle(context)
 
   /** Les clients créés pendant [block] servent les images : Fresco a son propre cache disque. */
   fun <T> forImages(block: () -> T): T {

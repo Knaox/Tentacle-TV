@@ -144,6 +144,8 @@ export function startImageProxy({ port, target, cacheDir, resize = true, log = (
     });
     upstream.on("error", () => socket.destroy());
     socket.on("error", () => upstream.destroy());
+    // L'app tuée : sa liaison part avec elle, sinon chaque passage en laissait une ouverte vers le faux serveur.
+    socket.on("close", () => upstream.destroy());
   });
 
   // Les connexions ouvertes (keep-alive, tunnels WebSocket) : `close()` les

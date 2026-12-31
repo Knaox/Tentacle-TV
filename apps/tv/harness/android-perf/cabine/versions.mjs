@@ -19,7 +19,11 @@ import { cpuDelta } from "../lib/report.mjs";
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => Number(args.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback);
-const apps = args.filter((a) => !a.startsWith("--")).map((a) => ({ name: a.slice(0, a.indexOf("=")), apk: a.slice(a.indexOf("=") + 1), cold: [], rest: [] }));
+const apps = args.filter((a) => !a.startsWith("--")).map((a) => {
+  // `nom=<apk>#<effet>` : la même app, un effet coupé (`debug.tentacle.fx`, app de mesure seulement).
+  const [apk, off = ""] = a.slice(a.indexOf("=") + 1).split("#");
+  return { name: a.slice(0, a.indexOf("=")), apk, off: off.split(",").filter(Boolean), cold: [], rest: [] };
+});
 const device = createDevice();
 const capture = createCapture(device.serial, PACKAGE);
 /** Ce qu'un téléviseur reçoit : l'APK sans les bibliothèques des autres architectures (le Play Store les retire). */
@@ -59,6 +63,7 @@ for (let tour = 0; tour < option("tours", 2); tour++) {
   // Un tour dans un sens, le suivant dans l'autre : une dérive du Mac touche les deux bouts à parts égales.
   for (const app of tour % 2 ? [...apps].reverse() : apps) {
     device.install(app.apk);
+    device.setFx(app.off);
     device.compileProfile();
     await launch(app.name);
     const cpu = await onSlowCores(async () => {
@@ -72,12 +77,13 @@ for (let tour = 0; tour < option("tours", 2); tour++) {
       return cpuDelta({}, device.threadCpu());
     });
     await sleep(7000);
-    app.rest.push({ ...capture.meminfo(), attached: attachedNow(device, PACKAGE).views, cpu, chromium: /WebViewFactory|Trichrome/i.test(device.adb(["logcat", "-d"])) });
+    app.rest.push({ ...capture.meminfo(), attached: attachedNow(device, PACKAGE).views, cpu, chromium: device.adb(["logcat", "-d", `--pid=${device.pid()}`]).includes("WebViewFactory") });
     const last = app.cold.at(-1) ?? { first: NaN, ready: NaN, load: hostLoad() };
     const rest = app.rest.at(-1);
     console.log(`  ${app.name.padEnd(10)} prêt ${last.ready} ms (première image ${last.first}) · UI ${Math.round(cpu.ui)} ms, JS ${Math.round(cpu.js)} ms · ${rest.totalPss} Mo, ${rest.attached} vues · charge ${last.load}`);
   }
 }
+device.setFx([]);
 const line = (label, pick) => `| ${label} | ${apps.map((app) => pick(app)).join(" | ")} |`;
 const mid = (app, key) => median(app.rest.map((r) => r[key]));
 const table = [
