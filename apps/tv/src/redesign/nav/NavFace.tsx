@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
@@ -40,7 +40,7 @@ export interface NavFaceProps {
   rank: number;
 }
 
-export function NavFace({ icon, label, badge, ink, filled = false, width, labels, rank }: NavFaceProps) {
+export const NavFace = memo(function NavFace({ icon, label, badge, ink, filled = false, width, labels, rank }: NavFaceProps) {
   const skin = useSkin();
   const color = navInk(ink, skin);
   return (
@@ -60,7 +60,7 @@ export function NavFace({ icon, label, badge, ink, filled = false, width, labels
       ) : null}
     </View>
   );
-}
+});
 
 /** L'entrée de la page courante : le dégradé du thème, à demi-force. */
 export function ActiveFill({ radius, width }: { radius: number; width: number }) {
