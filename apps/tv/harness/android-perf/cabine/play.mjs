@@ -15,6 +15,8 @@ import { BACKEND_PORT, DEVICE_DEV_PORT, PORT, ROOT, UI_BENCH_PORT } from "./path
 
 /** L'app installée, en une ligne : même paquet que le passage d'avant, rien à refaire. */
 const stampFile = path.join(ROOT, "installee.json");
+/** Change quand ce que la session du banc contient change : une session d'avant est refaite. */
+const SESSION = 2;
 const installed = () => {
   try {
     return JSON.parse(fs.readFileSync(stampFile, "utf8"));
@@ -28,10 +30,10 @@ export async function installApp({ device, options, at }, app, { compile }) {
   let state = present ? installed() : {};
   if (options["sans-session"]) {
     if (present) device.shell("pm clear com.tentacletv.mobile.perf");
-    state = { ...state, session: false };
-  } else if (!state.session || options.neuf) {
+    state = { ...state, session: null };
+  } else if (state.session !== SESSION || options.neuf) {
     await device.writeSession({ debugApk: app.debugApk, port: PORT });
-    state = { session: true };
+    state = { session: SESSION };
   }
   device.adb(["reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
   device.adb(["reverse", `tcp:${DEVICE_DEV_PORT}`, `tcp:${UI_BENCH_PORT}`]);
