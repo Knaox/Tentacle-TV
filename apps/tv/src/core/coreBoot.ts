@@ -3,9 +3,8 @@ import {
   attachCoreData, CORE_SESSION_KEYS, directMarkWritten, provideCoreDoor, provideDirectMark, sessionKeyWritten, setCoreLanguage, startCoreSession,
 } from "@tentacle-tv/api-client";
 import { i18n } from "@tentacle-tv/shared";
-import { engineKeysFor } from "@tentacle-tv/tv-core";
+import { directDeviceMode, engineKeysFor } from "@tentacle-tv/tv-core";
 import { tvStorage } from "../storage/RNStorageAdapter";
-import { directMarkOf } from "./directSession";
 import { nativeEngine, type NativeEngine } from "./nativeDoor";
 
 /**
@@ -52,8 +51,9 @@ async function open(): Promise<boolean> {
 export function bootEngine(queryClient: QueryClient): void {
   if (booted) return;
   booted = true;
-  // La marque d'une session DIRECTE : avant que le moteur ait relu la session, rien ne part vers un serveur Tentacle.
-  provideDirectMark(() => directMarkOf(tvStorage) !== null);
+  // Une TV sans serveur Tentacle : rien ne part vers lui, ni avant que le moteur ait relu la session, ni pendant qu'on
+  // choisit un compte (la page quittée reposait ses questions à une adresse vide).
+  provideDirectMark(() => directDeviceMode(tvStorage) !== null);
   tvStorage.onAnyWrite((key) => {
     if (CORE_SESSION_KEYS.has(key)) directMarkWritten();
   });

@@ -2,6 +2,8 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { OFFLINE_VEIL, OFFLINE_VEIL_FOCUS, OFFLINE_VEIL_KEYS } from "@tentacle-tv/tv-core";
 import { connectivityCaseOf } from "@tentacle-tv/shared";
+import { useTentacleConfig } from "@tentacle-tv/api-client";
+import { directMarkOf } from "../../core/directSession";
 import { useServerReachability } from "../../hooks/serverReachability";
 import { FocusBindingProvider } from "../../redesign/focus/focusBinding";
 import { OfflineOverlay } from "../../redesign/screens/overlays/OfflineOverlay";
@@ -40,6 +42,8 @@ function OfflineSurface({ onRetry }: { onRetry: () => void | Promise<unknown> })
   const unpair = useCallback(() => unpairDevice("offline"), [unpairDevice]);
   // Le cas dit par la sonde : pas de réseau, ou le serveur (shared `connectivityCase.ts`).
   const { reason } = useServerReachability();
+  const { storage } = useTentacleConfig();
+  const jellyfinAlone = directMarkOf(storage) !== null;
   const [retrying, setRetrying] = useState(false);
 
   const store = useFocusStore();
@@ -58,6 +62,7 @@ function OfflineSurface({ onRetry }: { onRetry: () => void | Promise<unknown> })
       <FocusBindingProvider bind={store.binder}>
         <OfflineOverlay
           cause={connectivityCaseOf(reason) ?? "server"}
+          jellyfinAlone={jellyfinAlone}
           retrying={retrying}
           onRetry={retry}
           onUnpair={unpair}
