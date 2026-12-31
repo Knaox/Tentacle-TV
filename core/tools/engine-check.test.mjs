@@ -15,6 +15,8 @@ after(() => rmSync(root, { recursive: true, force: true }));
 
 const ON = "\0bruit\0tentacle-engine:jellyfin-direct=on;\0suite";
 const OFF = "\0bruit\0tentacle-engine:jellyfin-direct=off;\0suite";
+const MACH_O = Buffer.from("cffaedfe", "hex");
+const app = (text) => Buffer.concat([MACH_O, Buffer.from(text)]);
 const BRIDGE = "…Lcom/tentacletv/core/TentacleCoreBridge;…";
 
 let count = 0;
@@ -47,15 +49,15 @@ test("une ABI sans moteur, une connexion directe de travers, une classe renommé
 });
 
 test("un .ipa porte le moteur dans l'exécutable de l'app, pas ailleurs", () => {
-  const good = pack("ipa", { "Payload/TentacleTV.app/TentacleTV": ON, "Payload/TentacleTV.app/Info.plist": "" });
+  const good = pack("ipa", { "Payload/TentacleTV.app/TentacleTV": app(ON), "Payload/TentacleTV.app/Info.plist": "" });
   assert.deepEqual(problems(checkPackage(good, { direct: true })), []);
-  const bad = pack("ipa", { "Payload/TentacleTV.app/TentacleTV": "rien", "Payload/TentacleTV.app/notes.txt": ON });
+  const bad = pack("ipa", { "Payload/TentacleTV.app/TentacleTV": app("rien"), "Payload/TentacleTV.app/notes": ON });
   assert.deepEqual(problems(checkPackage(bad, {})), ["TentacleTV : aucun moteur dedans"]);
 });
 
 test("la commande sort en erreur quand il manque quelque chose, ou quand on ne lui dit pas les ABI", () => {
   const run = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
-  const good = pack("ipa", { "Payload/TentacleTV.app/TentacleTV": OFF });
+  const good = pack("ipa", { "Payload/TentacleTV.app/TentacleTV": app(OFF) });
   assert.equal(run(good, "--direct", "false").status, 0);
   assert.equal(run(good, "--direct", "true").status, 1);
   assert.equal(run(pack("aab", { "base/dex/classes.dex": BRIDGE })).status, 1);

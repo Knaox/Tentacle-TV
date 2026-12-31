@@ -66,14 +66,21 @@ function checkAndroid(target, { abis, direct }) {
   });
 }
 
+/** Un binaire d'Apple, 64 bits ou à plusieurs architectures. */
+function isMachO(path) {
+  if (!statSync(path).isFile()) return false;
+  const magic = readFileSync(path).subarray(0, 4).toString("hex");
+  return magic === "cffaedfe" || magic === "cafebabe";
+}
+
 function checkApple(target, { direct }) {
   return opened(target, ["Payload/*.app/*"], (root) => {
     const app = root.endsWith(".app") ? root : files(root).map((file) => file.match(/^.*?\.app(?=\/)/)?.[0]).find(Boolean);
     if (!app) return [{ name: basename(target), problem: "aucune app dedans" }];
-    const executable = join(app, basename(app, ".app"));
-    // Une app de développement tient son code dans une bibliothèque à côté.
-    const found = [executable, `${executable}.debug.dylib`].filter(existsSync).map((file) => engineIn(readFileSync(file))).find(Boolean);
-    return [{ name: basename(executable), problem: engineProblem(found ?? null, direct) }];
+    // L'exécutable est à la racine, sous un nom sans extension ; une app de développement tient son code dans une bibliothèque à côté.
+    const code = readdirSync(app).filter((name) => (!name.includes(".") || name.endsWith(".debug.dylib")) && isMachO(join(app, name)));
+    const found = code.map((name) => engineIn(readFileSync(join(app, name)))).find(Boolean);
+    return [{ name: code[0] ?? basename(app), problem: engineProblem(found ?? null, direct) }];
   });
 }
 

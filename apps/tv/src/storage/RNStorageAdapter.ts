@@ -95,18 +95,19 @@ export class RNStorageAdapter implements StorageAdapter {
     return this.put(key, null);
   }
 
-  /** La mémoire tout de suite, le disque derrière. `null` efface. */
+  /** La mémoire tout de suite, le disque derrière. `null` efface. Réécrire la même valeur n'annonce rien. */
   private put(key: string, value: string | null): Promise<void> {
+    const same = this.getItem(key) === value;
     if (IS_TVOS) {
       // NSUserDefaults : pas d'API delete via RN Settings → null, lu comme absent.
       Settings.set({ [key]: value });
-      this.wrote(key);
+      if (!same) this.wrote(key);
       return Promise.resolve();
     }
     if (value === null) this.cache.delete(key);
     else this.cache.set(key, value);
     const landed = value === null ? AsyncStorage.removeItem(key) : AsyncStorage.setItem(key, value);
-    this.wrote(key, landed);
+    if (!same) this.wrote(key, landed);
     return landed;
   }
 }
