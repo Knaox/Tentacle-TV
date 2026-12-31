@@ -13,6 +13,10 @@
 #import "TentacleOpening.h"
 
 static const CFTimeInterval kImagesEvery = 0.034;
+/// Une vignette qui manque se remarque peu, et une page lente en a beaucoup : elles n'ont que ce début d'attente.
+static const CFTimeInterval kSmallWithin = 0.5;
+/// Une grande image couvre au moins ce morceau d'écran.
+static const CGFloat kLargeShare = 0.25;
 static const void *kRefused = &kRefused;
 
 typedef void (*Loaded)(id, SEL, UIImage *, NSError *, id, BOOL);
@@ -27,7 +31,7 @@ static void MarkedLoaded(id self, SEL _cmd, UIImage *image, NSError *error, id s
 }
 
 /// Une image de la page, à l'écran, demandée et pas encore là — même encore transparente : elle attend souvent d'être chargée pour paraître.
-static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
+static BOOL HasEmptyImage(UIView *view, UIView *root, CGFloat share, NSUInteger depth)
 {
   if (view.hidden || depth > 80) return NO;
   if ([view isKindOfClass:RCTImageView.class]) {
@@ -36,25 +40,25 @@ static BOOL HasEmptyImage(UIView *view, UIView *root, NSUInteger depth)
     UIImageView *picture = (UIImageView *)view.subviews.firstObject;
     if ([picture isKindOfClass:UIImageView.class] && picture.image == nil && image.imageSources.count > 0 &&
         objc_getAssociatedObject(view, kRefused) == nil) {
-      CGRect frame = [view convertRect:view.bounds toView:root];
-      return !CGRectIsEmpty(frame) && CGRectIntersectsRect(frame, root.bounds);
+      CGRect seen = CGRectIntersection([view convertRect:view.bounds toView:root], root.bounds);
+      return !CGRectIsEmpty(seen) && seen.size.width * seen.size.height >= share * root.bounds.size.width * root.bounds.size.height;
     }
     return NO;
   }
-  for (UIView *child in view.subviews) if (HasEmptyImage(child, root, depth + 1)) return YES;
+  for (UIView *child in view.subviews) if (HasEmptyImage(child, root, share, depth + 1)) return YES;
   return NO;
 }
 
 /// La page se découvre complète : ses images à l'écran d'abord, un temps borné.
-static void WhenDrawn(CFTimeInterval left, dispatch_block_t go)
+static void WhenDrawn(CFTimeInterval left, CFTimeInterval waited, dispatch_block_t go)
 {
   UIView *page = TentacleOpeningView.current.window.rootViewController.view;
-  if (left <= 0 || page == nil || !HasEmptyImage(page, page, 0)) {
+  if (left <= 0 || page == nil || !HasEmptyImage(page, page, waited < kSmallWithin ? 0 : kLargeShare, 0)) {
     go();
     return;
   }
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kImagesEvery * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-    WhenDrawn(left - kImagesEvery, go);
+    WhenDrawn(left - kImagesEvery, waited + kImagesEvery, go);
   });
 }
 
@@ -105,7 +109,7 @@ RCT_EXPORT_METHOD(leave:(double)fadeMs
                   resolver:(RCTPromiseResolveBlock)resolve
                   rejecter:(__unused RCTPromiseRejectBlock)reject)
 {
-  WhenDrawn(imagesMs / 1000, ^{
+  WhenDrawn(imagesMs / 1000, 0, ^{
     TentacleOpeningView *opening = TentacleOpeningView.current;
     if (opening) [opening leaveDuring:fadeMs / 1000 soundLead:soundLeadMs / 1000 done:^{ resolve(nil); }];
     else resolve(nil);

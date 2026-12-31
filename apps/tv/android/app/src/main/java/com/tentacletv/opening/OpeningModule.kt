@@ -19,6 +19,7 @@ import com.tentacletv.boot.BootSoundModule
  */
 class OpeningModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
   private val main = Handler(Looper.getMainLooper())
+  private val seen = Rect()
 
   override fun getName(): String = "TentacleOpening"
 
@@ -40,15 +41,15 @@ class OpeningModule(reactContext: ReactApplicationContext) : ReactContextBaseJav
    */
   @ReactMethod
   fun leave(fadeMs: Double, soundLeadMs: Double, soundAheadMs: Double, imagesMs: Double, promise: Promise) {
-    main.post { whenDrawn(imagesMs.toLong()) { depart(fadeMs.toLong(), soundLeadMs, soundAheadMs.toLong(), promise) } }
+    main.post { whenDrawn(imagesMs.toLong(), 0) { depart(fadeMs.toLong(), soundLeadMs, soundAheadMs.toLong(), promise) } }
   }
 
   /** La page se découvre complète : ses images à l'écran d'abord, un temps borné. */
-  private fun whenDrawn(left: Long, go: () -> Unit) {
+  private fun whenDrawn(left: Long, waited: Long, go: () -> Unit) {
     val overlay = OpeningOverlay.current
     val page = (overlay?.parent as? ViewGroup)?.getChildAt(0)
-    if (left <= 0 || page == null || !hasEmptyImage(page)) return go()
-    main.postDelayed({ whenDrawn(left - IMAGES_EVERY, go) }, IMAGES_EVERY)
+    if (left <= 0 || page == null || !hasEmptyImage(page, if (waited < SMALL_WITHIN) 0 else page.width * page.height / 4)) return go()
+    main.postDelayed({ whenDrawn(left - IMAGES_EVERY, waited + IMAGES_EVERY, go) }, IMAGES_EVERY)
   }
 
   private fun depart(fadeMs: Long, soundLeadMs: Double, soundAheadMs: Long, promise: Promise) {
@@ -61,10 +62,11 @@ class OpeningModule(reactContext: ReactApplicationContext) : ReactContextBaseJav
     main.postDelayed({ Choreographer.getInstance().postFrameCallback { overlay.leave(fadeMs) { promise.resolve(null) } } }, wait)
   }
 
-  private fun hasEmptyImage(view: View): Boolean {
+  /** Une image à l'écran, d'au moins `area` pixels, demandée et pas encore là. */
+  private fun hasEmptyImage(view: View, area: Int): Boolean {
     if (view.visibility != View.VISIBLE) return false
-    if (view is DraweeView<*>) return view.getGlobalVisibleRect(Rect()) && isLoading(view)
-    return view is ViewGroup && (0 until view.childCount).any { hasEmptyImage(view.getChildAt(it)) }
+    if (view is DraweeView<*>) return view.getGlobalVisibleRect(seen) && seen.width() * seen.height() >= area && isLoading(view)
+    return view is ViewGroup && (0 until view.childCount).any { hasEmptyImage(view.getChildAt(it), area) }
   }
 
   /** Fresco ne dit l'état d'une image que dans sa description : demandée, ni reçue ni refusée. */
@@ -75,5 +77,7 @@ class OpeningModule(reactContext: ReactApplicationContext) : ReactContextBaseJav
 
   private companion object {
     const val IMAGES_EVERY = 34L
+    /** Une vignette qui manque se remarque peu, et une page lente en a beaucoup : passé ce délai, on n'attend plus que les grandes. */
+    const val SMALL_WITHIN = 500L
   }
 }

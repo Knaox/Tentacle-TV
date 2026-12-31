@@ -34,9 +34,10 @@ ouverture ; le simulateur ne montre pas la panne elle-même. Le mobile garde le 
 - **La page est immobile** tant qu'elle est couverte (`redesign/motion/stillness`) : ni fondu d'arrivée, ni dérive de
   l'image (même après), ni rangée hors du premier écran (`useRowsUnderOpening`), ni bande-annonce (la porte de l'ouverture).
 - **Quand elle part** : tout est posé (1 s) et le premier écran est prêt (`useFirstScreen` ; la règle est celle du film,
-  `bootIntroOutcome`, 8 s d'attente au plus). Le natif attend encore les images de cet écran qui sont vides, 1,5 s au
-  plus (`HasEmptyImage`, `hasEmptyImage`) : au premier lancement, aucune n'est en cache, et la grande image claquait sur
-  une page déjà découverte. Un indicateur paraît sous le nom au bout de 2,6 s.
+  `bootIntroOutcome`, 8 s d'attente au plus). Le natif attend encore les images vides de cet écran (`HasEmptyImage`,
+  `hasEmptyImage`) : toutes pendant 0,5 s, puis les grandes seulement (un quart d'écran), 1,5 s au plus. Au premier
+  lancement aucune n'est en cache, et la grande image claquait sur une page déjà découverte. Une image refusée par le
+  serveur n'est pas attendue. Un indicateur paraît sous le nom au bout de 2,6 s.
 - **Le bon écran** : l'accueil peut céder aussitôt la place (« Qui regarde ? » au passage à la Famille, la fiche d'une
   lecture relancée). `holdOpening` retient l'ouverture jusqu'à la réponse, 1,5 s au plus.
 - **Rien ne bouge après coup** : l'image de fond de la page est posée d'emblée ; sa dérive reprend au titre suivant.
