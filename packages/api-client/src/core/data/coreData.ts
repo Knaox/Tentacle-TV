@@ -173,15 +173,3 @@ export function attachCoreData(client: QueryClient): CoreData {
   attached.set(client, data);
   return data;
 }
-
-/** Ce que React Query lit d'une intention : sa clé mise à part, tout vient du tableau. */
-export function readOptions(data: CoreData, intent: AnyIntent | null): { staleTime: () => number; gcTime: number; retry: false } {
-  return {
-    // Une FONCTION : le tableau peut arriver après la première image.
-    staleTime: () => (intent ? (data.table().policyOf(intent).freshMs ?? Number.POSITIVE_INFINITY) : 0),
-    gcTime: data.table().keepMs,
-    // Le moteur a déjà ses reprises (`net/retry.rs`).
-    retry: false,
-  };
-}
-
