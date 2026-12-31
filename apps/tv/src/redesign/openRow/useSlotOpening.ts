@@ -53,6 +53,8 @@ export function useSlotOpening({ card, index, left, focusKey, track, onFocusCard
   /** Le focus arrive sur ce titre : s'il tient, la scène l'apprend et la carte s'ouvre. */
   const arrive = useCallback(() => {
     leave();
+    // Une affiche fantôme attend son titre : lui s'ouvrira, le focus déjà là.
+    if (latest.current.card.ghost) return;
     const at = Date.now();
     timer.current = setTimeout(() => {
       timer.current = null;

@@ -39,8 +39,8 @@ export const SlotCard = memo(function SlotCard({ card, index, rowKey, metrics, t
   const left = index * metrics.step;
   const focusKey = `${rowKey}:${index}`;
   const { open, onTargetFocusChange } = useSlotOpening({ card, index, left, focusKey, track, onFocusCard });
-  const onPress = useMemo(() => (onPressCard ? () => onPressCard(card) : undefined), [onPressCard, card]);
-  const onLongPress = useMemo(() => (onLongPressCard ? () => onLongPressCard(card) : undefined), [onLongPressCard, card]);
+  const onPress = useMemo(() => (onPressCard && !card.ghost ? () => onPressCard(card) : undefined), [onPressCard, card]);
+  const onLongPress = useMemo(() => (onLongPressCard && !card.ghost ? () => onLongPressCard(card) : undefined), [onLongPressCard, card]);
   const bg2 = useGround(card);
   const face = useCallback(
     () => (
@@ -59,7 +59,7 @@ export const SlotCard = memo(function SlotCard({ card, index, rowKey, metrics, t
     <View collapsable={false} style={[styles.cell, { left, width, height }]}>
       {/* Dessinée SOUS la cible : rien ne la recouvre. */}
       {open ? <View pointerEvents="none" style={[styles.body, { width: openWidth, height }]}><SlotVisual card={card} metrics={metrics} /></View> : null}
-      <CardTarget focusKey={focusKey} onPress={onPress} onLongPress={onLongPress} onFocusChange={onTargetFocusChange} accessibilityLabel={card.title} ready={!card.ghost} style={StyleSheet.absoluteFill}>
+      <CardTarget focusKey={focusKey} onPress={onPress} onLongPress={onLongPress} onFocusChange={onTargetFocusChange} accessibilityLabel={card.title} style={StyleSheet.absoluteFill}>
         {face}
       </CardTarget>
     </View>

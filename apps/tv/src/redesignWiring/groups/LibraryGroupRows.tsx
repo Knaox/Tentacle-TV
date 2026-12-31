@@ -96,7 +96,7 @@ const LibraryGroupRow = memo(function LibraryGroupRow({ libraryId, group, base, 
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
   const onFocusCard = useCallback((card: CardModel) => {
-    touch(card.id);
+    if (!card.ghost) touch(card.id);
     onReach(rank);
   }, [touch, onReach, rank]);
   // Le compte d'une tranche est celui des comptes ; sinon celui du serveur, exact.

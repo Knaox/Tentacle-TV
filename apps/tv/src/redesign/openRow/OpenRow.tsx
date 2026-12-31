@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { ROW_STAGING, rowHeadCards, trailerPreviewWarmWindow, type OpenCardMetrics } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../cards/cardTypes";
@@ -10,7 +10,7 @@ import { RowHeader } from "../rows/RowHeader";
 import { useRowRewindPort } from "../rows/rowRewindPort";
 import { useStagedRow } from "../rows/rowStage";
 import { useSkin } from "../skin/SkinProvider";
-import { GHOST_CARDS } from "./ghostCards";
+import { ghostCards } from "./ghostCards";
 import { OpenTrack, openTrackLimit } from "./OpenTrack";
 import { TRACK_VIEWPORT } from "./openTrackTypes";
 import { PassedSection, useSectionFocus } from "./pageSections";
@@ -62,7 +62,9 @@ export const OpenRow = memo(function OpenRow({
 }: OpenRowProps) {
   const head = mountProfile().fitRowHeads ? rowHeadCards(TRACK_VIEWPORT - inset, metrics.step) : ROW_STAGING.headCards;
   // Android TV : une rangée en attente a déjà ses vues, vides ; ses titres ne font que les remplir.
-  const titles = pending && NATIVE_RING ? GHOST_CARDS : cards;
+  const expected = typeof count === "number" ? count : undefined;
+  const ghosts = useMemo(() => ghostCards(expected), [expected]);
+  const titles = pending && NATIVE_RING ? ghosts : cards;
   const { shown, demand, retire } = useStagedRow(stageRank, openTrackLimit(titles.length, metrics, inset), head);
   const onSectionFocus = useSectionFocus(rank);
   const rewind = useRowRewindPort();
