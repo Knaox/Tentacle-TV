@@ -2,6 +2,7 @@
 // navigation, après des films ouverts et fermés, pendant un film. Chaque étape
 // dit l'écran où elle doit finir : une dérive arrête tout, jamais une touche à
 // l'aveugle.
+import path from "node:path";
 import { sleep } from "../lib/device.mjs";
 import { attachedNow } from "../lib/lite/screenViews.mjs";
 import { hostLoad } from "../lib/lite/throttle.mjs";
@@ -9,15 +10,15 @@ import { parseSentence } from "./steps.mjs";
 
 /** Un tour : les rangées, une fiche, la page Films ; il part de l'accueil et y revient. */
 const TOUR = [
-  { id: "rangées", through: "Home", end: "Home", say: "bas attends:900 droitex5@450 attends:700 gauchex5@450 attends:700 basx4@600 attends:900 haut:3500 attends:1200" },
-  { id: "fiche", through: "MediaDetail", end: "Home", say: "bas attends:1200 ok attends:3500 basx2@800 attends:900 hautx2@600 attends:700 retour attends:2500 haut:1500 attends:900" },
-  { id: "films", through: "Library", end: "Home", say: "gauche attends:1200 basx5@450 attends:900 ok attends:4500 basx4@600 attends:900 haut:3000 attends:900 gauche attends:1200 hautx5@450 attends:900 ok attends:3500" },
+  { id: "rangées", through: "Home", end: "Home", say: "bas attends:900 droitex5@450 attends:700 gauchex5@450 attends:700 basx4@600 attends:900 hautx7@450 attends:1500" },
+  { id: "fiche", through: "MediaDetail", end: "Home", say: "bas attends:1200 ok attends:3500 basx2@800 attends:900 hautx2@600 attends:700 retour attends:2500 hautx3@450 attends:1200" },
+  { id: "films", through: "Library", end: "Home", say: "gauche attends:1200 basx5@450 attends:900 ok attends:4500 basx4@600 attends:900 hautx4@450 attends:900 gauche attends:1200 hautx5@450 attends:900 ok attends:3500" },
 ];
 /** Un film : OK sur la première reprise, sept secondes, Retour. */
 const PLAY = "ok attends:7000";
 const LEAVE = "retour attends:3000";
 
-export async function playMemory({ device, options, pkg }, { player, capture, openHome }) {
+export async function playMemory({ device, options, pkg, out }, { player, capture, openHome }) {
   player.applyFixtures(["base/vigie-off", "lecteur/flux-mp4"]);
   await openHome(device);
   await sleep(10_000);
@@ -52,7 +53,9 @@ export async function playMemory({ device, options, pkg }, { player, capture, op
     for (const each of steps) {
       const drift = await step(each);
       if (drift) {
-        console.log(`  ✗ ${label} : ${drift}`);
+        const file = path.join(out, `memoire-derive-${each.id}.png`);
+        if (device.pid()) device.screencap(file);
+        console.log(`  ✗ ${label} : ${drift} — ${file}`);
         return false;
       }
     }

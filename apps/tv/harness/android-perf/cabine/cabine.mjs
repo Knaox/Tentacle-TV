@@ -60,6 +60,9 @@ async function main() {
   const { createDevice, PACKAGE } = await import("../lib/device.mjs");
   const { keysDex } = await import("../lib/benchSetup.mjs");
   const device = createDevice(serial);
+  // Une séquence de touches laissée en route par le passage d'avant : arrêtée, elle jouerait dans le nôtre.
+  const silence = () => device.shell("pkill -f perf-keys.dex || true");
+  silence();
   device.pushKeys(keysDex());
   const out = path.join(PHOTOS, options.tag ? `${name}-${options.tag}` : name);
   fs.mkdirSync(out, { recursive: true });
@@ -71,7 +74,7 @@ async function main() {
     if (app) {
       await ensureBackend(worktree);
       await installApp(context, app, { compile: Boolean(command) || chosen.some((g) => g.measured) });
-      if (command) await hold(command);
+      if (command) await hold(command, silence);
       await playGestures(context, chosen.filter((g) => g.kind !== "scenes"));
     }
     if (bench) {
@@ -88,17 +91,19 @@ async function main() {
 }
 
 /** `--avec <commande…>` : la commande de la session, l'émulateur tenu pour elle (dix minutes au plus). */
-async function hold(argv) {
-  const child = spawn(argv[0], argv.slice(1), { stdio: "inherit", env: process.env });
+async function hold(argv, silence) {
+  // Son propre groupe : passé le temps, tout ce qu'elle a lancé s'arrête avec elle.
+  const child = spawn(argv[0], argv.slice(1), { stdio: "inherit", env: process.env, detached: true });
   const limit = setTimeout(() => {
     console.log("✗ dix minutes passées : l'émulateur est rendu aux autres");
-    child.kill();
+    process.kill(-child.pid);
   }, 600_000);
   const code = await new Promise((resolve, reject) => {
     child.on("error", reject);
     child.on("close", resolve);
   });
   clearTimeout(limit);
+  silence();
   if (code) process.exitCode = code;
 }
 
