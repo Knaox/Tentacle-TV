@@ -4,6 +4,7 @@ import { useLibraryCatalog, type CatalogFilters } from "@tentacle-tv/api-client"
 import type { MediaItem } from "@tentacle-tv/shared";
 import type { LibraryGroup, OpenCardMetrics } from "@tentacle-tv/tv-core";
 import { usePlatformFilter } from "../../hooks/usePlatformFilter";
+import { NATIVE_RING } from "../../redesign/focus/nativeRing";
 import { useOpenCardMetrics } from "../../redesign/openRow/OpenCardPage";
 import { OpenRowSection } from "../../redesign/openRow/OpenRowSection";
 import { useCardModels } from "../cards/cardModels";
@@ -19,6 +20,8 @@ import type { RowCardActions } from "./useRowCardActions";
  * la fin). Seules les rangées proches se chargent : les `FETCH_AHEAD`
  * premières, puis jusqu'à `FETCH_AHEAD` au-delà de la rangée focalisée ; les
  * autres attendent en affiches fantômes, à leur hauteur (rien ne bouge).
+ * Android TV : une rangée n'existe que près du focus (`GroupRowsWindow`), elle se
+ * charge donc dès qu'elle existe — la page n'a plus à suivre le focus.
  *
  * Clé d'une rangée : `group:<groupe>` ; ses cartes, `group:<groupe>:<index>`.
  */
@@ -37,7 +40,7 @@ export const LibraryGroupRows = memo(function LibraryGroupRows({ libraryId, grou
   actions: RowCardActions;
 }) {
   const metrics = useOpenCardMetrics();
-  const [reach, setReach] = useState(FETCH_AHEAD);
+  const [reach, setReach] = useState(NATIVE_RING ? Infinity : FETCH_AHEAD);
   const onReach = useCallback((rank: number) => setReach((r) => Math.max(r, rank + FETCH_AHEAD)), []);
   return (
     <GroupRowsWindow

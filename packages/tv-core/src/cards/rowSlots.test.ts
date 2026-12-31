@@ -3,7 +3,7 @@ import { ROW_SLOTS, rowSlotCount, rowSlotsAnchor, rowSlotsAt, slotOf } from "./r
 
 const HEAD = 7;
 const list = (...ids: string[]) => ids.map((id) => ({ id }));
-const COUNT = HEAD + ROW_SLOTS.behind + ROW_SLOTS.ahead;
+const COUNT = HEAD + ROW_SLOTS.behind + ROW_SLOTS.ahead + ROW_SLOTS.batch - 1;
 
 describe("les places d'une rangée recyclée", () => {
   it("au début, la rangée monte ses premières cartes", () => {
@@ -26,18 +26,30 @@ describe("les places d'une rangée recyclée", () => {
     }
   });
 
-  it("un pas ne change qu'une place, et jamais celle qui a le focus", () => {
+  it("une rangée traversée : les vues se reprennent par lots, jamais celle qui a le focus", () => {
+    const cardOf = ({ start, end }: { start: number; end: number }) => new Map(Array.from({ length: end - start }, (_, i) => [slotOf(start + i, COUNT), start + i]));
+    let renders = 0;
     for (let at = 1; at < 40; at++) {
       const before = rowSlotsAt(null, at - 1, HEAD, 40);
       const after = rowSlotsAt(before, at, HEAD, 40);
-      const cardOf = ({ start, end }: typeof before) => new Map(Array.from({ length: end - start }, (_, i) => [slotOf(start + i, COUNT), start + i]));
+      if (after !== before) renders++;
       const [a, b] = [cardOf(before), cardOf(after)];
       expect(a.size).toBe(COUNT);
       expect(b.size).toBe(COUNT);
       const changed = [...b].filter(([slot, card]) => a.get(slot) !== card);
-      expect(changed.length).toBeLessThanOrEqual(1);
+      expect(changed.length).toBeLessThanOrEqual(ROW_SLOTS.batch);
       expect(changed.map(([, card]) => card)).not.toContain(at);
       expect(b.get(slotOf(at - 1, COUNT))).toBe(at - 1);
+    }
+    // Vingt-quatre cartes à découvrir après les premières : huit rendus, pas vingt-quatre.
+    expect(renders).toBe(Math.ceil((40 - COUNT) / ROW_SLOTS.batch));
+  });
+
+  it("de quoi voir venir : la suite est montée avant d'entrer à l'écran, dans les deux sens", () => {
+    for (let at = 0; at < 40; at++) {
+      const { start, end } = rowSlotsAt(null, at, HEAD, 40);
+      expect(end).toBeGreaterThanOrEqual(Math.min(40, at + HEAD + ROW_SLOTS.ahead));
+      expect(start).toBeLessThanOrEqual(Math.max(0, at - ROW_SLOTS.behind));
     }
   });
 

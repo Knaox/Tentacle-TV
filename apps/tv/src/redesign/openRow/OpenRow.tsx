@@ -4,6 +4,7 @@ import { ROW_STAGING, rowHeadCards, trailerPreviewWarmWindow, type OpenCardMetri
 import type { CardModel } from "../cards/cardTypes";
 import { useCardPreviewWarm } from "../cards/trailerPreviewPort";
 import { useFocusRest } from "../focus/focusRest";
+import { NATIVE_RING } from "../focus/nativeRing";
 import { mountProfile } from "../render/mountProfile";
 import { RowHeader } from "../rows/RowHeader";
 import { useRowRewindPort } from "../rows/rowRewindPort";
@@ -49,8 +50,9 @@ export interface OpenRowProps {
   onFocusCard?: (card: CardModel) => void;
 }
 
-/** À tant de cartes de la fin chargée, la suite est demandée. */
-const NEAR_END = 8;
+/** À tant de cartes de la fin chargée, la suite est demandée. Android TV : une flèche tenue avale quatorze cartes
+ *  par seconde, la suite doit être là avant le bout, sinon la course s'arrête net. */
+const NEAR_END = NATIVE_RING ? 16 : 8;
 /** Les affiches fantômes d'une rangée en attente. */
 const PENDING_CARDS = 6;
 
@@ -82,29 +84,39 @@ export const OpenRow = memo(function OpenRow({
     },
     [onSectionFocus, rowKey, demand, warm, onFocusCard],
   );
-  if (pending) return <PendingRow title={title} metrics={metrics} inset={inset} />;
-  if (cards.length === 0 || shown === 0) return null;
+  // Android TV : la rangée en attente a déjà sa forme, ses cartes seules changent à leur arrivée — une flèche tenue
+  // montait puis jetait toute une rangée pour chacune de celles qu'elle traverse.
+  if (pending && !NATIVE_RING) {
+    return (
+      <View style={{ height: metrics.rowHeight }}>
+        <RowHeader title={title} inset={inset} />
+        <PendingCards metrics={metrics} inset={inset} />
+      </View>
+    );
+  }
+  if (!pending && (cards.length === 0 || shown === 0)) return null;
   return (
     <PassedSection rank={rank}>
       <View style={{ height: metrics.rowHeight }}>
-        <RowHeader title={title} note={count} inset={inset} accessory={accessory} />
-        <OpenTrack rowKey={rowKey} cards={cards} shown={shown} metrics={metrics} inset={inset} toStart={toStart} onItemFocus={onItemFocus} onPressCard={onPressCard} onLongPressCard={onLongPressCard} />
+        <RowHeader title={title} note={pending ? undefined : count} inset={inset} accessory={pending ? undefined : accessory} />
+        {pending ? (
+          <PendingCards metrics={metrics} inset={inset} />
+        ) : (
+          <OpenTrack rowKey={rowKey} cards={cards} shown={shown} metrics={metrics} inset={inset} toStart={toStart} onItemFocus={onItemFocus} onPressCard={onPressCard} onLongPressCard={onLongPressCard} />
+        )}
       </View>
     </PassedSection>
   );
 });
 
-/** Une rangée en attente : son titre et des affiches fantômes, immobiles (rien ne s'anime au repos). */
-function PendingRow({ title, metrics, inset }: { title: string; metrics: OpenCardMetrics; inset: number }) {
+/** Une rangée en attente : des affiches fantômes sous son titre, immobiles (rien ne s'anime au repos). */
+function PendingCards({ metrics, inset }: { metrics: OpenCardMetrics; inset: number }) {
   const { fill } = useSkin();
   return (
-    <View style={{ height: metrics.rowHeight }}>
-      <RowHeader title={title} inset={inset} />
-      <View style={[styles.pending, { paddingLeft: inset, gap: metrics.gap }]}>
-        {Array.from({ length: PENDING_CARDS }, (_, i) => (
-          <View key={i} style={{ width: metrics.posterWidth, height: metrics.height, borderRadius: metrics.posterRadius, backgroundColor: fill }} />
-        ))}
-      </View>
+    <View style={[styles.pending, { paddingLeft: inset, gap: metrics.gap }]}>
+      {Array.from({ length: PENDING_CARDS }, (_, i) => (
+        <View key={i} style={{ width: metrics.posterWidth, height: metrics.height, borderRadius: metrics.posterRadius, backgroundColor: fill }} />
+      ))}
     </View>
   );
 }

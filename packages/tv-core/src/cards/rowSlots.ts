@@ -10,14 +10,17 @@
  *
  * - `behind` : les cartes gardées à gauche du focus. Elles sont effacées, mais
  *   GAUCHE doit les trouver, image prête, même tenue ;
- * - `ahead` : au-delà de la dernière qui se voit. Le temps qu'une image arrive.
+ * - `ahead` : au-delà de la dernière qui se voit, au moins. Le temps qu'une image arrive ;
+ * - `batch` : la fenêtre avance de ce nombre de cartes à la fois. Reprendre une
+ *   vue coûte un passage de React dans toute la page, quel que soit le nombre de
+ *   vues reprises : trois ensemble tous les trois pas, au lieu d'une à chacun.
  *
  * La fenêtre a toujours la même taille tant que la rangée la remplit : deux
  * cartes montées ensemble n'ont donc jamais la même place (`slotOf`).
  *
  * Module pur. Les rangs partent de 0 ; `end` n'est pas compris.
  */
-export const ROW_SLOTS = { behind: 4, ahead: 3 } as const;
+export const ROW_SLOTS = { behind: 4, ahead: 3, batch: 3 } as const;
 
 export interface RowSlots {
   readonly start: number;
@@ -26,13 +29,14 @@ export interface RowSlots {
 
 /** Combien de cartes une rangée monte au plus, `head` étant ce que l'écran en montre depuis son retrait. */
 export function rowSlotCount(head: number, total: number): number {
-  return Math.max(0, Math.min(total, head + ROW_SLOTS.behind + ROW_SLOTS.ahead));
+  return Math.max(0, Math.min(total, head + ROW_SLOTS.behind + ROW_SLOTS.ahead + ROW_SLOTS.batch - 1));
 }
 
 /** Les cartes montées, la carte `at` posée au retrait (0 : la rangée est au début) ; le MÊME objet si rien ne change. */
 export function rowSlotsAt(previous: RowSlots | null, at: number, head: number, total: number): RowSlots {
   const count = rowSlotCount(head, total);
-  const start = Math.max(0, Math.min(at - ROW_SLOTS.behind, total - count));
+  const first = Math.max(0, at - ROW_SLOTS.behind);
+  const start = Math.max(0, Math.min(first - (first % ROW_SLOTS.batch), total - count));
   const end = start + count;
   return previous && previous.start === start && previous.end === end ? previous : { start, end };
 }
