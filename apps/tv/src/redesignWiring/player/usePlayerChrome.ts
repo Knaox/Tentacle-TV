@@ -8,8 +8,9 @@ import type { PlayerMedia, PlayerPanel, ScrubModel } from "../../redesign/screen
 import { useAutoCapNotice } from "../../hooks/useAutoCapNotice";
 import { useDeviceNotice } from "../../hooks/useDeviceNotice";
 import { usePlaybackTroubleState } from "../../hooks/playbackTroubleStore";
-import { playerChromeVisibility, SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, stillWatchingFocusEntry } from "@tentacle-tv/tv-core";
+import { backdropWidthFor, playerChromeVisibility, SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, stillWatchingFocusEntry } from "@tentacle-tv/tv-core";
 import type { FocusStore } from "../../platform/tvos/focus/focusStore";
+import { RENDER_TIER } from "../../platform/renderTier";
 import { skinOfPalette } from "../../redesign/skin/artworkSkin";
 import { backdropUriOf, paletteOf, type ImageUrl } from "./playerArt";
 import {
@@ -146,7 +147,7 @@ export function usePlayerChrome(p: PlayerRedesignStageProps, store: FocusStore, 
   const rating = useEndCardRating(p.item, { enabled: ended });
   const rated = rating ? rating.value : undefined;
   const endScreen = useMemo(() => (next && ended ? buildEndScreen(buildUpNext({
-    next, imageUri: image(next.Id, "Primary", { width: 1920, quality: 85 }) ?? backdropUriOf(image, next), countdownSeconds: seconds,
+    next, imageUri: image(next.Id, "Primary", { width: backdropWidthFor(RENDER_TIER, 1920), quality: 85 }) ?? backdropUriOf(image, next), countdownSeconds: seconds,
     autoPlay: autoPlayOn, t: translate,
   }), next, translate, { skin: skinOfPalette(paletteOf(series, next)), rating: rated }) : null),
   [ended, next, image, seconds, autoPlayOn, translate, series, rated]);

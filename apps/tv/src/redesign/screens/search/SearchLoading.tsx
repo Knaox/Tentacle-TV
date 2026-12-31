@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useSkin } from "../../skin/SkinProvider";
 import { TOP_HIT_HEIGHT } from "./SearchTopHit";
 import { RESULTS_CLIP, RESULTS_WIDTH, SEARCH_TOP, TILE } from "./searchViewModel";
+import { SPOKEN } from "../../text/spoken";
 
 /**
  * La première réponse tarde (l'intégration ne le dit qu'après un temps) : la
@@ -12,7 +13,7 @@ export const SearchLoading = memo(function SearchLoading({ label }: { label: str
   const { fill } = useSkin();
   const block = { backgroundColor: fill };
   return (
-    <View style={styles.page} accessible accessibilityLabel={label}>
+    <View style={styles.page} {...SPOKEN} accessibilityLabel={label}>
       <View style={[styles.top, block]} />
       <View style={styles.row}>
         {[0, 1, 2, 3, 4].map((i) => (

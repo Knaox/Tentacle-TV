@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { BENCH_AVATAR_OFFERED, BENCH_PIN_SETUP, BENCH_RAIL_PROFILES } from "./startupDone.mjs";
 import { ForegroundError, assertAllowed, assertForeground, splitAtChecks } from "./keyGuard.mjs";
 
 /** L'app mesurée : TOUJOURS l'app de MESURE (`com.tentacletv.mobile.perf`,
@@ -123,11 +124,15 @@ export function createDevice(serial = process.env.ANDROID_SERIAL ?? "emulator-55
         tentacle_token: "banc",
         tentacle_user: JSON.stringify({ Id: "banc-user", Name: "Knaoxtest" }),
         tentacle_language: "fr",
+        // Le premier passage du profil déjà fait : sans quoi le lancement suivant s'ouvre sur ses pages, et tout geste se décale.
+        tentacle_tv_rail_profiles: BENCH_RAIL_PROFILES,
+        tentacle_tv_pin_setup: BENCH_PIN_SETUP,
+        tentacle_avatar_invite_seen: BENCH_AVATAR_OFFERED,
       };
       for (const [key, value] of Object.entries(entries)) insert.run(key, value);
       db.close();
       const remote = "/data/local/tmp/android-perf-rk.db";
-      adb(["push", file, remote]);
+      adb(["push", file, remote], { stdio: "pipe" });
       fs.rmSync(file, { force: true });
       shell(`run-as ${PACKAGE} mkdir -p databases`);
       shell(`cat ${remote} | run-as ${PACKAGE} sh -c 'cat > databases/RKStorage'`);
@@ -149,7 +154,7 @@ export function createDevice(serial = process.env.ANDROID_SERIAL ?? "emulator-55
     },
 
     pushKeys(dex) {
-      adb(["push", dex, KEYS_DEX]);
+      adb(["push", dex, KEYS_DEX], { stdio: "pipe" });
     },
 
     forceStop() {

@@ -120,6 +120,10 @@ const BRIEF_LEGS = Object.fromEntries(
   (Object.keys(PRESETS) as MotionPreset[]).map((name) => [name, { enter: briefLegMs(name, 1), exit: briefLegMs(name, 0) }]),
 ) as Record<MotionPreset, { enter: number; exit: number }>;
 
+/** Vrai quand `preset` se pose d'un coup sur cet appareil (Lite, ou sans mouvement). Une vue MONTÉE dans le rendu
+ *  qui pose sa valeur doit alors naître à sa valeur finale : l'unique mise à jour part avant que Reanimated ne la connaisse. */
+export const isPosed = (preset: MotionPreset): boolean => !MOTION_ENABLED || (BRIEF && BRIEF_LEGS[preset].enter <= 0);
+
 /** Un préréglage, ou une durée : une courbe de sortie douce dans les deux sens
  *  (le comportement d'avant les préréglages, pour un interrupteur, un curseur). */
 export type Motion = MotionPreset | number;

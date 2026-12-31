@@ -13,6 +13,7 @@ import { FOCUS_INK, FOCUS_WHITE } from "../../skin/skin";
 import { ProfilePortrait, type PortraitSubject } from "../profiles/ProfilePortrait";
 import { SHEET_SIZE } from "./MascotScreen";
 import type { CodeState } from "./pairingTypes";
+import { SPOKEN } from "../../text/spoken";
 
 /**
  * La feuille blanche que la mascotte tient : le QR CODE ; une attente, une
@@ -80,7 +81,7 @@ function QrCode({ link }: { link: string }) {
   }, [link]);
   if (!drawn) return null;
   return (
-    <View style={styles.qr} accessible accessibilityLabel={t("tvScanQr")}>
+    <View style={styles.qr} {...SPOKEN} accessibilityLabel={t("tvScanQr")}>
       <Svg width={SHEET_SIZE - 2 * EDGE} height={SHEET_SIZE - 2 * EDGE} viewBox={`0 0 ${drawn.size} ${drawn.size}`}>
         <Path d={drawn.path} fill="#000" />
       </Svg>

@@ -147,37 +147,6 @@ export const Spacing = {
   sidebarWidth: 220,
 } as const;
 
-// ─── Typography ──────────────────────────────────────────────────────────────
-
-/**
- * Familles Inter par graisse (Android résout chaque fichier TTF comme une
- * famille distincte — `fontWeight` seul ne suffit pas pour 500/600/800).
- * Même police que le web (`tailwind.config.ts` → Inter).
- */
-export const Fonts = {
-  regular: "Inter-Regular",
-  medium: "Inter-Medium",
-  semibold: "Inter-SemiBold",
-  bold: "Inter-Bold",
-  extrabold: "Inter-ExtraBold",
-} as const;
-
-export const Typography = {
-  heroTitle: { fontSize: 34, fontWeight: "800" as const, fontFamily: Fonts.extrabold },
-  sectionTitle: { fontSize: 20, fontWeight: "600" as const, fontFamily: Fonts.semibold },
-  pageTitle: { fontSize: 22, fontWeight: "800" as const, fontFamily: Fonts.extrabold },
-  detailTitle: { fontSize: 30, fontWeight: "800" as const, fontFamily: Fonts.extrabold },
-  cardTitle: { fontSize: 16, fontWeight: "500" as const, fontFamily: Fonts.medium },
-  meta: { fontSize: 16, fontWeight: "400" as const, fontFamily: Fonts.regular },
-  synopsis: { fontSize: 16, fontWeight: "400" as const, fontFamily: Fonts.regular },
-  buttonLarge: { fontSize: 16, fontWeight: "700" as const, fontFamily: Fonts.bold },
-  buttonMedium: { fontSize: 16, fontWeight: "600" as const, fontFamily: Fonts.semibold },
-  body: { fontSize: 16, fontWeight: "400" as const, fontFamily: Fonts.regular },
-  caption: { fontSize: 14, fontWeight: "400" as const, fontFamily: Fonts.regular },
-  /** Tagline above hero title — italic, dimmed. */
-  tagline: { fontSize: 15, fontWeight: "400" as const, fontStyle: "italic" as const, fontFamily: Fonts.regular },
-} as const;
-
 // ─── Border Radius ───────────────────────────────────────────────────────────
 
 /**

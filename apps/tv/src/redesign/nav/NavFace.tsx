@@ -1,9 +1,10 @@
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
-import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useReducedMotion, type SharedValue } from "react-native-reanimated";
 import { cssAngle } from "../background/cssAngle";
 import { Icon, type IconName } from "../icons/Icon";
+import { isPosed } from "../motion/motion";
 import { FOCUS_INK, FOCUS_INK_SOFT, FOCUS_WHITE, type SkinColors } from "../skin/skin";
 import { useSkin } from "../skin/SkinProvider";
 import { EXPANDED_ITEM_WIDTH, ICON, ICON_PAD, ITEM, LABEL_LEFT, LABEL_TAIL } from "./navGeometry";
@@ -19,6 +20,8 @@ import { navText } from "./navText";
  * (`NavItem`), le compte (`NavAccountItem`) et la barre montrée à la
  * préconfiguration (`NavStill`).
  */
+
+const FILL_POSED = isPosed("fill");
 
 export type NavInk = "rest" | "active" | "focus";
 
@@ -78,7 +81,9 @@ export function FocusFill({ progress, focused, radius, onSettled, children }: {
   onSettled: () => void;
   children: ReactNode;
 }) {
-  const whiteLayer = useAnimatedStyle(() => ({ opacity: progress.value }));
+  // Posé d'un coup (Lite, animations réduites), le blanc naît plein : sa valeur a changé dans l'image même où il se monte.
+  const posed = useReducedMotion() || FILL_POSED;
+  const whiteLayer = useAnimatedStyle(() => ({ opacity: posed && focused ? 1 : progress.value }), [posed, focused]);
   useAnimatedReaction(
     () => progress.value < 0.002,
     (rested, previous) => {

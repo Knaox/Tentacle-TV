@@ -50,6 +50,9 @@ export const ProfileAvatar = memo(function ProfileAvatar({ name, color, uri, siz
           key={attempt}
           source={{ uri }}
           style={[styles.photo, { width: size, height: size, borderRadius: size / 2 }]}
+          // Android : décodé à la taille du rond. Le portrait se demande une seule fois, à la hauteur de l'écran (4,6 Mo
+          // décodé), et la barre le garde monté sur toutes les pages. Sans effet sur Apple TV.
+          resizeMethod="resize"
           fadeDuration={0}
           onError={() => setFailed((current) => ({ uri, attempts: current?.uri === uri ? current.attempts + 1 : 1 }))}
         />

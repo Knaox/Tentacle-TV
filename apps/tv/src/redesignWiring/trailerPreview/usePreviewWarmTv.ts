@@ -7,6 +7,7 @@ import { uiLanguage, type TrailerPreviewSubject } from "@tentacle-tv/shared";
 import { createPreviewWarmQueue, type PreviewWarmWant } from "@tentacle-tv/tv-core";
 import type { CardModel } from "../../redesign/cards/cardTypes";
 import type { CardPreviewWarm } from "../../redesign/cards/trailerPreviewPort";
+import { RENDER } from "../../redesign/render/renderProfile";
 import { useTrailerPreviewsEnabled } from "../../lib/trailerPreviewSettings";
 import { useAppActive } from "./previewDevice";
 
@@ -18,11 +19,15 @@ const prefetched = new Set<string>();
 const PREFETCH_MEMORY = 240;
 
 /**
- * Le FOND de la zone d'aperçu des cartes autour du focus, mis d'avance dans le
- * cache d'images : au focus, la zone le montre aussitôt. Toujours, même
- * aperçus coupés (le fond se montre sans eux).
+ * Le FOND des cartes autour du focus, mis d'avance dans le cache d'images : au
+ * focus, il paraît aussitôt. Toujours, même aperçus coupés (il se montre sans eux).
+ *
+ * Seulement là où il se MONTRE : la zone d'une grille (`replace`), partout ; la
+ * carte ouverte d'une rangée, sur Apple TV seulement — Android TV garde son
+ * affiche, et chaque carte parcourue y téléchargeait un fond de 1280 pour rien.
  */
-function prefetchBackdrops(cards: readonly CardModel[]): void {
+function prefetchBackdrops(cards: readonly CardModel[], options?: PreviewWarmWant): void {
+  if (!RENDER.travel && !options?.replace) return;
   for (const card of cards) {
     const uri = card.billboard?.backdropUri ?? card.landscapeUri;
     if (!uri || prefetched.has(uri)) continue;
@@ -87,7 +92,7 @@ export function useTvPreviewWarm(): CardPreviewWarm {
       if (alive.current) schedule();
     };
     return (cards: readonly CardModel[], options?: PreviewWarmWant) => {
-      prefetchBackdrops(cards);
+      prefetchBackdrops(cards, options);
       const subjects = cards.flatMap((card) => (card.trailer ? [card.trailer] : []));
       if (subjects.length === 0 && !options?.replace) return;
       queue.want(subjects, Date.now(), options);

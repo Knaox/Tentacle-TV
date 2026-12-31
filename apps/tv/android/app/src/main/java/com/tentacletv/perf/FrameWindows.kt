@@ -166,5 +166,6 @@ internal object FrameWindows {
     window = null
     Log.i(TAG, done.describe())
     Log.i(TAG, done.json())
+    ImageAudit.schedule(attached?.get())
   }
 }

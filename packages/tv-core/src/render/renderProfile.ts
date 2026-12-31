@@ -7,38 +7,13 @@
  * le niveau de rendu de l'appareil : une ligne de plus, pas une chasse aux
  * conditions.
  *
- * Règle commune (hors Lite) : un allègement ne se VOIT pas. L'Apple TV est la référence
- * du rendu ; ce qu'une autre plateforme dessine autrement (une ombre, un
- * gris, un verre) doit rester identique à l'œil nu.
+ * Depuis « Mue TV » (30/12/2026), l'artefact dit ce que chaque téléviseur
+ * dessine (`js/plateau.js`, le tableau des coûts), et la plupart de ses choix
+ * valent partout : aucune ombre, aucun halo, un cadre blanc au focus, un seul
+ * voile. Ne restent ici que les différences entre l'Apple TV et Android TV.
  */
 
 export type RenderPlatform = "tvos" | "androidtv";
-
-/** Comment se dessine l'ombre portée d'une vue (`shadowColor`, `shadowRadius`…). */
-export type ShadowRendering =
-  /** Celle du système (CALayer) : les styles iOS, tels quels. */
-  | "layer"
-  /** Un masque flouté UNE fois (vue native `TentacleShadowView`), mis en
-   *  cache par géométrie et teinté au dessin : aucun flou par image. */
-  | "mask"
-  /** Un bord fin à la place de l'ombre (Lite) : rien ne se floute ni ne déborde. */
-  | "border";
-
-/** Comment `react-native-svg` floute (`FeGaussianBlur`). */
-export type SvgBlurRendering =
-  /** L'écart-type écrit, en points (Core Image). */
-  | "points"
-  /** Android (patch Tentacle de react-native-svg) : RenderScript, rayon =
-   *  2 × l'écart-type écrit, plafonné à 25, en pixels du dessin. */
-  | "renderscript";
-
-/** Comment se dessine le halo d'une œuvre (`ArtworkHalo`). */
-export type HaloRendering =
-  /** Un SVG flouté une fois, au dessin réduit (`haloDrawing`). */
-  | "svg"
-  /** Une forme floutée une fois PAR GÉOMÉTRIE (vue native `TentacleHaloView`),
-   *  teinte par un dégradé au dessin : rien ne se floute quand l'œuvre change. */
-  | "mask";
 
 /** Comment se dessinent les lumières rondes (fond vivant, lueur d'un motif). */
 export type LightRendering =
@@ -54,21 +29,6 @@ export type LightRendering =
  *  (`liteMotion`). */
 export type MotionStyle = "full" | "brief";
 
-/** L'habit du focus d'une carte. */
-export type CardFocusRendering =
-  /** Elle grandit (× 1,08), se soulève, son ombre ou sa lueur s'allume, un reflet passe. */
-  | "lift"
-  /** Un liseré d'accent, à sa taille : ni agrandissement, ni ombre, ni reflet. */
-  | "outline";
-
-/** Le fond de la scène. */
-export type AmbientRendering =
-  /** Le fond vivant : trois lumières aux couleurs de l'œuvre, en fondu. */
-  | "lights"
-  /** Une seule teinte de l'œuvre, statique, venue d'en haut : un fondu court
-   *  quand l'œuvre change, rien d'autre. */
-  | "tint";
-
 /** Ce dont le fond prend la couleur. */
 export type AmbientFollow =
   /** L'œuvre qui a le FOCUS : chaque pas d'une carte à l'autre change la
@@ -78,13 +38,6 @@ export type AmbientFollow =
    *  fondu — ni le focus, ni un chargement, ni l'arrivée des affiches, ni le
    *  passage d'un écran à l'autre ne la changent. */
   | "fixed";
-
-/** Le verre dessiné (sans verre natif). */
-export type GlassRendering =
-  /** Un voile, un reflet dégradé, un bord et un liseré allumé. */
-  | "layered"
-  /** Un aplat de la même teinte et un bord fin : une seule vue. */
-  | "flat";
 
 /** Les dégradés doux (`SoftGradient`). */
 export type GradientRendering =
@@ -121,17 +74,8 @@ export interface RenderProfile {
   /** Le verre natif du système (UIGlassEffect, tvOS 26) quand il existe.
    *  Faux : le verre dessiné, toujours. */
   nativeGlass: boolean;
-  /** Le rendu des ombres portées. */
-  shadows: ShadowRendering;
-  /** L'échelle à laquelle un halo d'œuvre se floute avant d'être agrandi par
-   *  le GPU (1 : à sa taille ; 0,25 : seize fois moins de pixels). */
-  haloDrawScale: number;
-  /** Le rendu des halos d'œuvre. */
-  halos: HaloRendering;
   /** Le rendu des lumières rondes. */
   lights: LightRendering;
-  /** Le flou SVG de la plateforme (voir `haloDrawing`). */
-  svgBlur: SvgBlurRendering;
   /** Les images des CARTES demandées au serveur, en pixels : la largeur d'une
    *  vignette 16:9, la hauteur d'une affiche 2:3 (`CARD_ARTWORK`). */
   cardArtwork: CardArtworkSize;
@@ -166,21 +110,12 @@ export interface RenderProfile {
   nativeRecede: boolean;
   /** Le style du mouvement. */
   motionStyle: MotionStyle;
-  /** L'habit du focus des cartes. */
-  cardFocus: CardFocusRendering;
-  /** Le fond de la scène. */
-  ambient: AmbientRendering;
   /** Ce que le fond suit : la carte focalisée, ou rien (fond fixe). */
   ambientFollow: AmbientFollow;
-  /** Le verre dessiné. */
-  glass: GlassRendering;
   /** Les dégradés doux. */
   gradients: GradientRendering;
   /** Le passage d'un écran à l'autre. */
   pageTransition: PageTransition;
-  /** Le texte du héros qui tourne s'échange en fondu (faux : posé d'un coup,
-   *  seule l'image fond). */
-  heroTextSwap: boolean;
 }
 
 export interface CardArtworkSize {
@@ -211,11 +146,7 @@ export const RENDER_PROFILES: Readonly<Record<RenderPlatform, Readonly<RenderPro
     travel: true,
     steadyMotion: false,
     nativeGlass: true,
-    shadows: "layer",
-    haloDrawScale: 0.25,
-    halos: "svg",
     lights: "svg",
-    svgBlur: "points",
     cardArtwork: CARD_ARTWORK.tvos,
     stagedRows: false,
     recycleResultCards: false,
@@ -225,17 +156,11 @@ export const RENDER_PROFILES: Readonly<Record<RenderPlatform, Readonly<RenderPro
     cullOffscreen: false,
     nativeRecede: false,
     motionStyle: "full",
-    cardFocus: "lift",
-    ambient: "lights",
     ambientFollow: "focus",
-    glass: "layered",
     gradients: "smooth",
     pageTransition: "fade",
-    heroTextSwap: true,
   },
-  // Android 11 (Shield TV Pro, Tegra X1+) : ni flou en direct, ni ombre
-  // floutée en ancienne architecture — les ombres passent par un masque
-  // précalculé, le verre est toujours dessiné (Liquid Glass y est coupé).
+  // Android 11 (Shield TV Pro, Tegra X1+) : rien ne floute, un volet est un aplat.
   androidtv: {
     motion: true,
     travel: false,
@@ -244,11 +169,7 @@ export const RENDER_PROFILES: Readonly<Record<RenderPlatform, Readonly<RenderPro
     // première image (la pilule du décompte qui apparaît d'un coup).
     steadyMotion: true,
     nativeGlass: false,
-    shadows: "mask",
-    haloDrawScale: 0.25,
-    halos: "mask",
     lights: "shader",
-    svgBlur: "renderscript",
     cardArtwork: CARD_ARTWORK.androidtv,
     // Le fil UI de la Shield ne crée pas 2 400 vues dans une image (`rowStaging`).
     stagedRows: true,
@@ -269,13 +190,9 @@ export const RENDER_PROFILES: Readonly<Record<RenderPlatform, Readonly<RenderPro
     // d'interface par image sur la Shield, quand Reanimated les animait.
     nativeRecede: true,
     motionStyle: "full",
-    cardFocus: "lift",
-    ambient: "lights",
     ambientFollow: "focus",
-    glass: "layered",
     gradients: "smooth",
     pageTransition: "fade",
-    heroTextSwap: true,
   },
 };
 
