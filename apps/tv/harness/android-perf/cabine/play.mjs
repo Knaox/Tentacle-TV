@@ -15,7 +15,7 @@ import { BACKEND_PORT, DEVICE_DEV_PORT, PORT, ROOT, UI_BENCH_PORT } from "./path
 /** L'app installée, en une ligne : même paquet que le passage d'avant, rien à refaire. */
 const stampFile = path.join(ROOT, "installee.json");
 /** Change quand ce que la session du banc contient change : une session d'avant est refaite. */
-const SESSION = 4;
+const SESSION = 5;
 const installed = () => {
   try {
     return JSON.parse(fs.readFileSync(stampFile, "utf8"));
@@ -23,6 +23,34 @@ const installed = () => {
     return {};
   }
 };
+
+/** Une commande libre (`--avec`) a pu changer l'app et sa session (nav-golden y met les siennes) : tout se refera. */
+export const forgetInstalled = () => fs.rmSync(stampFile, { force: true });
+
+/**
+ * Le tunnel vers le faux serveur, éprouvé DEPUIS l'émulateur. Il peut se rompre en restant dans la liste
+ * d'`adb reverse` (vu le 31/12 à 5 h 10 : trois passages sur « Le serveur Tentacle ne répond pas ») : on le refait
+ * et on vérifie, sinon le passage s'arrête au lieu de mesurer une page de panne.
+ */
+function openTunnel(device) {
+  const answers = () => {
+    try {
+      return device.shell(`(printf 'GET /__peek HTTP/1.0\\r\\n\\r\\n'; sleep 2) | timeout 8 nc 127.0.0.1 ${PORT} | head -c 15`).includes("200");
+    } catch {
+      return false;
+    }
+  };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      device.adb(["reverse", "--remove", `tcp:${PORT}`], { stdio: "pipe" });
+    } catch {
+      // pas encore ouvert
+    }
+    device.adb(["reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
+    if (answers()) return;
+  }
+  throw new Error(`l'émulateur ne joint pas le faux serveur sur ${PORT} : ${path.join(ROOT, "relais.log")}, puis \`android.sh --eteindre\` et un nouvel essai`);
+}
 
 export async function installApp({ device, options, at }, app, { compile }) {
   const present = device.shell("pm list packages com.tentacletv.mobile.perf").includes(".perf");
@@ -34,7 +62,7 @@ export async function installApp({ device, options, at }, app, { compile }) {
     await device.writeSession({ debugApk: app.debugApk, port: PORT });
     state = { session: SESSION };
   }
-  device.adb(["reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
+  openTunnel(device);
   device.adb(["reverse", `tcp:${DEVICE_DEV_PORT}`, `tcp:${UI_BENCH_PORT}`]);
   if (state.stamp !== app.stamp) {
     device.install(app.apk);
