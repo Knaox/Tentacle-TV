@@ -9,7 +9,7 @@ import { useSkin } from "../../skin/SkinProvider";
 import { fonts, text } from "../../theme/tokens";
 import { chosenLabel } from "./settingsChoices";
 import type { ChoiceListModel, SettingKey } from "./settingsTypes";
-import { READABLE } from "../../text/readable";
+import { SPOKEN } from "../../text/spoken";
 
 /**
  * Les pièces d'un panneau des réglages (« Mue TV », `.split`, `.cap2`) : son
@@ -116,7 +116,7 @@ export const ValueRow = memo(function ValueRow({ setting, title, note, icon, lis
 export const InfoLine = memo(function InfoLine({ label, value, icon, note }: { label: string; value: string; icon?: IconName; note?: string }) {
   const skin = useSkin();
   return (
-    <View style={[styles.info, { minHeight: note ? LIST_ROW.noteHeight : LIST_ROW.minHeight }]} {...READABLE} accessibilityLabel={`${label}, ${value}`}>
+    <View style={[styles.info, { minHeight: note ? LIST_ROW.noteHeight : LIST_ROW.minHeight }]} {...SPOKEN} accessibilityLabel={`${label}, ${value}`}>
       {icon ? <View style={styles.infoIcon}><Icon name={icon} size={35} color={alpha(skin.ink, ICON_ALPHA)} /></View> : null}
       <View style={styles.infoTexts}>
         <Text style={[styles.infoLabel, { color: skin.ink }]} numberOfLines={1}>{label}</Text>

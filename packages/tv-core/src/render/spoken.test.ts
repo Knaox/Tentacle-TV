@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * Jamais de texte focalisable. Sur Android, `accessible` rend une vue
  * focalisable : un titre lu par un lecteur d'écran prenait le focus, sans rien
- * montrer. La refonte passe par `READABLE` (`redesign/text/readable`), qui dit
+ * montrer. La refonte passe par `SPOKEN` (`redesign/text/spoken`), qui dit
  * la même chose à chaque plateforme sans en faire une cible.
  */
 const SOURCES = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../apps/tv/src");

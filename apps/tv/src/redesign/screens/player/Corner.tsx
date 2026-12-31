@@ -7,7 +7,7 @@ import { fonts } from "../../theme/tokens";
 import { ACTIONS_GAP, CORNER } from "./playerLayout";
 import { useCornerArrival } from "./playerMotion";
 import { PLAYER } from "./surfaces";
-import { READABLE } from "../../text/readable";
+import { SPOKEN } from "../../text/spoken";
 
 /**
  * LE coin, en bas à droite : tout ce que le lecteur propose y tient — sauter
@@ -46,7 +46,7 @@ export const CornerBox = memo(function CornerBox({ lift, children }: { lift?: nu
 /** Ce que dit un encart : un titre en condensé, ce qui se passe, une précision. */
 export const CornerWords = memo(function CornerWords({ title, body, status }: { title: string; body: string; status?: string }) {
   return (
-    <View {...READABLE} accessibilityLiveRegion="polite">
+    <View {...SPOKEN} accessibilityLiveRegion="polite">
       <DisplayTitle max={62} lines={2} width={CORNER_BOX_INNER} style={status ? styles.title : undefined}>{title}</DisplayTitle>
       <Text style={styles.body} numberOfLines={4}>{body}</Text>
       {status ? <Text style={styles.status} numberOfLines={1}>{status}</Text> : null}

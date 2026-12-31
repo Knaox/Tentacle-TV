@@ -3,8 +3,8 @@ import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle 
 import { useSkin } from "../skin/SkinProvider";
 import { fonts, midTracking } from "../theme/tokens";
 import { fitTitleLines } from "./fitTitle";
+import { SPOKEN } from "./spoken";
 import type { TitleCut } from "./titleFit";
-import { READABLE } from "./readable";
 
 /**
  * UN TITRE EN CONDENSÉE sur une ou plusieurs lignes : le plus grand corps qui
@@ -54,7 +54,7 @@ export const DisplayTitle = memo(function DisplayTitle({ children, width, max = 
     textAlign: center ? "center" : "left",
   };
   return (
-    <View pointerEvents="none" {...READABLE} accessibilityRole="header" accessibilityLabel={children} style={[{ width }, center && styles.center, style]}>
+    <View pointerEvents="none" {...SPOKEN} accessibilityRole="header" accessibilityLabel={children} style={[{ width }, center && styles.center, style]}>
       {fitted.lines.map((words, i) => (
         <Text key={i} numberOfLines={fitted.broken ? lines : 1} style={line}>{words}</Text>
       ))}

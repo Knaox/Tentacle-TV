@@ -31,6 +31,6 @@ Rien de tout cela ne change ce qui se voit, ni l'Apple TV.
 - **Une image se demande à sa taille à l'écran** (`imagePixels`) ; rien ne
   grossit au focus sur Android. Le relevé `[perf-img]` compare chaque image à son cadre.
 - **Un texte ne se marque jamais `accessible`** : Android le rend focalisable
-  (`READABLE`, essai `readable.test.ts`).
+  (`SPOKEN`, essai `spoken.test.ts`).
 - **Une valeur posée d'un coup dans le rendu qui monte sa vue se perd** en léger :
   la vue naît à sa valeur finale (`isPosed`, `motion/motion.ts`).
