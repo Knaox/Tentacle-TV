@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type Ref } from "react";
 import { TVFocusGuideView, type View } from "react-native";
 import { groupEntryKey } from "@tentacle-tv/tv-core";
 import type { FocusGroupContainerProps } from "../../../redesign/focus/focusBinding";
+import { isFocusLocked, onFocusLock } from "./focusLocks";
 import type { FocusStore } from "./focusStore";
 import { guideFocusable } from "./guideFocusable";
 
@@ -45,6 +46,7 @@ export interface EntryGuideOptions {
 }
 
 const NONE: View[] = [];
+type Guide = { setDestinations?: (destinations: View[]) => void };
 
 export function createEntryGuide(store: FocusStore, options: EntryGuideOptions): ComponentType<FocusGroupContainerProps> {
   const { owns, fallback, remember = true, trapLeft = false, trapRight = false } = options;
@@ -52,10 +54,14 @@ export function createEntryGuide(store: FocusStore, options: EntryGuideOptions):
   return function EntryGuide({ style, pointerEvents, children }: FocusGroupContainerProps) {
     const [target, setTarget] = useState<View[]>(NONE);
     const last = useRef<string | null>(null);
+    const guide = useRef<Guide | null>(null);
+    const aimed = useRef<string | null>(null);
 
     const aim = useCallback(() => {
       const key = groupEntryKey({ remember, last: last.current, isMounted: (focusKey) => store.node(focusKey) !== null, fallback });
-      const node = key ? store.node(key) : null;
+      // Verrouillée, une cible ne se vise pas : Android TV y boucle (`focusLocks`).
+      const node = key && !isFocusLocked(store, key) ? store.node(key) : null;
+      aimed.current = node ? key : null;
       setTarget((prev) => (node ? (prev[0] === node ? prev : [node]) : NONE));
     }, []);
 
@@ -68,11 +74,25 @@ export function createEntryGuide(store: FocusStore, options: EntryGuideOptions):
         }),
       [aim],
     );
+    // Sa cible va se verrouiller : le guide la lâche AVANT, sans attendre un rendu. Libérée, il la vise de nouveau
+    // — hors du rendu en cours, qui est souvent celui qui verrouille et libère.
+    useEffect(() => onFocusLock(store, (key, locked) => {
+      if (locked) {
+        if (key === aimed.current) guide.current?.setDestinations?.([]);
+      } else if (owns(key)) {
+        queueMicrotask(() => {
+          aim();
+          const node = aimed.current === null ? null : store.node(aimed.current);
+          guide.current?.setDestinations?.(node ? [node] : []);
+        });
+      }
+    }), [aim]);
     // Après chaque rendu : une cible montée entre-temps, une entrée qui a changé.
     useEffect(aim);
 
     return (
       <TVFocusGuideView
+        ref={guide as Ref<never>}
         style={style}
         pointerEvents={pointerEvents}
         destinations={target}
