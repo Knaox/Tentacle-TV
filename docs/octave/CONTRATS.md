@@ -156,9 +156,10 @@ code chargé, aucune trace dans l'interface.
   { kind: "play" | "prefetch", cost: 1..4 }` → `{ granted: true, waitMs }` ou
   `{ granted: false, reason: "blocked" | "budget", retryAfterMs }` ;
   `tools.youtubeReport { outcome: "ok" | "antiBot", startedAt }`. Registre de
-  l'hôte (`services/youtubeBudget/`) : 150/h et 20/min toutes sources ; une
-  extension en `play` sous 140, en `prefetch` sous 110 (≥ 40/h restent toujours
-  aux bandes-annonces et aux clics), 100/h chacune, cadence 250 ms. Disjoncteur
+  l'hôte (`services/youtubeBudget/`) : 150/h toutes sources ; une
+  extension en `play` (un geste) sous 140/h et 40/min, en `prefetch` (le fond) sous
+  110/h (≥ 40/h restent toujours aux bandes-annonces et aux clics), 12/min et 100/h
+  pour elle, cadence 250 ms. Disjoncteur
   COMMUN (celui des bandes-annonces) : `antiBot` l'ouvre, une lecture-sonde
   d'extension toutes les 5 min, un `ok` parti après l'ouverture le referme. Les
   bandes-annonces ne sont refusées qu'à l'heure pleine (150) : en deçà, leur

@@ -29,7 +29,7 @@ function admitMany(ledger: HostYouTubeLedger, n: number, kind: "play" | "prefetc
     const r = ledger.admitExtension(id, kind, 1, t);
     if (!r.granted) return { granted, refusal: r, t };
     granted++;
-    // Au-delà de la minute : 20 tout compris, 12 pour l'anticipation (bandes-annonces de la minute comprises).
+    // Sous la minute de chacun : 40 pour un geste, 12 pour l'anticipation (bandes-annonces de la minute comprises).
     t += r.waitMs + (kind === "play" ? 3_100 : 8_100);
   }
   return { granted, refusal: null, t };
@@ -60,23 +60,26 @@ describe("budget YouTube de l'hôte", () => {
     expect(ledger.trailerRefusal(play.t)).toBeNull();
   });
 
-  it("100 par heure au plus pour une extension, et 20 par minute tout compris", () => {
+  it("100 par heure au plus pour le FOND d'une extension ; ses gestes vont jusqu'à 140, et 40 par minute", () => {
     const ledger = new HostYouTubeLedger(breaker().b);
-    expect(admitMany(ledger, 120, "play", 0).granted).toBe(HOST_YOUTUBE_LIMITS.perExtensionHour);
+    const background = admitMany(ledger, 120, "prefetch", 0);
+    // Étalé sur 14 min, le fond ne bute que sur SON plafond de l'heure.
+    expect(background.granted).toBe(HOST_YOUTUBE_LIMITS.perExtensionHour);
+    expect(background.refusal?.reason).toBe("budget");
+    // L'utilisateur, lui, clique encore : 40 gestes de plus, jusqu'au plafond commun.
+    expect(admitMany(ledger, 60, "play", background.t).granted).toBe(HOST_YOUTUBE_LIMITS.playBelow - HOST_YOUTUBE_LIMITS.perExtensionHour);
     const other = new HostYouTubeLedger(breaker().b);
-    let t = 0;
     let granted = 0;
-    for (let i = 0; i < 30; i++) {
-      const r = other.admitExtension("sillon", "play", 1, t);
+    for (let i = 0; i < 50; i++) {
+      const r = other.admitExtension("sillon", "play", 1, 0);
       if (r.granted) granted++;
       else expect(r.reason).toBe("budget");
     }
-    expect(granted).toBe(HOST_YOUTUBE_LIMITS.perMinute);
-    t += 60_001 + 20 * HOST_YOUTUBE_LIMITS.extensionSpacingMs;
-    expect(other.admitExtension("sillon", "play", 1, t).granted).toBe(true);
+    expect(granted).toBe(HOST_YOUTUBE_LIMITS.gesturesPerMinute);
+    expect(other.admitExtension("sillon", "play", 1, 60_001 + 40 * HOST_YOUTUBE_LIMITS.extensionSpacingMs).granted).toBe(true);
   });
 
-  it("la minute garde 8 places aux gestes : l'anticipation s'arrête à 12 (tout compris), un clic passe encore", () => {
+  it("le fond s'arrête à 12 dans la minute, gestes compris ; il ne prend rien aux gestes", () => {
     const ledger = new HostYouTubeLedger(breaker().b);
     let t = 0;
     let prefetch = 0;
@@ -90,10 +93,27 @@ describe("budget YouTube de l'hôte", () => {
       t += r.waitMs;
     }
     expect(prefetch).toBe(HOST_YOUTUBE_LIMITS.prefetchPerMinute);
-    // Le fond a rempli SA part de la minute : la lecture a encore la sienne.
     let plays = 0;
-    for (let i = 0; i < 20; i++) if (ledger.admitExtension("sillon", "play", 1, t).granted) plays++;
-    expect(plays).toBe(HOST_YOUTUBE_LIMITS.perMinute - HOST_YOUTUBE_LIMITS.prefetchPerMinute);
+    for (let i = 0; i < 50; i++) if (ledger.admitExtension("sillon", "play", 1, t).granted) plays++;
+    expect(plays).toBe(HOST_YOUTUBE_LIMITS.gesturesPerMinute - HOST_YOUTUBE_LIMITS.prefetchPerMinute);
+    // Douze gestes dans la minute suffisent à faire taire le fond.
+    const busy = new HostYouTubeLedger(breaker().b);
+    for (let i = 0; i < 12; i++) expect(busy.admitExtension("sillon", "play", 1, i * 300).granted).toBe(true);
+    expect(busy.admitExtension("sillon", "prefetch", 1, 4_000).granted).toBe(false);
+  });
+
+  it("dix recherches en une minute, chacune suivie d'un clic, le fond derrière : AUCUN geste refusé (31/12)", () => {
+    const ledger = new HostYouTubeLedger(breaker().b);
+    let background = 0;
+    for (let n = 0; n < 10; n++) {
+      const t = n * 6_000;
+      // Une recherche difficile (« Titres » en plus), puis les sondages de lisibilité, puis le clic d'un titre pas prêt.
+      expect(ledger.admitExtension("sillon", "play", 1, t).granted).toBe(true);
+      expect(ledger.admitExtension("sillon", "play", 1, t + 300).granted).toBe(true);
+      if (ledger.admitExtension("sillon", "prefetch", 10, t + 600, true).granted) background += 10;
+      expect(ledger.admitExtension("sillon", "play", 1, t + 2_500).granted, `clic ${n + 1}`).toBe(true);
+    }
+    expect(background).toBe(10);
   });
 
   it("cadence : deux places d'extension à 250 ms d'écart au moins ; un coût de 3 en réserve trois", () => {
@@ -140,7 +160,7 @@ describe("sondage en rafale (lot « ol », `burst`)", () => {
     expect(ledger.admitExtension("sillon", "play", 1, T + 1)).toEqual({ granted: true, waitMs: 0 });
   });
 
-  it("sous 16 dans la minute (4 places gardées aux gestes) ; un geste passe encore", () => {
+  it("sous 16 dans la minute ; un geste passe encore", () => {
     const ledger = new HostYouTubeLedger(breaker().b);
     expect(ledger.admitExtension("sillon", "prefetch", 10, T, true).granted).toBe(true);
     expect(ledger.admitExtension("sillon", "prefetch", 6, T + 10, true).granted).toBe(true);

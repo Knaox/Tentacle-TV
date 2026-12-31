@@ -7,7 +7,7 @@ import { EgressBudget, egressOf, SERVER_EGRESS, type EgressKind } from "./egress
 /**
  * Le budget des appareils délégués PAR ADRESSE DE SORTIE, en service (règle : `egressBudget.ts`). Un appareil du
  * réseau du serveur sort par la même box : il est compté dans le registre YouTube de l'hôte, avec le serveur et
- * ses bandes-annonces (`hostYouTubeLedger.ts` : 150/h, 20/min, 100/h par extension, disjoncteur commun). Les autres
+ * ses bandes-annonces (`hostYouTubeLedger.ts` : 150/h, 40 gestes par minute, le fond sous 12, disjoncteur commun). Les autres
  * partagent le plafond de LEUR adresse.
  */
 

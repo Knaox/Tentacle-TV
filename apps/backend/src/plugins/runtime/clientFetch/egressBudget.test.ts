@@ -27,27 +27,41 @@ describe("budget par adresse", () => {
   it("trois téléphones derrière la même box : 150 dans l'heure À EUX TROIS, pas 450", () => {
     const budget = new EgressBudget({ ...DEVICE_EGRESS_LIMITS, spacingMs: 0 });
     let granted = 0;
-    // 150 gestes étalés sur 59 min (sous 20/min), de trois appareils de la même adresse.
+    // 150 gestes étalés sur 59 min (sous 40/min), de trois appareils de la même adresse.
     for (let i = 0; i < 160; i++) if (budget.admit("v4:203.0.113.9", "play", T0 + i * 22_000).granted) granted++;
     expect(granted).toBe(150);
     // Une autre adresse n'en souffre pas.
     expect(budget.admit("v4:198.51.100.1", "play", T0 + 160 * 22_000).granted).toBe(true);
   });
 
-  it("20 par minute, dont 12 au plus pour le fond : la minute garde 8 places aux gestes", () => {
+  it("dans la minute, 12 au plus pour le fond et 40 pour les gestes : le fond ne prend rien aux gestes", () => {
     const budget = new EgressBudget({ ...DEVICE_EGRESS_LIMITS, spacingMs: 0 });
     const key = "v4:203.0.113.9";
     for (let i = 0; i < 12; i++) expect(budget.admit(key, "prefetch", T0 + i).granted).toBe(true);
     const refused = budget.admit(key, "prefetch", T0 + 12);
     expect(refused.granted).toBe(false);
     if (!refused.granted) expect(refused.retryAfterMs).toBeGreaterThan(59_000);
-    for (let i = 0; i < 8; i++) expect(budget.admit(key, "play", T0 + 20 + i).granted).toBe(true);
-    expect(budget.admit(key, "play", T0 + 30).granted).toBe(false);
+    for (let i = 0; i < 28; i++) expect(budget.admit(key, "play", T0 + 20 + i).granted).toBe(true);
+    const full = budget.admit(key, "play", T0 + 60);
+    expect(full.granted).toBe(false);
+    if (!full.granted) expect(full.retryAfterMs).toBeLessThanOrEqual(60_000);
     expect(budget.admit(key, "play", T0 + 60_001).granted).toBe(true);
   });
 
+  it("six recherches en 40 s, chacune suivie d'un clic, les sondages derrière : aucun geste refusé", () => {
+    const budget = new EgressBudget();
+    const key = "v4:203.0.113.9";
+    for (let n = 0; n < 6; n++) {
+      const t = T0 + n * 6_500;
+      expect(budget.admit(key, "play", t).granted).toBe(true);
+      expect(budget.admit(key, "play", t + 300).granted).toBe(true);
+      for (let i = 0; i < 4; i++) budget.admit(key, "prefetch", t + 600, true);
+      expect(budget.admit(key, "play", t + 2_500).granted, `clic ${n + 1}`).toBe(true);
+    }
+  });
+
   it("le fond s'arrête à 110 dans l'heure, les gestes vont jusqu'à 150", () => {
-    const budget = new EgressBudget({ ...DEVICE_EGRESS_LIMITS, spacingMs: 0, perMinute: 1_000, prefetchPerMinute: 1_000 });
+    const budget = new EgressBudget({ ...DEVICE_EGRESS_LIMITS, spacingMs: 0, gesturesPerMinute: 1_000, prefetchPerMinute: 1_000 });
     const key = "v4:203.0.113.9";
     for (let i = 0; i < 110; i++) expect(budget.admit(key, "prefetch", T0 + i).granted).toBe(true);
     expect(budget.admit(key, "prefetch", T0 + 200).granted).toBe(false);

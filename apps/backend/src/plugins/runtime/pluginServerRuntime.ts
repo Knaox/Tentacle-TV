@@ -207,8 +207,9 @@ export interface HostApi {
    * youtube.com, music.youtube.com ou InnerTube — par l'ouvrier comme en HTTP
    * direct —, comptées dès l'accord. L'hôte tient UN registre pour lui et ses
    * extensions (les bandes-annonces sortent par la même adresse) : 150 par
-   * heure et 20 par minute en tout ; une extension en `play` tant que l'heure
-   * est sous 140, en `prefetch` sous 110, 100 par heure au plus ; cadence de
+   * heure en tout ; une extension en `play` (un geste) tant que l'heure est
+   * sous 140 et la minute sous 40, en `prefetch` (le fond) sous 110, sous 12
+   * dans la minute et 100 par heure pour elle ; cadence de
    * 250 ms (`waitMs` : attendre avant de lancer). Disjoncteur COMMUN ouvert :
    * `blocked`, sauf une lecture-sonde toutes les 5 min. Exige la famille
    * `tools` ET un outil demandé au manifeste. Hôte d'avant : `forbidden`
