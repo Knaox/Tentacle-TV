@@ -1,6 +1,8 @@
 /**
  * Les temps de l'OUVERTURE (artefact « Mue TV », page 01 : `.boot`, `@keyframes
- * bt` et `fd`), en ms depuis sa première image, et ses deux courbes.
+ * bt` et `fd`), en ms depuis sa première image, et ses deux courbes. Sur Apple
+ * TV le natif la joue avant que ce fichier ne soit lu : `TentacleOpening.m` porte
+ * les mêmes temps, à changer avec eux.
  */
 export const OPENING = {
   /** La mascotte arrive : elle paraît et prend sa taille. */
@@ -13,6 +15,10 @@ export const OPENING = {
   posedAt: 1000,
   /** Le fondu vers la page suivante. */
   leaveMs: 320,
+  /** La page prête, ce qu'on attend au plus celles de ses images à l'écran qui sont encore vides : au premier lancement, aucune n'est en cache. */
+  imagesMs: 1_500,
+  /** Le départ se demande au natif d'autant plus tôt. */
+  askBeforeMs: 100,
   /** Au-delà, l'attente se dit (un indicateur sous le nom). */
   waitingAt: 2600,
 } as const;

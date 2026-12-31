@@ -9,7 +9,7 @@ import type { SceneDrift } from "../hero/sceneLayout";
 import { FLY, FLY_MS, thicken } from "./arrivalCurves";
 import { Flying } from "./FlyingArt";
 import { springAt } from "./spring";
-import { useStill } from "./stillness";
+import { useCoveredArrival, useStill } from "./stillness";
 import { RENDER } from "../render/renderProfile";
 
 /**
@@ -131,15 +131,15 @@ export function ArrivalPage({ ground, imageUri, art, imagePlace, drift = null, v
   );
 }
 
-/** La dérive part à l'arrivée de la page, ou une fois l'ouverture du démarrage passée. */
+/** La dérive part à l'arrivée de la page ; posée sous l'ouverture du démarrage, la page ne dérive pas. */
 function useDrift(drift: SceneDrift | null, reduced: boolean): SharedValue<number> {
-  const calm = useStill();
-  const still = drift === null || reduced;
+  const covered = useCoveredArrival();
+  const still = drift === null || reduced || covered;
   const away = useSharedValue(still ? 0 : 1);
   useEffect(() => {
-    if (!drift || still || calm) return;
+    if (!drift || still) return;
     away.value = withTiming(0, { duration: drift.ms, easing: Easing.bezier(...drift.curve) });
-  }, [away, drift, still, calm]);
+  }, [away, drift, still]);
   return away;
 }
 

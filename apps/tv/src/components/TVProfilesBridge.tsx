@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useJellyfinClient, useTentacleConfig } from "@tentacle-tv/api-client";
 import { enrollIfAnnounced, openOnLaunch } from "../auth/profileEnrollment";
 import { confirmSoloSession } from "../auth/soloCheck";
+import { holdOpening } from "../redesignWiring/boot/holdOpening";
 
 /**
  * Le passage aux PROFILS d'une TV (refonte) jumelée avant la Famille : au
@@ -21,13 +22,19 @@ export function TVProfilesBridge() {
   useEffect(() => {
     const context = { jfClient, storage, queryClient };
     let running = false;
+    // L'accueil peut céder à « Qui regarde ? » : l'ouverture ne le montre pas avant la réponse.
+    const settled = holdOpening();
     const sync = async () => {
       if (running) return;
       running = true;
       try {
         if ((await enrollIfAnnounced(context)) === "enrolled") await openOnLaunch(context);
-        else await confirmSoloSession(context);
+        else {
+          settled();
+          await confirmSoloSession(context);
+        }
       } finally {
+        settled();
         running = false;
       }
     };
@@ -39,6 +46,7 @@ export function TVProfilesBridge() {
       if (back) void sync();
     });
     return () => {
+      settled();
       startup.cancel();
       subscription.remove();
     };
