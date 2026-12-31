@@ -105,7 +105,30 @@ export function linkNodeModules(dir) {
     if (!fs.existsSync(from) || !fs.existsSync(path.join(dir, pkg))) continue;
     made += mirrorEntries(from, path.join(dir, pkg, "node_modules"));
   }
+  made += linkOwnPackages(dir);
   if (made) note(`node_modules du principal liés dans ${path.relative(path.dirname(dir), dir)} (${made} liens)`);
+  return made;
+}
+
+/**
+ * Un paquet du dépôt que CE checkout déclare et que le principal n'a pas encore
+ * installé (dépendance `workspace:` ajoutée sur une branche) : le même lien
+ * relatif que pnpm poserait.
+ */
+function linkOwnPackages(dir) {
+  const dirs = PACKAGE_DIRS(dir).filter((pkg) => fs.existsSync(path.join(dir, pkg, "package.json")));
+  const manifests = new Map(dirs.map((pkg) => [pkg, JSON.parse(fs.readFileSync(path.join(dir, pkg, "package.json"), "utf8"))]));
+  const home = new Map([...manifests].map(([pkg, manifest]) => [manifest.name, pkg]));
+  let made = 0;
+  for (const [pkg, { dependencies = {}, devDependencies = {} }] of manifests) {
+    const modules = path.join(dir, pkg, "node_modules");
+    if (fs.lstatSync(modules, { throwIfNoEntry: false })?.isSymbolicLink()) continue; // prêté en bloc
+    for (const [name, version] of Object.entries({ ...devDependencies, ...dependencies })) {
+      if (!version.startsWith("workspace:") || !home.has(name)) continue;
+      const at = path.join(modules, name);
+      if (ensureLink(path.relative(path.dirname(at), path.join(dir, home.get(name))), at)) made++;
+    }
+  }
   return made;
 }
 
