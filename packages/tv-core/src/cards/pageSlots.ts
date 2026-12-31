@@ -1,3 +1,5 @@
+import { indexOfSlot } from "./rowSlots";
+
 /**
  * Les PLACES d'une page dont les RANGÉES se recyclent (Android TV) : une
  * bibliothèque de vingt genres, une liste triée par lettres. Toutes ses rangées
@@ -41,5 +43,5 @@ export function pageSlotOf(rank: number): number {
 
 /** Le rang que porte une place, la fenêtre commençant à `start` ; au-delà de sa fin, la place est vide. */
 export function rankOfSlot(slot: number, start: number): number {
-  return start + ((slot - pageSlotOf(start) + PAGE_SLOT_COUNT) % PAGE_SLOT_COUNT);
+  return indexOfSlot(slot, start, PAGE_SLOT_COUNT);
 }

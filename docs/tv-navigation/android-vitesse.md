@@ -21,6 +21,8 @@ préparation des bandes-annonces et des fonds voisins, la tête d'un mur.
 | La suite d'une rangée | huit cartes montées d'un coup, gardées toutes | les vues se RECYCLENT (tv-core `cards/rowSlots`) : trois vues changent de titre tous les trois pas, hors de l'écran |
 | La rangée suivante d'une bibliothèque | une rangée entière montée à chaque pas (90 composants, 29 vues), une autre jetée | sept rangées qui se RECYCLENT (tv-core `cards/pageSlots`, `GroupRowsWindow`), vides puis remplies (`ghostCards`) |
 | Les cartes d'une page de titres de plus | toute la rangée reconstruite | les titres neufs seulement (`cards/cardModelCache`) ; une rangée traversée ne construit que sa tête (`useRowHead`) |
+| La ligne suivante d'un mur d'affiches | montée d'après le défilement, donc après lui | sept lignes recyclées qui suivent le FOCUS (`WallSlots`), trois prêtes au-delà |
+| Les épisodes d'une saison | une liste virtualisée, en retard sur la flèche | les mêmes places recyclées (`EpisodeSlots`) |
 | L'image d'une vue recyclée | démontée, remontée | la même vue, une autre adresse (Fresco l'efface de lui-même) |
 | La fin d'une course | arrêt net, à pleine vitesse | elle se pose (tv-core `burstLands`) |
 | Le bout d'une rangée, flèche tenue | toute la fenêtre parcourue à chaque pas | retenu 300 ms (`DeadEnd`) |

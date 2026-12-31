@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { rowSlotCount, rowSlotsAnchor, rowSlotsAt, slotOf, type RowSlots } from "@tentacle-tv/tv-core";
+import { rowSlotCount, rowSlotsAnchor, rowSlotsAt, slotIndexes, slotOf, type RowSlots } from "@tentacle-tv/tv-core";
 
 /**
  * Les cartes qu'une rangée recyclée monte (tv-core `cards/rowSlots`), et la vue
@@ -16,7 +16,7 @@ interface State {
 }
 
 export interface RowSlotsModel {
-  /** Les rangs à rendre, `limit` au plus (l'échelonnement). */
+  /** Les rangs à rendre, `limit` au plus (l'échelonnement), dans l'ordre de leurs vues (tv-core `slotIndexes`). */
   indexes: number[];
   /** La vue d'un rang : à prendre pour clé. */
   slot: (index: number) => number;
@@ -63,10 +63,9 @@ export function useRowSlots(row: string, cards: readonly { id: string }[], head:
     cancel();
     follow();
   }, [cancel, follow]);
-  const { start, end } = state.slots;
   const count = rowSlotCount(head, cards.length);
   return {
-    indexes: Array.from({ length: Math.max(0, Math.min(end, start + limit) - start) }, (_, i) => start + i),
+    indexes: slotIndexes(state.slots, count, limit),
     slot: (index) => slotOf(index, count),
     goTo,
     rewind,

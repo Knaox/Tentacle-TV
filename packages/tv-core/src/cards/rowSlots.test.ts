@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROW_SLOTS, rowSlotCount, rowSlotsAnchor, rowSlotsAt, slotOf } from "./rowSlots";
+import { ROW_SLOTS, rowSlotCount, rowSlotsAnchor, rowSlotsAt, slotIndexes, slotOf } from "./rowSlots";
 
 const HEAD = 7;
 const list = (...ids: string[]) => ids.map((id) => ({ id }));
@@ -51,6 +51,20 @@ describe("les places d'une rangée recyclée", () => {
       expect(end).toBeGreaterThanOrEqual(Math.min(40, at + HEAD + ROW_SLOTS.ahead));
       expect(start).toBeLessThanOrEqual(Math.max(0, at - ROW_SLOTS.behind));
     }
+  });
+
+  it("les cartes se rendent dans l'ordre de leurs places, dans les deux sens : aucune vue ne change de rang d'enfant", () => {
+    for (const at of [...Array(40).keys(), ...[...Array(40).keys()].reverse()]) {
+      const slots = rowSlotsAt(null, at, HEAD, 40);
+      const indexes = slotIndexes(slots, COUNT, Infinity);
+      expect(indexes.map((index) => slotOf(index, COUNT))).toEqual(Array.from({ length: COUNT }, (_, slot) => slot));
+      expect([...indexes].sort((a, b) => a - b)).toEqual(Array.from({ length: COUNT }, (_, i) => slots.start + i));
+    }
+  });
+
+  it("l'échelonnement ne rend que les premières", () => {
+    expect(slotIndexes(rowSlotsAt(null, 0, HEAD, 40), COUNT, 7)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(slotIndexes(rowSlotsAt(null, 0, HEAD, 0), 0, 7)).toEqual([]);
   });
 
   it("rien ne change : le même objet, la rangée ne se redessine pas", () => {

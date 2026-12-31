@@ -46,6 +46,21 @@ export function slotOf(index: number, count: number): number {
   return count > 0 ? index % count : 0;
 }
 
+/** Le rang que porte une place, la fenêtre commençant à `start` : l'inverse de `slotOf`. */
+export function indexOfSlot(slot: number, start: number, count: number): number {
+  return count > 0 ? start + ((slot - slotOf(start, count) + count) % count) : start;
+}
+
+/**
+ * Les rangs montés, `limit` au plus, dans l'ordre des PLACES — jamais dans celui des
+ * rangs : revenir en arrière met la carte qui entre devant toutes les autres, et React
+ * déplaçait alors chaque vue de la rangée, la focalisée comprise, retirée puis remise.
+ */
+export function slotIndexes({ start, end }: RowSlots, count: number, limit: number): number[] {
+  const shown = Math.min(end, start + limit);
+  return Array.from({ length: count }, (_, slot) => indexOfSlot(slot, start, count)).filter((index) => index < shown);
+}
+
 /** Une liste neuve : la fenêtre suit le TITRE qu'elle montrait au retrait, s'il y est encore. */
 export function rowSlotsAnchor(at: number, heldId: string | null, cards: readonly { id: string }[]): number {
   const last = Math.max(0, cards.length - 1);
