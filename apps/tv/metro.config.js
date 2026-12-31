@@ -1,4 +1,6 @@
 const { getDefaultConfig, mergeConfig } = require("@react-native/metro-config");
+const crypto = require("crypto");
+const fs = require("fs");
 const path = require("path");
 const { createExportIndex } = require("./babel/exportIndex");
 
@@ -51,14 +53,23 @@ for (const name of singletonNames) {
   }
 }
 
+/** L'empreinte de nos greffons Babel : Metro ne la regarde pas, et resservirait ce que l'ancien a transformé. */
+const babelStamp = () => {
+  const hash = crypto.createHash("sha256");
+  for (const file of ["babel.config.js", ...fs.readdirSync(path.join(projectRoot, "babel")).sort().map((name) => `babel/${name}`)]) {
+    hash.update(fs.readFileSync(path.join(projectRoot, file)));
+  }
+  return hash.digest("hex").slice(0, 12);
+};
+
 const defaultConfig = getDefaultConfig(projectRoot);
 
 const config = {
   // Le drapeau de développement du journal de la télécommande est inliné par
   // Babel (babel/inlineRedesignFlag.js) : sa valeur entre dans la clé du
   // cache, sans quoi un bundle transformé avec l'autre valeur serait resservi.
-  // De même l'adresse de chaque export de nos paquets (`babel/directImports.js`).
-  cacheVersion: `remotelog-${process.env.TENTACLE_TV_REMOTE_LOG ?? "off"}-exports-${createExportIndex().fingerprint()}`,
+  // De même nos greffons, et l'adresse de chaque export de nos paquets (`babel/directImports.js`).
+  cacheVersion: `remotelog-${process.env.TENTACLE_TV_REMOTE_LOG ?? "off"}-babel-${babelStamp()}-exports-${createExportIndex().fingerprint()}`,
   watchFolders: [monorepoRoot],
   resolver: {
     nodeModulesPaths: [
