@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { StyleSheet, UIManager, View, requireNativeComponent, type HostComponent, type ViewProps } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import { previewZoneWatchingMs, type OpenCardMetrics } from "@tentacle-tv/tv-core";
@@ -41,7 +41,7 @@ export const SlotVisual = memo(function SlotVisual({ card, metrics }: { card: Ca
   useEffect(() => {
     reveal.value = flapIn(reduced);
   }, [reveal, reduced]);
-  const watch = useWatched(card.id, reduced);
+  const { watch, seen } = useWatched(card.id, reduced);
   // La face ne s'efface que là où la scène montre sa vidéo : la scène coupée, elle revient à la même image.
   const stage = useStageShown(1);
   const face = useAnimatedStyle(() => ({ opacity: 1 - watch.value * stage.value }));
@@ -61,22 +61,25 @@ export const SlotVisual = memo(function SlotVisual({ card, metrics }: { card: Ca
         </Clip>
       </Animated.View>
       <Animated.View needsOffscreenAlphaCompositing={false} style={[StyleSheet.absoluteFill, watched]}>
-        <TrailerCaption title={card.title} width={width} radius={radius} />
+        {seen ? <TrailerCaption title={card.title} width={width} radius={radius} /> : null}
       </Animated.View>
     </SkinProvider>
   );
 });
 
 /** 0 → 1 : la bande-annonce de ce titre se montre derrière la page. Quittée pendant sa vidéo, la carte reprend
- *  son image d'un coup, à l'image même où la scène se coupe. */
+ *  son image d'un coup, à l'image même où la scène se coupe. `seen` : elle s'est montrée — ce qui se pose sur la
+ *  vidéo n'existe qu'à partir de là, la plupart des cartes ouvertes n'y arrivent jamais. */
 function useWatched(cardId: string, reduced: boolean) {
   const watch = useSharedValue(0);
   const surface = useStageSurface(cardId);
+  const seen = useRef(false);
+  if (surface === "watching") seen.current = true;
   useEffect(() => {
     const watching = surface === "watching";
     watch.value = motionTo(watching ? 1 : 0, previewZoneWatchingMs(watching, surface !== "away"), reduced);
   }, [surface, watch, reduced]);
-  return watch;
+  return { watch, seen: seen.current };
 }
 
 const styles = StyleSheet.create({
