@@ -68,13 +68,16 @@ async function main() {
   fs.mkdirSync(out, { recursive: true });
   console.log(`▶ ${name} · ${device.describe()} · 2 Go · niveau ${options.niveau ?? "auto"} (${at()})`);
   const context = { worktree, main, app, device, serial, out, options, scenarios, pkg: PACKAGE, at };
-  const { installApp, playGestures } = await import("./play.mjs");
+  const { forgetInstalled, installApp, playGestures } = await import("./play.mjs");
   device.setTier(options.niveau ?? "auto");
   try {
     if (app) {
       await ensureBackend(worktree);
       await installApp(context, app, { compile: Boolean(command) || chosen.some((g) => g.measured) });
-      if (command) await hold(command, silence);
+      if (command) {
+        forgetInstalled();
+        await hold(command, silence);
+      }
       await playGestures(context, chosen.filter((g) => g.kind !== "scenes"));
     }
     if (bench) {

@@ -9,6 +9,8 @@
 // lancement perdu (caches), puis `froids` lancements mesurés, et la mémoire dix
 // secondes après le dernier. Le tableau final prend les médianes.
 import { execFileSync } from "node:child_process";
+import os from "node:os";
+import path from "node:path";
 import { createDevice, PACKAGE, sleep } from "../lib/device.mjs";
 import { createCapture } from "../lib/lite/capture.mjs";
 import { attachedNow } from "../lib/lite/screenViews.mjs";
@@ -27,12 +29,18 @@ const delivered = (apk) => {
 };
 const median = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
-async function launch() {
+/** Un lancement ; s'il n'atteint pas l'accueil en une minute, la photo de l'écran où il s'est arrêté, et on continue. */
+async function launch(name) {
   device.forceStop();
   device.clearLog();
   const first = device.launch();
   const ready = await device.waitReady("accueil", 60_000);
-  if (!ready) throw new Error("l'accueil ne s'est pas dit prêt");
+  if (!ready) {
+    const file = path.join(os.homedir(), `.cache/tentacle-test/tv-vagues/photos-android/versions-${name}-bloque-${Date.now()}.png`);
+    device.screencap(file);
+    console.log(`  ✗ ${name} : l'accueil ne s'est pas dit prêt en une minute (processus ${device.pid() ? "vivant" : "mort"}) — ${file}`);
+    return null;
+  }
   return { first, ready: Math.round(ready.sinceProcessMs), load: hostLoad() };
 }
 
@@ -52,16 +60,20 @@ for (let tour = 0; tour < option("tours", 2); tour++) {
   for (const app of tour % 2 ? [...apps].reverse() : apps) {
     device.install(app.apk);
     device.compileProfile();
-    await launch();
+    await launch(app.name);
     const cpu = await onSlowCores(async () => {
-      for (let i = 0; i < option("froids", 3); i++) app.cold.push(await launch());
+      for (let i = 0; i < option("froids", 3); i++) {
+        const cold = await launch(app.name);
+        if (cold) app.cold.push(cold);
+        else app.stuck = (app.stuck ?? 0) + 1;
+      }
       // Le temps processeur des fils depuis la naissance du processus.
       await sleep(5000);
       return cpuDelta({}, device.threadCpu());
     });
     await sleep(7000);
     app.rest.push({ ...capture.meminfo(), attached: attachedNow(device, PACKAGE).views, cpu, chromium: /WebViewFactory|Trichrome/i.test(device.adb(["logcat", "-d"])) });
-    const last = app.cold.at(-1);
+    const last = app.cold.at(-1) ?? { first: NaN, ready: NaN, load: hostLoad() };
     const rest = app.rest.at(-1);
     console.log(`  ${app.name.padEnd(10)} prêt ${last.ready} ms (première image ${last.first}) · UI ${Math.round(cpu.ui)} ms, JS ${Math.round(cpu.js)} ms · ${rest.totalPss} Mo, ${rest.attached} vues · charge ${last.load}`);
   }
@@ -72,6 +84,7 @@ const table = [
   `| | ${apps.map((app) => app.name).join(" | ")} |`,
   `|---|${apps.map(() => "---").join("|")}|`,
   line("App livrée à un téléviseur (Mo)", (app) => delivered(app.apk).toFixed(1)),
+  line("Lancements restés sans accueil", (app) => app.stuck ?? 0),
   line("Première image (ms)", (app) => median(app.cold.map((c) => c.first))),
   line("Accueil prêt (ms)", (app) => median(app.cold.map((c) => c.ready))),
   line("Fil d'interface au démarrage (ms de processeur)", (app) => Math.round(median(app.rest.map((r) => r.cpu.ui)))),
